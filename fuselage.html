@@ -134,7 +134,8 @@ const DEF = [
   ['sec','전진 프롭 · 꼬리 형식 (예전 = 푸셔 + Λ, 코드 남겨 둠)'],
   ['sel','propLoc','전진 프롭 위치',[['tractor','코 트랙터 (기본)'],['pusher','몸통 뒤 푸셔 (예전)']],'tractor'],
   ['sel','tailType','꼬리 형식',[['conv','ㅗ: 수평 꼬리를 꼬리관 위에, 수직 꼬리는 그 위 (기본)'],['cross','십자 (+): 수평 꼬리를 수직 꼬리 중간 높이에'],['lam','Λ: 두 붐 끝을 잇는 뒤집힌 V (예전)']],'conv'],
-  ['sel','tailInteg','ㅗ 꼬리 이음 모양',[[1,'일체형: 꼬리관 → 페어링 → 수평·수직 뿌리를 한 면으로 (곡률 이어진 필렛, 뾰족한 꼬리 닫힘 11°, 기본)'],[0,'예전: 페어링 + 따로 붙은 뿌리 필렛 (둥근 뭉툭한 끝)']],1],
+  ['sel','tailInteg','ㅗ 꼬리 이음 모양',[[1,'일체형: 꼬리관 → 페어링 → 수평·수직 뿌리를 한 면으로 (곡률 이어진 필렛, 꼬리 닫힘 11° + 둥근 끝 tiTipR, 기본)'],[0,'예전: 페어링 + 따로 붙은 뿌리 필렛 (둥근 뭉툭한 끝)']],1],
+ ['tiTipR','ㅗ 일체형 꼬리 끝 둥글림 반지름 (cm, 0 = 예전 바늘처럼 뾰족한 끝. 원뿔 11° 에 접하는 구 모양 끝 → 그만큼 꼬리 원뿔이 짧아짐, 2026-12-14)',0,2,0.1,0.8],
   ['sel','stabPlan','ㅗ 수평 꼬리 평면 모양',[['rect','직사각: 시위 일정 (끝 모양 = stabTip), 엘리베이터 38% 전 폭 (날개처럼, 기본)'],['taper','테이퍼 0.7: 뿌리 16.7 → 끝 11.7 cm (예전)']],'rect'],
   ['sel','finPlan','ㅗ 수직 꼬리 평면 모양',[['rect','직사각: 앞전 수직, 시위 일정, 힌지 수직 (끝 모양 = finTip), 러더 전 높이 (수평과 같은 식, 기본)'],['swept','젖힘: 테이퍼 0.6 + 앞전 젖힘 + 힌지 10° (예전, 2026-12-14 전)']],'rect'],
   ['sel','finTip','ㅗ 수직 꼬리 끝 모양',[['square','네모: 시위 그대로 끝까지, 평평하게 잘라 날개꼴 뚜껑으로 막음 (러더도 끝까지, 기본)'],['round','둥근 끝 2.5 cm (예전)']],'square'],
@@ -175,7 +176,7 @@ const DEF = [
   ['sec','날개 탈착 (스파 파이프)'],
   ['rf','날개–몸통 이음 (아래) 높이: 앞전 쪽 (cm, 몸통 옆면을 타고 내려가는 길이)',0,6,0.1,1],
   ['rfT','날개–몸통 이음 (아래) 높이: 뒤쪽 최대 (cm, Hoerner: 뒤쪽이 커야 떨어짐 막음. 최대 = 몸통 옆 평면 4.9 cm)',0,6,0.1,3],
-  ['rfU','날개–몸통 이음 (위) 높이: 앞전 쪽 (cm, 어깨 곡면을 타고 올라가는 길이. 뚜껑 이음선 1.5 mm 아래까지만)',0,4,0.1,1],
+  ['rfU','날개–몸통 이음 (위) 높이: 앞전 쪽 (cm, 어깨 곡면을 타고 올라가는 길이. 뚜껑 이음선 1.5 mm 아래까지만. 2 = 앞전 쪽 어깨 이음도 둥글게 (2026-12-14, 예전 1))',0,4,0.1,2],
   ['rfUT','날개–몸통 이음 (위) 높이: 뒤쪽 최대 (cm)',0,6,0.1,3],
   ['bA','날개–몸통 이음 옆 폭: 앞전 (cm, 날개 뿌리가 몸통에서 떨어진 거리)',0,8,0.1,2],
   ['bAT','날개–몸통 이음 옆 폭: 뒤쪽 (cm)',0,8,0.1,4],
@@ -183,6 +184,10 @@ const DEF = [
   ['bR','이음 뒤 연장: 뒷전 뒤로 (cm)',0,20,0.5,10],
   ['bN','이음 단면 곡선 지수 (2 = 타원 사분원 = 예전, 날개·몸통에 닿는 곳에서 곡률이 튐 / 3 = 초타원: 양 끝 곡률 0 → 날개 면·몸통 면에 곡률까지 이어짐, 기본)',2,4,0.1,3],
   ['bTE','이음 높이를 뒷전에서 얼마나 남길지 (최대 높이 대비, 0 = 예전: 뒷전에서 0 → 얇은 칼날 모서리 / 0.2 = 뒷전 모서리가 둥글게 몸통으로 스며듦 (0.3 넘으면 끝이 뭉툭해 보임))',0,0.6,0.05,0.2],
+ ['sel','bRnd','뒷전 뒤로 늘인 이음 (bR 구간) 모양 (2026-12-15)',[['hump','두꺼운 둥근 혹 (기본): 단면 = 몸통에 접해 나와 바깥에서 둥글게 도는 S 곡선, 높이·폭이 끝으로 갈수록 둥글게 0'],['close','얇은 막 + 고리 끝 닫기 (칼날 띠만 없앰)'],['old','예전: 얇은 막, 고리 끝 띠가 접혀 칼날 선']],'hump'],
+ ['hW','  └ 혹 폭 (뒷전 자리, 몸통 면에서 옆으로 cm)',0.5,4,0.1,2.0],
+ ['hBl','  └ 이음 → 혹 바뀌는 길이 (뒷전 뒤 cm. 짧으면 (2 cm) 아래쪽 점이 성겨 계단 무늬, 5 cm 에서 매끈)',0.5,8,0.1,5.0],
+ ['bTR','이음 뒷전 모서리 둥글림 (1 = 둥글게: 이음 단면의 뒷전 끝을 반원처럼 돌려 → 뒤로 늘인 이음에 칼날 모서리·평평한 끝 없음, 기본 / 0 = 예전: 각진 모서리. 날개 면 (이음 끝) 뒷전은 그대로 날카로움, 2026-12-14)',0,1,1,1],
   ['sparD','카본 파이프 바깥지름',1,3,0.1,2],
   ['sparX','파이프 위치 (뿌리 시위 %)',10,40,0.1,17.5],
   ['sparL','안쪽 Ø 파이프 전체 길이 (양쪽, 몸통 가로지름)',30,150,1,100],
@@ -244,7 +249,9 @@ const DEF = [
   ['sec','윗 뚜껑'],
   ['lidX0','뚜껑 앞 끝 (코에서, cm, 스파 바로 뒤)',10,60,0.1,28.6],
   ['lidL','뚜껑 길이 (cm, 프린터 베드 25 cm 이하)',8,60,0.1,21],
-  ['lidZ','뚜껑 분할 높이 (바닥에서, cm)',6,12.3,0.05,11.1],
+  ['lidZ','뚜껑 분할 높이 (바닥에서, cm. 이음선 x 따라 바뀜 이면 이것이 위 한계. 벽 3 mm 라 안쪽 윗면 (앞 11.2, 뒤로 갈수록 낮아짐) 보다 높으면 구멍이 안 열림)',6,12.3,0.05,11.1],
+ ['sel','lidSeam','뚜껑 이음선 높이 (2026-12-15)',[['auto','x 따라 바뀜 (기본): 날개 뿌리 윗면 + 2.5 mm 보다 높고, 안쪽 윗면 4 mm 아래·lidZ 보다 낮게, 부드럽게 → 몸통이 낮아지는 뒤쪽까지 구멍이 열림'],['flat','평평 (예전): lidZ 한 높이 → 코에서 약 43.6 cm 뒤는 안쪽 윗면이 이음선보다 낮아 구멍이 안 열림']],'auto'],
+ ['upFair','위 이음을 뚜껑까지 (1 = 날개 윗면–몸통 어깨 이음이 몸통 윗면 2 mm 아래까지 올라가 둥글게 이어짐, 이음선 위 부분은 뚜껑에 붙은 조각 (뚜껑 STL 에 들어감), 날개 쪽 조각은 이음선 1.5 mm 아래에서 잘림, 기본 / 0 = 예전: 위 이음은 이음선 1.5 mm 아래까지만 → 날개 앞·가운데에서 꺾인 선, 2026-12-15)',0,1,1,1],
   ['sec','앞 해치 (코 윗면, 판처럼 열림)'],
   ['hatchOn','앞 해치 (0 = 없음: 코 껍질 통짜, ESC 는 카울 앞으로 꺼냄 / 1 = 있음)',0,1,1,0],
   ['nhX0','앞 해치 앞 끝 (코에서, cm)',4,30,0.1,9],
@@ -475,6 +482,11 @@ let lastTail=null, EXT={x0:-40,x1:110,zTop:45};
 const ANIM={step:1,t0:performance.now(),parts:null};
 const shellMat=new THREE.MeshStandardMaterial({color:0x9fb3c8,roughness:.4,metalness:.1,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false});
 const shellMatN=shellMat.clone();
+// 뚜껑 자리 숨기기 (이음선이 x 따라 바뀔 때): 평면 자르기로는 못 하므로 조각 셰이더에서 x0<x<x1, 높이 > 이음선(x) 를 버림 (모델 좌표, 33 점 선형)
+const SEAMU={uSeamOn:{value:0},uSeamX0:{value:0},uSeamX1:{value:1},uSeamZ:{value:new Array(33).fill(0)}};
+shellMat.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,SEAMU);
+  sh.vertexShader='varying vec3 vSeamP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSeamP=position;');
+  sh.fragmentShader='uniform float uSeamOn,uSeamX0,uSeamX1; uniform float uSeamZ[33]; varying vec3 vSeamP;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(uSeamOn>0.5&&vSeamP.x>uSeamX0&&vSeamP.x<uSeamX1){ float t=(vSeamP.x-uSeamX0)/(uSeamX1-uSeamX0)*32.0; int i=int(min(31.0,floor(t))); float f=t-float(i); if(vSeamP.y>mix(uSeamZ[i],uSeamZ[i+1],f)) discard; }'); };
 const edgeMat=new THREE.LineBasicMaterial({color:0x5b6b7d});
 let lastGeo=null;
 function boxMesh(x0,len,wid,hgt,z0,color,ok){
@@ -499,7 +511,7 @@ function render(){
   group=new THREE.Group();
   const {g,rings}=buildMesh(p,0,p.L); lastGeo=g;                     // 몸통 (PLA, 뒤 끝 = 푸셔 모터 블록)
   // 화면용: 앞 해치 자리와 뒤 뚜껑 자리를 각각 숨기려고 껍질을 둘로 나눠 그림 (STL은 통짜 g)
-  const NH=lidParts({...p,lidX0:p.nhX0,lidL:p.nhL,lidZ:p.nhZ}); lastNH=NH;
+  const NH=lidParts({...p,lidX0:p.nhX0,lidL:p.nhL,lidZ:p.nhZ,lidSeam:'flat'}); lastNH=NH;
   const xmS=Math.max(NH.x1+0.1,Math.min(p.lidX0-0.1,(NH.x1+p.lidX0)/2));
   group.add(new THREE.Mesh(buildMesh(p,0,xmS).g,shellMatN));
   group.add(new THREE.Mesh(buildMesh(p,xmS,p.L).g,shellMat));
@@ -566,7 +578,8 @@ function render(){
   const qx=LD.x0-2, qz=section(LD.x0,p).zt-p.wall;
   const [lidG,lidI]=pivotG(qx,qz), [levG,levI]=pivotG(LT.xb,LT.zb), [armG,armI]=pivotG(LT.xl,LT.zl);
   ANIM.parts={lidG,levG,armG,LT,q:[qx,qz]};
-  shellMat.clippingPlanes=[new THREE.Plane(new THREE.Vector3(-1,0,0),LD.x0),new THREE.Plane(new THREE.Vector3(1,0,0),-LD.x1),new THREE.Plane(new THREE.Vector3(0,-1,0),LD.Zs)];
+  if(LD.flat){ SEAMU.uSeamOn.value=0; shellMat.clippingPlanes=[new THREE.Plane(new THREE.Vector3(-1,0,0),LD.x0),new THREE.Plane(new THREE.Vector3(1,0,0),-LD.x1),new THREE.Plane(new THREE.Vector3(0,-1,0),LD.Zs)]; }
+  else { shellMat.clippingPlanes=[]; SEAMU.uSeamOn.value=1; SEAMU.uSeamX0.value=LD.x0; SEAMU.uSeamX1.value=LD.x1; SEAMU.uSeamZ.value=Array.from({length:33},(_,i)=>LD.Z(LD.x0+(LD.x1-LD.x0)*i/32)); }   // x 따라 바뀌는 이음선: 셰이더로 숨김
   shellMat.clipIntersection=true;   // 뚜껑 자리만 몸통 껍질을 숨김 (실제로 슬라이서에서 잘라낼 부분)
   { const lm=new THREE.Mesh(LD.geo,new THREE.MeshStandardMaterial({color:0xb48cff,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false})); lidI.add(lm); }
   { const mO=new THREE.MeshStandardMaterial({color:0xff9a3c,roughness:.5}), mK=new THREE.MeshStandardMaterial({color:0xb48cff,roughness:.5}),
@@ -619,6 +632,7 @@ function render(){
   // 날개
   const wg=buildWing(p); lastWing=wg;
   group.add(new THREE.Mesh(wg,new THREE.MeshStandardMaterial({color:0xd9dee6,roughness:.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})));   // 이음 밑동이 몸통 면과 겹치는 곳: 날개를 앞에 그림 (겹쳐 그려지는 톱니 없앰, 보기만)
+  if(wg.userData.lidFair){ lidI.add(new THREE.Mesh(wg.userData.lidFair,new THREE.MeshStandardMaterial({color:0xd9dee6,roughness:.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}))); }   // 뚜껑에 붙은 위 이음 조각 (뚜껑과 같이 열림)
   const AIL=buildAilerons(p); lastAil=AIL;
   if(AIL){ group.add(new THREE.Mesh(AIL.g,new THREE.MeshStandardMaterial({color:0x8fb3e0,roughness:.5,side:THREE.DoubleSide})));
     for(let k=0;k<AIL.lines.length;k+=2){ const lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...AIL.lines[k]),new THREE.Vector3(...AIL.lines[k+1])]); group.add(new THREE.Line(lg,new THREE.LineBasicMaterial({color:0xff5533}))); }   // 경첩 선
@@ -651,7 +665,10 @@ function render(){
     if(x0<pk1 && x1>pk0) z0=Math.max(z0,pocketDepth(p));
     if(PH && x0<p.px+16 && x1>p.px) z0=Math.max(z0,pz+1);                    // 폰 위에 받침판을 깔고 얹음
     const fit=checkBox(p,x0,p.batL,p.batW,p.batH,z0), top=z0+p.wall+p.batH, sparBot=sp.z-p.sparD/2-0.2;
-    const s=section((LD.x0+LD.x1)/2,p), openW=2*capProfile(s,LD.Zs,p.wall)[0][0], openL=LD.x1-LD.x0-2*p.wall;
+    // 구멍: x 마다 이음선 높이에서 안쪽 벽 사이 폭 (2026-12-15: 예전엔 가운데 한 단면, 그것도 늘 옆벽 폭으로 나와 뒤쪽이 안 열리는 걸 못 봄).
+    //   openL = 앞 끝 (x0+벽) 부터 폭이 배터리 + 4 mm 이상인 곳까지 이어진 길이, openW = 그 배터리 길이 구간 안의 최소 폭
+    let openL=0; const needW=p.batW+0.4, xs0=LD.x0+p.wall, xs1=LD.x1-p.wall; for(let x=xs0;x<=xs1+1e-6;x+=0.1){ if(LD.openAt(x)<needW) break; openL=x-xs0; }
+    let openW=99; for(let x=xs0;x<=Math.min(xs1,xs0+p.batL+0.4)+1e-6;x+=0.1) openW=Math.min(openW,LD.openAt(x));
     const behind=LD.x0>=sp.x+p.sparD/2+0.2;
     // 앞 해치로 넣기: 배터리를 스파 소켓 통 앞에 눕혀 내려놓을 수 있어야 함 (스파 밑 틈이 작아 기울여 넣기는 불가)
     const sleeveF=sp.x-p.sparD/2-0.2, fxa=sleeveF-0.2-p.batL;
@@ -821,8 +838,9 @@ function render(){
     msgs.push([hold>3*rear?'ok':'warn',`뒤쪽 들림 힘 약 ${rear.toFixed(1)} N (80 km/h, 추정) vs 래치가 아래로 잡는 힘 약 ${hold.toFixed(0)} N (PLA 팔 150 N 가정, 추정) → 여유 ${(hold/rear).toFixed(0)}배`]);
     msgs.push(['ok',`래치 저항 약 ${(q*3e-4*0.8).toFixed(2)} N (튀어나온 면적 약 3 cm², 추정, 전체의 1% 미만). 축 = M3 볼트 3개(레버 축 20 mm, 고리 축·걸이 볼트 30 mm) + 나일록 너트`]); }
   { // 뚜껑 검사
-    const okZ=LD.Zs>=LD.needZ, okBed=LD.len<=25.6;
-    msgs.push([okZ?'ok':'bad', okZ?`윗 뚜껑: 코에서 ${LD.x0}~${LD.x1.toFixed(1)} cm, 바닥에서 ${LD.Zs} cm 위를 잘라냄. 열린 폭 약 ${(2*(p.W/2-p.wall)).toFixed(1)} cm`:`뚜껑 분할 높이 ${LD.Zs} cm가 날개 뿌리+필렛 윗면(${LD.needZ.toFixed(1)} cm)보다 낮음 → 날개가 뚜껑에 붙어 버림. 분할을 올리거나 뚜껑을 날개 밖으로`]);
+    const okZ=LD.flat?LD.Zs>=LD.needZ:LD.clr>=0, okBed=LD.len<=25.6, fq=v=>v.toFixed(1);
+    const owTxt=LD.owList.filter((q,i)=>i%4===0).map(([x,o])=>`${fq(x)}: ${o>0?fq(o):'안 열림'}`).join(' · ');
+    msgs.push([okZ?'ok':'bad', okZ?`윗 뚜껑: 코에서 ${LD.x0}~${LD.x1.toFixed(1)} cm, ${LD.flat?`바닥에서 ${LD.Zs} cm 위를 잘라냄`:`이음선 높이 x 따라 ${fq(LD.zMax)} → ${fq(LD.zMin)} cm (날개 뿌리 윗면 + ${fq(LD.clr*10+1)} mm 이상, 안쪽 윗면 4 mm 아래)`}. 실제 열린 폭 (안쪽 벽 사이, 코에서 cm: 폭) ${owTxt}`:`뚜껑 이음선이 날개 뿌리 윗면 + 1 mm 보다 낮은 곳이 있음 (${LD.flat?`${LD.Zs} < ${LD.needZ.toFixed(1)}`:`최소 여유 ${fq(LD.clr*10)} mm`}) → 날개가 뚜껑에 붙어 버림. 분할을 올리거나 뚜껑을 날개 밖으로`]);
     if(!okBed) msgs.push(['warn',`뚜껑 길이 ${LD.len.toFixed(1)} cm가 프린터 베드(25.6 cm)보다 김 → 두 개로 나누기`]);
     // GPS 검사: 자력계는 큰 전류(배터리선, 모터)에서 멀리
     const g=window.__gps, cg=(wp.cg1+wp.cg2)/2, f1=v=>v.toFixed(1), gy=0;
@@ -951,7 +969,7 @@ function render(){
     const dBare=2*q*t*t*Math.max(0,0.75*tc-0.0003/(tc*tc));
     const sW=section(p.xw+0.3*p.cr,p), tt=tcA*p.cr;
     const upK=wingUpK(p), room=upK>0? Math.min(wallTop(sW)-(p.zw+tt/2), (p.zw-tt/2)-(sW.zb+sW.r)) : (p.zw-tt/2)-(sW.zb+sW.r);
-    msgs.push(['ok',`날개–몸통 이음 (필렛 대신 글라이더식 이음, 날개 뿌리 부품에 붙음): 옆 폭 ${p.bA}→${p.bAT} cm, 아래 높이 ${p.rf}→${p.rfT} cm, 위 높이 ${p.rfU}→${p.rfUT} cm (위는 뚜껑 이음선 ${p.lidZ} cm 1.5 mm 아래·몸통 윗면 2 mm 아래까지만 → 최대두께 근처는 날개 윗면이 몸통 위와 거의 같아서 저절로 0), 앞전 앞 ${p.bF} cm·뒷전 뒤 ${p.bR} cm 로 늘여 몸통 옆면에 0 으로 스며듦. 이음선 = 몸통 겉면 (날개 뺄 때 옆으로 빠짐, XT90/DB9·스파·핀 자리 그대로)${(p.bN??2)>2.05?`. 단면 곡선 = 초타원 (지수 ${p.bN}): 날개 면·몸통 면에 닿는 두 끝에서 곡률 0 → 꺾인 빛 선 없음 (bN 2 = 예전 타원). 뒷전에서 이음 높이 ${Math.round((p.bTE??0)*100)}% 남겨 뒷전 모서리를 둥글게 (bTE 0 = 예전 칼날). 밑동은 몸통 면에서 0.8 mm 띄움 (깃털 끝, 보기 톱니 막음)`:''}`]);
+    msgs.push(['ok',`날개–몸통 이음 (필렛 대신 글라이더식 이음, 날개 뿌리 부품에 붙음): 옆 폭 ${p.bA}→${p.bAT} cm, 아래 높이 ${p.rf}→${p.rfT} cm, 위 높이 ${p.rfU}→${p.rfUT} cm (${(p.upFair??1)>0.5?`위는 몸통 윗면 2 mm 아래까지 → 어깨에 둥글게 이어짐. 뚜껑 자리 (코에서 ${p.lidX0}~${(p.lidX0+p.lidL).toFixed(1)}) 에서는 이음선 위 부분 = 뚜껑에 붙은 조각 (뚜껑 STL), 날개 쪽 조각은 이음선 1.5 mm 아래에서 평평하게 잘림 (그 사이 1.5 mm 틈)`:`위는 뚜껑 이음선 1.5 mm 아래·몸통 윗면 2 mm 아래까지만 → 최대두께 근처는 날개 윗면이 몸통 위와 거의 같아서 저절로 0`}), 앞전 앞 ${p.bF} cm·뒷전 뒤 ${p.bR} cm 로 늘여 몸통 옆면에 0 으로 스며듦. 이음선 = 몸통 겉면 (날개 뺄 때 옆으로 빠짐, XT90/DB9·스파·핀 자리 그대로)${(p.bN??2)>2.05?`. 단면 곡선 = 초타원 (지수 ${p.bN}): 날개 면·몸통 면에 닿는 두 끝에서 곡률 0 → 꺾인 빛 선 없음 (bN 2 = 예전 타원). 뒷전에서 이음 높이 ${Math.round((p.bTE??0)*100)}% 남겨 뒷전 모서리를 둥글게 (bTE 0 = 예전 칼날). 밑동은 몸통 면에서 0.8 mm 띄움 (깃털 끝, 보기 톱니 막음)`:''}`]);
     const rm=p.rfT;
     msgs.push([rm<=room+0.05?'ok':'warn', rm<=room+0.05? `이음 아래 높이 최대 ${rm.toFixed(1)} cm, 몸통 옆 평면 안 (들어갈 수 있는 최대 ${room.toFixed(1)} cm)`
       : `필렛 ${rm.toFixed(1)} cm가 몸통 옆 평면(${room.toFixed(1)} cm)을 넘어 모서리 곡면에 걸림 → ${room.toFixed(1)} cm 이하로`]);
@@ -1154,23 +1172,86 @@ function buildWing(p, sides=[1,-1]){
   const extAt=xc=>p.bR*ss((xc-0.5)/0.5)-p.bF*ss((0.25-xc)/0.25);   // 이음 밑동을 뒷전 뒤 / 앞전 앞으로 늘이는 길이 (cm)
   const yNom0=p.W/2+rfMax, T0=wingXform(p,yNom0), c0=T0.c, upK=wingUpK(p);
   const smn=(a,b,k)=>(a+b-Math.sqrt((a-b)*(a-b)+k*k))/2;
-  const capUp=(x,z,nz)=>{ const [X,Z]=T0.f(x,z), s=section(Math.min(p.L,Math.max(0.01,X)),p); return Math.max(0,Math.min(p.lidZ-0.15,s.zt-0.2)-Z)/Math.max(0.3,nz); };
+  // 위 이음 높이 한계: upFair 1 = 몸통 윗면 2 mm 아래 (뚜껑 자리는 이음선 위 부분을 뚜껑 조각으로 떼어 냄, 아래), 0 = 예전 (뚜껑 이음선 1.5 mm 아래)
+  const SMw=lidSeam(p), fair=(p.upFair??1)>0.5, inLid=X=>X>SMw.x0-1.7&&X<SMw.x1+1.7, lidPos=[], lidIdx=[];
+  const capUp=(x,z,nz)=>{ const [X,Z]=T0.f(x,z), s=section(Math.min(p.L,Math.max(0.01,X)),p); return Math.max(0,(fair?s.zt-0.2:Math.min(SMw.Z(X)-0.15,s.zt-0.2))-Z)/Math.max(0.3,nz); };
   const capLo=(x,z,nz)=>{ const [X,Z]=T0.f(x,z), s=section(Math.min(p.L,Math.max(0.01,X)),p); return Math.max(0,Z-(s.zb+s.r+0.1))/Math.max(0.3,-nz); };
   const rhoAt=(x,z,nz)=>{ const wU=ss((nz+0.3)/0.6), lo=Math.max(0,smn(hump(x,p.rf,p.rfT),capLo(x,z,nz),0.3)), up=Math.max(0,smn(hump(x,p.rfU,p.rfUT),capUp(x,z,nz),0.3)); return lo*(1-wU)+up*wU; };
   // 뿌리 단면의 바깥 방향 법선 (반시계 방향 루프 → 접선을 시계 방향으로 90° 돌림)
   const nrm=af.loop.map((q,j)=>{ const a=af.loop[Math.max(0,j-1)], b=af.loop[Math.min(n-1,j+1)];
     const tx=b[0]-a[0], tz=b[1]-a[1], l=Math.hypot(tx,tz)||1; return [tz/l,-tx/l]; });
+  // 뒷전 둥글림 (bTR 1, 2026-12-14): 부풀림 방향만 뒷전 쪽 eR 구간에서 위/아래 → 뒤 (+x) 로 돌림 → 이음 단면 끝이 반원처럼 (칼날·평평한 끝 없음).
+  //   높이 (rhoAt) 는 원래 법선으로 계산 (위·아래 이음 높이 나눔 그대로). 날개 면 (부풀림 0) 은 영향 없음.
+  const eR=Math.min(0.2,Math.max(0.04,3*Math.max(p.rfT,p.rfUT)*Math.max(bTE,0.1)/c0));
+  const nrmO=(p.bTR??1)>0.5? nrm.map((q,j)=>{ const x=af.loop[j][0], t=ss((x-(1-eR))/eR); if(t<=0) return q; const a0=Math.atan2(q[1],q[0]), a1=a0*(1-t); return [Math.cos(a1),Math.sin(a1)]; }) : nrm;
   for (const sd of sides){
-    const base=pos.length/3, outerY=[];
+    const base=pos.length/3, outerY=[], raw=[];
     // 필렛 고리: φ=0 몸통 벽 위(날개 단면을 rf만큼 부풀린 모양) → φ=90° 원래 날개 단면
     for(let k=0;k<=K;k++){
       const tk=K?k/K:1, ph=Math.PI/2*(tk**bq/(tk**bq+(1-tk)**bq)), cE=Math.cos(ph)**(2/bN), sE=Math.sin(ph)**(2/bN);   // 초타원 사분원 (지수 bN): 양 끝에서 곡률 0. 고리 각은 양 끝에 몰아서 고르게
       for(let j=0;j<n;j++){
-        const [x,z]=af.loop[j], [nx,nz]=nrm[j], rf=rhoAt(x,z,nz), d=rf*(1-sE), dy=aAt(x)*(1-cE);
-        let [X,Z]=T0.f(x+nx*d/c0, z+nz*d/c0); X+=extAt(x)*Math.pow(1-Math.sin(ph),1.5);
+        const [x,z]=af.loop[j], [nx0,nz]=nrm[j], [nx,nzO]=nrmO[j], rf=rhoAt(x,z,nz), d=rf*(1-sE), dy=aAt(x)*(1-cE);
+        let [X,Z]=T0.f(x+nx*d/c0, z+nzO*d/c0); X+=extAt(x)*Math.pow(1-Math.sin(ph),1.5);
         const s=section(Math.min(p.L,Math.max(0.01,X)),p); Z=Math.min(s.zt-0.05,Math.max(s.zb+0.05,Z));
-        const y=fusHalfWidth(p,X,Z)+dy+(bN>2.05?0.08*(1-sE):0); pos.push(X,Z,sd*y); if(k===K) outerY.push(y);   // 새 이음: 밑동을 몸통 면에서 0.8 mm 띄움 (몸통 다각형이 뚫고 나와 톱니로 보이던 것 막음, 깃털 끝이라 맞춤에는 영향 없음)
+        const off=bN>2.05?0.08*(1-sE):0;   // 새 이음: 밑동을 몸통 면에서 0.8 mm 띄움 (몸통 다각형이 뚫고 나와 톱니로 보이던 것 막음, 깃털 끝이라 맞춤에는 영향 없음)
+        raw.push([X,Z,fusHalfWidth(p,X,Z)+dy+off,sE,dy,off]);
       }
+    }
+    // 뒷전 뒤로 늘인 이음 (bR 구간) 모양 (2026-12-15). 예전 (old): 고리마다 날개 단면을 늘인 얇은 막 (몸통에서 2~3 mm), 고리 끝 뒷전 띠가 접혀 칼날 선.
+    //   close: 고리 끝 두 점을 모아 닫기만 (띠 없앰). 날개 쪽 고리 근처까지 닫으면 뒷전 뿌리에 작은 홈이 생김 (r3u 에서 확인) → hump 에서는 안 씀.
+    //   hump (기본): 뒷전 뒤 x 마다 단면을 새로 정함. 고리 k 의 각 φ_k 를 그 x 에 남은 고리 끝 각 φ*(x) 로 0~90° 에 다시 펴서 θ = 90°·φ_k/φ*(x),
+    //     옆 u = W(s)·sin²θ (몸통 면에서 바깥으로: θ=0 에서 몸통에 접하고, θ=90° 에서 세로 접선 = 둥근 끝), 높이 = 가운데 Zc + H(s)·(1 − 2θ/π) (위, 아래는 반대로).
+    //     크기 g(s) = √(1 − (s/Lh)²) (s = 뒷전 뒤 거리, Lh = 가장 긴 고리 끝까지) → 끝은 둥근 달걀 끝, 뒷전 쪽은 기울기 0. 뒷전 뒤 hBl cm 동안 원래 이음에서 혹으로 부드럽게 바꿈.
+    const bMode=p.bRnd==null?'hump':String(p.bRnd)==='1'?'close':String(p.bRnd)==='0'?'old':p.bRnd;
+    if(bMode==='close'&&K>0){
+      for(let k=1;k<K;k++){ const iu=k*n, il=k*n+n-1, U=raw[iu], L=raw[il], g=Math.abs(U[1]-L[1]);
+        const Xm=Math.max(U[0],L[0])+g/2, Zm=(U[1]+L[1])/2, dym=(U[4]+L[4])/2, ofm=(U[5]+L[5])/2;
+        for(const q of [U,L]){ q[0]=Xm; q[1]=Zm; q[4]=dym; q[5]=ofm; q[2]=fusHalfWidth(p,Xm,Zm)+dym+ofm; }
+        for(const i1 of [iu+1,il-1]){ const q=raw[i1]; q[1]+=(Zm-q[1])*0.6*Math.min(1,g/Math.max(1e-3,Math.abs(q[1]-Zm)+g)); q[2]=fusHalfWidth(p,q[0],q[1])+q[4]+q[5]; }
+      }
+    }
+    if(bMode==='hump'&&K>0&&p.bR>0.5){
+      const jm=(n-1)>>1, xTE=Math.max(raw[K*n][0],raw[K*n+n-1][0]), Zc=(raw[K*n][1]+raw[K*n+n-1][1])/2;
+      const phs=[], xEnd=[]; for(let k=0;k<=K;k++){ const tk=k/K; phs.push(Math.PI/2*(tk**bq/(tk**bq+(1-tk)**bq))); let m=-1e9; for(let j=0;j<n;j++) m=Math.max(m,raw[k*n+j][0]); xEnd.push(m); }
+      const Lh=Math.max(0.5,xEnd[0]-xTE);
+      const phStar=X=>{ if(X>=xEnd[0]) return 1e-6; for(let k=0;k<K;k++) if(X<=xEnd[k]&&X>=xEnd[k+1]){ const u=(xEnd[k]-X)/((xEnd[k]-xEnd[k+1])||1); return phs[k]+(phs[k+1]-phs[k])*u; } return phs[K]; };
+      const at=(k,j0,j1,X,up)=>{ let best=null; for(let j=j0;j<j1;j++){ const A=raw[k*n+j],B=raw[k*n+j+1]; if((A[0]-X)*(B[0]-X)<=0&&A[0]!==B[0]){ const z=A[1]+(B[1]-A[1])*(X-A[0])/(B[0]-A[0]); best=best==null?z:(up?Math.max(best,z):Math.min(best,z)); } } return best; };
+      const Hu0=Math.max(0.3,(at(0,0,jm,xTE,true)??Zc+1)-Zc), Hl0=Math.max(0.3,Zc-(at(0,jm,n-1,xTE,false)??Zc-1)), W0=p.hW??2, Lb=p.hBl??5;
+      const upd=[];
+      for(let k=0;k<K;k++) for(let j=0;j<n;j++){ const q=raw[k*n+j], X=q[0], s=X-xTE; if(s<=0) continue; const mu=ss(s/Lb); if(mu<=0) continue;
+        const g=Math.sqrt(Math.max(0,1-Math.min(1,s/Lh)**2)), th=Math.PI/2*Math.min(1,phs[k]/Math.max(1e-6,phStar(X))), up=j<=jm;
+        const sX=section(Math.min(p.L,X),p), hU=Math.max(0,smn(Hu0*g,sX.zt-0.2-Zc,0.4)), hL=Math.max(0,smn(Hl0*g,Zc-(sX.zb+sX.r+0.1),0.4));   // 혹 높이: 위는 몸통 윗면 2 mm 아래, 아래는 바닥 곡면 위 (이음 높이 한계와 같음), 부드러운 min → 단면 모양 그대로 줄어듦
+        const zH=Zc+(up?hU:-hL)*(1-2*th/Math.PI), uH=W0*g*Math.sin(th)**2;
+        upd.push([q, q[1]+(zH-q[1])*mu, q[4]+(uH-q[4])*mu]); }
+      for(const [q,z,u] of upd){ q[1]=z; q[4]=u; q[2]=fusHalfWidth(p,q[0],q[1])+u+q[5]; }
+      window.__hump={W0,Hu0,Hl0,Lh,xTE,Zc};
+    }    for(let k=0;k<=K;k++) for(let j=0;j<n;j++){ let [X,Z,y]=raw[k*n+j];
+        if(fair&&inLid(X)){ const xc=Math.min(SMw.x1,Math.max(SMw.x0,X)), dO=Math.abs(X-xc), zc=SMw.Z(xc)-0.15+4*ss((dO-0.2)/1.5); if(Z>zc){ Z=zc; y=Math.max(y,fusHalfWidth(p,X,Z)+0.08); } }   // 뚜껑 자리: 날개 쪽 조각은 이음선 1.5 mm 아래에서 평평하게 (위 부분은 뚜껑 조각), 앞·뒤 끝 밖 0.2~1.7 cm 에서 부드럽게 원래 높이로
+        pos.push(X,Z,sd*y); if(k===K) outerY.push(y);
+    }    // 뚜껑 조각 (upFair 1): 뚜껑 자리 x 마다 위 이음의 단면 (고리 k 마다 윗면 루프가 그 x 를 지나는 점) 을 구해, 이음선 위 부분만 닫힌 단면으로 → loft.
+    //   앞·뒤 끝은 x0 / x1 평면에서 정확히 잘림 (날개 쪽 조각의 잘린 면과 같은 곡선), 밑은 이음선 높이, 몸통 쪽은 뚜껑 겉면 1 mm 안으로 묻힘
+    if(fair){
+      const xa=SMw.x0, xb=SMw.x1, NXs=Math.max(8,Math.round((xb-xa)/0.35)), M=48, jm=(n-1)>>1, secs=[]; let any=false;
+      for(let i=0;i<=NXs;i++){ const xs=xa+(xb-xa)*i/NXs, zs=SMw.Z(xs), prof=[];
+        for(let k=0;k<=K;k++){ let hit=null;
+          for(let j=0;j<jm;j++){ const A=raw[k*n+j], B=raw[k*n+j+1]; if((A[0]-xs)*(B[0]-xs)<=0&&A[0]!==B[0]){ const u=(xs-A[0])/(B[0]-A[0]), Z=A[1]+(B[1]-A[1])*u; if(!hit||Z>hit[0]) hit=[Z,A[2]+(B[2]-A[2])*u,A[3]+(B[3]-A[3])*u]; } }
+          if(hit) prof.push(hit); else if(prof.length) break; }
+        let poly=null;
+        if(prof.length&&prof[0][0]>zs+0.02){ const h0=fusHalfWidth(p,xs,zs)-0.1; poly=[[zs,h0]];
+          for(let q=1;q<=3;q++){ const z=zs+(prof[0][0]-zs)*q/4; poly.push([z,fusHalfWidth(p,xs,z)-0.11]); }   // 몸통 쪽 (뚜껑 껍질 속)
+          let last=null;
+          for(let q=0;q<prof.length;q++){ const [Z,y,se]=prof[q], yy=q===0?y-0.2*(1-se):y;   // 첫 고리 (몸통 면, 0.8 mm 띄운 것) 는 뚜껑 겉면 안으로
+            if(Z<zs){ if(last){ const u=(last[0]-zs)/(last[0]-Z); poly.push([zs,last[1]+(yy-last[1])*u]); } last=null; break; }
+            poly.push([Z,yy]); last=[Z,yy]; }
+          if(last) poly.push([zs,last[1]]);   // 고리가 이음선 위에서 끝나면 (뒷전 뒤) 바로 이음선으로 내림
+          // 넓이 너무 작으면 버림
+          let A2=0; for(let q=0;q<poly.length;q++){ const [z1,y1]=poly[q],[z2,y2]=poly[(q+1)%poly.length]; A2+=z1*y2-z2*y1; } if(Math.abs(A2)<2e-3) poly=null; }
+        let pts;
+        if(poly){ any=true; const L=[0]; for(let q=1;q<=poly.length;q++){ const [z1,y1]=poly[q-1],[z2,y2]=poly[q%poly.length]; L.push(L[q-1]+Math.hypot(z2-z1,y2-y1)); }
+          pts=[]; for(let m=0;m<M;m++){ const s=L[poly.length]*m/M; let q=0; while(q<poly.length-1&&L[q+1]<s) q++; const u=(s-L[q])/((L[q+1]-L[q])||1), [z1,y1]=poly[q],[z2,y2]=poly[(q+1)%poly.length]; pts.push([xs,z1+(z2-z1)*u,sd*(y1+(y2-y1)*u)]); } }
+        else { const h0=fusHalfWidth(p,xs,zs)-0.1; pts=Array.from({length:M},(_,m)=>[xs,zs+0.001*Math.sin(2*Math.PI*m/M),sd*(h0+0.001*Math.cos(2*Math.PI*m/M))]); }   // 이음이 이음선 위로 안 올라오는 곳: 아주 작은 단면
+        secs.push({pts}); }
+      if(any){ const lg=loftSolid(secs); const P3=lg.attributes.position.array; for(let q=0;q<P3.length;q++) lidPos.push(P3[q]); const off=(lidPos.length-P3.length)/3; for(const v of lg.index.array) lidIdx.push(v+off); }
     }
     // 바깥 날개: 필렛 끝에서 날개 끝까지, 점마다 뿌리 y에서 b/2로 보간
     const yb=Math.min(Math.max(kinkY(p),yNom0+1),p.b/2-1), n1=Math.max(2,Math.round(NS*(yb-yNom0)/(p.b/2-yNom0))), ys=[];
@@ -1201,6 +1282,9 @@ function buildWing(p, sides=[1,-1]){
   { const same=(u,v)=>Math.abs(pos[3*u]-pos[3*v])<1e-5&&Math.abs(pos[3*u+1]-pos[3*v+1])<1e-5&&Math.abs(pos[3*u+2]-pos[3*v+2])<1e-5, keep=[];   // 에일러론 칸의 겹친 점 → 넓이 0 삼각형 빼기
     for(let t=0;t<idx.length;t+=3){ const [a,b2,c]=[idx[t],idx[t+1],idx[t+2]]; if(!same(a,b2)&&!same(b2,c)&&!same(a,c)) keep.push(a,b2,c); } idx.length=0; idx.push(...keep); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
+  if(lidIdx.length){ const P3=lidPos, same=(u,v)=>Math.abs(P3[3*u]-P3[3*v])<1e-5&&Math.abs(P3[3*u+1]-P3[3*v+1])<1e-5&&Math.abs(P3[3*u+2]-P3[3*v+2])<1e-5, keep=[];
+    for(let t=0;t<lidIdx.length;t+=3){ const [a,b2,c]=[lidIdx[t],lidIdx[t+1],lidIdx[t+2]]; if(!same(a,b2)&&!same(b2,c)&&!same(a,c)) keep.push(a,b2,c); }
+    const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(lidPos,3)); lg.setIndex(keep); lg.computeVertexNormals(); g.userData.lidFair=lg; }   // 뚜껑에 붙는 위 이음 조각 (render: 뚜껑 그룹, STL: 뚜껑)
   return g;
 }
 function buildWingOld(p, sides=[1,-1]){
@@ -1557,7 +1641,14 @@ function convTail(p,wp,ctx,B){
   if(TI){
     const Lr=3, sT=TQ.sCl, TE0=TEh(0), xN0=xA-TQ.LnI, xt0=TE0-((ztP-zS-0.05)/sT+Lr/2), xb0=x1B-1, xE=((ztP-zbP)/sT+xt0+xb0+Lr)/2, xw0=x1B-2.5, sW=wS/(xE-xw0-Lr/2);
     const Rr=d=>d<=0?0:d<Lr?Lr*((d/Lr)**3-(d/Lr)**4/2):Lr/2+d-Lr, q5=u=>{ u=Math.min(1,Math.max(0,u)); return u*u*u*(u*(6*u-15)+10); }, ri=tbR+TQ.lipI;
+    // 둥근 꼬리 끝 (tiTipR, 2026-12-14): 꼭짓점 xE 로 닫히는 원뿔 (높이 기울기 sT, 폭 기울기 sW) 끝을 원뿔에 접하는 구로 바꿈 (구-원뿔: 접점까지 원뿔 그대로).
+    //   높이·폭 두 방향이 같은 x 에서 닫히게 반지름을 따로 (Rh = tiTipR, Rw = 같은 길이만큼 짧아지는 값). 꼬리관 끝 + 1.2 cm 보다 앞으로는 안 짧아짐.
+    const thH=Math.atan(sT), thW=Math.atan(sW), kH=1/Math.sin(thH)-1, kW=1/Math.sin(thW)-1;
+    let tipCut=Math.max(0,+(p.tiTipR??0))*kH; tipCut=Math.max(0,Math.min(tipCut,xE-(x1B+1.2)));
+    const Rh=tipCut/kH, Rw=tipCut/kW, xEr=xE-tipCut;
+    const capR=(v,s,R,th)=>{ if(R<=0) return v; const d=R/Math.sin(th), st=d*Math.cos(th)**2; return s>=st?v:Math.sqrt(Math.max(0,R*R-(s-d)**2)); };
     const bodyAt=x=>{ let zt=ztP-sT*Rr(x-xt0), zb=zbP+sT*Rr(x-xb0), w=wS-sW*Rr(x-xw0), n=2.5;
+      if(tipCut>0){ const s=xE-x, zc0=(zt+zb)/2, h1=capR((zt-zb)/2,s,Rh,thH); zt=zc0+h1; zb=zc0-h1; w=capR(w,s,Rw,thW); }
       if(x<xA){ const u=q5((x-xN0)/(xA-xN0)); zt=Zt+ri+(zt-Zt-ri)*u; zb=Zt-ri+(zb-Zt+ri)*u; w=ri+(w-ri)*u; n=2+0.5*u; }
       return {zc:(zt+zb)/2,hh:Math.max(2e-3,(zt-zb)/2),w:Math.max(2e-3,w),zt,zb,n}; };
     const smin=(a,b,k)=>{ const h=Math.max(k-Math.abs(a-b),0)/k; return Math.min(a,b)-h*h*h*k/6; }, tm=tmin/20;
@@ -1594,7 +1685,10 @@ function convTail(p,wp,ctx,B){
     { const a=Math.min(TEh(ys),TEv(zS),TEv(zCut))-0.25, b=Math.min(x1B-0.02,Math.max(TE0,TEv(zS),TEv(zCut))+0.25); for(let x=a;x<=b;x+=0.03) xMs.push(x); }   // 뒷전 (판·뿌리가 사라지는 곳) 촘촘히
     const xLf=LEv(zCut), sharpLE=Ev===0&&lamV===1&&swV===0; if(sharpLE) for(let k=-10;k<=27;k++) xMs.push(xLf+0.03*k);   // 수직 앞전 (등지느러미 없음, finPlan rect): 앞전이 모든 높이에서 한 x 에 나타남 → 0.2 cm 간격이면 페어링 속 뿌리 앞전이 계단·뒤로 밀려 위 뿌리 조각 앞전이 튀어나옴 (2026-12-14) → 앞전 둘레 0.3 mm 간격
     xMs.sort((u,v)=>u-v); for(let i=xMs.length-1;i>0;i--) if(xMs[i]-xMs[i-1]<0.012) xMs.splice(i,1);
-    const xCs=[xSp]; for(let x=xSp+0.4;x<xE-0.35;x+=0.4) xCs.push(x); xCs.push(xE-0.25);
+    const xCs=[xSp];
+    if(tipCut>0){ const Rc=Math.max(Rh,Rw), xc0=Math.max(xSp+0.3,xEr-Rc); for(let x=xSp+0.4;x<xc0-0.2;x+=0.4) xCs.push(x); for(let k=0;k<=11;k++){ const x=xEr-(xEr-xc0)*(1-Math.sin(Math.PI/2*k/12)); if(x>xCs[xCs.length-1]+0.005) xCs.push(x); } }   // 둥근 끝: 마지막 Rc 는 구 위 각도 고르게 (끝 고리 지름 ~1 mm → 끝 뚜껑 거의 점)
+    else { for(let x=xSp+0.4;x<xE-0.35;x+=0.4) xCs.push(x); xCs.push(xE-0.25); }
+    const xEnd=xCs[xCs.length-1];
     const ringC=new Map(), RG=x=>{ const k=x.toFixed(4); if(!ringC.has(k)) ringC.set(k,ringAt(x)); return ringC.get(k); };
     { // x 방향으로 살짝 고르기 (판 앞전·뿌리 필렛이 단면 사이에서 만드는 톱니 지우기): 같은 방사선의 반지름만 [¼ ½ ¼] 3번, 뒷전 근처·앞 덮개는 안 건드림 (맞닿는 면 그대로)
       const xe=Math.min(TEh(ys),TEv(zS),TEv(zCut))-0.6, idx=xMs.map((x,i)=>i).filter(i=>i>0&&i<xMs.length-1&&xMs[i]>xA+0.4&&xMs[i]<xe&&!(sharpLE&&Math.abs(xMs[i]-(xLf+0.25))<0.6));   // 수직 앞전 둘레는 안 고름 (앞으로 번지지 않게)
@@ -1613,8 +1707,8 @@ function convTail(p,wp,ctx,B){
     // 관 둘레 벽 (가장 얇은 곳), 닫힘 기울기
     let wallMin=9; for(const x of [...xNs.filter(x=>x>=xN0+2),...xMs.filter(x=>x<=x1B)]){ const {F}=fieldAt(x); for(let i=0;i<24;i++){ const a=2*Math.PI*i/24, y=tbR*Math.cos(a), z=Zt+tbR*Math.sin(a); wallMin=Math.min(wallMin,-F(y,z)); } }
     const Aexp=2.04*2*(ys-wS)*cH(0)+2.04*(zCut-ztP)*crV;      // 예전 계산에서 수평·수직 껍질 무게 (평면 넓이) 로 이미 센 몫 (가정)
-    TIq={xN0,xE,xt0,xb0,xw0,sW,TE0,zCut,wallMin,Aexp,ang:Math.atan(Math.max(sT,sW))*180/Math.PI,angTB:Math.atan(sT)*180/Math.PI,angW:Math.atan(sW)*180/Math.PI,lenNose:xA-xN0,lenMain:xSp-xA,lenCone:xE-0.25-xSp,rudLoss:integ(z=>cV(z),zR0old,zR0,200)/integ(z=>cV(z),zR0old,zR1,400)};
-    xP0=xN0; xP1=xE-0.25;
+    TIq={xN0,xE,xt0,xb0,xw0,sW,TE0,zCut,wallMin,Aexp,ang:Math.atan(Math.max(sT,sW))*180/Math.PI,angTB:Math.atan(sT)*180/Math.PI,angW:Math.atan(sW)*180/Math.PI,lenNose:xA-xN0,lenMain:xSp-xA,lenCone:xEnd-xSp,tipR:Rh,tipCut,rudLoss:integ(z=>cV(z),zR0old,zR0,200)/integ(z=>cV(z),zR0old,zR1,400)};
+    xP0=xN0; xP1=xEnd;
   }
   // 페어링 파낼 곳 (음수 STL, 슬라이서/CAD 에서 빼기): 수평 스파 Ø8.4 · 이음 봉 Ø3.4 (가로 관통), 수직 스파 소켓 Ø10.4, 서보 2 자리 + 팔 홈, 선 길 Ø8 (꼬리관 위 구멍까지)
   const cylAB=(a,b,r,n=20)=>{ const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]), L=d.length(), g=new THREE.CylinderGeometry(r,r,L,n); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())); g.translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); return g; };
@@ -1917,7 +2011,7 @@ function crossMsgsB(p,wp,ti,msgs,BAT){
   if(X.isC){ const Q=X.Q, fz=Q.fit, d1=a=>a.d.map(v=>v.toFixed(1)).join('×'), pcs=[['수평 반쪽 (고정, 스파 구멍)',fz.stab],['엘리베이터 반쪽',fz.elev],['수직 꼬리 (페어링 위 ~ 끝)',fz.fin],['러더',fz.rud],['페어링 본체 (안장 + 뿌리 필렛 + 서보 자리)',fz.pod],['페어링 앞 덮개',fz.nose],...(fz.cone?[['페어링 꼬리 원뿔 (관 끝 뒤, 붙임)',fz.cone]]:[])], bad=pcs.filter(([,a])=>a.how==='안 들어감');
     msgs.push([bad.length?'warn':'ok', `출력 조각 (ㅗ, 베드 25.6 cm): ${pcs.map(([n,a])=>`${n} ${d1(a)} cm${a.how==='바로'?'':' → '+a.how}`).join(', ')}. 모두 닫힌 면 (STL). 수평 반쪽·엘리베이터는 한 벌 출력 후 반대쪽은 좌우 대칭으로. 페어링 = 꼬리관 끝에 끼움 (관 끝 막힘, 앞은 열림) + 가운데 수평 판 (반폭 ${f1(Q.ys)} cm, 러더 ±25° 자리) + 수직 꼬리 뿌리 (높이 ${f1(Q.zFs)} cm 까지) 를 한 몸으로. 구멍·서보 자리는 '페어링 파낼 곳' STL (음수: 수평 스파 Ø8.4, 이음 봉 Ø3.4, 수직 스파 소켓 Ø10.4, 서보 2 + 팔 홈, 선 길 Ø8 → 꼬리관 위 구멍) 을 슬라이서·CAD 에서 빼기. 서보 선은 꼬리관 속 → 몸통. 조각 수: 수평 2 + 엘리베이터 2 + 수직 1 + 러더 1 + 페어링 ${fz.cone?3:2} = ${fz.cone?9:8}${bad.length?' → '+bad.map(([n])=>n).join(', ')+' 나눠서':''}`]);
     msgs.push([Q.clrRudElev>=0.2&&(Q.clrRudTop===null||Q.clrRudTop>=0.1)&&Q.sparWallH>=0.12&&Q.sparWallV>=0.12&&Q.svWall>=0.1&&Q.svAft>=0.2?'ok':'warn', `ㅗ 꼬리 모양 (넓이·가로세로비·1/4 MAC 위치 = ${p.hsB}×${p.hsC} / ${p.vfH}×${p.vfC} 직사각과 같음 → 꼬리 팔·Vh·Vv·정적 여유 그대로, VLM 다시 안 돌림. 테이퍼·둥근 끝의 양력 기울기 차이 1% 안쪽, 추정): 수평 NACA 0010 ${Q.lamH===1?`직사각 (stabPlan rect): 시위 ${f1(Q.crH)} cm 일정 (넓이 ${p.hsB}×${p.hsC} 에 맞춤${Q.RtH>0?`: 둥근 끝이 깎은 만큼 ${p.hsC} 보다 조금 큼), 끝 ${Q.RtH} cm 둥글게`:`), 끝 네모 (stabTip square: 평평하게 잘라 날개꼴 뚜껑)`}, 엘리베이터 ${p.cfF}% 전 폭 같은 비율${Q.RtH>0?'':' (끝까지)'}`:`뿌리 ${f1(Q.crH)} → 끝 ${f1(Q.ctH)} cm (테이퍼 ${Q.lamH}, ${Q.RtH>0?`끝 ${Q.RtH} cm 둥글게`:'끝 네모'})`}, MAC ${f1(Q.macH)}, 넓이 ${f0(Q.ShChk)} cm². 수직 NACA 00${Math.round(Q.tV*100)} ${Q.FR?`직사각 (finPlan rect): 시위 ${f1(Q.crV)} cm 일정 × 높이 ${p.vfH} cm, 앞전·힌지·뒷전 수직, 끝 ${Q.RtV>0?`${Q.RtV} cm 둥글게`:'네모 (finTip square: 평평하게 잘라 날개꼴 뚜껑, 러더도 끝까지)'}`:`뿌리 ${f1(Q.crV)} → 끝 ${f1(Q.ctV)} cm (테이퍼 ${Q.lamV}), 앞전 ${f0(Q.sweepLE)}° · 힌지 ${Q.swV}° · 뒷전 ${f0(Q.sweepTE)}° 젖힘, 끝 ${Q.RtV>0?`${Q.RtV} cm 둥글게`:'네모'}`}, 넓이 ${f0(Q.SvChk)} cm², 뿌리에 ${Q.Ev>0?`등지느러미 (앞으로 ${Q.Ev} cm) + `:''}필렛. 엘리베이터 ${p.cfF}% 두 쪽: 힌지 = 판 가운데 면의 곧은 선 (코에서 ${f1(Q.xh)} cm, 옆으로 수직), 둥근 코 (힌지 축 중심) + 고정 쪽 틈 ${TQ.gap*10} mm → ±25° 내내 틈 그대로, Ø3 카본 봉 (힌지 축, 가운데 판 구멍 지나 양쪽 4 cm 꽂음) 으로 이음. 러더 ${p.cfF}%: 둥근 코, 아래 끝 ${f1(Q.zR0)} cm (가운데 판 윗면 + 3 mm), ${Q.clrRudTop===null?`위 끝 = 꼬리 끝 (${f1(Q.zR1)} cm, 평평)${Q.rudTopRise>0.005?`, ±25° 때 젖힌 힌지라 ${f1(Q.rudTopRise*10)} mm 올라감`:''}.`:`위 끝 ↔ 둥근 끝 뚜껑 ${f1(Q.clrRudTop*10)} mm (±25° 때, 젖힌 힌지라 ${f1(Q.rudTopRise*10)} mm 올라감 뺌).`} 러더 ±25° 옆 폭 ${f1(Q.ruLat)} cm ↔ 엘리베이터 안쪽 끝 ${f1(Q.ye0)} cm: 틈 ${f1(Q.clrRudElev*10)} mm (엘리베이터 ±25° 어느 때나, 옆으로 떨어져 있음). 엘리베이터 혼 = 왼쪽 엘리베이터 윗면 안쪽 끝 (y ${f1(-Q.ye0-0.6)}), 러더 ±25° 와 ${f1(Q.hornRudGap)} cm 떨어짐. 서보: 엘리베이터 (아래, 축 위로, 팔 왼쪽) · 러더 (위, 축 아래로, 팔 오른쪽) 둘 다 수직 꼬리 뿌리 안 스파 뒤 (코에서 ${f1(Q.xsE)} / ${f1(Q.xsR)} cm, 높이 ${Q.zEs.map(f1).join('~')} / ${Q.zRs.map(f1).join('~')} cm), 옆 벽 ${f1(Q.svWall*10)} mm, 힌지 면까지 ${f1(Q.svAft)} cm. 푸시로드 Ø1.2 강선 Z 꺾기 (가정). 스파 구멍 벽 (가장 얇은 곳): 수평 ${f1(Q.sparWallH*10)} mm, 수직 ${f1(Q.sparWallV*10)} mm (수직 스파 끝 ${f1(Q.zSp1)} cm)`]); }
-    if(X.isC&&X.Q.TI){ const Q=X.Q, T=Q.TIq; msgs.push([T.wallMin>=0.1&&T.ang<=12.05?'ok':'warn', `ㅗ 꼬리 일체형 (tailInteg 1): 꼬리관 → 페어링 → 수평·수직 뿌리가 한 면 (단면마다 몸통·판·뿌리를 3차 부드러운 합으로 이음, 필렛 반지름 수평 ${TQ.kS*10} · 수직 ${TQ.kF*10} mm → 꺾인 선 없음). 앞 덮개 ${f1(T.lenNose)} cm: 꼬리관 + ${TQ.lipI*10} mm 입술에서 기울기 0 으로 (5차 곡선, C2) 부풀어 원 → 초타원. 뒤: 관 끝 (코에서 ${f1(p.tbX1)}) 을 지나 윗면·아랫면 ${f1(T.angTB)}°, 옆 ${f1(T.angW)}° 로 닫혀 코에서 ${f1(T.xE)} cm 에서 뾰족하게 끝남 (예전: ${f1(p.tbX1+2)} 에서 둥근 뭉툭한 끝). 러더 아래 끝 ${f1(Q.zR0old)} → ${f1(Q.zR0)} cm (그 아래 ${f1(Q.zR0-Q.zR0old)} cm 는 고정 뿌리 띠 = 페어링 한 몸, 러더 넓이 약 ${(T.rudLoss*100).toFixed(0)}% 줄어듦 → 러더 힘 그만큼 줄어듦, 추정. 수직 꼬리 전체 넓이·모양 그대로). 꼬리관 둘레 벽 최소 ${f1(T.wallMin*10)} mm (앞 끝 2 cm 의 얇아지는 입술 빼고). 출력: 앞 덮개 / 본체 (수직 뿌리 zFs 까지 포함) / 꼬리 원뿔 (관 끝 + 1.5 mm 에서 평면으로 나눔, 붙임) — 나눈 곳 = 꼬리관이 끝나는 곳과 필렛이 시작하기 전.`]); }
+    if(X.isC&&X.Q.TI){ const Q=X.Q, T=Q.TIq; msgs.push([T.wallMin>=0.1&&T.ang<=12.05?'ok':'warn', `ㅗ 꼬리 일체형 (tailInteg 1): 꼬리관 → 페어링 → 수평·수직 뿌리가 한 면 (단면마다 몸통·판·뿌리를 3차 부드러운 합으로 이음, 필렛 반지름 수평 ${TQ.kS*10} · 수직 ${TQ.kF*10} mm → 꺾인 선 없음). 앞 덮개 ${f1(T.lenNose)} cm: 꼬리관 + ${TQ.lipI*10} mm 입술에서 기울기 0 으로 (5차 곡선, C2) 부풀어 원 → 초타원. 뒤: 관 끝 (코에서 ${f1(p.tbX1)}) 을 지나 윗면·아랫면 ${f1(T.angTB)}°, 옆 ${f1(T.angW)}° 로 닫혀 ${T.tipCut>0?`끝은 반지름 ${f1(T.tipR*10)} mm 구로 둥글게 (원뿔에 접함, 코에서 ${f1(T.xE-T.tipCut)} cm 에서 끝남, 뾰족한 끝보다 ${f1(T.tipCut)} cm 짧음)`:`코에서 ${f1(T.xE)} cm 에서 뾰족하게 끝남`} (예전: ${f1(p.tbX1+2)} 에서 둥근 뭉툭한 끝). 러더 아래 끝 ${f1(Q.zR0old)} → ${f1(Q.zR0)} cm (그 아래 ${f1(Q.zR0-Q.zR0old)} cm 는 고정 뿌리 띠 = 페어링 한 몸, 러더 넓이 약 ${(T.rudLoss*100).toFixed(0)}% 줄어듦 → 러더 힘 그만큼 줄어듦, 추정. 수직 꼬리 전체 넓이·모양 그대로). 꼬리관 둘레 벽 최소 ${f1(T.wallMin*10)} mm (앞 끝 2 cm 의 얇아지는 입술 빼고). 출력: 앞 덮개 / 본체 (수직 뿌리 zFs 까지 포함) / 꼬리 원뿔 (관 끝 + 1.5 mm 에서 평면으로 나눔, 붙임) — 나눈 곳 = 꼬리관이 끝나는 곳과 필렛이 시작하기 전.`]); }
   else { const pcs=[['수평 반쪽',p.hsB/2-1.5],['수직 아래',X.zB0-(p.Zt-X.tbR-0.4)],['수직 위',X.zTop-X.zB1],['러더 아래',p.hsZ-X.zF0],['러더 위',X.zTop-p.hsZ]], big=pcs.filter(([,l])=>l>25.6);
     msgs.push([big.length?'warn':'ok', `출력 조각 (베드 25.6 cm): ${pcs.map(([n,l])=>`${n} ${f1(l)}`).join(', ')} cm + 가운데 블록 (PETG, 4 cm, 수평 스파 홈 8.4 mm 네모 + 엘리베이터 서보 자리) + 엘리베이터 반쪽 2 (안쪽 끝 y 3 cm: 러더 ±25° 자리) ${big.length?'→ '+big.map(([n])=>n).join(', ')+' 나눠서':''}. 서보 9~15 g × 2 (엘리베이터 = 블록 안, 러더 = 아래 조각 안), 선은 꼬리관 속 → 몸통. 엘리베이터 두 쪽은 힌지 선의 Ø3 카본 봉으로 이음 → 러더에 그 봉이 지나는 부채꼴 홈 (±25°)`]); }
   return smN;
@@ -2144,18 +2238,33 @@ function capProfile(s,Zs,inset){                 // 단면 윗부분 [y,z], 오�
     else { const t0=Math.asin(Math.min(1,Math.pow((Zs-d.zs)/d.cap,n/2))); for(let i=0;i<11;i++) pts.push(se(t0+(Math.PI/2-t0)*i/11)); }
     const half=pts.slice(); pts.push([0,d.zt]); for(let i=half.length-1;i>=0;i--) pts.push([-half[i][0],half[i][1]]); return pts; }
   const hw=s.hw-inset, zt=s.zt-inset, r=Math.max(0.02,s.r-inset), zc=zt-r, pts=[];
-  const f0=Zs>=zc? Math.asin(Math.min(1,(Zs-zc)/r)) : 0, zS=Math.min(Zs,zc);
-  for(let i=0;i<2;i++){ const z=Math.min(Zs,zc)+(zc-zS)*i/2; pts.push([hw,Zs<zc? Zs+(zc-Zs)*i/2 : zc+r*Math.sin(f0)]); }
-  for(let i=0;i<8;i++){ const f=f0+(Math.PI/2-f0)*i/7; pts.push([hw-r+r*Math.cos(f), zc+r*Math.sin(f)]); }
+  // 분할 높이가 위 모서리 곡면 (zc 위) 에 있으면 첫 점 = 곡면 위 점 (2026-12-15 고침: 예전엔 [hw, Zs] 를 넣어 뚜껑에 바깥으로 튀어나온 평평한 띠가 생기고, 열린 폭이 늘 hw 로 나왔음)
+  if(Zs<zc){ for(let i=0;i<2;i++) pts.push([hw, Zs+(zc-Zs)*i/2]); for(let i=0;i<8;i++){ const f=Math.PI/2*i/7; pts.push([hw-r+r*Math.cos(f), zc+r*Math.sin(f)]); } }
+  else { const f0=Math.asin(Math.min(1,(Zs-zc)/r)); for(let i=0;i<10;i++){ const f=f0+(Math.PI/2-f0)*i/9; pts.push([hw-r+r*Math.cos(f), zc+r*Math.sin(f)]); } }
   pts.push([(hw-r)/2,zt]);
   const half=pts.slice(); pts.push([0,zt]); for(let i=half.length-1;i>=0;i--) pts.push([-half[i][0],half[i][1]]);
   return pts;
 }
+// 뚜껑 이음선 높이 Z(x) (2026-12-15). flat = lidZ 한 높이 (예전). auto = 부드러운 max(뿌리 윗면 + 0.25, 부드러운 min(lidZ, 안쪽 윗면 − 0.4)) 를 3번 고름
+//   → 앞 (날개 뿌리가 높은 곳) 은 lidZ 근처, 몸통 윗면이 낮아지는 뒤쪽은 따라 내려가 구멍이 계속 열림. 열린 폭 (안쪽) = lidOpenW.
+function lidSeam(p){
+  const x0=p.lidX0, x1=Math.min(p.L-1,p.lidX0+p.lidL);
+  if(p.lidSeam!=='auto') return {x0,x1,flat:true,Z:()=>p.lidZ,zMin:p.lidZ,zMax:p.lidZ};
+  const N=64, xa=x0-3, xb=x1+3, xs=[], zs=[];
+  const sMin=(a,b,k)=>{ const h=Math.max(k-Math.abs(a-b),0)/k; return Math.min(a,b)-h*h*k/4; };
+  for(let i=0;i<=N;i++){ const x=xa+(xb-xa)*i/N, s=section(Math.max(0.01,Math.min(p.L,x)),p), r=rootZ(p,x);
+    let z=sMin(p.lidZ, s.zt-p.wall-0.4, 0.3); if(r.hi!=null) z=-sMin(-z,-(r.hi+0.25),0.3); xs.push(x); zs.push(z); }
+  for(let pass=0;pass<3;pass++){ const c=zs.slice(); for(let i=1;i<N;i++) zs[i]=0.25*c[i-1]+0.5*c[i]+0.25*c[i+1]; }
+  const Z=x=>{ const t=Math.min(N,Math.max(0,(x-xa)/(xb-xa)*N)), i=Math.min(N-1,Math.floor(t)), f=t-i; return zs[i]*(1-f)+zs[i+1]*f; };
+  let zMin=99, zMax=-99; for(let i=0;i<=40;i++){ const z=Z(x0+(x1-x0)*i/40); zMin=Math.min(zMin,z); zMax=Math.max(zMax,z); }
+  return {x0,x1,flat:false,Z,zMin,zMax};
+}
+function lidOpenW(p,x,Zs){ return Math.max(0,2*capProfile(section(Math.max(0.01,x),p),Zs,p.wall)[0][0]); }   // 이음선 높이에서 안쪽 벽 사이 폭 (구멍 폭)
 function lidParts(p,PKfits){
-  const x0=p.lidX0, x1=Math.min(p.L-1,p.lidX0+p.lidL), Zs=p.lidZ, w=p.wall, NX=48, pos=[], idx=[];
+  const SM=lidSeam(p), x0=SM.x0, x1=SM.x1, Zs=SM.zMin, ZX=SM.Z, w=p.wall, NX=48, pos=[], idx=[];
   let M=0;
-  for(let i=0;i<=NX;i++){ const x=x0+(x1-x0)*i/NX, s=section(Math.max(0.01,x),p);
-    const o=capProfile(s,Zs,0), n=capProfile(s,Zs,w); M=o.length;
+  for(let i=0;i<=NX;i++){ const x=x0+(x1-x0)*i/NX, s=section(Math.max(0.01,x),p), zx=ZX(x);
+    const o=capProfile(s,zx,0), n=capProfile(s,zx,w); M=o.length;
     for(const [y,z] of o) pos.push(x,z,y); for(let k=n.length-1;k>=0;k--) pos.push(x,n[k][1],n[k][0]); }
   const R=2*M;
   for(let i=0;i<NX;i++) for(let k=0;k<R;k++){ const a=i*R+k, b=i*R+(k+1)%R, c=a+R, d=b+R; idx.push(a,c,b, b,c,d); }
@@ -2163,19 +2272,27 @@ function lidParts(p,PKfits){
     if(flip) idx.push(o1,o2,n1, o2,n2,n1); else idx.push(o1,n1,o2, o2,n1,n2); }
   const shell=new THREE.BufferGeometry(); shell.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); shell.setIndex(idx);
   // 립: 옆벽 안쪽에 붙는 판 (두께 2 mm, 깊이 10 mm, 틈 0.5 mm)
-  const sM=section((x0+x1)/2,p), inner=capProfile(sM,Zs,w)[0][0], lipY=inner-0.05-0.1;
-  const lips=[1,-1].map(sy=>{ const b=new THREE.BoxGeometry(x1-x0-2,1.05,0.2); b.translate((x0+x1)/2,Zs-0.5,sy*lipY); return b; });
+  let lips;
+  if(SM.flat){ const sM=section((x0+x1)/2,p), inner=capProfile(sM,Zs,w)[0][0], lipY=inner-0.05-0.1;
+    lips=[1,-1].map(sy=>{ const b=new THREE.BoxGeometry(x1-x0-2,1.05,0.2); b.translate((x0+x1)/2,Zs-0.5,sy*lipY); return b; }); }
+  else lips=[1,-1].map(sy=>{ const secs=[]; for(let i=0;i<=24;i++){ const x=x0+1+(x1-x0-2)*i/24, zx=ZX(x), yI=capProfile(section(x,p),zx,w)[0][0]-0.15;   // 이음선 따라가는 립 (x 마다 높이·안쪽 벽 위치)
+      secs.push({pts:[[x,zx+0.05,sy*yI],[x,zx+0.05,sy*(yI-0.2)],[x,zx-1.0,sy*(yI-0.2)],[x,zx-1.0,sy*yI]]}); } return loftSolid(secs); });
   // 앞 혀: 뚜껑 앞에서 2 cm 앞으로, 몸통 윗 껍질 안쪽 밑으로 들어감 (두께 2 mm, 틈 0.5 mm)
   const sT0=section(Math.max(0.01,x0-2),p), sT=sT0.rt!=null?{...sT0,r:sT0.rt,rt:undefined}:sT0, tw=sT.cap!=null?sT.hw:2*(sT.hw-sT.r)-0.4, zTT=sT.cap!=null?topZ(insetSec(sT,w),tw/2)-0.05:sT.zt-w-0.05, zIn=sT.cap!=null?topZ(insetSec(section(x0,p),w),tw/2):section(x0,p).zt-w;
   const tongue=new THREE.BoxGeometry(2.8,0.2,tw); tongue.translate(x0-0.6,zTT-0.1,0);
   const riser=new THREE.BoxGeometry(0.6,zIn+0.05-(zTT-0.2),tw); riser.translate(x0+0.5,(zIn+0.05+zTT-0.2)/2,0);
   const geo=mergeGeos([shell,...lips,tongue,riser]);
-  const cut=new THREE.BoxGeometry(x1-x0,p.H+2-Zs,p.W+2); cut.translate((x0+x1)/2,(Zs+p.H+2)/2,0);
+  let cut;
+  if(SM.flat){ cut=new THREE.BoxGeometry(x1-x0,p.H+2-Zs,p.W+2); cut.translate((x0+x1)/2,(Zs+p.H+2)/2,0); }
+  else { const secs=[]; for(let i=0;i<=48;i++){ const x=x0+(x1-x0)*i/48, zx=ZX(x), Y=p.W/2+1; secs.push({pts:[[x,zx,Y],[x,p.H+2,Y],[x,p.H+2,-Y],[x,zx,-Y]]}); } cut=loftSolid(secs); }   // 음수 STL: 이음선 위 (x 따라)
   // 날개 뿌리(+필렛) 윗면보다 높아야 날개가 몸통에 붙어 있음
   const af=airfoil(p), T=wingXform(p,p.W/2), wingTop=Math.max(...af.loop.map(([x,z])=>T.f(x,z)[1]));
   const overlapWing = x0 < p.xw+p.cr+p.bR && x1 > p.xw-p.bF;
   const needZ = overlapWing? wingTop+0.1 : 0;   // 위 이음은 뚜껑 이음선 아래로 제한됨 (buildWing capUp)
-  return {geo, cut, x0, x1, Zs, needZ, wingTop, len:x1-x0, tongueW:tw};
+  let clr=99; if(overlapWing) for(let i=0;i<=60;i++){ const x=x0+(x1-x0)*i/60, r=rootZ(p,x); if(r.hi!=null) clr=Math.min(clr,ZX(x)-(r.hi+0.1)); }   // x 마다: 이음선 − (뿌리 윗면 + 1 mm), 0 이상이어야 함
+  // 구멍 폭 (안쪽 벽 사이, 이음선 높이) x 따라
+  const openAt=x=>lidOpenW(p,x,ZX(x)); let owMin=99, owMax=0; const owList=[]; for(let i=0;i<=20;i++){ const x=x0+w+(x1-x0-2*w)*i/20, o=openAt(x); owList.push([x,o]); owMin=Math.min(owMin,o); owMax=Math.max(owMax,o); }
+  return {geo, cut, x0, x1, Zs, Z:ZX, flat:SM.flat, zMin:SM.zMin, zMax:SM.zMax, needZ, clr, wingTop, len:x1-x0, tongueW:tw, openAt, owMin, owMax, owList};
 }
 // 뒤 래치 (오버센터 드로우 래치, 전부 PLA + M3 볼트 3개가 축)
 // 몸통: 귀 2개(축 받침)  /  뚜껑: 걸이(앞쪽 홈에 볼트가 걸림)  /  따로 출력: 레버 1 + 고리 팔 2
@@ -2222,8 +2339,9 @@ function rootZ(p,X){                                  // 날개 뿌리 단면 (�
 }
 function connParts(p,sp,pn,LD){
   const yW=p.W/2, list=[], cuts=[], over=0.1;           // 홈은 사방 1 mm (전체 2 mm) 크게 → ±1 mm 떠서 맞춤
-  const lipBot=LD.Zs-1.03, lx0=LD.x0+1, lx1=LD.x1-1;
+  const lx0=LD.x0+1, lx1=LD.x1-1;
   for(const k of ['xt','db']){ const C=CONN[k], x=p[C.x], xa=x-C.w/2-over, xb=x+C.w/2+over, H=C.h+2*over, pw=C.w+1.4, ph=C.h+0.5;
+    const lipBot=Math.min(LD.Z(xa-0.7),LD.Z(x),LD.Z(xb+0.7))-1.03;   // 립 밑 (이음선이 x 따라 바뀌면 판 둘레의 가장 낮은 곳)
     let lo=-1e9, hi=1e9; for(let i=0;i<=8;i++){ const r=rootZ(p,xa+(xb-xa)*i/8); if(r.lo===null||r.hi===null){ lo=1e9; break; } lo=Math.max(lo,r.lo); hi=Math.min(hi,r.hi); }
     let zc=(lo+hi)/2; const inLidX=xb+0.7>lx0 && xa-0.7<lx1;
     if(inLidX) zc=Math.min(zc,lipBot-0.1-ph/2);       // 고정판이 뚜껑 옆 립 밑으로
@@ -2320,7 +2438,7 @@ document.getElementById('stlsft').onclick=()=>P.strutOn&&saveSTL(lastStrut.foot,
 document.getElementById('stln').onclick=()=>P.hatchOn&&saveSTL(lastNH.geo,`nose_hatch_${P.nhL}cm_z${P.nhZ}.stl`);
 let lastNH=null, lastConn=null, lastGps=null;
 document.getElementById('connv').onclick=()=>{ const xm=(lastConn.list[0].x+lastConn.list[1].x)/2; controls.target.set(xm,9.6,P.W/2); camera.position.set(xm-2,10.5,-P.W/2+0.8); camera.lookAt(controls.target); };   // 몸통 안에서 오른쪽 벽을 봄 (커넥터는 날개 속에 묻혀 밖에선 안 보임)
-document.getElementById('stlt').onclick=()=>saveSTL(mergeGeos([lastLid.geo,lastLatch.keeper]),`lid_${P.lidL}cm_z${P.lidZ}.stl`);
+document.getElementById('stlt').onclick=()=>saveSTL(mergeGeos([lastLid.geo,lastLatch.keeper,...(lastWing?.userData.lidFair?[lastWing.userData.lidFair]:[])]),`lid_${P.lidL}cm_z${P.lidZ}.stl`);
 let lastLid=null, lastLatch=null;
 document.getElementById('stlb').onclick=()=>saveSTL(lastTail.panel,`tail_lambda_panel_c${P.tvC}_L${P.tvP}cm_spar${P.tvSD}_x2.stl`);
 document.getElementById('stlbf').onclick=()=>lastTail.fair&&saveSTL(lastTail.fair,`tail_strut_fairing_c${P.tvF}_L${lastTail.info.sF.toFixed(0)}cm_spar${P.tvSD}_x2.stl`);
@@ -2362,7 +2480,7 @@ function saveSTL(g,name){
 }
 window.__restoreOptEdge=()=>{ for(const [k,v] of Object.entries(PRESET_OPT_EDGE)){ P[k]=v; if(inputs[k]){ inputs[k].inp.value=v; } } schedule(); };   // 여유 되돌리기 전 최적화 끝값
 window.__restoreBeforeOpt=()=>{ for(const [k,v] of Object.entries(PRESET_BEFORE_OPT)){ P[k]=v; if(inputs[k]){ inputs[k].inp.value=v; } } schedule(); };   // 최적화 전 기본값으로 (콘솔에서 호출)
-window.__wing=()=>lastWing; window.__ail=()=>lastAil; window.__stlGeos=()=>({wingAil:lastAil&&lastAil.g, wingServoCut:lastAil&&lastAil.cut, body:mergeGeos([lastGeo,lastMount.boss,lastPocket.liner,lastLatch.ears,...(P.hatchOn?[lastNH.boss]:[]),...(lastGps?[lastGps.cup]:[]),...(XS()&&XS().ribs?[XS().ribs]:[])]), noseHatch:P.hatchOn?lastNH.geo:null, gpsCup:lastGps&&lastGps.cup, gpsCut:lastGps&&lastGps.cut, tbBore:XS()&&XS().bore, tail:XS()&&{stabFix:XS().stabFix,elev:XS().elev,fin:XS().finLower,rud:XS().rudL,pod:XS().block,podNose:XS().podNose,podTail:XS().podTail,podCut:XS().podCut}, tbSocket:XS()&&XS().socket, lid:mergeGeos([lastLid.geo,lastLatch.keeper]), plug:lastTail.info.TR&&lastTail.info.TR.plug, socket:lastLeg&&lastLeg.socket});   // 확인용 (STL 닫힘 검사)
+window.__wing=()=>lastWing; window.__ail=()=>lastAil; window.__stlGeos=()=>({wingAil:lastAil&&lastAil.g, wingServoCut:lastAil&&lastAil.cut, body:mergeGeos([lastGeo,lastMount.boss,lastPocket.liner,lastLatch.ears,...(P.hatchOn?[lastNH.boss]:[]),...(lastGps?[lastGps.cup]:[]),...(XS()&&XS().ribs?[XS().ribs]:[])]), noseHatch:P.hatchOn?lastNH.geo:null, gpsCup:lastGps&&lastGps.cup, gpsCut:lastGps&&lastGps.cut, tbBore:XS()&&XS().bore, tail:XS()&&{stabFix:XS().stabFix,elev:XS().elev,fin:XS().finLower,rud:XS().rudL,pod:XS().block,podNose:XS().podNose,podTail:XS().podTail,podCut:XS().podCut}, tbSocket:XS()&&XS().socket, lid:mergeGeos([lastLid.geo,lastLatch.keeper,...(lastWing?.userData.lidFair?[lastWing.userData.lidFair]:[])]), lidFair:lastWing?.userData.lidFair||null, wing:lastWing, plug:lastTail.info.TR&&lastTail.info.TR.plug, socket:lastLeg&&lastLeg.socket});   // 확인용 (STL 닫힘 검사)
 window.__section=section; window.__P=P; window.__render=()=>render(); window.__shellAft=shellAft; window.__metrics=metrics; window.__view=(tx,ty,tz,px,py,pz)=>{ controls.target.set(tx,ty,tz); camera.position.set(px,py,pz); camera.lookAt(controls.target); };   // 확인용 (카메라 맞춤)
 render();
 </script>
