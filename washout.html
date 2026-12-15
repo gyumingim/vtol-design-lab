@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>워시아웃 그림 설명</title>
+<style>
+body{margin:0;background:#0f1419;color:#e6e6e6;font-family:"Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;height:100vh}
+h2{margin:18px 0 4px;font-size:22px}
+p.sub{margin:0 0 8px;color:#9aa;font-size:15px;min-height:20px}
+svg{background:#161d24;border-radius:10px;width:min(96vw,900px);height:auto}
+.nav{margin:12px;display:flex;gap:14px;align-items:center}
+button{background:#2b3a48;color:#fff;border:0;border-radius:8px;padding:10px 22px;font-size:16px;cursor:pointer}
+button:hover{background:#3b5066}
+.lbl{font-size:15px;fill:#cfd8dc}
+.small{font-size:12px;fill:#8a9aa6}
+</style></head><body>
+<h2 id="title"></h2><p class="sub" id="sub"></p>
+<svg id="sv" viewBox="0 0 900 460"></svg>
+<div class="nav"><button id="prev">◀ 이전</button><span id="pg"></span><button id="next">다음 ▶</button></div>
+<script>
+const sv=document.getElementById('sv'), NS='http://www.w3.org/2000/svg';
+function el(t,a,par=sv){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);par.appendChild(e);return e}
+function txt(x,y,s,cls='lbl',anchor='middle',fill){const e=el('text',{x,y,class:cls,'text-anchor':anchor});if(fill)e.setAttribute('fill',fill);e.textContent=s;return e}
+// airfoil path (unit chord, LE at 0)
+function foil(c){let up=[],lo=[];for(let i=0;i<=30;i++){const x=(1-Math.cos(Math.PI*i/30))/2;const t=0.12*5*(0.2969*Math.sqrt(x)-0.126*x-0.3516*x*x+0.2843*x**3-0.1015*x**4);const cam=0.035*Math.sin(Math.PI*x);up.push([x*c,-(cam+t)*c]);lo.push([x*c,-(cam-t)*c]);}
+ return 'M'+up.map(p=>p.join(',')).join('L')+'L'+lo.reverse().map(p=>p.join(',')).join('L')+'Z'}
+function drawFoil(cx,cy,c,deg,color){const g=el('g',{transform:`translate(${cx},${cy}) rotate(${deg}) translate(${-c*0.25},0)`});el('path',{d:foil(c),fill:color,stroke:'#fff','stroke-opacity':.4},g);return g}
+function arrowWind(x,y,len){el('line',{x1:x,y1:y,x2:x+len,y2:y,stroke:'#5fa8d3','stroke-width':2});el('path',{d:`M${x+len},${y} l-9,-5 v10z`,fill:'#5fa8d3'})}
+
+const steps=[
+{t:'1. 워시아웃 = 날개를 끝으로 갈수록 살짝 비틀어 둔 것',s:'뿌리는 0°, 끝은 앞이 아래로 숙임 (실제 2°, 그림은 6배 과장)',draw(f){
+  const k=(Math.sin(f/50)+1)/2; // 0..1 loop
+  // top view wing
+  el('rect',{x:120,y:60,width:660,height:70,fill:'#2e4a5f',rx:6});
+  el('rect',{x:430,y:40,width:40,height:110,fill:'#55636e',rx:16});
+  txt(450,175,'몸통','small');
+  const spots=[[450,'뿌리',0],[615,'중간',-1],[770,'끝',-2]];
+  spots.forEach(([x,n],i)=>{el('line',{x1:x,y1:60,x2:x,y2:130,stroke:'#ffd54f','stroke-dasharray':'4 3'});});
+  txt(450,30,'위에서 본 날개 (점선 = 단면 위치)','small');
+  // sections
+  spots.forEach(([x,n,deg],i)=>{const cx=150+i*280, cy=320;
+    txt(cx+60,230,n+' 단면','lbl');
+    arrowWind(cx-70,cy+60,60);
+    el('line',{x1:cx-20,y1:cy,x2:cx+170,y2:cy,stroke:'#555','stroke-dasharray':'3 4'});
+    drawFoil(cx+30,cy,150,deg*6*k,i==2?'#ef8354':'#7fb3d5');
+    txt(cx+60,cy+90,(deg*k).toFixed(1)+'°',i==2?'lbl':'lbl','middle',i==2?'#ef8354':undefined);
+  });
+  txt(450,445,'바람(파랑)에 대해 끝이 덜 들려 있음 → 끝은 바람을 덜 세게 받음','small');
+}},
+{t:'2. 워시아웃 없음: 기수를 들수록 날개 끝이 먼저 실속',s:'끝이 먼저 힘을 잃으면 한쪽 날개가 툭 떨어져 기체가 뒤집힘',draw(f){wingStall(f,false)}},
+{t:'3. 워시아웃 있음: 몸통 쪽이 먼저 실속',s:'끝은 아직 살아 있어 에일러론이 듣고, 기체는 뒤집히지 않고 머리만 숙임',draw(f){wingStall(f,true)}},
+];
+function wingStall(f,wash){
+  const T=360, ph=f%T, a=Math.min(ph/220,1); // angle ramp then hold
+  const alpha=4+9.5*a; // 4..13.5 deg
+  // front view of plane rolling if tip stall
+  const stalledFrac=Math.max(0,(alpha-12)/1.5); // 0..1
+  let roll=0, pitch=0;
+  if(!wash&&stalledFrac>0){roll=Math.min(1,(ph-220)/80)*20*(ph>220?1:0)}
+  if(wash&&stalledFrac>0){pitch=Math.min(1,(ph-220)/80)}
+  // left: side view airfoil showing alpha
+  txt(180,40,'옆에서: 기수 드는 각도','small');
+  arrowWind(40,200,70);
+  drawFoil(200,200,170,alpha-(wash?0:0)-pitch*8,'#7fb3d5');
+  txt(200,290,'받음각 '+(alpha-pitch*8).toFixed(0)+'°','lbl');
+  // right: top view wing with stall shading per span station
+  txt(620,40,'위에서: 빨강 = 실속(양력 잃음)','small');
+  const g=el('g',{transform:`rotate(${roll} 620 200)`});
+  const N=24, x0=380, w=480;
+  for(let i=0;i<N;i++){const yfrac=Math.abs((i+0.5)/N*2-1); // 0 root ..1 tip
+    const local=wash? alpha+1.0-3*yfrac : alpha+1.5*yfrac;
+    // stall threshold 14 deg, tip-loaded when no washout
+    const st=local>14;
+    el('rect',{x:x0+i*w/N,y:170,width:w/N+0.5,height:60,fill:st?'#e63946':'#2e4a5f'},g);
+    if(st&&f%12<6) el('path',{d:`M${x0+i*w/N+5},232 q5,12 0,22`,stroke:'#e63946',fill:'none'},g);
+  }
+  el('rect',{x:600,y:150,width:40,height:100,fill:'#55636e',rx:14},g);
+  // ailerons
+  [[x0+20,'왼'],[x0+w-80,'오']].forEach(([x])=>el('rect',{x,y:222,width:60,height:8,fill:'#ffd54f'},g));
+  txt(620,330,'노랑 = 에일러론','small');
+  if(stalledFrac>0&&ph>220){
+    txt(620,380, wash?'끝은 살아 있음 → 에일러론 작동, 머리만 숙이며 회복':'날개 끝 실속 → 한쪽으로 휙 기움 (에일러론도 안 들음)','lbl','middle',wash?'#8bc34a':'#e63946');
+  }
+  txt(450,445,'(설명용 단순 그림, 각도·범위는 과장)','small');
+}
+let cur=0,f=0;
+function render(){sv.innerHTML='';steps[cur].draw(f);document.getElementById('title').textContent=steps[cur].t;document.getElementById('sub').textContent=steps[cur].s;document.getElementById('pg').textContent=(cur+1)+' / '+steps.length}
+function loop(){f++;render();requestAnimationFrame(loop)}
+document.getElementById('prev').onclick=()=>{cur=(cur+steps.length-1)%steps.length;f=0};
+document.getElementById('next').onclick=()=>{cur=(cur+1)%steps.length;f=0};
+loop();
+</script></body></html>

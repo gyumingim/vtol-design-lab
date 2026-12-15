@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>착륙 다리 비교</title>
+<style>
+body{margin:0;background:#0f1218;color:#e6e9ef;font-family:system-ui,"Malgun Gothic",sans-serif;font-size:15px;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:16px} h1{font-size:21px;margin:0 0 8px} h2{font-size:17px;margin:22px 0 6px}
+.box{background:#171b23;border:1px solid #2a313b;border-radius:10px;padding:12px 16px} .concl{border-color:#3ecf8e} .warn{border-color:#ff9a3c}
+table{border-collapse:collapse;width:100%;font-size:13px} th,td{border-bottom:1px solid #2a313b;padding:5px 6px;text-align:center;vertical-align:top} th{color:#9aa3b2;font-weight:600}
+.ok{color:#3ecf8e} .bad{color:#ff6b6b} small{color:#9aa3b2}
+.ch{width:100%;display:block;background:#0b0e13;border-radius:8px} .g{stroke:#1c222b} .t{fill:#6f7886;font-size:10px} .m{stroke:#9aa3b2;stroke-dasharray:5 4} .mt{fill:#c9ced8;font-size:12px}
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:12px} @media(max-width:800px){.two{grid-template-columns:1fr}} .two>div{min-width:0}
+code{color:#ffd27a}
+</style></head><body><div class="wrap">
+<h1>착륙 다리: 비행에 맞는 모양 찾기 (공부만, 설계 반영 전)</h1>
+<div class="box concl"><b>결론: (c) 붐 밑 유선형 기둥 4개 추천.</b> 리프트 모터 바로 아래에 짧은 기둥을 세우고, 배 밑 다리는 없앤다.<br>
+• <b>순항 항력</b>: 지금 둥근 봉 다리는 80 km/h 에서 약 <b>2.98 N → 전기 약 110 W</b> (추정). 둥근 봉은 공기를 크게 막는다 (Cd≈1.1). 
+유선형으로 바꾸면 약 <b>0.76 N → 28 W</b>, 즉 <b>약 82 W 절약</b> (추정, 범위 약 60~90 W). 기체 전체 항력의 큰 몫(추정 20~30%)이 지금 다리다.<br>
+• <b>안 넘어짐</b>: 발 간격이 86 × 86 cm 라 넘어지는 각 <b>64° / 64°</b> (지금 31°/31°). 울퉁불퉁한 풀밭·돌에 강하다.<br>
+• <b>배가 깨끗</b>: 폰 카메라 화면에 다리가 안 보이고 흙도 덜 튄다. 기둥은 모터 바로 밑 그늘에 있어 호버 추력 손실은 거의 0 (추정 0.1~0.3%).<br>
+• <b>힘 흐름이 좋다</b>: 땅이 붐을 위로 미는 방향 = 비행 때 양력·호버 추력과 같은 방향. 날개 뿌리에 거꾸로 힘이 안 걸린다.<br>
+• 푸셔 프롭 아래 여유 <b>3.5 cm</b>, 아래 지느러미 2.0 cm (지금 땅 높이 그대로: 배 밑 12.75 cm).<br>
+• 2순위 (b) 배 밑 유선형 다리: 항력은 비슷(24 W)하지만 넘어지는 각 31° 그대로, 벌어진 다리에 덮개 방향 맞추기가 까다롭다. 날개와 몸통을 완전히 따로 두고 싶으면 (b).</div>
+<div class="box warn" style="margin-top:10px"><b>조심할 것 (c)</b><br>
+• 다리가 날개(붐)에 달려 있으니 날개를 빼면 몸통은 혼자 못 선다 (푸셔 프롭 끝이 배보다 9.25 cm 아래). 몸통 받침대(폼 블록)를 쓰거나 날개를 뺄 땐 프롭을 먼저 뺀다.<br>
+• 한 발이 먼저 1 m/s 로 닿으면 붐 뿌리 굽힘 약 124.3 N·m, 응력 약 286 MPa (붐 Ø25/23 가정, 스트로크 15 mm). 카본 관 강도 안이지만 여유가 크지 않다. 
+<b>착륙 마지막 속도를 0.5 m/s 이하</b>로 하면 120 MPa 로 내려간다. 붐 두께와 붐-날개 고정부를 실측·확인할 것.<br>
+• 모든 딱딱한 다리는 스트로크가 짧으면 충격이 크다: 1 m/s 에서 평균 4 g 이하로 하려면 약 17.0 mm 눌림이 필요. 그래서 TPU 발을 크게 한다.</div>
+
+<h2>비교표 (80 km/h, 같은 계산 방법)</h2>
+<table><tr><th>안</th><th>CdA (cm²)</th><th>항력 (N)</th><th>전기 W<br><small>÷0.6</small></th><th>무게 (g)</th><th>넘어지는 각<br>옆 / 앞뒤</th><th>푸셔 여유 (cm)</th><th>1 m/s 착륙 평균 g<br><small>(눌림)</small></th><th>호버 아래로 막음</th><th>판정</th></tr>
+<tr><td style='text-align:left'>(a) 지금: 배 밑 카본봉 Ø16 ×4</td><td>98.6</td><td>2.98</td><td><b>110</b></td><td>160</td><td>31° / 31°</td><td>3.5</td><td>11.2 g (5 mm)</td><td>0 (프롭 원 밖)</td><td>기준</td></tr>
+<tr><td style='text-align:left'>(b) 배 밑 유선형 다리 (Ø16 봉 + 덮개)</td><td>21.7</td><td>0.66</td><td><b>24</b></td><td>240</td><td>31° / 31°</td><td>3.5</td><td>6.1 g (10 mm)</td><td>0</td><td>2순위</td></tr>
+<tr style="background:#13261d"><td style='text-align:left'>(c) 붐 밑 유선형 기둥 ×4 (모터 바로 아래)</td><td>25.0</td><td>0.76</td><td><b>28</b></td><td>210</td><td>64° / 64°</td><td>3.5</td><td>4.4 g (15 mm)</td><td>≈0.1–0.3% 추력 (모터 그늘 안, 추정)</td><td>추천</td></tr>
+<tr><td style='text-align:left'>(c') 붐 밑 둥근 봉 Ø16 (덮개 없음)</td><td>136.0</td><td>4.11</td><td><b>152</b></td><td>180</td><td>64° / 64°</td><td>3.5</td><td>4.4 g (15 mm)</td><td>≈0.2%</td><td>덮개 없으면 손해 큼</td></tr>
+<tr><td style='text-align:left'>(d) 휜 판 다리(bow) 2개 앞·뒤</td><td>29.1</td><td>0.88</td><td><b>33</b></td><td>220</td><td>46° / 30°</td><td>3.5</td><td>3.0 g (25 mm)</td><td>0</td><td>3순위</td></tr>
+<tr><td style='text-align:left'>(e) 접이식(리트랙트)</td><td>2.0</td><td>0.06</td><td><b>2</b></td><td>550</td><td>43° / 31°</td><td>3.5</td><td>6.1 g (10 mm)</td><td>0</td><td>과함</td></tr>
+<tr><td style='text-align:left'>(f) 다리 없이 배 착륙 (스키드 판)</td><td>2.0</td><td>0.06</td><td><b>2</b></td><td>80</td><td>—</td><td><span class="bad">−9.3 (닿음)</span></td><td>—</td><td>0</td><td>불가: 푸셔 프롭 끝이 배보다 9.25 cm 아래</td></tr>
+</table>
+<small>CdA = 항력계수 × 정면 넓이. 둥근 봉 Cd 1.1 (흐름에 비스듬하면 sin³ 로 줄임), 유선형 기둥 Cd 0.1, TPU 발 Cd 0.2, 이음부 가산 포함. 동압 302.5 Pa (해면 공기 1.225). 모두 <b>추정</b>.
+무게 차이 효과는 작다: 순항 유도항력 +1~2 W, 호버 +5~17 W (호버 전력 약 1142 W 추정, 무게^1.5 비례). (e) 접이식만 +84 W(호버) 로 크다.</small>
+
+<h2>그 밖의 비교</h2>
+<table><tr><th>안</th><th>폰 카메라</th><th>풀밭·거친 땅</th><th>출력</th><th>날개 탈착</th></tr><tr><td style='text-align:left'>(a) 지금: 배 밑 카본봉 Ø16 ×4</td><td style='text-align:left'>앞발 x≈14 cm: 카메라(8–12) 바로 옆, 넓은 화각 가장자리에 보일 수 있음(추정)</td><td style='text-align:left'>폭 25 cm: 5 cm 돌에 11° 기울어짐</td><td style='text-align:left'>소켓 출력 (있음)</td><td style='text-align:left'>영향 없음</td></tr>
+<tr><td style='text-align:left'>(b) 배 밑 유선형 다리 (Ø16 봉 + 덮개)</td><td style='text-align:left'>(a)와 같음</td><td style='text-align:left'>(a)와 같음</td><td style='text-align:left'>덮개 세로 출력 쉬움, 흐름 방향 맞추기 까다로움</td><td style='text-align:left'>영향 없음</td></tr>
+<tr><td style='text-align:left'>(c) 붐 밑 유선형 기둥 ×4 (모터 바로 아래)</td><td style='text-align:left'>배에 아무것도 없음: 화면 깨끗</td><td style='text-align:left'>폭 86×86 cm: 5 cm 돌에 3° 기울어짐</td><td style='text-align:left'>클램프·덮개·발 모두 출력 가능 (+Ø10 카본관 구매)</td><td style='text-align:left'>다리가 날개와 같이 빠짐 → 몸통만 놓을 받침 필요</td></tr>
+<tr><td style='text-align:left'>(d) 휜 판 다리(bow) 2개 앞·뒤</td><td style='text-align:left'>앞 bow x≈15: 카메라 옆</td><td style='text-align:left'>폭 44 cm</td><td style='text-align:left'>출력 불가 (카본/알루미늄 bow 구매)</td><td style='text-align:left'>영향 없음</td></tr>
+<tr><td style='text-align:left'>(e) 접이식(리트랙트)</td><td style='text-align:left'>접으면 깨끗</td><td style='text-align:left'>보통</td><td style='text-align:left'>기구 출력 일부 가능, 서보 2–4개</td><td style='text-align:left'>영향 없음</td></tr>
+<tr><td style='text-align:left'>(f) 다리 없이 배 착륙 (스키드 판)</td><td style='text-align:left'>카메라 창이 땅에 긁힘</td><td style='text-align:left'>나쁨</td><td style='text-align:left'>쉬움</td><td style='text-align:left'>영향 없음</td></tr>
+</table>
+
+<h2>추천 (c): 붐 밑 유선형 기둥 — 축척 그림</h2><div class='two'><div><small>옆에서 (가로 숫자 = 코에서 cm)</small><svg class="ch" viewBox="0 0 756 206">
+<line x1="0" x2="756" y1="192.5" y2="192.5" stroke="#7a5c3a" stroke-width="2"/><text class="t" x="4" y="205.5">땅</text>
+<line class="g" x1="22.0" x2="22.0" y1="4.4" y2="192.5"/><text class="t" x="16.0" y="203">-40</text>
+<line class="g" x1="66.0" x2="66.0" y1="4.4" y2="192.5"/><text class="t" x="60.0" y="203">-30</text>
+<line class="g" x1="110.0" x2="110.0" y1="4.4" y2="192.5"/><text class="t" x="104.0" y="203">-20</text>
+<line class="g" x1="154.0" x2="154.0" y1="4.4" y2="192.5"/><text class="t" x="148.0" y="203">-10</text>
+<line class="g" x1="198.0" x2="198.0" y1="4.4" y2="192.5"/><text class="t" x="192.0" y="203">0</text>
+<line class="g" x1="242.0" x2="242.0" y1="4.4" y2="192.5"/><text class="t" x="236.0" y="203">10</text>
+<line class="g" x1="286.0" x2="286.0" y1="4.4" y2="192.5"/><text class="t" x="280.0" y="203">20</text>
+<line class="g" x1="330.0" x2="330.0" y1="4.4" y2="192.5"/><text class="t" x="324.0" y="203">30</text>
+<line class="g" x1="374.0" x2="374.0" y1="4.4" y2="192.5"/><text class="t" x="368.0" y="203">40</text>
+<line class="g" x1="418.0" x2="418.0" y1="4.4" y2="192.5"/><text class="t" x="412.0" y="203">50</text>
+<line class="g" x1="462.0" x2="462.0" y1="4.4" y2="192.5"/><text class="t" x="456.0" y="203">60</text>
+<line class="g" x1="506.0" x2="506.0" y1="4.4" y2="192.5"/><text class="t" x="500.0" y="203">70</text>
+<line class="g" x1="550.0" x2="550.0" y1="4.4" y2="192.5"/><text class="t" x="544.0" y="203">80</text>
+<line class="g" x1="594.0" x2="594.0" y1="4.4" y2="192.5"/><text class="t" x="588.0" y="203">90</text>
+<line class="g" x1="638.0" x2="638.0" y1="4.4" y2="192.5"/><text class="t" x="632.0" y="203">100</text>
+<line class="g" x1="682.0" x2="682.0" y1="4.4" y2="192.5"/><text class="t" x="676.0" y="203">110</text>
+<line class="g" x1="726.0" x2="726.0" y1="4.4" y2="192.5"/><text class="t" x="720.0" y="203">120</text>
+<polygon points="198.0,125.4 211.2,107.8 237.6,90.2 277.2,81.4 426.8,81.4 532.4,99.0 638.0,105.6 717.2,105.6 717.2,114.4 638.0,114.4 532.4,121.0 426.8,136.4 215.6,136.4 202.4,132.0" fill="#9fb3c8" fill-opacity=".25" stroke="#9fb3c8"/>
+<ellipse cx="343.2" cy="92.8" rx="57.2" ry="7.0" fill="#d9dee6" fill-opacity=".5"/>
+<rect x="110.4" y="101.2" width="413.6" height="11.0" fill="#555c66"/>
+<rect x="114.8" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="27.5" x2="228.6" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<rect x="493.2" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="405.9" x2="607.0" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<polygon points="629.2,81.4 673.2,4.4 701.8,4.4 701.8,81.4" fill="#d9dee6" fill-opacity=".5"/>
+<polygon points="644.6,114.4 655.6,183.7 701.8,183.7 701.8,114.4" fill="#d9dee6" fill-opacity=".5"/>
+<line x1="723.8" x2="723.8" y1="42.9" y2="177.1" stroke="#ffb020" stroke-width="2"/>
+<text class="mt" x="665.8" y="188.5">↕3.5 cm</text>
+<rect x="233.2" y="133.8" width="17.6" height="2.6" fill="#4fa3ff"/>
+<circle cx="317.2" cy="99.4" r="5" fill="#3ecf8e"/>
+<rect x="117.0" y="98.6" width="22.0" height="26.8" rx="4" fill="#e07b39" fill-opacity=".8"/><polygon points="122.8,125.4 140.4,125.4 140.4,179.3 122.8,179.3" fill="#3ecf8e" fill-opacity=".85"/><ellipse cx="130.2" cy="185.9" rx="11.0" ry="6.6" fill="#555"/><rect x="495.4" y="98.6" width="22.0" height="26.8" rx="4" fill="#e07b39" fill-opacity=".8"/><polygon points="501.2,125.4 518.8,125.4 518.8,179.3 501.2,179.3" fill="#3ecf8e" fill-opacity=".85"/><ellipse cx="508.6" cy="185.9" rx="11.0" ry="6.6" fill="#555"/>
+</svg></div><div><small>앞에서 (점선 = 무게중심→발, 넘어지는 각)</small><svg class="ch" viewBox="0 0 633 206">
+<line x1="0" x2="633" y1="192.5" y2="192.5" stroke="#7a5c3a" stroke-width="2"/>
+<circle cx="316.8" cy="110.0" r="67.1" fill="none" stroke="#ffb020" stroke-dasharray="4 4"/>
+<rect x="286.0" y="81.4" width="61.6" height="55.0" rx="8.8" fill="#9fb3c8" fill-opacity=".3" stroke="#9fb3c8"/>
+<rect x="8.8" y="90.2" width="616.0" height="5.3" fill="#d9dee6" fill-opacity=".6"/>
+<circle cx="127.6" cy="106.7" r="5.5" fill="#555c66"/><rect x="114.4" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="27.1" x2="228.1" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<circle cx="506.0" cy="106.7" r="5.5" fill="#555c66"/><rect x="492.8" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="405.5" x2="606.5" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<line x1="316.8" x2="316.8" y1="136.4" y2="183.7" stroke="#d9dee6" stroke-width="2"/>
+<rect x="118.8" y="98.6" width="17.6" height="26.8" rx="4" fill="#e07b39" fill-opacity=".8"/><rect x="125.0" y="125.4" width="5.3" height="53.9" fill="#3ecf8e"/><ellipse cx="127.6" cy="185.9" rx="6.6" ry="6.6" fill="#555"/><rect x="497.2" y="98.6" width="17.6" height="26.8" rx="4" fill="#e07b39" fill-opacity=".8"/><rect x="503.4" y="125.4" width="5.3" height="53.9" fill="#3ecf8e"/><ellipse cx="506.0" cy="185.9" rx="6.6" ry="6.6" fill="#555"/>
+<line class="m" x1="316.8" y1="99.4" x2="127.6" y2="192.5"/>
+<line class="m" x1="316.8" y1="99.4" x2="506.0" y2="192.5"/>
+<circle cx="316.8" cy="99.4" r="5" fill="#3ecf8e"/>
+</svg></div></div>
+<h2>2순위 (b): 배 밑 유선형 다리 (위치는 지금과 같음)</h2><div class='two'><div><small>옆에서 (가로 숫자 = 코에서 cm)</small><svg class="ch" viewBox="0 0 756 206">
+<line x1="0" x2="756" y1="192.5" y2="192.5" stroke="#7a5c3a" stroke-width="2"/><text class="t" x="4" y="205.5">땅</text>
+<line class="g" x1="22.0" x2="22.0" y1="4.4" y2="192.5"/><text class="t" x="16.0" y="203">-40</text>
+<line class="g" x1="66.0" x2="66.0" y1="4.4" y2="192.5"/><text class="t" x="60.0" y="203">-30</text>
+<line class="g" x1="110.0" x2="110.0" y1="4.4" y2="192.5"/><text class="t" x="104.0" y="203">-20</text>
+<line class="g" x1="154.0" x2="154.0" y1="4.4" y2="192.5"/><text class="t" x="148.0" y="203">-10</text>
+<line class="g" x1="198.0" x2="198.0" y1="4.4" y2="192.5"/><text class="t" x="192.0" y="203">0</text>
+<line class="g" x1="242.0" x2="242.0" y1="4.4" y2="192.5"/><text class="t" x="236.0" y="203">10</text>
+<line class="g" x1="286.0" x2="286.0" y1="4.4" y2="192.5"/><text class="t" x="280.0" y="203">20</text>
+<line class="g" x1="330.0" x2="330.0" y1="4.4" y2="192.5"/><text class="t" x="324.0" y="203">30</text>
+<line class="g" x1="374.0" x2="374.0" y1="4.4" y2="192.5"/><text class="t" x="368.0" y="203">40</text>
+<line class="g" x1="418.0" x2="418.0" y1="4.4" y2="192.5"/><text class="t" x="412.0" y="203">50</text>
+<line class="g" x1="462.0" x2="462.0" y1="4.4" y2="192.5"/><text class="t" x="456.0" y="203">60</text>
+<line class="g" x1="506.0" x2="506.0" y1="4.4" y2="192.5"/><text class="t" x="500.0" y="203">70</text>
+<line class="g" x1="550.0" x2="550.0" y1="4.4" y2="192.5"/><text class="t" x="544.0" y="203">80</text>
+<line class="g" x1="594.0" x2="594.0" y1="4.4" y2="192.5"/><text class="t" x="588.0" y="203">90</text>
+<line class="g" x1="638.0" x2="638.0" y1="4.4" y2="192.5"/><text class="t" x="632.0" y="203">100</text>
+<line class="g" x1="682.0" x2="682.0" y1="4.4" y2="192.5"/><text class="t" x="676.0" y="203">110</text>
+<line class="g" x1="726.0" x2="726.0" y1="4.4" y2="192.5"/><text class="t" x="720.0" y="203">120</text>
+<polygon points="198.0,125.4 211.2,107.8 237.6,90.2 277.2,81.4 426.8,81.4 532.4,99.0 638.0,105.6 717.2,105.6 717.2,114.4 638.0,114.4 532.4,121.0 426.8,136.4 215.6,136.4 202.4,132.0" fill="#9fb3c8" fill-opacity=".25" stroke="#9fb3c8"/>
+<ellipse cx="343.2" cy="92.8" rx="57.2" ry="7.0" fill="#d9dee6" fill-opacity=".5"/>
+<rect x="110.4" y="101.2" width="413.6" height="11.0" fill="#555c66"/>
+<rect x="114.8" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="27.5" x2="228.6" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<rect x="493.2" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="405.9" x2="607.0" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<polygon points="629.2,81.4 673.2,4.4 701.8,4.4 701.8,81.4" fill="#d9dee6" fill-opacity=".5"/>
+<polygon points="644.6,114.4 655.6,183.7 701.8,183.7 701.8,114.4" fill="#d9dee6" fill-opacity=".5"/>
+<line x1="723.8" x2="723.8" y1="42.9" y2="177.1" stroke="#ffb020" stroke-width="2"/>
+<text class="mt" x="665.8" y="188.5">↕3.5 cm</text>
+<rect x="233.2" y="133.8" width="17.6" height="2.6" fill="#4fa3ff"/>
+<circle cx="317.2" cy="99.4" r="5" fill="#3ecf8e"/>
+<polygon points="268.4,139.0 294.8,139.0 273.2,184.8 246.8,184.8" fill="#c0c6d0" fill-opacity=".8"/><ellipse cx="260.0" cy="186.6" rx="11.0" ry="6.2" fill="#555"/><polygon points="338.8,139.0 365.2,139.0 386.8,184.8 360.4,184.8" fill="#c0c6d0" fill-opacity=".8"/><ellipse cx="373.6" cy="186.6" rx="11.0" ry="6.2" fill="#555"/>
+</svg></div><div><small>앞에서 (점선 = 무게중심→발, 넘어지는 각)</small><svg class="ch" viewBox="0 0 633 206">
+<line x1="0" x2="633" y1="192.5" y2="192.5" stroke="#7a5c3a" stroke-width="2"/>
+<circle cx="316.8" cy="110.0" r="67.1" fill="none" stroke="#ffb020" stroke-dasharray="4 4"/>
+<rect x="286.0" y="81.4" width="61.6" height="55.0" rx="8.8" fill="#9fb3c8" fill-opacity=".3" stroke="#9fb3c8"/>
+<rect x="8.8" y="90.2" width="616.0" height="5.3" fill="#d9dee6" fill-opacity=".6"/>
+<circle cx="127.6" cy="106.7" r="5.5" fill="#555c66"/><rect x="114.4" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="27.1" x2="228.1" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<circle cx="506.0" cy="106.7" r="5.5" fill="#555c66"/><rect x="492.8" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="405.5" x2="606.5" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<line x1="316.8" x2="316.8" y1="136.4" y2="183.7" stroke="#d9dee6" stroke-width="2"/>
+<line x1="301.4" y1="139.0" x2="260.6" y2="185.7" stroke="#c0c6d0" stroke-width="8.8" stroke-linecap="round"/><ellipse cx="260.6" cy="186.6" rx="6.6" ry="6.2" fill="#555"/><line x1="332.2" y1="139.0" x2="373.0" y2="185.7" stroke="#c0c6d0" stroke-width="8.8" stroke-linecap="round"/><ellipse cx="373.0" cy="186.6" rx="6.6" ry="6.2" fill="#555"/>
+<line class="m" x1="316.8" y1="99.4" x2="260.6" y2="192.5"/>
+<line class="m" x1="316.8" y1="99.4" x2="373.0" y2="192.5"/>
+<circle cx="316.8" cy="99.4" r="5" fill="#3ecf8e"/>
+</svg></div></div>
+<h2>3순위 (d): 휜 판 다리(bow) 앞·뒤 2개</h2><div class='two'><div><small>옆에서 (가로 숫자 = 코에서 cm)</small><svg class="ch" viewBox="0 0 756 206">
+<line x1="0" x2="756" y1="192.5" y2="192.5" stroke="#7a5c3a" stroke-width="2"/><text class="t" x="4" y="205.5">땅</text>
+<line class="g" x1="22.0" x2="22.0" y1="4.4" y2="192.5"/><text class="t" x="16.0" y="203">-40</text>
+<line class="g" x1="66.0" x2="66.0" y1="4.4" y2="192.5"/><text class="t" x="60.0" y="203">-30</text>
+<line class="g" x1="110.0" x2="110.0" y1="4.4" y2="192.5"/><text class="t" x="104.0" y="203">-20</text>
+<line class="g" x1="154.0" x2="154.0" y1="4.4" y2="192.5"/><text class="t" x="148.0" y="203">-10</text>
+<line class="g" x1="198.0" x2="198.0" y1="4.4" y2="192.5"/><text class="t" x="192.0" y="203">0</text>
+<line class="g" x1="242.0" x2="242.0" y1="4.4" y2="192.5"/><text class="t" x="236.0" y="203">10</text>
+<line class="g" x1="286.0" x2="286.0" y1="4.4" y2="192.5"/><text class="t" x="280.0" y="203">20</text>
+<line class="g" x1="330.0" x2="330.0" y1="4.4" y2="192.5"/><text class="t" x="324.0" y="203">30</text>
+<line class="g" x1="374.0" x2="374.0" y1="4.4" y2="192.5"/><text class="t" x="368.0" y="203">40</text>
+<line class="g" x1="418.0" x2="418.0" y1="4.4" y2="192.5"/><text class="t" x="412.0" y="203">50</text>
+<line class="g" x1="462.0" x2="462.0" y1="4.4" y2="192.5"/><text class="t" x="456.0" y="203">60</text>
+<line class="g" x1="506.0" x2="506.0" y1="4.4" y2="192.5"/><text class="t" x="500.0" y="203">70</text>
+<line class="g" x1="550.0" x2="550.0" y1="4.4" y2="192.5"/><text class="t" x="544.0" y="203">80</text>
+<line class="g" x1="594.0" x2="594.0" y1="4.4" y2="192.5"/><text class="t" x="588.0" y="203">90</text>
+<line class="g" x1="638.0" x2="638.0" y1="4.4" y2="192.5"/><text class="t" x="632.0" y="203">100</text>
+<line class="g" x1="682.0" x2="682.0" y1="4.4" y2="192.5"/><text class="t" x="676.0" y="203">110</text>
+<line class="g" x1="726.0" x2="726.0" y1="4.4" y2="192.5"/><text class="t" x="720.0" y="203">120</text>
+<polygon points="198.0,125.4 211.2,107.8 237.6,90.2 277.2,81.4 426.8,81.4 532.4,99.0 638.0,105.6 717.2,105.6 717.2,114.4 638.0,114.4 532.4,121.0 426.8,136.4 215.6,136.4 202.4,132.0" fill="#9fb3c8" fill-opacity=".25" stroke="#9fb3c8"/>
+<ellipse cx="343.2" cy="92.8" rx="57.2" ry="7.0" fill="#d9dee6" fill-opacity=".5"/>
+<rect x="110.4" y="101.2" width="413.6" height="11.0" fill="#555c66"/>
+<rect x="114.8" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="27.5" x2="228.6" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<rect x="493.2" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="405.9" x2="607.0" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<polygon points="629.2,81.4 673.2,4.4 701.8,4.4 701.8,81.4" fill="#d9dee6" fill-opacity=".5"/>
+<polygon points="644.6,114.4 655.6,183.7 701.8,183.7 701.8,114.4" fill="#d9dee6" fill-opacity=".5"/>
+<line x1="723.8" x2="723.8" y1="42.9" y2="177.1" stroke="#ffb020" stroke-width="2"/>
+<text class="mt" x="665.8" y="188.5">↕3.5 cm</text>
+<rect x="233.2" y="133.8" width="17.6" height="2.6" fill="#4fa3ff"/>
+<circle cx="317.2" cy="99.4" r="5" fill="#3ecf8e"/>
+<rect x="254.8" y="136.4" width="17.6" height="56.1" fill="#6a7b8c"/><rect x="362.1" y="136.4" width="17.6" height="56.1" fill="#6a7b8c"/>
+</svg></div><div><small>앞에서 (점선 = 무게중심→발, 넘어지는 각)</small><svg class="ch" viewBox="0 0 633 206">
+<line x1="0" x2="633" y1="192.5" y2="192.5" stroke="#7a5c3a" stroke-width="2"/>
+<circle cx="316.8" cy="110.0" r="67.1" fill="none" stroke="#ffb020" stroke-dasharray="4 4"/>
+<rect x="286.0" y="81.4" width="61.6" height="55.0" rx="8.8" fill="#9fb3c8" fill-opacity=".3" stroke="#9fb3c8"/>
+<rect x="8.8" y="90.2" width="616.0" height="5.3" fill="#d9dee6" fill-opacity=".6"/>
+<circle cx="127.6" cy="106.7" r="5.5" fill="#555c66"/><rect x="114.4" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="27.1" x2="228.1" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<circle cx="506.0" cy="106.7" r="5.5" fill="#555c66"/><rect x="492.8" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="405.5" x2="606.5" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<line x1="316.8" x2="316.8" y1="136.4" y2="183.7" stroke="#d9dee6" stroke-width="2"/>
+<path d="M294.8,136.4 Q228.8,136.4 220.0,192.5" fill="none" stroke="#6a7b8c" stroke-width="2.2"/><path d="M338.8,136.4 Q404.8,136.4 413.6,192.5" fill="none" stroke="#6a7b8c" stroke-width="2.2"/>
+<line class="m" x1="316.8" y1="99.4" x2="220.0" y2="192.5"/>
+<line class="m" x1="316.8" y1="99.4" x2="413.6" y2="192.5"/>
+<circle cx="316.8" cy="99.4" r="5" fill="#3ecf8e"/>
+</svg></div></div>
+<h2>참고 (a): 지금 다리</h2><div class='two'><div><small>옆에서 (가로 숫자 = 코에서 cm)</small><svg class="ch" viewBox="0 0 756 206">
+<line x1="0" x2="756" y1="192.5" y2="192.5" stroke="#7a5c3a" stroke-width="2"/><text class="t" x="4" y="205.5">땅</text>
+<line class="g" x1="22.0" x2="22.0" y1="4.4" y2="192.5"/><text class="t" x="16.0" y="203">-40</text>
+<line class="g" x1="66.0" x2="66.0" y1="4.4" y2="192.5"/><text class="t" x="60.0" y="203">-30</text>
+<line class="g" x1="110.0" x2="110.0" y1="4.4" y2="192.5"/><text class="t" x="104.0" y="203">-20</text>
+<line class="g" x1="154.0" x2="154.0" y1="4.4" y2="192.5"/><text class="t" x="148.0" y="203">-10</text>
+<line class="g" x1="198.0" x2="198.0" y1="4.4" y2="192.5"/><text class="t" x="192.0" y="203">0</text>
+<line class="g" x1="242.0" x2="242.0" y1="4.4" y2="192.5"/><text class="t" x="236.0" y="203">10</text>
+<line class="g" x1="286.0" x2="286.0" y1="4.4" y2="192.5"/><text class="t" x="280.0" y="203">20</text>
+<line class="g" x1="330.0" x2="330.0" y1="4.4" y2="192.5"/><text class="t" x="324.0" y="203">30</text>
+<line class="g" x1="374.0" x2="374.0" y1="4.4" y2="192.5"/><text class="t" x="368.0" y="203">40</text>
+<line class="g" x1="418.0" x2="418.0" y1="4.4" y2="192.5"/><text class="t" x="412.0" y="203">50</text>
+<line class="g" x1="462.0" x2="462.0" y1="4.4" y2="192.5"/><text class="t" x="456.0" y="203">60</text>
+<line class="g" x1="506.0" x2="506.0" y1="4.4" y2="192.5"/><text class="t" x="500.0" y="203">70</text>
+<line class="g" x1="550.0" x2="550.0" y1="4.4" y2="192.5"/><text class="t" x="544.0" y="203">80</text>
+<line class="g" x1="594.0" x2="594.0" y1="4.4" y2="192.5"/><text class="t" x="588.0" y="203">90</text>
+<line class="g" x1="638.0" x2="638.0" y1="4.4" y2="192.5"/><text class="t" x="632.0" y="203">100</text>
+<line class="g" x1="682.0" x2="682.0" y1="4.4" y2="192.5"/><text class="t" x="676.0" y="203">110</text>
+<line class="g" x1="726.0" x2="726.0" y1="4.4" y2="192.5"/><text class="t" x="720.0" y="203">120</text>
+<polygon points="198.0,125.4 211.2,107.8 237.6,90.2 277.2,81.4 426.8,81.4 532.4,99.0 638.0,105.6 717.2,105.6 717.2,114.4 638.0,114.4 532.4,121.0 426.8,136.4 215.6,136.4 202.4,132.0" fill="#9fb3c8" fill-opacity=".25" stroke="#9fb3c8"/>
+<ellipse cx="343.2" cy="92.8" rx="57.2" ry="7.0" fill="#d9dee6" fill-opacity=".5"/>
+<rect x="110.4" y="101.2" width="413.6" height="11.0" fill="#555c66"/>
+<rect x="114.8" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="27.5" x2="228.6" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<rect x="493.2" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="405.9" x2="607.0" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<polygon points="629.2,81.4 673.2,4.4 701.8,4.4 701.8,81.4" fill="#d9dee6" fill-opacity=".5"/>
+<polygon points="644.6,114.4 655.6,183.7 701.8,183.7 701.8,114.4" fill="#d9dee6" fill-opacity=".5"/>
+<line x1="723.8" x2="723.8" y1="42.9" y2="177.1" stroke="#ffb020" stroke-width="2"/>
+<text class="mt" x="665.8" y="188.5">↕3.5 cm</text>
+<rect x="233.2" y="133.8" width="17.6" height="2.6" fill="#4fa3ff"/>
+<circle cx="317.2" cy="99.4" r="5" fill="#3ecf8e"/>
+<line x1="281.6" y1="139.0" x2="260.0" y2="187.7" stroke="#2b2f36" stroke-width="7.040000000000001" stroke-linecap="round"/><circle cx="260.0" cy="187.7" r="4.8" fill="#222"/><line x1="352.0" y1="139.0" x2="373.6" y2="187.7" stroke="#2b2f36" stroke-width="7.040000000000001" stroke-linecap="round"/><circle cx="373.6" cy="187.7" r="4.8" fill="#222"/>
+</svg></div><div><small>앞에서 (점선 = 무게중심→발, 넘어지는 각)</small><svg class="ch" viewBox="0 0 633 206">
+<line x1="0" x2="633" y1="192.5" y2="192.5" stroke="#7a5c3a" stroke-width="2"/>
+<circle cx="316.8" cy="110.0" r="67.1" fill="none" stroke="#ffb020" stroke-dasharray="4 4"/>
+<rect x="286.0" y="81.4" width="61.6" height="55.0" rx="8.8" fill="#9fb3c8" fill-opacity=".3" stroke="#9fb3c8"/>
+<rect x="8.8" y="90.2" width="616.0" height="5.3" fill="#d9dee6" fill-opacity=".6"/>
+<circle cx="127.6" cy="106.7" r="5.5" fill="#555c66"/><rect x="114.4" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="27.1" x2="228.1" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<circle cx="506.0" cy="106.7" r="5.5" fill="#555c66"/><rect x="492.8" y="87.1" width="26.4" height="14.1" fill="#8a939e"/>
+<line x1="405.5" x2="606.5" y1="82.7" y2="82.7" stroke="#ffb020" stroke-width="2"/>
+<line x1="316.8" x2="316.8" y1="136.4" y2="183.7" stroke="#d9dee6" stroke-width="2"/>
+<line x1="301.4" y1="139.0" x2="260.6" y2="187.7" stroke="#2b2f36" stroke-width="7.040000000000001" stroke-linecap="round"/><circle cx="260.6" cy="187.7" r="4.8" fill="#222"/><line x1="332.2" y1="139.0" x2="373.0" y2="187.7" stroke="#2b2f36" stroke-width="7.040000000000001" stroke-linecap="round"/><circle cx="373.0" cy="187.7" r="4.8" fill="#222"/>
+<line class="m" x1="316.8" y1="99.4" x2="260.6" y2="192.5"/>
+<line class="m" x1="316.8" y1="99.4" x2="373.0" y2="192.5"/>
+<circle cx="316.8" cy="99.4" r="5" fill="#3ecf8e"/>
+</svg></div></div>
+<small>초록 점 = 무게중심 (코에서 27.1 cm, 배 위 8.4 cm 가정). 주황 = 프롭. 파랑 = 폰 카메라 창. 몸통 모양은 개략.</small>
+
+<h2>(c) 만드는 치수 (나중에 fuselage.html 에 넣을 때)</h2>
+<div class="box"><table>
+<tr><th>부품</th><th style="text-align:left">치수·재료</th></tr>
+<tr><td>위치</td><td style="text-align:left">리프트 모터 4개 바로 아래: x = −15.9 cm, +70.1 cm (코에서), y = ±43 cm</td></tr>
+<tr><td>붐 클램프</td><td style="text-align:left">PETG 또는 PA-CF, 두 쪽으로 나뉜 고리 (Ø25 붐), 폭 40~50 mm, M3 2개. 모터 장착 나사 자리와 겹치게 해서 힘이 바로 모터 받침으로. 아래에 Ø10 구멍 깊이 30 mm</td></tr>
+<tr><td>기둥 심</td><td style="text-align:left">카본 관 Ø10/8 mm, 길이 약 180 mm (클램프에 30 mm 꽂힘), 수직</td></tr>
+<tr><td>기둥 덮개</td><td style="text-align:left">대칭 익형 두께 30% (NACA 0030 꼴): 시위 40 mm, 두께 12 mm, 길이 약 120 mm. 세로로 출력(층이 수평), 관에 끼워 접착. 시위를 비행 방향(x)에 정확히 맞춤</td></tr>
+<tr><td>발</td><td style="text-align:left">TPU 95A 물방울 모양 30 W × 50 L × 30 H mm, 속 빈 채움 15~20% → 약 15 mm 눌림 (시험으로 확인)</td></tr>
+<tr><td>땅 높이</td><td style="text-align:left">배 밑 12.75 cm (지금과 같음). 붐 아래면 → 땅 약 18.3 cm (붐 아래면 배 위 5.5 cm 가정)</td></tr>
+<tr><td>결과</td><td style="text-align:left">넘어지는 각 64°/64°, 푸셔 여유 3.5 cm, 아래 지느러미 2.0 cm. 꼬리 쪽으로 약 2.6° 기울면 아래 지느러미가 먼저 닿아 프롭을 지킨다 (지금 다리는 1.5°)</td></tr>
+<tr><td>없앨 것</td><td style="text-align:left">배 밑 소켓 4개와 Ø16 봉 (약 160 g). 타공판은 다른 용도로 남겨도 됨</td></tr>
+<tr><td>펌웨어</td><td style="text-align:left">착륙 마지막 속도 0.5 m/s 이하 (PX4/ArduPilot 착륙 속도 파라미터)</td></tr>
+</table></div>
+
+<h2>각 안 짧은 설명</h2>
+<div class="box">
+<b>(a) 지금</b>: 둥근 봉이 바람을 정면으로 막아 항력이 가장 크다. 넘어지는 각 31° 로 기준은 넘지만 폭이 좁다.<br>
+<b>(b) 배 밑 유선형</b>: 항력은 크게 준다. 다만 Ø16 봉을 감싸려면 덮개가 두꺼워(20 mm) 지고, 다리가 옆으로 40° 벌어져 있어 덮개를 비행 방향에 맞추기 어렵다. 앞발이 카메라 옆.<br>
+<b>(c) 붐 밑 기둥</b>: 상용 쿼드플레인에서 흔한 배치. 예: DeltaQuad 는 착륙 다리가 VTOL 팔(붐)에 꽂힌다 (아래 출처). 
+덮개 없이 둥근 봉으로 하면 오히려 더 나쁘다 ((c′) 152 W). <b>유선형 덮개가 핵심</b>. 붐 아래 가로 스키드(헬기식)는 프롭 바로 아래를 가로질러 호버 추력을 약 1.5~3% 깎으므로 피한다 (추정).<br>
+<b>(d) 휜 판(bow)</b>: 판이 휘면서 충격을 잘 먹는다 (눌림 25 mm, 평균 3 g). 하지만 출력할 수 없고 (카본/알루미늄 구매), 앞뒤 넘어지는 각을 30° 로 맞추려면 앞 bow 가 x≈15 cm 로 카메라 옆에 온다.<br>
+<b>(e) 접이식·꼬리앉기 삼발이</b>: 꼬리앉기 삼발이는 기체가 서서 착륙하는 방식이라 이 쿼드플레인(수평 자세 착륙)과 맞지 않는다. 접이식은 접으면 항력이 거의 0 이지만 유선형 (c) 대비 아끼는 건 약 26 W 뿐이고, 무게 +400 g 가 호버 전력을 약 +80 W 늘린다. 14×12.5 cm 몸통엔 배터리 때문에 넣을 자리도 없다. 서보 고장 = 대회 실패. <b>과함</b>.<br>
+<b>(f) 다리 없이 배 착륙</b>: 푸셔 프롭(Ø30.5, 축이 배 위 6 cm)의 끝이 배보다 9.25 cm 아래라 <b>땅에 닿는다. 불가</b>. 카메라 창도 긁힌다. (프롭이 접히는 틸트로터 기체는 배 착륙을 하지만 이 기체와 구조가 다르다.)</div>
+
+<h2>대회 조건</h2><div class="box">수직 착륙만, 활주로 없음 → 바퀴·활주 하중이 필요 없다. 착륙 자리가 고르지 않을 수 있으니 넓은 발 간격과 높은 넘어지는 각이 유리하다 (대회 규칙의 착륙장 조건은 확인 안 함, 가정).</div>
+
+<h2>추정·가정 목록</h2><div class="box"><small>
+• 무게중심 높이 배 위 8.4 cm, 앞뒤 27.1 cm (가정). 땅 = 배 밑 12.75 cm (지금 fuselage.html 기본값에서 계산).<br>
+• 붐 아래면 배 위 약 5.5 cm, 리프트 프롭 면 약 12.2 cm (날개 높이·두께에서 어림, 가정). 붐 관 Ø25/23 mm (벽 두께 가정).<br>
+• 지금 Ø16 봉은 관(16/14)으로 가정 → 무게. 꽉 찬 봉이면 다리 무게 약 +140 g.<br>
+• Cd 값 (둥근 봉 1.1, 유선형 0.1, 발 0.2, bow 모서리 0.5) 은 교과서 근사 (추정). 레이놀즈 수가 낮아(시위 40 mm → 약 6만) 유선형 Cd 가 0.15~0.2 일 수도 있음 → 그래도 (c) 는 약 35~45 W, 절약 65 W 이상.<br>
+• 프롭 효율 0.6, 기체 전체 순항 항력 8~10 N (모두 추정). 이음부 간섭은 대략 가산.<br>
+• 착륙 눌림 길이(지금 5 mm, TPU 발 15 mm, bow 25 mm)는 추정 → 낙하 시험으로 확인.<br>
+• 카메라 위치 x 8~12 cm (가정), 화각에 다리가 보일지는 추정.</small></div>
+
+<h2>출처</h2><div class="box"><small>
+• DeltaQuad 문서: 착륙 다리가 VTOL 팔(arm)에 장착, 서보로 접힘 — <a style="color:#7fb3ff" href="https://docs.deltaquad.com/tac/maintenance/landing-gear-replacement">docs.deltaquad.com/tac/maintenance/landing-gear-replacement</a><br>
+• Foxtech Great Shark 매뉴얼 (작은 공간에서 수직 이착륙 언급, 다리 구조는 확인 못 함) — <a style="color:#7fb3ff" href="https://f.foxtech.com/manual/greatshark-manual-240113.pdf">f.foxtech.com/manual/greatshark-manual-240113.pdf</a><br>
+• 붐 밑 착륙장치 배치 특허 예 (US5145129A) — <a style="color:#7fb3ff" href="https://patents.google.com/patent/US5145129">patents.google.com/patent/US5145129</a><br>
+그 밖의 "상용 쿼드플레인에서 흔함"은 일반 관찰이며, 기종별 확인은 위 DeltaQuad 만 했다.</small></div>
+<p><small>만든 시각 2026-12-10T13:04:55 · 입력·계산: legs_data.json · fuselage.html 은 읽기만 함</small></p>
+</div></body></html>

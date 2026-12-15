@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무인기 공력 계산기 (3D)</title>
+<style>
+  :root{--bg:#0f1318;--panel:#171c23;--line:#2a313b;--txt:#e6e9ee;--sub:#9aa4b1;--acc:#4fa3ff;--ok:#3ecf8e;--warn:#ffb020;--bad:#ff5a5a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:13px}
+  #app{display:grid;grid-template-columns:320px 1fr 340px;height:100vh}
+  .side{overflow-y:auto;padding:12px 14px;background:var(--panel);border-right:1px solid var(--line)}
+  .side.right{border-right:none;border-left:1px solid var(--line)}
+  h1{font-size:15px;margin:0 0 4px}
+  h2{font-size:12px;color:var(--acc);margin:16px 0 6px;text-transform:uppercase;letter-spacing:.05em}
+  .hint{color:var(--sub);font-size:11.5px;line-height:1.5}
+  .row{display:grid;grid-template-columns:1fr 64px;gap:4px 8px;align-items:center;margin:6px 0}
+  .row label{color:var(--sub)}
+  .row input[type=range]{grid-column:1/3;width:100%;accent-color:var(--acc)}
+  .row .val{text-align:right;font-variant-numeric:tabular-nums}
+  select{background:#0f1318;color:var(--txt);border:1px solid var(--line);border-radius:4px;padding:3px}
+  #view{position:relative}
+  #three{position:absolute;inset:0}
+  #badge{position:absolute;left:12px;top:10px;background:#0009;padding:6px 10px;border-radius:6px;font-size:12px;line-height:1.6;pointer-events:none}
+  #legend{position:absolute;left:12px;bottom:10px;background:#0009;padding:6px 10px;border-radius:6px;font-size:11.5px;pointer-events:none}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  td{padding:3px 2px;border-bottom:1px solid var(--line)}
+  td:last-child{text-align:right}
+  .big{font-size:20px;font-weight:700}
+  .kpi{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .kpi div{background:#0f1318;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+  .kpi small{color:var(--sub);display:block}
+  canvas.chart{width:100%;height:170px;background:#0f1318;border:1px solid var(--line);border-radius:6px}
+  .msg{margin:4px 0;padding:5px 8px;border-radius:4px;font-size:12px}
+  .msg.warn{background:#ffb02022;color:var(--warn)} .msg.bad{background:#ff5a5a22;color:var(--bad)} .msg.ok{background:#3ecf8e22;color:var(--ok)}
+  code{background:#0f1318;padding:1px 4px;border-radius:3px;font-size:11.5px}
+  .spd{display:flex;align-items:baseline;gap:8px;margin:4px 0 6px}
+  .spd input{width:130px;font-size:30px;font-weight:700;background:#0f1318;color:var(--txt);border:1px solid var(--acc);border-radius:6px;padding:4px 8px}
+  .spd span{font-size:16px;color:var(--sub)}
+  details{margin-top:8px} summary{cursor:pointer;color:var(--acc)}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="app">
+  <div class="side" id="inputs">
+    <h1>무인기 공력 계산기</h1>
+    <div class="hint">평균 속도만 넣으면 그 속도로 효율 좋게 나는 날개폭 2 m 무인기를 자동으로 설계합니다.</div>
+    <h2>입력</h2>
+    <div class="spd">
+      <input type="number" id="Vin" min="25" max="200" step="1" value="72"><span>km/h</span>
+    </div>
+    <input type="range" id="Vrange" min="25" max="200" step="1" value="72" style="width:100%;accent-color:var(--acc)">
+    <h2>자동으로 정해진 값</h2>
+    <table id="auto"></table>
+    <details>
+      <summary>설계 규칙 (가정)</summary>
+      <div class="hint" style="margin-top:6px;line-height:1.7">
+        · 날개폭 2 m 고정 (이 대화의 기준 기체)<br>
+        · 순항 양력계수 CL: 시속 50 km 이하 0.55 → 빨라질수록 낮춰 최소 0.30<br>
+        · 가로세로비: 느린 기체 11 → 빠른 기체 최소 7 (느릴수록 유도저항이 커서 가늘고 긴 날개)<br>
+        · 무게 = 익면하중 × 날개 면적 (익면하중 = 동압 × CL)<br>
+        · 몸통 부피 = 무게 1 kg당 2 L, 길이 = 날개폭의 절반, 지름은 부피로 계산<br>
+        · 꼬리는 좁히는 각도가 12° 이하가 되게 자동 조정<br>
+        · 날개 두께 12%, 꼬리날개 면적 20%, 날개 효율 e 0.8, CLmax 1.3, 전체 효율 55%, 층류 10%, 해수면, 뒤 프로펠러<br>
+        · 배터리 = 전체 무게의 30%, 150 Wh/kg, 80%만 사용
+      </div>
+    </details>
+  </div>
+
+  <div id="view">
+    <div id="three"></div>
+    <div id="badge"></div>
+    <div id="legend">
+      <span class="sw" style="background:#4fa3ff"></span>꼬리 각도 OK
+      &nbsp;<span class="sw" style="background:#ffb020"></span>12–15°
+      &nbsp;<span class="sw" style="background:#ff5a5a"></span>&gt;15° (흐름 떨어짐 위험)
+      <br>마우스 드래그: 회전 · 휠: 확대 · 우클릭 드래그: 이동
+    </div>
+  </div>
+
+  <div class="side right">
+    <h2 style="margin-top:0">핵심 결과</h2>
+    <div class="kpi">
+      <div><small>전체 저항</small><span class="big" id="kD">-</span></div>
+      <div><small>필요 전력 (배터리)</small><span class="big" id="kP">-</span></div>
+      <div><small>실속 속도</small><span class="big" id="kVs">-</span></div>
+      <div><small>양항비 L/D</small><span class="big" id="kLD">-</span></div>
+    </div>
+    <div id="msgs"></div>
+
+    <h2>속도별 저항</h2>
+    <canvas class="chart" id="chartV"></canvas>
+    <div class="hint" id="chartVnote"></div>
+
+    <h2>몸통 길이/굵기 비 vs 모양 보정 FF</h2>
+    <canvas class="chart" id="chartF"></canvas>
+
+    <h2>상세 값</h2>
+    <table id="tbl"></table>
+
+    <details>
+      <summary>사용한 공식</summary>
+      <div class="hint" style="margin-top:6px">
+        <p><code>D = ½ρV² · Cf · FF · S_wet</code> (부품마다 더함)</p>
+        <p><code>Re = ρVL/μ</code>, 난류 <code>Cf = 0.455/(log₁₀Re)^2.58</code>, 층류 <code>Cf = 1.328/√Re</code>. 층류 비율만큼 섞음(근사).</p>
+        <p>몸통 <code>FF = 1 + 60/f³ + f/400</code>, f = 길이/지름</p>
+        <p>날개 <code>FF = 1 + (0.6/0.3)(t/c) + 100(t/c)⁴</code>, <code>S_wet ≈ 2(1+0.2·t/c)S</code></p>
+        <p>유도저항 <code>CDi = CL²/(π e AR)</code>, <code>CL = W/(qS)</code></p>
+        <p>실속 <code>Vs = √(2W/(ρ S CLmax))</code></p>
+        <p>돌풍 하중 <code>Δn = Kg·ρ V a U/(2·W/S)</code>, U = 5 m/s 수직 돌풍, a = 날개 양력 기울기(Helmbold 식), Kg = 0.88μ/(5.3+μ) 돌풍 완화계수(FAR 23), μ = 2(W/S)/(ρ c a g)</p>
+        <p>대기: 표준대기(ISA), 점성은 Sutherland 식. 프로펠러·모터 상호작용, 부품 간 간섭저항은 빠짐.</p>
+      </div>
+    </details>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- 물리 ----------
+const g0 = 9.80665;
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+
+// ---------- 자동 설계: 평균 속도(km/h) → 전체 재원 ----------
+function design(V){
+  const b = 200;                                          // 날개폭 cm (고정 가정)
+  const rho = 1.225, Vms = V/3.6, q = 0.5*rho*Vms*Vms;
+  const CLc = clamp(0.55 - (V-50)*0.0025, 0.30, 0.55);    // 순항 양력계수
+  const AR  = clamp(11 - (V-50)/30, 7, 11);               // 가로세로비
+  const c = b/AR, S = (b/100)*(c/100);                    // 시위 cm, 면적 m²
+  const WS = q*CLc, m = WS*S/g0;                          // 익면하중 N/m², 무게 kg
+  const L = b/2, Lm = L/100;                              // 몸통 길이 = 날개폭 절반
+  const vol = 0.002*m;                                    // 2 L/kg
+  let D = Math.sqrt(vol/(0.55*Math.PI/4*Lm))*100;         // 지름 cm
+  D = clamp(D, L/12, L/5);                                // 길이/지름 5~12
+  const R = D/2, rt = 0.12*R, tailLen = L*0.65;
+  const tailP = clamp(Math.tan(12*Math.PI/180)*tailLen/(R-rt), 1.2, 2.5); // 꼬리 최대각 ≤12°
+  return { V, b, c, S, AR, CLc, WS, m, L, Dm:D, xm:35, nose:2, tailP, rt, lam:10,
+           tc:12, wpos:33, e:0.8, clmax:1.3, tailR:20, alt:0, eta:55, propPos:'rear' };
+}
+let curV = 72;
+const Vin = document.getElementById('Vin'), Vrange = document.getElementById('Vrange');
+function setV(v, from){ v = clamp(+v||72, 25, 200); curV = v; if(from!=='num') Vin.value = v; if(from!=='range') Vrange.value = v; schedule(); }
+Vin.addEventListener('input', () => { if (Vin.value!=='' ) setV(Vin.value,'num'); });
+Vin.addEventListener('change', () => setV(Vin.value));
+Vrange.addEventListener('input', () => setV(Vrange.value,'range'));
+function atmos(h){ const T = 288.15 - 0.0065*h; const rho = 1.225*Math.pow(T/288.15, 4.2559);
+  const mu = 1.458e-6*Math.pow(T,1.5)/(T+110.4); return {T,rho,mu}; }
+const cfT = Re => 0.455/Math.pow(Math.log10(Re), 2.58);
+const cfL = Re => 1.328/Math.sqrt(Re);
+const cfMix = (Re,k) => k*cfL(Re) + (1-k)*cfT(Re);
+
+// 몸통 반지름 r(x), x: 0..L (m)
+function radius(x, p){
+  const L=p.L/100, R=p.Dm/200, xm=L*p.xm/100, rt=Math.min(p.rt/100, R);
+  if (x <= xm){ const s = (xm-x)/xm; return R*Math.pow(Math.max(0,1-Math.pow(s,p.nose)),1/p.nose); }
+  const t=(x-xm)/(L-xm); return rt + (R-rt)*(1-Math.pow(t,p.tailP));
+}
+function fuselageGeom(p){
+  const L=p.L/100, N=400; const pts=[]; let Sw=0, Vol=0, maxAng=0;
+  for(let i=0;i<=N;i++){ const x=L*i/N; pts.push([x, radius(x,p)]); }
+  for(let i=1;i<=N;i++){ const [x0,r0]=pts[i-1],[x1,r1]=pts[i]; const dx=x1-x0, dr=r1-r0;
+    Sw += Math.PI*(r0+r1)*Math.hypot(dx,dr); Vol += Math.PI*(r0*r0+r0*r1+r1*r1)/3*dx;
+    if (x0 > L*p.xm/100){ const a=Math.atan2(-dr,dx)*180/Math.PI; if(a>maxAng)maxAng=a; } }
+  // 끝면(뭉툭한 꼬리 끝) 넓이는 마찰면적에서 제외
+  return {pts, Sw, Vol, maxAng};
+}
+function compute(p, Vkmh){
+  const {rho,mu} = atmos(p.alt); const V = Vkmh/3.6, q = 0.5*rho*V*V;
+  const W = p.m*g0, k = p.lam/100;
+  const L=p.L/100, Dm=p.Dm/100, f=L/Dm;
+  const geo = fuselageGeom(p);
+  const ReF = rho*V*L/mu, CfF = cfMix(ReF,k), FFf = 1 + 60/Math.pow(f,3) + f/400;
+  const Dfus = q*CfF*FFf*geo.Sw;
+  // 꼬리 끝이 뭉툭하면 바닥 저항(base drag) 추가: Cd_base ≈ 0.029/√(Cd_fric), 끝면 넓이 기준 (Hoerner 근사)
+  const rt=Math.min(p.rt/100,Dm/2), Abase=Math.PI*rt*rt;
+  const CdfA = CfF*FFf*geo.Sw/(Math.PI*Dm*Dm/4);
+  const Dbase = Abase>0 ? q*Abase*0.029/Math.sqrt(Math.max(CdfA,1e-4)) : 0;
+  // 날개
+  const b=p.b/100, c=p.c/100, S=b*c, AR=b/c, tc=p.tc/100;
+  const ReW = rho*V*c/mu, CfW = cfMix(ReW,k), FFw = 1 + 2*tc + 100*Math.pow(tc,4);
+  const SwW = 2*(1+0.2*tc)*Math.max(S - Dm*c, 0.0001); // 몸통에 묻힌 부분 제외
+  const Dwing = q*CfW*FFw*SwW;
+  // 꼬리날개 (두께 9%, 시위 = 주날개 0.6배)
+  const St = S*p.tailR/100, ct=0.6*c, ReT=rho*V*ct/mu, CfTl=cfMix(ReT,k), FFt=1+2*0.09+100*Math.pow(0.09,4);
+  const Dtail = q*CfTl*FFt*2*(1+0.2*0.09)*St;
+  // 유도저항
+  const CL = W/(q*S), CDi = CL*CL/(Math.PI*p.e*AR), Dind = q*S*CDi;
+  const D = Dfus+Dbase+Dwing+Dtail+Dind;
+  const Pshaft = D*V, Pelec = Pshaft/(p.eta/100);
+  const Vs = Math.sqrt(2*W/(rho*S*p.clmax));
+  const a = 2*Math.PI*AR/(2+Math.sqrt(AR*AR+4));
+  const mug = 2*(W/S)/(rho*c*a*g0), Kg = 0.88*mug/(5.3+mug); // 돌풍 완화계수 (FAR 23)
+  const dn = Kg*rho*V*a*5/(2*W/S);
+  return {Kg,mug,rho,mu,V,q,W,f,geo,ReF,CfF,FFf,Dfus,Dbase,Abase,S,AR,ReW,CfW,FFw,SwW,Dwing,St,Dtail,CL,CDi,Dind,D,Pshaft,Pelec,Vs,a,dn,LD:W/D};
+}
+
+// ---------- 3D ----------
+const host = document.getElementById('three');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(devicePixelRatio); host.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f1318);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
+camera.position.set(1.6, 1.0, 2.2);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x202530, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2,3,2); scene.add(sun);
+const grid = new THREE.GridHelper(6, 30, 0x2a313b, 0x1d232b); grid.position.y = -0.4; scene.add(grid);
+let model = new THREE.Group(); scene.add(model);
+let prop = null;
+
+function airfoilShape(chord, tc){
+  const sh = new THREE.Shape(), N=40, up=[], lo=[];
+  for(let i=0;i<=N;i++){ const xc=0.5*(1-Math.cos(Math.PI*i/N));
+    const yt=5*tc*(0.2969*Math.sqrt(xc)-0.1260*xc-0.3516*xc*xc+0.2843*xc**3-0.1036*xc**4);
+    up.push([xc*chord, yt*chord]); lo.push([xc*chord,-yt*chord]); }
+  sh.moveTo(up[0][0],up[0][1]); for(let i=1;i<=N;i++) sh.lineTo(up[i][0],up[i][1]);
+  for(let i=N;i>=0;i--) sh.lineTo(lo[i][0],lo[i][1]); return sh;
+}
+function surface(chord, span, tc, mat){
+  const g = new THREE.ExtrudeGeometry(airfoilShape(chord,tc), {depth:span, bevelEnabled:false, steps:1});
+  g.translate(0,0,-span/2); return new THREE.Mesh(g, mat);
+}
+function build(p, r){
+  scene.remove(model); model.traverse(o=>{ if(o.geometry) o.geometry.dispose(); });
+  model = new THREE.Group();
+  const L=p.L/100, R=p.Dm/200, xm=L*p.xm/100;
+  // 몸통: 꼬리→코 순서 (Lathe는 Y축 회전, 이후 X축으로 눕힘)
+  const pts = r.geo.pts.map(([x,rr]) => new THREE.Vector2(Math.max(rr,1e-4), x));
+  const seg = 64, lathe = new THREE.LatheGeometry(pts, seg);
+  // 꼬리 각도 색칠
+  const col=[], cOK=new THREE.Color(0x4fa3ff), cW=new THREE.Color(0xffb020), cB=new THREE.Color(0xff5a5a);
+  const ang = r.geo.pts.map((pt,i,a)=>{ if(pt[0]<=xm||i===0) return 0; const dx=pt[0]-a[i-1][0], dr=pt[1]-a[i-1][1]; return Math.atan2(-dr,dx)*180/Math.PI; });
+  for(let s=0;s<=seg;s++) for(let j=0;j<pts.length;j++){ const a=ang[j]; const c=a>15?cB:a>12?cW:cOK; col.push(c.r,c.g,c.b); }
+  lathe.setAttribute('color', new THREE.Float32BufferAttribute(col,3));
+  lathe.computeVertexNormals();
+  const fus = new THREE.Mesh(lathe, new THREE.MeshStandardMaterial({vertexColors:true, roughness:.45, metalness:.1, side:THREE.DoubleSide}));
+  fus.rotation.z = Math.PI/2; // 축(y) → -x : 코 station 0 이 위치 L/2 쪽
+  const fusG = new THREE.Group(); fusG.add(fus); fusG.position.x = L/2; model.add(fusG);
+  // 좌표: 코 x=+L/2, 꼬리 x=-L/2
+  const X = x => L/2 - x;
+  const wmat = new THREE.MeshStandardMaterial({color:0xd9dee6, roughness:.5});
+  const b=p.b/100, c=p.c/100, tc=p.tc/100;
+  const wing = surface(c, b, tc, wmat);
+  wing.rotation.y = Math.PI; // 앞전이 +x
+  wing.position.set(X(L*p.wpos/100 - 0.25*c) , R*0.25, 0); model.add(wing);
+  // 꼬리날개
+  const St = c*b*p.tailR/100, ct=0.6*c, bh = St*0.65/ct, hv = St*0.35/ct;
+  const tailX = X(L - ct*1.05);
+  const hs = surface(ct, bh, 0.09, wmat); hs.rotation.y=Math.PI; hs.position.set(tailX, 0, 0); model.add(hs);
+  const vs = surface(ct, hv, 0.09, wmat);
+  vs.rotation.set(-Math.PI/2, Math.PI, 0); vs.position.set(tailX, hv/2, 0); model.add(vs);
+  // 프로펠러
+  const pd = Math.min(0.35, Math.max(0.15, b*0.11));
+  prop = new THREE.Group();
+  const bladeM = new THREE.MeshStandardMaterial({color:0xffb020, roughness:.5});
+  for(let i=0;i<2;i++){ const bl=new THREE.Mesh(new THREE.BoxGeometry(0.008, pd/2, 0.035), bladeM); bl.position.y = (i?-1:1)*pd/4; prop.add(bl); }
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.012,16,12), bladeM); prop.add(hub);
+  prop.position.x = p.propPos==='rear' ? -L/2 - 0.015 : L/2 + 0.015;
+  model.add(prop);
+  scene.add(model);
+  const span = Math.max(L, b);
+  grid.position.y = -Math.max(R*3, 0.15);
+  if (!build.fitted || build.lastSpan !== Math.round(span*10)) { const d=span*1.3; camera.position.set(d*0.75,d*0.5,d); controls.target.set(0,0,0); build.fitted=true; build.lastSpan=Math.round(span*10); }
+}
+function resize(){ const w=host.clientWidth, h=host.clientHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+(function loop(){ requestAnimationFrame(loop); if(prop) prop.rotation.x += 0.6; controls.update(); renderer.render(scene,camera); })();
+
+// ---------- 차트 ----------
+function setupCanvas(cv){ const dpr=devicePixelRatio, w=cv.clientWidth, h=cv.clientHeight; cv.width=w*dpr; cv.height=h*dpr; const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); return {ctx,w,h}; }
+function axes(ctx,w,h,xr,yr,xl,yl){
+  const m={l:38,r:8,t:8,b:26}; const X=v=>m.l+(v-xr[0])/(xr[1]-xr[0])*(w-m.l-m.r), Y=v=>h-m.b-(v-yr[0])/(yr[1]-yr[0])*(h-m.t-m.b);
+  ctx.strokeStyle='#2a313b'; ctx.fillStyle='#9aa4b1'; ctx.font='10px sans-serif'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){ const yv=yr[0]+(yr[1]-yr[0])*i/4; ctx.beginPath(); ctx.moveTo(m.l,Y(yv)); ctx.lineTo(w-m.r,Y(yv)); ctx.stroke(); ctx.fillText(yv.toFixed(yv<10?1:0),4,Y(yv)+3); }
+  for(let i=0;i<=5;i++){ const xv=xr[0]+(xr[1]-xr[0])*i/5; ctx.fillText(xv.toFixed(0),X(xv)-8,h-12); }
+  ctx.fillText(xl, w-m.r-60, h-2); ctx.save(); ctx.translate(10,m.t+40); ctx.fillText(yl,0,0); ctx.restore();
+  return {X,Y};
+}
+function line(ctx,X,Y,xs,ys,color,w=1.5,dash){ ctx.strokeStyle=color; ctx.lineWidth=w; ctx.setLineDash(dash||[]); ctx.beginPath(); xs.forEach((x,i)=>{ const px=X(x),py=Y(ys[i]); i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke(); ctx.setLineDash([]); }
+function chartV(p, r){
+  const cv=document.getElementById('chartV'), {ctx,w,h}=setupCanvas(cv);
+  const v0=Math.max(10, r.Vs*3.6), v1=Math.max(p.V*1.5, v0*3.2), xs=[], tot=[], fus=[], wing=[], ind=[], pw=[];
+  for(let i=0;i<=80;i++){ const v=v0+(v1-v0)*i/80, c=compute(p,v); xs.push(v); tot.push(c.D); fus.push(c.Dfus+c.Dbase); wing.push(c.Dwing+c.Dtail); ind.push(c.Dind); pw.push(c.Pelec); }
+  const ymax=Math.max(...tot)*1.05;
+  const {X,Y}=axes(ctx,w,h,[v0,v1],[0,ymax],'km/h','N');
+  line(ctx,X,Y,xs,fus,'#4fa3ff'); line(ctx,X,Y,xs,wing,'#c9a7ff'); line(ctx,X,Y,xs,ind,'#ffb020'); line(ctx,X,Y,xs,tot,'#e6e9ee',2.2);
+  ctx.strokeStyle='#3ecf8e'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(X(p.V),8); ctx.lineTo(X(p.V),h-26); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font='10px sans-serif'; [['전체','#e6e9ee'],['몸통','#4fa3ff'],['날개+꼬리','#c9a7ff'],['유도','#ffb020']].forEach(([t,c],i)=>{ ctx.fillStyle=c; ctx.fillText(t, w-60, 18+i*12); });
+  const iD = tot.indexOf(Math.min(...tot)), iP = pw.indexOf(Math.min(...pw));
+  document.getElementById('chartVnote').innerHTML =
+    `최소 저항 속도 ≈ <b>${xs[iD].toFixed(0)} km/h</b> (가장 멀리 감) · 최소 전력 속도 ≈ <b>${xs[iP].toFixed(0)} km/h</b> (가장 오래 떠 있음, ${pw[iP].toFixed(0)} W)${xs[iP]<r.Vs*3.6*1.2?' ※ 실속에 너무 가까움. 실제로는 실속×1.2 이상으로':''}. 초록 점선 = 현재 속도.`;
+}
+function chartF(p, r){
+  const cv=document.getElementById('chartF'), {ctx,w,h}=setupCanvas(cv);
+  const xs=[], ff=[], dd=[]; const {rho,mu}=atmos(p.alt);
+  // 같은 부피를 유지하며 f만 바꿨을 때 몸통 저항 (상대값)
+  const vol=r.geo.Vol;
+  for(let i=0;i<=60;i++){ const f=2+i*14/60; xs.push(f); ff.push(1+60/f**3+f/400);
+    const d=Math.cbrt(vol/(0.55*Math.PI/4*f)), L=f*d, Sw=Math.PI*d*L*0.72, Re=rho*r.V*L/mu;
+    dd.push(cfMix(Re,p.lam/100)*(1+60/f**3+f/400)*Sw); }
+  const dmin=Math.min(...dd), rel=dd.map(v=>v/dmin);
+  const {X,Y}=axes(ctx,w,h,[2,16],[0.9,Math.min(2.5,Math.max(...ff,...rel))],'f = L/d','배');
+  line(ctx,X,Y,xs,ff,'#9aa4b1',1.5,[4,3]); line(ctx,X,Y,xs,rel,'#4fa3ff',2);
+  const fx=Math.min(16,Math.max(2,r.f)); ctx.fillStyle='#3ecf8e'; ctx.beginPath(); ctx.arc(X(fx),Y(1+60/fx**3+fx/400),4,0,7); ctx.fill();
+  ctx.font='10px sans-serif'; ctx.fillStyle='#9aa4b1'; ctx.fillText('FF (점선)', w-110, 18); ctx.fillStyle='#4fa3ff'; ctx.fillText('같은 부피 저항(최소=1)', w-110, 30);
+  ctx.fillStyle='#3ecf8e'; ctx.fillText('● 현재', w-110, 42);
+}
+
+// ---------- 출력 ----------
+const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'-';
+function render(){
+  const p=design(curV), r=compute(p,p.V);
+  const batWh = 0.30*p.m*150*0.8, endur = batWh/r.Pelec*60;
+  const A = [
+    ['무게', fmt(p.m,2)+' kg'],
+    ['익면하중', fmt(p.WS/g0*1000/100,1)+' g/dm²'],
+    ['날개폭 (고정)', fmt(p.b/100,2)+' m'],
+    ['날개 시위', fmt(p.c,1)+' cm'],
+    ['날개 면적', fmt(p.S,3)+' m²'],
+    ['가로세로비', fmt(p.AR,1)],
+    ['순항 양력계수 CL', fmt(p.CLc,2)],
+    ['몸통 길이', fmt(p.L,0)+' cm'],
+    ['몸통 최대 지름', fmt(p.Dm,1)+' cm'],
+    ['몸통 길이/지름', fmt(r.f,1)],
+    ['꼬리 최대 각도', fmt(r.geo.maxAng,1)+'°'],
+    ['꼬리날개 면적', fmt(r.St*1e4,0)+' cm²'],
+    ['배터리 (무게의 30%)', fmt(0.3*p.m,2)+' kg · '+fmt(0.3*p.m*150,0)+' Wh'],
+    ['예상 비행 시간', fmt(endur,0)+' 분'],
+    ['예상 비행 거리', fmt(endur/60*p.V,0)+' km'],
+  ];
+  document.getElementById('auto').innerHTML = A.map(([a,b])=>`<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('');
+  build(p,r); chartV(p,r); chartF(p,r);
+  document.getElementById('kD').textContent = fmt(r.D,2)+' N';
+  document.getElementById('kP').textContent = fmt(r.Pelec,0)+' W';
+  document.getElementById('kVs').textContent = fmt(r.Vs*3.6,0)+' km/h';
+  document.getElementById('kLD').textContent = fmt(r.LD,1);
+  const wl = p.m*1000/(r.S*100);
+  document.getElementById('badge').innerHTML =
+    `길이/지름 f = <b>${fmt(r.f,1)}</b> · 꼬리 최대각 <b>${fmt(r.geo.maxAng,1)}°</b><br>`+
+    `익면하중 <b>${fmt(wl,1)} g/dm²</b> · 가로세로비 <b>${fmt(r.AR,1)}</b>`;
+  const M=[];
+  if (p.V/3.6 < 1.2*r.Vs) M.push(['bad',`현재 속도가 실속 속도의 1.2배보다 낮습니다 (실속 ${fmt(r.Vs*3.6,0)} km/h). 위험.`]);
+  if (r.geo.maxAng>15) M.push(['warn',`꼬리 각도 ${fmt(r.geo.maxAng,1)}° → 흐름이 떨어져 나가 실제 저항은 계산보다 클 수 있음. 꼬리를 더 길게/완만하게.`]);
+  if (r.CL>1.0) M.push(['warn',`필요 양력계수 CL = ${fmt(r.CL,2)} (높음). 속도를 올리거나 날개를 키우세요.`]);
+  if (r.f<3) M.push(['warn','몸통이 너무 짧고 뭉툭합니다 (f<3).']);
+  M.push([r.dn<1.5?'ok':r.dn<3?'warn':'bad', `5 m/s 수직 돌풍 때 하중 변화 Δn ≈ ±${fmt(r.dn,2)} g (작을수록 바람에 덜 흔들림. 익면하중↑·가로세로비↓ 이면 줄어듦).`]);
+  document.getElementById('msgs').innerHTML = M.map(([k,t])=>`<div class="msg ${k}">${t}</div>`).join('');
+  const rows = [
+    ['공기 밀도 ρ', fmt(r.rho,3)+' kg/m³'], ['동압 q', fmt(r.q,1)+' Pa'],
+    ['몸통 Re', (r.ReF/1e6).toFixed(2)+' ×10⁶'], ['몸통 Cf', fmt(r.CfF,5)], ['몸통 FF', fmt(r.FFf,3)],
+    ['몸통 겉넓이 S_wet', fmt(r.geo.Sw,3)+' m²'], ['몸통 부피', fmt(r.geo.Vol*1000,2)+' L'],
+    ['몸통 마찰+형상 저항', fmt(r.Dfus,3)+' N'], ['꼬리 끝 바닥 저항', fmt(r.Dbase,3)+' N'],
+    ['날개 면적 S', fmt(r.S,3)+' m²'], ['날개 Re', (r.ReW/1e6).toFixed(2)+' ×10⁶'], ['날개 Cf / FF', fmt(r.CfW,5)+' / '+fmt(r.FFw,3)],
+    ['날개 마찰 저항', fmt(r.Dwing,3)+' N'], ['꼬리날개 저항', fmt(r.Dtail,3)+' N'],
+    ['양력계수 CL', fmt(r.CL,3)], ['유도저항', fmt(r.Dind,3)+' N'],
+    ['전체 저항 D', fmt(r.D,3)+' N'], ['축 동력 D×V', fmt(r.Pshaft,1)+' W'], ['배터리 전력', fmt(r.Pelec,1)+' W'],
+    ['몸통 저항 비중', fmt((r.Dfus+r.Dbase)/r.D*100,0)+' %'],
+  ];
+  document.getElementById('tbl').innerHTML = rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  window.__last = r;
+}
+let pending=false;
+function schedule(){ if(pending) return; pending=true; requestAnimationFrame(()=>{ pending=false; render(); }); }
+window.__compute = compute; window.__design = design;
+render();
+</script>
+</body>
+</html>

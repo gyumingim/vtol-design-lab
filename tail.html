@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>꼬리 모양 비교</title>
+<style>
+  body{margin:0;background:#0f1218;color:#e6e9ee;font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;font-size:14px;line-height:1.6}
+  main{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+  h1{font-size:21px;margin:0 0 6px} h2{font-size:16px;color:#4fa3ff;margin:28px 0 8px}
+  .box{background:#171c23;border:1px solid #2a313b;border-radius:10px;padding:14px 16px}
+  .win{border-color:#3ecf8e;background:#3ecf8e14}
+  .warn{border-color:#ffb020;background:#ffb02012}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid #2a313b;padding:6px 6px;text-align:left;vertical-align:top}
+  th{color:#9aa4b1;font-weight:600;background:#141920;position:sticky;top:0}
+  td:first-child{color:#9aa4b1;white-space:nowrap}
+  .pick{background:#3ecf8e1c}
+  .g{color:#3ecf8e} .y{color:#ffb020} .r{color:#ff5a5a} .s{color:#9aa4b1;font-size:12px}
+  .cards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .card{background:#171c23;border:1px solid #2a313b;border-radius:8px;padding:6px;text-align:center;font-size:12px}
+  .card.on{border-color:#3ecf8e}
+  svg{width:100%;height:auto;display:block}
+  code{background:#222a35;padding:1px 4px;border-radius:4px}
+  @media(max-width:900px){.cards{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body><main>
+<h1>꼬리 모양: 두 붐 끝을 잇는 Λ(뒤집힌 V)로 바꿈</h1>
+<p class="s">2차 수정: 판을 짧고 넓게 + Ø12 스파 한 줄로 바꿈 → 아래 "튼튼하게 바꾼 이유". 1차 숫자(판 52.9×8.5 등)는 기록으로 남김.</p>
+<div class="box win">
+<b>결론:</b> 가운데 꼬리봉을 없애고, <b>리프트 붐 두 개를 뒤로 늘려 그 끝을 Λ 판 2장으로 잇습니다</b> (보기 e-2). 푸셔는 몸통 뒤 끝으로 옮깁니다.<br>
+• <b>튼튼함</b>: 꼬리가 붐 위로 솟아 있어서 착륙 때 땅에 닿을 일이 없습니다. 푸셔가 무게중심 가까이 와서, 뒤로 기울어 내려앉아도 7.2°까지는 프롭이 땅에 안 닿습니다 (예전엔 아래 지느러미가 매번 땅에 닿는 구조).<br>
+• <b>단순함</b>: 꼬리봉, 꼬리 받침, 아래 지느러미가 없어지고 이미 있는 붐을 씁니다. 판은 같은 모양 2장, 서보 2개.<br>
+• <b>바람 간섭 없음</b>: 꼬리 판이 푸셔 바람보다 12.7 cm 위에 있어서 스로틀을 바꿔도 피치가 덜 흔들립니다 (추정). 호버 때는 뒤 리프트 프롭 원판 뒤로 4 cm 떨어져 있습니다.<br>
+• <b>저항·무게는 거의 같음</b> (추정): 꼬리 저항 0.63 → 0.61 N, 꼬리 관련 무게 약 303 → 322 g.<br>
+• <b>대가</b>: 날개를 뗄 때 꼭짓점 나사 2개를 먼저 풀어야 합니다. 붐은 127 cm라 1.5 m 관에서 잘라 써야 하고 (시판 길이는 가정), 좌우 붐이 평행해야 합니다. 판 끝(꼭짓점)이 바닥에서 46 cm 높이로 꽤 큽니다.
+</div>
+
+<h2>튼튼하게 바꾼 이유 (2026-12-10 2차)</h2>
+<div class="box win">
+"부러질 것 같다"는 지적이 맞았습니다. 예전 Λ 판은 길이 59 cm에 시위 8.8 cm로 가늘고 길었고(가로세로비 13.5), 안에는 Ø8 스파가 PLA 소켓에 꽂혀 있었습니다.<br>
+• <b>판을 짧고 넓게</b>: 시위 13 cm × 36 cm 판으로 바꿔 가로세로비가 <b>6.0</b>이 됐습니다. 붐 쪽 아래 13 cm는 시위 5 cm짜리 가는 덮개 기둥입니다. 꼭짓점은 3.5 cm 낮아졌습니다 (각도 43.5° → 41°).<br>
+• <b>뼈대</b>: 한쪽마다 카본 관 <b>Ø12/10 한 줄</b>을 씁니다 (가정). 붐 끝 PETG 소켓(붐을 M3 2개로 물고 M3 관통 1개로 고정)에서 꼭짓점 이음(PETG 또는 알루미늄, 스파 통 2개 사이 각 98°, M3 클램프)까지 끊기지 않습니다.<br>
+• <b>정적 여유 14.4%, Vv 0.039</b>로 목표 안에 있습니다. 리프트 프롭 원판과 6.4 cm, 푸셔 바람과 11.5 cm 떨어져 있습니다. 뒤로 기울면 24.3°에서 푸셔와 붐 끝이 거의 함께 닿고, 꼬리는 땅에 안 닿습니다.<br>
+• <b>대가 (추정)</b>: 꼬리 저항 0.64 → 0.75 N, 무게 254 → 323 g.
+<table style="margin-top:8px">
+<tr><th>같은 하중 (추정, 가정은 아래)</th><th>예전 Λ (8.8 cm, Ø8/6, PLA 소켓)</th><th class="pick">지금 Λ (13 cm, Ø12/10, PETG 소켓)</th></tr>
+<tr><td>(a) 비행: 100 km/h, CN 1.2 → 스파 응력 (양끝 고정)</td><td>42 MPa</td><td class="pick">21 MPa</td></tr>
+<tr><td>(a) 꼭짓점 이음이 풀려 외팔보가 될 때</td><td class="r">253 MPa (허용 200 넘음)</td><td class="pick g">123 MPa</td></tr>
+<tr><td>(b) 꼭짓점을 앞뒤로 20 N 밀 때</td><td class="y">173 MPa, PLA 소켓 압력 7.1 MPa</td><td class="pick g">65 MPa, 소켓 압력 1.1 MPa</td></tr>
+<tr><td>(b) 꼭짓점을 옆으로 20 N 밀 때</td><td>삼각 틀이라 스파 축력 약 14 N, 문제없음</td><td class="pick">13 N, 좌굴까지 1122 N</td></tr>
+<tr><td>(c) 뒤로 기울어 내려앉기</td><td>꼬리는 안 닿음</td><td class="pick">푸셔 끝과 붐 끝이 24.3°에서 함께 닿음, 꼬리는 안 닿음</td></tr>
+<tr><td>(d) 비틀림 강성 GJ / 100 km/h에서 비틀림</td><td>8.6 N·m² / 0.54°</td><td class="pick">28.6 N·m² / 0.18°</td></tr>
+<tr><td>(d) 발산 / 플러터 속도 (아주 거친 식)</td><td>127 / 113 m/s</td><td class="pick">218 / 218 m/s (100 km/h = 27.8 m/s)</td></tr>
+</table>
+<p class="s">가정: 카본 허용 200 MPa (400÷2), PETG 허용 압력 20 MPa, E 70 GPa. PLA 껍질 0.8 mm는 G 1.0 GPa, 카본 관은 G 5 GPa, 탄성축은 시위 40%. 클램프는 M3 1개당 800 N, 마찰 0.25. 비행 하중은 100 km/h에서 판 법선력 계수 1.2로 잡아 2.5 g + 조종면 끝까지 + 돌풍을 한꺼번에 덮었습니다. 손으로 미는 힘은 20 N. 플러터는 NACA TN-4197 핀 식이라 거칩니다. 진짜 위험은 러더베이터 링키지 유격이라, 유격 없게 만드는 게 중요합니다. 판을 V로 이어진 한 면으로 보고 덮개 기둥도 같은 양력 기울기로 셌는데, 이것도 가정입니다.</p>
+</div>
+
+<h2>보기 6가지 (뒤에서 본 모양)</h2>
+<div class="cards">
+ <div class="card"><svg viewBox="0 0 120 80"><circle cx="60" cy="45" r="5" fill="#9fb3c8"/><line x1="38" y1="45" x2="82" y2="45" stroke="#d9dee6" stroke-width="3"/><line x1="60" y1="45" x2="60" y2="22" stroke="#d9dee6" stroke-width="3"/><line x1="60" y1="45" x2="60" y2="64" stroke="#d9dee6" stroke-width="3"/><circle cx="60" cy="45" r="20" fill="none" stroke="#ffb020" stroke-dasharray="3 2"/></svg>(a) 지금 ㅗ + 아래 지느러미</div>
+ <div class="card"><svg viewBox="0 0 120 80"><circle cx="60" cy="50" r="5" fill="#9fb3c8"/><line x1="60" y1="50" x2="60" y2="18" stroke="#d9dee6" stroke-width="3"/><line x1="38" y1="18" x2="82" y2="18" stroke="#d9dee6" stroke-width="3"/><circle cx="60" cy="50" r="20" fill="none" stroke="#ffb020" stroke-dasharray="3 2"/></svg>(b) T / 십자</div>
+ <div class="card"><svg viewBox="0 0 120 80"><circle cx="60" cy="50" r="5" fill="#9fb3c8"/><line x1="60" y1="50" x2="36" y2="24" stroke="#d9dee6" stroke-width="3"/><line x1="60" y1="50" x2="84" y2="24" stroke="#d9dee6" stroke-width="3"/><circle cx="60" cy="50" r="20" fill="none" stroke="#ffb020" stroke-dasharray="3 2"/></svg>(c) V (봉 위)</div>
+ <div class="card"><svg viewBox="0 0 120 80"><circle cx="60" cy="35" r="5" fill="#9fb3c8"/><line x1="60" y1="35" x2="38" y2="68" stroke="#d9dee6" stroke-width="3"/><line x1="60" y1="35" x2="82" y2="68" stroke="#d9dee6" stroke-width="3"/><circle cx="60" cy="35" r="20" fill="none" stroke="#ffb020" stroke-dasharray="3 2"/></svg>(d) 뒤집힌 V (봉 아래)</div>
+ <div class="card"><svg viewBox="0 0 120 80"><circle cx="18" cy="55" r="4" fill="#2b2f36" stroke="#888"/><circle cx="102" cy="55" r="4" fill="#2b2f36" stroke="#888"/><line x1="18" y1="55" x2="18" y2="30" stroke="#d9dee6" stroke-width="3"/><line x1="102" y1="55" x2="102" y2="30" stroke="#d9dee6" stroke-width="3"/><line x1="18" y1="55" x2="102" y2="55" stroke="#d9dee6" stroke-width="3"/><circle cx="60" cy="55" r="14" fill="none" stroke="#ffb020" stroke-dasharray="3 2"/></svg>(e-1) 두 붐 H</div>
+ <div class="card on"><svg viewBox="0 0 120 80"><circle cx="18" cy="62" r="4" fill="#2b2f36" stroke="#888"/><circle cx="102" cy="62" r="4" fill="#2b2f36" stroke="#888"/><line x1="18" y1="62" x2="60" y2="16" stroke="#d9dee6" stroke-width="3"/><line x1="102" y1="62" x2="60" y2="16" stroke="#d9dee6" stroke-width="3"/><circle cx="60" cy="60" r="14" fill="none" stroke="#ffb020" stroke-dasharray="3 2"/></svg><b class="g">(e-2) 두 붐 Λ ← 고름</b></div>
+</div>
+<p class="s">주황 점선 = 푸셔 프롭. (a)~(d)는 꼬리봉 끝 뒤에 푸셔, (e)는 꼬리봉을 없애고 푸셔를 몸통 뒤 끝(코에서 83.5 cm)에.</p>
+
+<h2>크기 맞추는 기준</h2>
+<div class="box">
+• 비교 표는 모두 <b>Vh = 0.50, Vv = 0.040</b>으로 맞췄습니다. 이 정도 VTOL 고정익 무인기에서 흔히 쓰는 범위(Vh 0.45~0.55, Vv 0.035~0.045) 가운데입니다. 앞에 붐·리프트 모터 4개가 있어서 옆(요) 안정이 깎이므로 Vv는 아래쪽 끝보다 조금 크게 잡았습니다.<br>
+• V/Λ 꼬리는 판 면적 S를 <b>수평 = S·cos²Γ, 수직 = S·sin²Γ</b>로 나눠 봤습니다 (NACA TR-823, Purser &amp; Campbell 방식). 그래서 각도는 tanΓ = √(Sv/Sh)입니다.<br>
+• 중립점 식: h<sub>n</sub> = 0.25 + Σ 0.9·Vh·(a꼬리/a날개)·(1 − dε/dα) − 몸통 항. 양력 기울기는 Helmbold, dε/dα = 2a/(πAR) = 0.43, 몸통 항은 Raymer K<sub>f</sub> 근사(가정). <b>검산</b>: 이 식에 예전 ㅗ 꼬리를 넣으면 <b>30.16 cm = MAC 39.1%</b> → 예전 값(약 30.2 cm, 39%)과 맞습니다.<br>
+• <b class="y">주의</b>: 판이 가늘고 긴 꼬리(가로세로비 9~14)는 같은 면적이 가로세로비 2.7짜리 예전 꼬리보다 1.6~1.7배 일을 합니다. 그래서 Vh 0.50으로 맞추면 정적 여유가 21~23%로 너무 커집니다. <b>실제 Λ는 정적 여유 14.7%가 되게 줄였고</b>, 그때 명목 Vh는 0.32입니다 (꼬리 힘 Vh·a꼬리/a날개 = 0.37, 예전 0.31).
+</div>
+
+<h2>비교 표 (Vh 0.50 / Vv 0.040 기준, 80 km/h)</h2>
+<div style="overflow-x:auto">
+<table>
+<tr><th>항목</th><th>(a) 지금 ㅗ<br>+ 아래 지느러미</th><th>(b) T / 십자<br>(봉 위)</th><th>(c) V<br>(봉 위)</th><th>(d) 뒤집힌 V<br>(봉 아래)</th><th>(e-1) 두 붐 H<br>꼬리봉 없음</th><th class="pick">(e-2) 두 붐 Λ<br>꼬리봉 없음</th></tr>
+<tr><td>면적 (수평/수직, cm²)</td><td>811 / 449<br><span class="s">지금 실제 743 / 약 507</span></td><td>811 / 449</td><td>판 1260, Γ 36.7°</td><td>판 1260, Γ 36.7°</td><td>842 / 466 (수평 86×9.8, 수직 2×233)</td><td class="pick">판 1297, Γ 36.7°, 시위 12.1<br><b>실제: 판 984, Γ 42°, 52.9×8.5 cm 2장</b></td></tr>
+<tr><td>꼬리 팔</td><td>75 cm</td><td>75 cm</td><td>75 cm</td><td>75 cm</td><td>72 cm</td><td class="pick">72 cm</td></tr>
+<tr><td>정적 여유 (같은 식, 추정)</td><td class="g">11%</td><td class="g">11%</td><td class="y">21%</td><td class="y">21%</td><td class="y">23%</td><td class="pick">23% → <b class="g">줄여서 14.7%</b></td></tr>
+<tr><td>꼬리 저항 (추정)</td><td>0.62 N<br><span class="s">지금 실제 0.63 N</span></td><td>0.62 N</td><td>0.65 N</td><td>0.65 N</td><td>0.73 N</td><td class="pick">0.71 N → <b>실제 0.61 N</b></td></tr>
+<tr><td>무게 (가정)</td><td>약 304 g (봉+받침 81 g 포함)</td><td>약 319 g</td><td>약 313 g</td><td>약 313 g</td><td>약 388 g (붐 +82 g)</td><td class="pick">약 365 g → <b>실제 245 g + 붐 77 g</b></td></tr>
+<tr><td>힘 전달 길</td><td>꼬리 → 받침 → Ø20 봉 (외팔 약 30 cm) → 몸통</td><td>T는 수직꼬리가 수평꼬리 힘까지 받음 (무겁게 만들어야)</td><td>판 2장 → 받침 → 봉</td><td>판 2장 → 받침 → 봉</td><td>수평꼬리가 두 붐을 묶음 (닫힌 틀, 비틀림 강함)</td><td class="pick">Λ 판이 두 붐 끝을 묶음 (닫힌 삼각 틀). 붐 끝 휨 1.3 mm @10 N (추정)</td></tr>
+<tr><td>푸셔와의 관계</td><td class="r">꼬리·지느러미 바로 뒤 5 cm → 꼬리 뒷바람을 프롭이 침 (진동·소음)</td><td class="y">수직꼬리 뒷바람이 프롭 위쪽에</td><td class="y">판 뿌리 뒷바람이 프롭으로</td><td class="y">같음</td><td class="r">수평꼬리가 푸셔 바람 한가운데 → 스로틀 따라 피치 변함</td><td class="pick g">판이 푸셔 바람보다 12.7 cm 위, 붐은 26.5 cm 옆 → 간섭 없음</td></tr>
+<tr><td>땅 여유 / 착륙 손상</td><td class="y">아래 지느러미가 깔판 역할 (매번 긁힘), 뒤로 1.6° 기울면 닿음</td><td class="r">푸셔 끝이 가장 낮음 (−9.3 cm), 뒤로 2.5°면 프롭이 땅에</td><td class="r">(b)와 같음</td><td class="r">판 끝이 땅을 짚음 = 조종면이 부서짐, 다리를 매우 길게</td><td class="g">꼬리 높음, 푸셔는 몸통 뒤</td><td class="pick g">꼬리는 붐 위라 안 닿음. 푸셔 끝 땅에서 5.5 cm, 뒤로 7.2°까지 안 닿음</td></tr>
+<tr><td>호버 때 리프트 프롭 바람</td><td class="g">수평꼬리 폭 45라 원판 밖 (11.7 cm)</td><td class="g">밖</td><td class="g">밖</td><td class="g">밖</td><td class="y">원판 바로 뒤 (4 cm), 천이 중 뒤 프롭 바람이 꼬리 뿌리에 닿을 수 있음 (추정)</td><td class="pick y">원판 뒤 4 cm. 판은 위로 솟아서 프롭 면(높이 약 12 cm)보다 위로 금방 올라감</td></tr>
+<tr><td>호버 요(yaw)</td><td colspan="6">어느 꼬리든 <b>상관없음</b> — 리프트 모터 반토크로 돕니다. 꼬리는 옆바람 때 바람개비처럼 기수를 돌리는 힘만 만듭니다 (옆 투영: 지금 508 cm², Λ 658 cm²). → ArduPilot <code>Q_WVANE</code>로 기수를 바람 쪽으로 두는 걸 권장. 요 힘이 모자라면 리프트 모터를 3~5° 기울이는 방법이 있음 (나중 일).</td></tr>
+<tr><td>섞기 (믹싱)</td><td class="g">없음</td><td class="g">없음</td><td class="y">V-tail 믹싱 (ArduPilot 기본 기능)</td><td class="y">같음</td><td class="g">없음 (서보 3개)</td><td class="pick y">V-tail 믹싱, 서보 2개. 뒤집힌 V는 러더 방향을 지상에서 확인</td></tr>
+<tr><td>출력·부품 수</td><td>수평 1 + 수직 1 + 지느러미 1 + 받침 1 + 봉</td><td>3 + 받침 + 봉</td><td>판 2 + 받침 + 봉</td><td>판 2 + 받침 + 봉</td><td>수평 86 cm (4조각) + 수직 2 + 소켓 2</td><td class="pick">같은 판 2장 (각 3조각, Ø8 스파) + 붐 끝 소켓 2 + 꼭짓점 이음 1</td></tr>
+<tr><td>날개 탈착</td><td class="g">상관없음</td><td class="g">상관없음</td><td class="g">상관없음</td><td class="g">상관없음</td><td class="y">꼬리를 먼저 풀어야</td><td class="pick y">꼭짓점 M3 2개 먼저 풀기</td></tr>
+<tr><td>보기 (모양)</td><td class="r">몸통 끝이 가늘고 꼬리가 뭉쳐 보임</td><td>평범</td><td>깔끔</td><td>낯설고 땅에 가까움</td><td>상용 기체 느낌</td><td class="pick g">상용 VTOL과 같은 계열, 몸통이 짧고 단정</td></tr>
+</table>
+</div>
+<p class="s">추정·가정: 저항 = 난류 평판 마찰 × 두께 계수 × 간섭 1.03~1.08 × 젖은 면적(2.04 S) + Hoerner 모서리 저항 + 드러난 봉/늘어난 붐. 무게 = PLA 껍질 0.065 g/cm²(젖은 면적), Ø8 카본 스파 34 g/m, 서보 15 g, 소켓 15 g, 붐 Ø25 벽 1 mm, 봉 Ø20 벽 1 mm. 이 숫자들은 측정 아님.</p>
+
+<h2>꼬리봉을 없앨 때 달라지는 것</h2>
+<div class="box warn">
+• 몸통이 코에서 82 cm에서 끝나고, 끝은 6×7 cm 푸셔 모터 블록입니다. 좁아지는 각 최대 12.5° (예전 19.6° 경고가 없어짐).<br>
+• 푸셔 축 높이를 7.5 cm로 올림 → 무게중심 높이(약 8 cm, 가정) 근처라 추력이 피치를 덜 바꿉니다.<br>
+• 다리 길이 기준이 "아래 지느러미"에서 "푸셔 프롭 끝 + 5.5 cm"로 바뀌었습니다 (다리가 0.5 cm 길어짐, 넘어지는 각은 그대로 확인).<br>
+• GPS를 코에서 80 → 56 cm로 옮김 (꼬리봉이 없어져서). 푸셔 32 cm, 배터리 35 cm, 리프트 모터 51 cm 떨어짐.<br>
+• 무게중심 변화 (추정): 푸셔(약 250 g 가정)가 36 cm 앞으로, 꼬리봉·ㅗ 꼬리가 빠지고 붐·Λ가 더해짐 → 합쳐서 무게중심이 약 0.5 cm 앞으로 → 배터리를 약 1.5 cm 뒤로 밀면 됨. 무게 목록이 없어서 정확하지 않습니다.<br>
+• 붐은 한 개 94 → 127 cm. 1 m 관으로는 모자랍니다.<br>
+• 날개를 뗄 때: Λ 꼭짓점 이음 M3 2개를 풀고 날개 + 붐 + 판을 한쪽씩 뺍니다.
+</div>
+
+<h2>fuselage.html 에 넣은 것</h2>
+<div class="box">
+• 새 설정 묶음 <code>Λ 꼬리</code>: 판 시위 8.5 cm, 각도 42°, 뒤 리프트 프롭 원판과 간격 4 cm, 두께 12%. 몸통 뒤 묶음은 푸셔 모터 블록으로 바뀜.<br>
+• 검사 메시지: Vh/Vv(투영 면적), 중립점·정적 여유, <b>예전 꼬리 검산</b>, 리프트 프롭↔꼬리, 푸셔↔리프트 프롭, 푸셔 바람↔꼬리, 붐 길이·휨, 땅 여유 각도, 꼬리 저항·무게.<br>
+• STL: <code>Λ 꼬리 판 STL</code>(1장, 2번 출력), <code>꼬리 소켓 STL</code>(붐 끝 소켓 + 꼭짓점 이음). 예전 꼬리 받침/꼬리봉 소켓 코드는 지움.<br>
+• 되돌리기: 바꾸기 전 파일은 임시 폴더 <code>fuselage_before_tail.html</code>에 있음.
+</div>
+<p class="s">만든 날: 2026-12-10. 입력: fuselage.html 기본값 (날개 180×26 cm, 면적 0.468 m², 무게 8 kg, 무게중심 목표 27.1 cm). 날개가 테이퍼로 바뀌면 fuselage.html 안의 숫자는 날개 값에서 다시 계산됩니다 (이 페이지 숫자는 그대로).</p>
+</main></body></html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>중립점이 뭐냐</title>
+<style>
+  body{margin:0;background:#0f1218;color:#e6e9ef;font-family:system-ui,"Malgun Gothic",sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:0 0 10px}
+  canvas{width:100%;height:auto;display:block;background:#0b0e13;border-radius:8px}
+  .bar{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:16px}
+  button{background:#171b23;color:#e6e9ef;border:1px solid #2a313b;border-radius:8px;padding:8px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
+  #cap{flex:1;text-align:center}
+  .key{color:#9aa3b2;font-size:13px;margin-top:8px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>중립점: 돌풍이 미는 힘이 모이는 점</h1>
+  <canvas id="c" width="880" height="360"></canvas>
+  <div class="bar"><button id="prev">◀ 이전</button><div id="cap"></div><button id="next">다음 ▶</button></div>
+  <div class="key">
+    <b style="color:#3ecf8e">● 초록</b> = 무게중심 (비행기가 도는 축) &nbsp;
+    <b style="color:#ff9a3c">▲ 주황</b> = 중립점 (돌풍으로 생긴 추가 양력이 미는 곳) &nbsp;
+    <b style="color:#5aa8ff">↑ 파랑</b> = 돌풍이 만든 추가 양력
+  </div>
+</div>
+<script>
+const cv=document.getElementById('c'), g=cv.getContext('2d'), W=cv.width, H=cv.height;
+// 단계: 무게중심 위치(중립점 대비) 와 설명
+const S=[
+  {d:-60, t:'① 무게중심이 중립점보다 앞 (지금 설계) → 돌풍에 기수가 들려도 저절로 돌아옴 = 안정'},
+  {d:0,   t:'② 무게중심 = 중립점 → 돌풍에 기울어진 각도 그대로 머묾 (돌아오지도, 더 들리지도 않음)'},
+  {d:50,  t:'③ 무게중심이 중립점보다 뒤 → 기수가 들리면 더 들림 = 불안정 (뒤집힘)'},
+];
+let k=0, t0=performance.now();
+function show(){ document.getElementById('cap').textContent=S[k].t; t0=performance.now(); }
+document.getElementById('prev').onclick=()=>{ k=(k+S.length-1)%S.length; show(); };
+document.getElementById('next').onclick=()=>{ k=(k+1)%S.length; show(); };
+show();
+
+function plane(cx,cy,ang,cgX,npX){
+  g.save(); g.translate(cx,cy); g.rotate(ang);
+  // 몸통
+  g.fillStyle='#c9d3df'; g.beginPath(); g.ellipse(0,0,230,16,0,0,7); g.fill();
+  // 날개 (옆에서 본 단면)
+  g.fillStyle='#e8ecf1'; g.beginPath(); g.ellipse(-40,-2,70,9,0,0,7); g.fill();
+  // 꼬리
+  g.fillStyle='#e8ecf1'; g.fillRect(170,-4,60,7); g.beginPath(); g.moveTo(190,-14); g.lineTo(230,-60); g.lineTo(240,-60); g.lineTo(235,-14); g.fill();
+  // 중립점
+  g.fillStyle='#ff9a3c'; g.beginPath(); g.moveTo(npX,24); g.lineTo(npX-10,40); g.lineTo(npX+10,40); g.fill();
+  g.font='14px system-ui,"Malgun Gothic"'; g.textAlign='center'; g.fillText('중립점',npX,58);
+  // 무게중심
+  g.fillStyle='#3ecf8e'; g.beginPath(); g.arc(cgX,0,9,0,7); g.fill();
+  g.fillText('무게중심',cgX,-26);
+  g.restore();
+}
+function arrow(x,y,len,col){
+  g.strokeStyle=col; g.fillStyle=col; g.lineWidth=4;
+  g.beginPath(); g.moveTo(x,y); g.lineTo(x,y-len); g.stroke();
+  g.beginPath(); g.moveTo(x,y-len-12); g.lineTo(x-8,y-len+2); g.lineTo(x+8,y-len+2); g.fill();
+}
+function draw(now){
+  requestAnimationFrame(draw);
+  const T=6, t=((now-t0)/1000)%T, s=S[k];
+  g.clearRect(0,0,W,H);
+  // 바람 (앞→뒤)
+  g.strokeStyle='#2a313b'; g.lineWidth=2;
+  for(let i=0;i<6;i++){ const y=40+i*55, x=((now/6)+i*140)%(W+200)-200; g.beginPath(); g.moveTo(x,y); g.lineTo(x+60,y); g.stroke(); }
+  // 각도: 0.4 s 돌풍으로 기수 +8°, 그다음 무게중심 위치에 따라 돌아오거나/머물거나/커짐
+  const kick=8*Math.PI/180;
+  let ang=0, gust=0;
+  if(t<0.6){ ang=0; }
+  else if(t<1.2){ const u=(t-0.6)/0.6; ang=kick*u; gust=1; }
+  else { const u=t-1.2;
+    if(s.d<0) ang=kick*Math.exp(-u*1.1)*Math.cos(u*2.2);
+    else if(s.d===0) ang=kick;
+    else ang=Math.min(70*Math.PI/180, kick*Math.exp(u*0.9));
+    gust = s.d===0? 0.6 : Math.max(0, ang/kick);
+  }
+  const cx=W/2+40, cy=H/2+30, npX=-10, cgX=npX+s.d;
+  plane(cx,cy,ang,cgX,npX);
+  // 추가 양력 화살표 (중립점에서 위로)
+  if(Math.abs(ang)>0.01){
+    const c=Math.cos(ang), sn=Math.sin(ang);
+    const px=cx+npX*c, py=cy+npX*sn;
+    arrow(px, py-20, 40+50*Math.min(1,Math.abs(ang)/kick)*(ang>0?1:0.3), '#5aa8ff');
+    // 회전 방향 표시
+    const lever=npX-cgX;
+    g.fillStyle='#e6e9ef'; g.font='16px system-ui,"Malgun Gothic"'; g.textAlign='left';
+    const txt= lever>0? '추가 양력이 무게중심 뒤를 밀어 올림 → 꼬리가 들려 기수가 다시 내려감'
+             : lever<0? '추가 양력이 무게중심 앞을 밀어 올림 → 기수가 더 들림'
+             : '추가 양력이 무게중심 위를 바로 밂 → 도는 힘 없음';
+    g.fillText(txt,20,H-20);
+  }
+  g.fillStyle='#9aa3b2'; g.font='14px system-ui,"Malgun Gothic"'; g.textAlign='left';
+  g.fillText(t<0.6?'평소 비행':t<1.2?'아래에서 돌풍 → 기수가 8° 들림':'그다음은?',20,28);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

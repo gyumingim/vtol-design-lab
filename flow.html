@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모터 덮개가 하는 일</title>
+<style>
+  body{margin:0;background:#0f1218;color:#e6e9ef;font-family:system-ui,"Malgun Gothic",sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:18px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:#9aa3b2;font-size:14px;margin-bottom:14px}
+  .card{background:#171b23;border:1px solid #262c38;border-radius:10px;padding:12px 14px;margin-bottom:14px}
+  .title{font-size:16px;font-weight:600;margin-bottom:6px}
+  .bad{color:#ff7a6b}.good{color:#4fd18b}
+  canvas{width:100%;height:auto;display:block;border-radius:6px;background:#0b0e13}
+  .row{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}
+  .bar{height:14px;border-radius:7px}
+  .note{color:#9aa3b2;font-size:13px;margin-top:6px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>모터 덮개가 하는 일</h1>
+  <div class="sub">바람이 왼쪽 → 오른쪽으로 분다 (비행기가 앞으로 나가는 것과 같음). 하얀 점 = 공기 알갱이.</div>
+
+  <div class="card">
+    <div class="title bad">덮개 없음 (모터 = 뭉툭한 원통)</div>
+    <canvas id="c1" width="860" height="260"></canvas>
+    <div class="row">뒤로 끄는 힘 <div class="bar" style="width:300px;background:#ff7a6b"></div> 큼 (저항계수 약 1)</div>
+    <div class="note">① 앞에 정면으로 부딪힘 → <b style="color:#ff7a6b">빨강 = 압력 높음 (밀어냄)</b><br>
+      ② 옆을 돌아간 공기가 뒤쪽 곡면을 못 따라가고 떨어져 나감<br>
+      ③ 뒤에 소용돌이 덩어리 → <b style="color:#5aa8ff">파랑 = 압력 낮음 (빨아당김)</b> → 앞은 밀고 뒤는 당겨서 저항이 큼</div>
+  </div>
+
+  <div class="card">
+    <div class="title good">덮개 있음 (물방울 모양)</div>
+    <canvas id="c2" width="860" height="260"></canvas>
+    <div class="row">뒤로 끄는 힘 <div class="bar" style="width:30px;background:#4fd18b"></div> 작음 (약 1/10)</div>
+    <div class="note">① 둥근 코가 공기를 부드럽게 양옆으로 가름<br>
+      ② 꼬리가 천천히 좁아져서 공기가 표면에 붙은 채로 다시 모임<br>
+      ③ 뒤에 소용돌이가 거의 없음 → 남는 건 표면 마찰뿐</div>
+  </div>
+</div>
+<script>
+// 원통: 반지름 R, 중심 (cx, cy). 물방울: 같은 높이(=같은 모터)를 감싸는 NACA 대칭 모양
+function makeScene(canvas, kind){
+  const ctx=canvas.getContext('2d'), W=canvas.width, H=canvas.height, cy=H/2;
+  const R=34, cx=kind==='cyl'?260:200, Lpod=300;
+  // 물체 반두께 h(x)
+  function half(x){
+    if(kind==='cyl'){ const d=x-cx; return Math.abs(d)<R? Math.sqrt(R*R-d*d):0; }
+    const t=(x-(cx-0.3*Lpod))/Lpod; if(t<=0||t>=1) return 0;
+    const tr=2*R/Lpod*1.08;
+    return 5*tr*(0.2969*Math.sqrt(t)-0.1260*t-0.3516*t*t+0.2843*t**3-0.1036*t**4)*Lpod;
+  }
+  // 물체 앞뒤 끝
+  const x0=kind==='cyl'?cx-R:cx-0.3*Lpod, x1=kind==='cyl'?cx+R:cx+0.7*Lpod;
+  // 알갱이: s = 원래 높이(중심선 기준). 물체 주변에서 y = sign(s)·sqrt(s²+h²) 로 밀려남
+  const N=520, P=[];
+  function spawn(p,anyX){ p.s=(Math.random()*2-1)*(H/2-6); if(Math.abs(p.s)<1) p.s=1; p.x=anyX?Math.random()*W:-Math.random()*40; p.wake=false; p.ph=Math.random()*6.28; p.age=0; }
+  for(let i=0;i<N;i++){ const p={}; spawn(p,true); P.push(p); }
+  const U=1.6; let t=0;
+  // 원통 뒤 소용돌이 (위아래 번갈아 떨어져 나가며 흘러감)
+  const vort=[];
+  function draw(){
+    t+=1;
+    ctx.fillStyle='rgba(11,14,19,0.32)'; ctx.fillRect(0,0,W,H);
+    // 압력 색
+    if(kind==='cyl'){
+      let g=ctx.createRadialGradient(cx-R,cy,4,cx-R,cy,70); g.addColorStop(0,'rgba(255,90,70,0.55)'); g.addColorStop(1,'rgba(255,90,70,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx-R,cy,70,0,7); ctx.fill();
+      g=ctx.createRadialGradient(cx+R+60,cy,6,cx+R+60,cy,110); g.addColorStop(0,'rgba(70,150,255,0.45)'); g.addColorStop(1,'rgba(70,150,255,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx+R+60,cy,110,0,7); ctx.fill();
+      // 소용돌이 생성
+      if(t%46===0) vort.push({x:cx+R+8,y:cy+((t/46)%2?1:-1)*R*0.55,dir:(t/46)%2?1:-1,a:0});
+      for(const v of vort){ v.x+=U*0.55; v.a+=0.12*v.dir; v.y+=(cy-v.y)*0.004; }
+      while(vort.length&&vort[0].x>W+40) vort.shift();
+      ctx.lineWidth=2;
+      for(const v of vort){ const r=R*0.55*Math.min(1,(v.x-cx-R)/60+0.4);
+        ctx.strokeStyle='rgba(120,180,255,0.55)';
+        for(let k=0;k<2;k++){ ctx.beginPath(); ctx.arc(v.x,v.y,r*(0.55+0.4*k),v.a+k*2,v.a+k*2+3.6); ctx.stroke(); } }
+    } else {
+      const g=ctx.createRadialGradient(x0,cy,2,x0,cy,40); g.addColorStop(0,'rgba(255,90,70,0.25)'); g.addColorStop(1,'rgba(255,90,70,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x0,cy,40,0,7); ctx.fill();
+    }
+    // 알갱이
+    ctx.fillStyle='#f2f5fa';
+    for(const p of P){
+      const h=half(p.x);
+      let y;
+      if(kind==='cyl' && p.x>cx){
+        // 원통 뒤: 표면 근처를 지나던 알갱이는 떨어져 나가 소용돌이에 휘말림
+        if(!p.wake && Math.abs(p.s)<R*1.25) p.wake=true;
+        if(p.wake){ p.age++;
+          const amp=Math.min(R*1.1,p.age*0.9);
+          y=cy+Math.sign(p.s)*Math.max(R*0.2,Math.abs(p.s)*0.9)+amp*0.55*Math.sin(p.ph+p.x*0.06-t*0.11)+(Math.random()-0.5)*3;
+          p.x+=U*(0.45+0.25*Math.random());
+        } else { const hh=Math.min(R,(R*R)/Math.max(R,Math.abs(p.s))*0.6); y=cy+Math.sign(p.s)*Math.sqrt(p.s*p.s+hh*hh*0.3); p.x+=U; }
+      } else {
+        y=cy+Math.sign(p.s)*Math.sqrt(p.s*p.s+h*h);
+        // 물체 앞에서 조금 느려지고 옆에서 빨라짐
+        const near=Math.exp(-Math.abs(p.s)/R);
+        p.x+=U*(h>0?1+0.35*near:(p.x<x0&&p.x>x0-40?1-0.4*near*(1-(x0-p.x)/40):1));
+      }
+      ctx.fillRect(p.x,y,2,2);
+      if(p.x>W+5) spawn(p,false);
+    }
+    // 물체
+    ctx.fillStyle=kind==='cyl'?'#8a939e':'#e8ecf1';
+    ctx.beginPath();
+    if(kind==='cyl'){ ctx.arc(cx,cy,R,0,7); }
+    else { ctx.moveTo(x0,cy); for(let x=x0;x<=x1;x+=2) ctx.lineTo(x,cy-half(x)); for(let x=x1;x>=x0;x-=2) ctx.lineTo(x,cy+half(x)); ctx.closePath(); }
+    ctx.fill();
+    if(kind==='pod'){ ctx.fillStyle='#8a939e'; ctx.beginPath(); ctx.arc(cx,cy,R*0.82,0,7); ctx.fill(); }
+    ctx.fillStyle='#0f1218'; ctx.font='13px system-ui,"Malgun Gothic"'; ctx.textAlign='center';
+    ctx.fillText('모터',cx,cy+5);
+    // 바람 화살표
+    ctx.strokeStyle='#9aa3b2'; ctx.fillStyle='#9aa3b2'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(14,20); ctx.lineTo(70,20); ctx.stroke(); ctx.beginPath(); ctx.moveTo(70,20); ctx.lineTo(62,15); ctx.lineTo(62,25); ctx.fill();
+    ctx.textAlign='left'; ctx.fillText('바람',78,25);
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+makeScene(document.getElementById('c1'),'cyl');
+makeScene(document.getElementById('c2'),'pod');
+</script>
+</body>
+</html>
