@@ -39,16 +39,21 @@ W1, W2 = 1.1, 1.5                # 구멍 가장자리에서 껍질 바깥까지
 SHELL = dict(sparse_infill_density='100%', sparse_infill_pattern='concentric'); fill = lambda n: dict(sparse_infill_density=f'{n}%')
 def cy(x, z, d, e, y0, y1): return M.cyl((x, y0, z), (x, y1, z), d+2*e)
 def bx(x0, x1, y0, y1, z0=0, z1=150): return M.box(x0, x1, y0, y1, z0, z1)
-def wingmods(i):
-    if i == 1: return [('커넥터 자리 채움', bx(197, 248, 30, 60), fill(15)),
+def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), 'screws' = 커넥터 나사 구멍 둘레, 'pocket' = 블록 주머니 둘레 -> modmesh 에서 만듦
+    full = lambda y0, y1, n: (bx(0, 600, y0, y1, -50, 200), fill(n))         # 단면 전체 띠
+    if i == 1: return [('뿌리 전체 채움', *full(41, 124, 15)), ('커넥터 자리 채움', bx(197, 248, 30, 60), fill(15)),
                        ('뿌리 스파 채움', bx(SX-15, SX+15, 30, 82), fill(15)), ('핀 채움', bx(PX-11, PX+11, 30, 125), fill(15)),
-                       ('뿌리 스파 껍질', cy(SX, SZ, 20.4, W1, 30, 95), SHELL), ('핀 껍질', cy(PX, PZ, 10.3, W1, 30, 125), SHELL)]
-    if i == 2: return [('블록 주머니 채움', bx(SX-28, SX+28, 298, 345), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, 290, 306), SHELL), ('블록 주머니 껍질', 'pocket', SHELL)]
-    if i == 3: return [('주머니 옆 채움', bx(SX-28, SX+28, 335, 344), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, 364, 392), fill(15)), ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, 335, 345), SHELL),
-                       ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, 360, 381), SHELL), ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, 376, 400), SHELL)]
+                       ('뿌리 스파 껍질', cy(SX, SZ, 20.4, W1, 30, 124), SHELL), ('핀 껍질', cy(PX, PZ, 10.3, W1, 30, 125), SHELL),
+                       ('커넥터 나사 껍질', ('screws',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5), SHELL)]
+    if i == 2: return [('이음 띠 2-3', *full(329.3, 345, 20)), ('블록 주머니 채움', bx(SX-28, SX+28, 298, 345), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, 290, 306), SHELL),
+                       ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, 339.3), SHELL)]
+    if i == 3: return [('이음 띠 2-3', *full(334, 349.3, 20)), ('주머니 옆 채움', bx(SX-28, SX+28, 335, 344), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, 364, 392), fill(15)),
+                       ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, 335, 345), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, 360, 381), SHELL),
+                       ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, 376, 400), SHELL), ('맞춤 봉 껍질', ('rods', 339.3, 461.25), SHELL)]
     return []
-def bodymods():      # 몸통 조각 2: 벽 3 mm 속을 50 % 로 (벽 2줄과 비슷한 양)
-    return [('스파 통', cy(SX, SZ, 20.4, 3.6, -60, 60), fill(50)), ('스파 통 옆벽', bx(SX-22, SX+22, 48, 60, SZ-22, 100)+bx(SX-22, SX+22, -60, -48, SZ-22, 100), fill(50)),
+def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음), 그 안의 벽 3 mm 속은 50 %
+    return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15)),
+            ('스파 통', cy(SX, SZ, 20.4, 3.6, -60, 60), fill(50)), ('스파 통 옆벽', bx(SX-22, SX+22, 48, 60, SZ-22, 100)+bx(SX-22, SX+22, -60, -48, SZ-22, 100), fill(50)),
             ('클램프 옆벽', bx(250, 284, 48, 60, 34, 83)+bx(250, 284, -60, -48, 34, 83), fill(50))]
 def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 else None)
 CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
@@ -93,9 +98,16 @@ def modmesh(src, part, t):
     fn, i, s = part['mods']; L = fn(i) if i else fn()
     if i:
         ref = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); D = M.design(params()); ys = [0, 193.5, D['pocketY'][1], 461.25]
+        def special(k):
+            if k[0] == 'pocket': return M.add(*[D['pocket'].translate([a, 0, c]) for a, c in [(W2*math.cos(q), W2*math.sin(q)) for q in np.linspace(0, 2*math.pi, 17)[:16]]])^bx(0, 600, 303, 339.3)
+            if k[0] == 'rods': return M.add(*[cy(M.ROD[0], M._midz(ref, c), M.ROD[1], W1, c-M.ROD[2]-2, c+M.ROD[2]+2) for c in k[1:]])
+            if k[0] == 'screws':      # 뿌리 커넥터 자리의 작은 나사 구멍 (단면에서 찾음)
+                from shapely.geometry import Polygon
+                t0 = M.tm(ref ^ bx(0, 600, 30, 80, -50, 200)); y = 54.0; h = [Polygon(e[:, [0, 2]]) for e in t0.section([0, 1, 0], [0, y, 0]).discrete]
+                h = [(q.centroid.x, q.centroid.y, 2*math.sqrt(q.area/math.pi)) for q in h if q.area < 6]; assert len(h) == 4, h
+                return M.add(*[cy(x, z, d, W1, 48, 62) for x, z, d in h])
+        L = [(n, special(m) if isinstance(m, tuple) else m, c) for n, m, c in L]
         ref = ref ^ bx(0, 600, ys[i-1], ys[i], -50, 200); tip = i-1 in M.TIP_DOWN; ax = (M.UP_L if tip else M.UP_R) if s == '오른쪽' else (M.UP_R if tip else M.UP_L)
-        shell = M.add(*[D['pocket'].translate([a, 0, c]) for a, c in [(W2*math.cos(q), W2*math.sin(q)) for q in np.linspace(0, 2*math.pi, 17)[:16]]])^bx(0, 600, 303, 339.3)
-        L = [(n, shell if isinstance(m, str) else m, c) for n, m, c in L]
         if s == '왼쪽': ref = M.mir(ref); L = [(n, M.mir(m), c) for n, m, c in L]
         r = M.tm(ref)
     else: ax = M.UP_X; r = None
