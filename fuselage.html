@@ -108,7 +108,7 @@ const DEF = [
   ['H','최대 높이',8,25,0.5,11.5],
   ['R','모서리 필렛 반지름 (D 단면이면 바닥 모서리만)',0.5,6,0.1,2],
   ['sel','secType','단면 모양',[['round','둥근 최대: 바닥 평평, 위·아래 모서리 반지름 따로, 구간마다 들어가는 만큼 크게 (기본)'],['dtop','D: 바닥 평평 + 윗면 superellipse'],['box','상자: 네 모서리 R']],'round'],
-  ['rtL','위 모서리 반지름 — 뚜껑·날개 뿌리 구간 (cm, 2.5 부터 XT90/DB9 고정판이 어깨 곡면에 걸림)',0.5,7,0.1,2.4],
+  ['rtL','위 모서리 반지름 — 뚜껑·날개 뿌리 구간 (cm, 2.5 부터 XT60/6핀 고정판이 어깨 곡면에 걸림)',0.5,7,0.1,2.4],
   ['rtN','위 모서리 반지름 — 코 쪽 (구간 앞, cm. 7 = 단면이 허락하는 최대로 둥글게)',0.5,7,0.1,7],
   ['rtO','위 모서리 반지름 — 뒤쪽 끝 목표 (cm, 단면이 작아지면 반폭까지만)',0.5,7,0.1,7],
   ['rtAB','위 모서리 뒤쪽 이음 길이 (cm, 뚜껑 구간 끝에서. 짧으면 GPS 자리 반지름이 커져 껍질 안 GPS 틈 6 mm 넘음)',4,40,0.5,21],
@@ -118,8 +118,8 @@ const DEF = [
   ['rbO','아래 모서리 반지름 — 바닥 홈·뚜껑·날개 구간 밖 (cm. 구간 안은 R = 바닥 홈 10 cm 폭이 막음. 7 = 바닥 평평 폭 최소까지)',0.5,7,0.1,7],
   ['secN','윗면 곡선 지수 (2 = 타원, 클수록 상자에 가까움) — 뚜껑·날개 뿌리 구간 밖',2,8,0.25,3],
   ['secCap','윗면 곡선 높이 (어깨 ~ 꼭대기, cm) — 뚜껑·날개 뿌리 구간 밖 (5 넘으면 껍질 안 GPS 가 6 mm 넘게 내려감)',0.5,8,0.1,4],
-  ['secNL','윗면 곡선 지수 — 뚜껑·날개 뿌리 구간 (뚜껑 구멍 폭·XT90 판 때문에 거의 평평)',2,8,0.25,6],
-  ['secCapL','윗면 곡선 높이 — 뚜껑·날개 뿌리 구간 (cm, 2.5 부터 XT90 고정판이 어깨 곡면에 걸림)',0.3,8,0.1,2],
+  ['secNL','윗면 곡선 지수 — 뚜껑·날개 뿌리 구간 (뚜껑 구멍 폭·XT60 판 때문에 거의 평평)',2,8,0.25,6],
+  ['secCapL','윗면 곡선 높이 — 뚜껑·날개 뿌리 구간 (cm, 2.5 부터 XT60 고정판이 어깨 곡면에 걸림)',0.3,8,0.1,2],
   ['wall','벽 두께',0.1,1,0.05,0.3],
   ['sec','앞코 (KTX식)'],
   ['Ln','앞코 길이',8,40,0.5,18],
@@ -218,8 +218,8 @@ const DEF = [
   ['boomD','붐 지름',1.5,4,0.1,2.5],
   ['capL','붐 앞 캡 길이 (cm, 0 = 없음, 타원 코 + 관 안 2 cm 꽂힘)',0,10,0.5,0],
   ['liftA','리프트 모터 앞뒤 거리 (무게중심에서)',25,70,0.5,44.5],
-  ['propD','리프트 프롭 지름',30,60,0.5,45.7],
-  ['pushD','전진 프롭 지름 (12 in = 30.5, 트랙터·푸셔 같이 씀)',20,45,0.5,30.5],
+  ['propD','리프트 프롭 지름 (13 in = 33.0. 2026-12-18 v2: 18 in 45.7 → 13 in, 0.75 기체에서 날개·트랙터 프롭과 안 겹치게)',25,60,0.5,33],
+  ['pushD','전진 프롭 지름 (10 in = 25.4. 2026-12-18 v2: 12 in 30.5 → 10 in, 트랙터·푸셔 같이 씀)',20,45,0.5,25.4],
   ['sec','리프트 모터 덮개 (유선형 포드, PETG 반쪽 2장, 안에 ESC)'],
   ['podL','덮개 길이 (0 = 없음 [기본: 이득이 계산 가정에 달려 있어 뺌, 실측 후 결정], 가장 두꺼운 곳 = 모터 = 앞에서 30%)',0,40,0.5,0],
   ['podD','덮개 최대 지름',5,10,0.1,7],
@@ -242,11 +242,11 @@ const DEF = [
   ['hsI','수평 꼬리 붙임각 (°, VLM 값, 표시만)',-4,1,0.1,-1.1],
   ['vfH','수직 꼬리 높이 (꼬리관 위 1 cm부터, 아래 지느러미 없음)',18,40,0.5,28],
   ['vfC','수직 꼬리 시위 (뒷전 = 수평 꼬리 뒷전)',10,22,0.5,15],
-  ['cfF','조종면 시위 비율 (%, 엘리베이터·러더, ±25°)',25,45,1,38],
+  ['cfF','조종면 시위 비율 (%, 엘리베이터·러더, ±25°. 2026-12-18 v2: 38 → 34, 0.75 에서 꼬리 서보 (실제 23.5 mm) 뒤 끝 ↔ 힌지 면 여유를 만들려고. 조종 효과 약 6 % 줄어듦, 추정)',25,45,1,34],
   ['sec','아래 장착 나사 4개 (M3 열압입 인서트)'],
   ['mx','나사 4개 중심 (코에서, cm)',15,70,0.5,27],
   ['mdx','앞뒤 간격 (mm)',30,400,10,120],
-  ['mdy','좌우 간격 (mm)',30,100,10,90],
+  ['mdy','좌우 간격 (mm, 설계 기준. 실제 = × 배율 → 실제 간격이 10 mm 격자에 맞아야 함: 0.75 면 80 → 60 mm. 2026-12-18 v2: 90 → 80)',30,100,10,80],
   ['sec','타공판 (PLA, 아래에 나사 4개로 고정)'],
   ['plL','타공판 길이 (mm)',60,400,10,210],
   ['plW','타공판 폭 (mm, 몸통 바닥 평면 안에 파묻힘)',40,140,10,100],
@@ -255,7 +255,7 @@ const DEF = [
   ['sec','다리 (카본봉 Ø16, PLA 소켓 4개)'],
   ['legS','다리 옆으로 벌림 (°)',0,45,1,41],
   ['legR','다리 앞뒤로 벌림 (°, 작을수록 다리가 서서 힘이 줄고, 앞뒤 넘어짐 여유도 줄어듦)',0,50,1,27],
-  ['legDx','다리 앞뒤 위치 (장착 중심에서 ±cm)',4,12,1,8],
+  ['legDx','다리 앞뒤 위치 (장착 중심에서 ±cm. 2026-12-18 v2: 8 → 7, 0.75 에서 다리 받침 나사가 타공판 안에 들게)',4,12,1,7],
   ['sel','legType','다리 모양 (2026-12-15)',[['slim','곧은 유선형 (기본): 받침과 한 몸인 PLA 다리, 단면이 바람 방향으로 긴 유선형, 아래로 가늘어짐, 발끝까지 매끈한 한 덩어리. 공기저항이 가장 작음'],['mugin','Mugin식: 납작한 판이 받침에서 바깥으로 수평 출발 → 아치로 휘어 내려가 → 발은 바깥으로 꺾여 땅에 눕힘. 발 자리는 곧은 관과 같음'],['tube','곧은 카본관 Ø16 + 출력 소켓, 끝에 TPU 공 발 (예전)']],'slim'],
   ['legOut','다리 빼서 보기 (0 = 끼움 → 0.5 = 앞으로 밀기 → 1 = 내리기, 보기만)',0,1,0.05,0],
   ['lsC0','유선형 다리 앞뒤 길이: 뿌리 (cm)',3,7,0.1,4.8],
@@ -290,12 +290,13 @@ const DEF = [
   ['nhL','앞 해치 길이 (cm, 스파 소켓 통 1 cm 앞까지)',4,25,0.1,9.5],
   ['nhZ','앞 해치 분할 높이 (바닥에서, cm)',5,12.3,0.05,9.4],
   ['sec','날개 뿌리 커넥터 (꽂으면 같이 연결, 크기는 가정)'],
-  ['dbX','DB9 (신호) 가운데 위치 (코에서, cm)',15,60,0.1,31],
-  ['xtX','XT90 (전원) 가운데 위치 (코에서, cm)',15,60,0.1,27.2],
-  ['sec','배터리 (Tattu 6S 22000, 크기는 가정 → 실측해서 바꾸기)'],
-  ['batL','배터리 길이 (cm)',10,25,0.1,19.6],
-  ['batW','배터리 폭 (cm)',5,12,0.1,9.1],
-  ['batH','배터리 두께 (cm)',3,9,0.1,6.1],
+  ['dbX','6핀 신호 커넥터 가운데 위치 (코에서, cm)',15,60,0.1,31.4],
+  ['xtX','XT60 (전원) 가운데 위치 (코에서, cm. 2026-12-18 v2: XT90 27.2 → XT60 28, 0.75 에서 스파 소켓 통 뒤로)',15,60,0.1,28],
+  ['sec','배터리 (2026-12-18 v2: VEGA 그래핀 4S 5200 mAh 70C, 153×45×34 mm, 497 g, XT60 — 이미 산 것. 예전 Tattu 6S 22000. 크기는 판매처 값 → 실측해서 바꾸기)'],
+  ['batL','배터리 길이 (cm)',10,25,0.1,15.3],
+  ['batW','배터리 폭 (cm)',3,12,0.1,4.5],
+  ['batH','배터리 두께 (cm)',2,9,0.1,3.4],
+  ['batM','배터리 무게 (kg, 넘어지는 각의 무게중심 높이 계산에만 씀. 예전 2.6)',0.2,3,0.01,0.5],
   ['batDx','배터리 중심 ↔ 목표 무게중심 (cm, + = 뒤. 트랙터 + 카울 코 + ㅗ 꼬리 무게 맞춤 값. 폰 뺌·해치 없음·카울 17/17·GPS 껍질 안 57 + 매끈한 끝 L84 + 꼬리관 23.5 cm 꽂음 + D 단면 이면 9.4 (상자 단면 9.2, 10 cm 꽂음 9.8, 뭉툭한 끝 L76 9.9) / 폰 넣은 예전 10.6. ㅗ 꼬리 품질판 (날개꼴 로프트 + PLA 페어링 59 g + 혼·봉 11 g, 꼬리 +37 g) 뒤 7.9 (그 전 9.1). ㅗ 꼬리 일체형 (페어링 +7 g, 뾰족한 꼬리) 뒤 7.7 (tailInteg 0 이면 7.9). 직사각 수평 꼬리 (stabPlan rect, 2026-12-14): 꼬리 −0.07 g, 필요 7.70 → 그대로 7.7. 네모 끝 (stabTip square, 2026-12-14): 꼬리 −0.07 g, 필요 7.70 → 그대로 7.7. 직사각 수직 꼬리 (finPlan rect, 네모 끝, 등지느러미 없음, NACA 0012, 2026-12-14): 등지느러미가 없어 페어링 앞 덮개가 7 cm 뒤로 → 꼬리 −10.9 g, 필요 7.97 → 8.0 (finPlan swept 면 7.7). 꼬리 원뿔 없앰 + 꼬리관 11.5 cm 짧게 + 힌지 봉 양끝 받침 + 꼬리 실제 슬라이스 무게 262 g (2026-12-16): 필요 6.9. 앞코 8.5 cm 늘림 + 실제 출력 무게 전체로 다시 계산 (noseX, 2026-12-16): −12.8. 벽 2겹 + 날개·꼬리 속 5% 로 무거워져 앞 끝까지 (2026-12-16): −14.2)',-16,15,0.1,-14.2],
   ['noseX','앞코 늘림 (cm. 좌표 원점 = 예전 코끝. 코에서 9~14 cm 구간을 늘리고 그 앞은 통째로 앞으로. 배터리를 앞으로 보내 무게중심을 맞추려고, 2026-12-16)',0,12,0.5,8.5],
   ['sec','GPS (기본: 껍질 안, 윗면 바로 밑)'],
@@ -304,11 +305,11 @@ const DEF = [
   ['gpsD','GPS 모듈 지름 / 한 변 (mm, 가정 Ø50 → 실제로 재기)',20,80,1,50],
   ['gpsT','GPS 모듈 두께 (mm, 가정 15)',5,30,0.5,15],
   ['gpsLip','모듈 윗면이 껍질보다 솟는 높이 (mm, 0 = 같은 면)',0,3,0.5,1],
-  ['gpsX','GPS 위치 (코에서, cm. 껍질 안: 57 = 배터리 11 cm 지키는 가장 앞 (뚜껑 구멍에서 4.9 cm 밀어 넣음), 더 앞은 배터리 간섭 높음. 묻음: 뚜껑 이음선 뒤 ~ 57. 57 = 배터리에서 가장 먼 곳 (더 뒤면 모듈 가장자리가 윗면 모서리 곡면으로 1 mm 넘게 떨어짐), 51 이하 = 뚜껑 이음선에 걸림)',10,95,0.1,57],
+  ['gpsX','GPS 위치 (코에서, cm. 2026-12-18 v2: 57 → 55 (0.75 에서 GPS 받침판이 꼬리관과 겹치고 윗면 틈이 커서). 껍질 안: 57 = 배터리 11 cm 지키는 가장 앞 (뚜껑 구멍에서 4.9 cm 밀어 넣음), 더 앞은 배터리 간섭 높음. 묻음: 뚜껑 이음선 뒤 ~ 57. 57 = 배터리에서 가장 먼 곳 (더 뒤면 모듈 가장자리가 윗면 모서리 곡면으로 1 mm 넘게 떨어짐), 51 이하 = 뚜껑 이음선에 걸림)',10,95,0.1,55],
   ['gpsH','마스트 높이 (붙인 면에서, cm, 마스트일 때)',0,20,0.5,12],
   ['sec','부품 위치 (코에서)'],
   ['phoneOn','폰 (0 = 뺌, 1 = 넣음: 바닥, 카메라 아래, 190 g 가정)',0,1,1,0],
-  ['px','폰 시작 (코에서, cm. H 11.5 에선 8.5 가 끝: 더 뒤면 배터리 앞 여유 < 3 cm (배터리가 폰 위로 올라타 스파 소켓 통·XT90 에 걸림). 타공판 앞 끝 16.5 → 카메라 창 때문에 12.5 가 최대)',0,60,0.5,8.5],
+  ['px','폰 시작 (코에서, cm. H 11.5 에선 8.5 가 끝: 더 뒤면 배터리 앞 여유 < 3 cm (배터리가 폰 위로 올라타 스파 소켓 통·XT60 에 걸림). 타공판 앞 끝 16.5 → 카메라 창 때문에 12.5 가 최대)',0,60,0.5,8.5],
 ];
 const P = {};
 const ctl = document.getElementById('ctl');
@@ -786,7 +787,7 @@ function render(){
       const top=z0+p.wall+p.batH;
       if(!checkBox(p,x0,p.batL,p.batW,p.batH,z0)){ why='몸통 단면이 좁아짐'; break; }
       if(x0<sR&&x1>sF&&sparBot-top<0.3){ const ph=PH&&x0<p.px+RZ(16)&&x1>p.px; why=ph?`폰 (배터리 앞 끝이 폰 (코에서 ${p.px.toFixed(1)}~${(p.px+RZ(16)).toFixed(1)} cm) 받침 위로 올라가 스파 소켓 통 밑 틈 ${((sparBot-top)*10).toFixed(1)} mm)`:`스파 소켓 통 (밑 틈 ${((sparBot-top)*10).toFixed(1)} mm < 3 mm)`; break; }
-      const c=CN.list.find(c=>c.xb>x0&&c.xa<x1&&Math.max(c.ySide,c.za-top)<0.2); if(c){ why=c.k==='db'?'DB9 커넥터':'XT90 커넥터'; break; }
+      const c=CN.list.find(c=>c.xb>x0&&c.xa<x1&&Math.max(c.ySide,c.za-top)<0.2); if(c){ why=c.k==='db'?'6핀 커넥터':'XT60 커넥터'; break; }
       room=dx; }
     return {room,why,clrSpar:sparBot-BAT.top}; })(); window.__MM.fwd=FWD;
   { const mD=new THREE.MeshStandardMaterial({color:0x7f93b3,roughness:.5}), mX=new THREE.MeshStandardMaterial({color:0xf2c94c,roughness:.5}),
@@ -874,9 +875,9 @@ function render(){
       msgs.push(['ok', `타공판 무게 약 ${mass.toFixed(0)} g (채움 약 60%). 바닥과 같은 면이라 판 자체의 추가 저항은 거의 없음`]);
       msgs.push([PK.fits?'ok':'bad', PK.fits?`바닥 홈 ${p.plL}×${p.plW} mm, 깊이 ${(PK.d*10).toFixed(0)} mm (판 ${P.plT} + 나사 끝 공간 ${P.plGap}), 코에서 ${PK.x0.toFixed(1)}~${PK.x1.toFixed(1)} cm, 바닥 평면 안`:'바닥 홈이 바닥 평면을 벗어남 (모서리 곡면/앞코) → 판 폭이나 길이를 줄이기']); }
     if(p.strutOn){ // 다리 (붐 밑 기둥) 검사
-      const S=SG, cgx=(wp.cg1+wp.cg2)/2, cgZ=(2.6*(BAT.z0+p.wall+p.batH/2)+(p.mass-2.6)*p.zw)/p.mass, h=cgZ-S.zg, dg=x=>x*180/Math.PI;
+      const S=SG, cgx=(wp.cg1+wp.cg2)/2, cgZ=(p.batM*(BAT.z0+p.wall+p.batH/2)+(p.mass-p.batM)*p.zw)/p.mass, h=cgZ-S.zg, dg=x=>x*180/Math.PI;
       const tipS=dg(Math.atan2(p.boomY,h)), tipF=dg(Math.atan2(Math.min(cgx-ti.xF,ti.xR-cgx),h)), tMin=Math.min(tipS,tipF);
-      msgs.push([tMin>=30?'ok':tMin>=25?'warn':'bad', `다리 넘어지는 각: 옆 ${tipS.toFixed(0)}°, 앞뒤 ${tipF.toFixed(0)}° (발 간격 좌우 ${(2*p.boomY).toFixed(0)} × 앞뒤 ${(ti.xR-ti.xF).toFixed(1)} cm. 가정: 무게중심 높이 = 배터리 2.6 kg + 나머지는 날개 높이 → 바닥 위 ${cgZ.toFixed(1)} cm, 땅 위 ${h.toFixed(1)} cm, 앞뒤 = 목표 무게중심) ${tMin>=30?'(충분)':'→ 붐 간격·모터 거리 키우기'}`]);
+      msgs.push([tMin>=30?'ok':tMin>=25?'warn':'bad', `다리 넘어지는 각: 옆 ${tipS.toFixed(0)}°, 앞뒤 ${tipF.toFixed(0)}° (발 간격 좌우 ${(2*p.boomY).toFixed(0)} × 앞뒤 ${(ti.xR-ti.xF).toFixed(1)} cm. 가정: 무게중심 높이 = 배터리 ${p.batM} kg + 나머지는 날개 높이 → 바닥 위 ${cgZ.toFixed(1)} cm, 땅 위 ${h.toFixed(1)} cm, 앞뒤 = 목표 무게중심) ${tMin>=30?'(충분)':'→ 붐 간격·모터 거리 키우기'}`]);
       msgs.push(['ok', `다리 4개: 리프트 모터 바로 아래 (코에서 ${ti.xF.toFixed(1)} / ${ti.xR.toFixed(1)} cm, 옆 ±${p.boomY} cm). 카본 관 Ø${P.stD}/${P.stD-2} mm × ${(S.tubeL*10).toFixed(0)} mm (위 끝이 붐에 닿고 아래는 발에 ${(S.footSock*10).toFixed(0)} mm 꽂힘) + NACA 0030 덮개 시위 ${P.stC} × 두께 ${(S.t*10).toFixed(0)} × 길이 ${(S.fairL*10).toFixed(0)} mm (PETG, 세로 출력, 시위를 비행 방향에 맞춰 접착) + 두 쪽 클램프 (폭 ${S.cw*10} mm, M3×4, 아래 쪽에 관 소켓 ${(S.sockL*10).toFixed(0)} mm) + TPU 발 ${P.ftH} cm. 무게 4개 약 ${S.mass.toFixed(0)} g (추정, 이전 배 밑 Ø16 다리 약 160 g 가정)`]);
       msgs.push([S.wall>=0.08-1e-6?'ok':'bad', S.wall>=0.08-1e-6?`덮개 가장 두꺼운 곳 벽 ${(S.wall*10).toFixed(1)} mm (관 Ø${P.stD} 둘레, 노즐 0.4 두 줄${S.wall<0.12?' → 얇음, 더 튼튼히 하려면 시위 45 mm':''})`:`덮개 벽 ${(S.wall*10).toFixed(1)} mm < 0.8 mm → 시위(stC)를 키우거나 관을 가늘게`]);
       const cP=S.zPT-S.zg, cB=-S.zg, cPh=section(Math.min(p.L,p.px+2),p).zb-S.zg, cA=ti.zApex-S.zg, cBm=S.zBB-S.zg;
@@ -894,7 +895,7 @@ function render(){
       const dl=0.5*p.ftH/100, sig=v=>((0.5*p.mass*v*v)/dl+p.mass*9.81)*arm*10/Zs, s1=sig(1), s05=sig(0.5);
       msgs.push([s1<=200?'ok':s05<=200?'warn':'bad', `붐 굽힘 (한 발이 먼저 닿을 때, 날개 끝단 고정 → 모터까지 ${arm.toFixed(1)} cm): 1 m/s ${s1.toFixed(0)} MPa, 0.5 m/s ${s05.toFixed(0)} MPa (붐 Ø${P.boomD*10}/${d.toFixed(1)} mm 가정, TPU 발 눌림 = 발 높이 절반 ${(dl*1000).toFixed(0)} mm 가정, 허용 200 MPa = 카본 약 400 MPa ÷ 2, 추정) ${s1<=200?'':s05<=200?'→ 착륙 마지막 속도 0.5 m/s 이하로 (PX4/ArduPilot 착륙 속도)':'→ 붐을 굵게/두껍게'}`]);
       msgs.push(['warn', `날개(붐)를 빼면 몸통은 혼자 못 섬: 다리가 붐에 달려 있고, 푸셔 프롭 끝이 몸통 바닥보다 ${(-S.zPT).toFixed(1)} cm 아래 → 몸통 받침대(폼 블록)를 쓰거나 프롭을 먼저 빼기`]); }
-    if(!p.strutOn){ const cgZ=(2.6*(BAT.z0+p.wall+p.batH/2)+(p.mass-2.6)*p.zw)/p.mass, h=cgZ-LG.zg, tip=Math.atan2(LG.halfStance,h)*180/Math.PI;
+    if(!p.strutOn){ const cgZ=(p.batM*(BAT.z0+p.wall+p.batH/2)+(p.mass-p.batM)*p.zw)/p.mass, h=cgZ-LG.zg, tip=Math.atan2(LG.halfStance,h)*180/Math.PI;
       const share=LG.legs.every(l=>l.holes.some(([hx,hy])=>MT.pts.some(([mx,my])=>Math.hypot(hx-mx,Math.abs(hy)-Math.abs(my))<1e-3)));
       const under=LG.legs.some(l=>!l.slim&&MT.pts.some(([mx,my])=>Math.abs(mx-l.pc.x)<LEG.padL/2 && Math.abs(Math.abs(my)-Math.abs(l.pc.y))<LEG.padW/2) && !l.holes.some(([hx,hy])=>MT.pts.some(([mx,my])=>Math.hypot(hx-mx,Math.abs(hy)-Math.abs(my))<1e-3)));
       msgs.push([LG.padIn&&!under?'ok':'bad', !LG.padIn?'다리 소켓이 타공판 밖으로 나감 → 앞뒤 위치 조정':under?'다리 소켓 받침이 몸통 고정 나사 머리를 덮음 → 장착 앞뒤 간격이나 다리 위치 조정':p.legType==='slim'?'다리 레일 2개가 타공판 격자 위 (레일마다 M3 4개, 둥근머리). 몸통 장착 나사 머리는 다리 받침 속 홈에 들어감 (높이 3 mm 이하)':`다리 소켓 4개가 타공판 격자 위 (소켓마다 M3 ${LG.legs[0].holes.length}개${share?', 안쪽 1개는 몸통 고정 나사와 같은 자리 → 긴 나사 한 개로 받침+판+몸통을 같이 고정':''})`]);
@@ -902,7 +903,7 @@ function render(){
       else if(p.legType==='mugin') msgs.push(['ok',`Mugin식 다리: ${LG.legs[0].LD.name} 폭 ${(LG.legs[0].LD.w*10).toFixed(0)} mm × 두께 ${LG.legs[0].LD.pla?`뿌리 ${(p.lgT0*10).toFixed(0)} → 발 ${(LG.legs[0].LD.t1*10).toFixed(0)}`:(p.mlT*10).toFixed(1)} mm, 펼친 길이 ${(LG.legs[0].Larc*10).toFixed(0)} mm (발 ${(p.mlFoot*10).toFixed(0)} mm 포함) × 4개, 다리 간격 좌우 ${(2*LG.halfStance).toFixed(1)} cm × 앞뒤 ${(LG.xsR-LG.xsF).toFixed(1)} cm (발 꺾임 시작 기준, 땅에 눕는 발 끝은 더 바깥)`]);
       else msgs.push(['ok',`카본봉 Ø16: 한 개 ${(LG.Lt*10).toFixed(0)} mm × 4개 (소켓에 ${(LEG.sleeveL*SC)*10} mm 꽂힘), 다리 간격 좌우 ${(2*LG.halfStance).toFixed(1)} cm × 앞뒤 ${(LG.xsR-LG.xsF).toFixed(1)} cm`]);
       const cgx=(wp.cg1+wp.cg2)/2, tipF=Math.atan2(Math.min(cgx-LG.xsF,LG.xsR-cgx),h)*180/Math.PI, tip1=Math.atan2(LG.halfStance,h+1)*180/Math.PI; window.__MM.tip=[tip,tipF]; window.__MM.tip1=tip1;
-      msgs.push([Math.min(tip,tipF)>=30?'ok':Math.min(tip,tipF)>=25?'warn':'bad', `넘어지는 각: 옆 ${tip.toFixed(1)}° (무게중심이 1 cm 높아도 ${tip1.toFixed(1)}°, 기준 31.5°), 앞뒤 ${tipF.toFixed(0)}° (가정: 무게중심 높이 = 배터리 2.6 kg + 나머지는 날개 높이 → ${cgZ.toFixed(1)} cm, 앞뒤 = 목표 무게중심) ${Math.min(tip,tipF)>=30?'(충분)':'→ 다리를 더 벌리기'}`]);
+      msgs.push([Math.min(tip,tipF)>=30?'ok':Math.min(tip,tipF)>=25?'warn':'bad', `넘어지는 각: 옆 ${tip.toFixed(1)}° (무게중심이 1 cm 높아도 ${tip1.toFixed(1)}°, 기준 31.5°), 앞뒤 ${tipF.toFixed(0)}° (가정: 무게중심 높이 = 배터리 ${p.batM} kg + 나머지는 날개 높이 → ${cgZ.toFixed(1)} cm, 앞뒤 = 목표 무게중심) ${Math.min(tip,tipF)>=30?'(충분)':'→ 다리를 더 벌리기'}`]);
       if(PH){ // 폰 카메라 시야 (가정: 렌즈 = 폰 앞 끝 4 cm 창 가운데, 몸통 가운데 줄, 바닥 면에서 아래로. 보통 카메라 반각 40°, 광각 0.5x 반각 60°): 바닥보다 아래로 나온 것 = 다리(관·소매·발), 트랙터 프롭 원판
         const cx=p.px+2, cz=section(Math.min(p.L,cx),p).zb, ang=(x,y,z)=>z<cz-0.05?Math.atan2(Math.hypot(x-cx,y),cz-z)*180/Math.PI:90;
         let legA=90; for(const l of LG.legs) if(l.path) for(const q of l.path){ const rr=Math.max(l.LD.w,l.LD.t0)/2; legA=Math.min(legA,ang(q.x,Math.max(0,Math.abs(q.z)-rr),q.y-rr)); } else for(let i=0;i<=40;i++){ const q=l.start.clone().addScaledVector(l.d,l.Lt*i/40), rr=i===40?LEG.foot:(i*l.Lt/40<LEG.sleeveL?LEG.sleeveR:LEG.D/2); legA=Math.min(legA,ang(q.x,Math.max(0,Math.abs(q.z)-rr),q.y-rr)); }
@@ -972,7 +973,7 @@ function render(){
   { // GPS 검사
     // GPS 검사: 자력계는 큰 전류(배터리선, 모터)에서 멀리
     const g=window.__gps, cg=(wp.cg1+wp.cg2)/2, f1=v=>v.toFixed(1), gy=0;
-    // 자력계 간섭 거리 (모두 GPS 모듈 가운데에서, cm). 위험 기준 (가정): 큰 전류 (배터리선·ESC·모터·XT90) 10 cm 안 높음 / 10~20 보통 / 20 넘음 낮음, 강철 나사 5 / 10 cm, 카본 = 자기 없음 (전파만 가림)
+    // 자력계 간섭 거리 (모두 GPS 모듈 가운데에서, cm). 위험 기준 (가정): 큰 전류 (배터리선·ESC·모터·XT60) 10 cm 안 높음 / 10~20 보통 / 20 넘음 낮음, 강철 나사 5 / 10 cm, 카본 = 자기 없음 (전파만 가림)
     const dBox=(x0,x1,y0,y1,z0,z1)=>Math.hypot(Math.max(x0-g.x,0,g.x-x1),Math.max(y0-gy,0,gy-y1),Math.max(z0-g.z,0,g.z-z1));
     const TRi=ti.TR, zA=trZ(p), escD=TRi?dBox(TRi.xE,TRi.xE+ESCT.L,-ESCT.W/2,ESCT.W/2,TRi.zE-ESCT.H/2,TRi.zE+ESCT.H/2):99, motD=dBox(0.3,0.3+MOTT.H,-MOTT.D/2,MOTT.D/2,zA-MOTT.D/2,zA+MOTT.D/2);
     const batD=dBox(BAT.x0,BAT.x1,-p.batW/2,p.batW/2,BAT.z0+p.wall,BAT.top), leadD=dBox(BAT.x0-3,BAT.x0,-2,2,BAT.z0,BAT.top);
@@ -980,7 +981,7 @@ function render(){
     const zL=ti.zb+1.6, liftD=Math.min(...[ti.xF,ti.xR].map(x=>Math.hypot(g.x-x,p.boomY,g.z-zL)));
     const XX=ti.X, scrD=XX?Math.min(...(XX.blend?[p.L-8.5,p.L-5]:[XX.x0B+1,XX.x0B+p.tbIn-1]).map(x=>Math.hypot(g.x-x,g.z-p.Zt))):99, tbD=XX?dBox(XX.x0B,XX.x1B,-p.tbD/20,p.tbD/20,p.Zt-p.tbD/20,p.Zt+p.tbD/20):99, spD=Math.hypot(g.x-sp.x,g.z-sp.z);
     const rk=(d,a,b)=>d<a?'높음':d<b?'보통':'낮음';
-    const items=[[`트랙터 ESC`,escD,10,20],[`트랙터 모터`,motD,10,20],[`배터리 몸 (주머니 셀, 직류)`,batD,10,20],[`배터리 선·분배 (배터리 앞 끝)`,leadD,10,20],[`날개 뿌리 XT90·리프트 전원선`,cnD,10,20],[`리프트 모터 (가장 가까운)`,liftD,10,20],[`꼬리관 소켓 M3 강철 나사`,scrD,5,10]];
+    const items=[[`트랙터 ESC`,escD,10,20],[`트랙터 모터`,motD,10,20],[`배터리 몸 (주머니 셀, 직류)`,batD,10,20],[`배터리 선·분배 (배터리 앞 끝)`,leadD,10,20],[`날개 뿌리 XT60·리프트 전원선`,cnD,10,20],[`리프트 모터 (가장 가까운)`,liftD,10,20],[`꼬리관 소켓 M3 강철 나사`,scrD,5,10]];
     const worst=items.some(([,d,a])=>d<a)?'높음':items.some(([,d,,b])=>d<b)?'보통':'낮음';
     if(g.flush){ const L0=g.x-g.R, L1=g.x+g.R, sF=wp?p.xw+p.cr:0, half=g.R+0.3; let drop=0; for(let u=-g.R;u<=g.R+1e-6;u+=g.R/10){ const sx=section(Math.min(p.L,g.x+u),p), need=(p.gpsShape==='square'?g.R:Math.sqrt(Math.max(0,g.R*g.R-u*u)))+0.3, w=need-(sx.hw-sx.r); if(need>=sx.hw) drop=9; else drop=Math.max(drop,sx.zt-topZ(sx,need)); }   // 모듈 가장자리 + 3 mm 가 윗면 모서리 곡면으로 내려가는 깊이
       const flatOK=drop<=0.1; window.__gps.drop=drop;
@@ -1000,9 +1001,9 @@ function render(){
   if(PH) msgs.push([pOK?'ok':'bad', pOK?'폰 들어감 (바닥에 눕힘)':'폰이 몸통 밖으로 나감 → 폰을 뒤로 밀거나 앞코를 키우기']);
   const mx=Math.max(mt.maxTop,mt.maxBot,mt.maxSide); window.__MM.closeAng=mx;
   if(p.secType==='round'){ const f1=v=>v.toFixed(1), za=Math.min(p.lidX0,p.xw)-1, zb2=Math.max(p.lidX0+p.lidL,p.xw+p.cr)+1, at=x=>{ const q=section(x,p); return `위 ${f1(q.rt)}/아래 ${f1(q.r)}`; };
-    msgs.push(['ok', `단면 둥근 최대 (바닥 평평 폭 최소 ${p.flatB} cm, 가정): 코 쪽 (코에서 10 cm) ${at(10)} cm, 뚜껑·날개 뿌리 구간 (코에서 ${f1(za)}~${f1(zb2)} cm) ${at((za+zb2)/2)} cm — 위는 XT90/DB9 고정판, 아래는 바닥 홈 (코에서 ${f1(p.mx-p.plL/20)}~${f1(p.mx+p.plL/20)} cm, 폭 ${p.plW/10} cm)이 막음, GPS 자리 (${p.gpsX} cm) ${at(p.gpsX)} cm — 껍질 안 GPS 틈 6 mm 가 막음, 꼬리 (코에서 ${f1(p.L-12)} cm) ${at(p.L-12)} cm. 반지름·폭·높이·바닥 모두 곡률 연속 (C2) 이음: 앞은 코 전체 길이, 뒤는 ${p.rtAB}/${p.rbAB} cm, 단면 한계와는 부드러운 min → 꺾임·혹 없음. 코 부풂 ${p.noseFull} (작을수록 새처럼 뭉툭), 앞코·꼬리 입술은 원으로`]); }
+    msgs.push(['ok', `단면 둥근 최대 (바닥 평평 폭 최소 ${p.flatB} cm, 가정): 코 쪽 (코에서 10 cm) ${at(10)} cm, 뚜껑·날개 뿌리 구간 (코에서 ${f1(za)}~${f1(zb2)} cm) ${at((za+zb2)/2)} cm — 위는 XT60/6핀 고정판, 아래는 바닥 홈 (코에서 ${f1(p.mx-p.plL/20)}~${f1(p.mx+p.plL/20)} cm, 폭 ${p.plW/10} cm)이 막음, GPS 자리 (${p.gpsX} cm) ${at(p.gpsX)} cm — 껍질 안 GPS 틈 6 mm 가 막음, 꼬리 (코에서 ${f1(p.L-12)} cm) ${at(p.L-12)} cm. 반지름·폭·높이·바닥 모두 곡률 연속 (C2) 이음: 앞은 코 전체 길이, 뒤는 ${p.rtAB}/${p.rbAB} cm, 단면 한계와는 부드러운 min → 꺾임·혹 없음. 코 부풂 ${p.noseFull} (작을수록 새처럼 뭉툭), 앞코·꼬리 입술은 원으로`]); }
   if(p.secType==='dtop'){ const f0=v=>v.toFixed(0), f1=v=>v.toFixed(1), sM=section(p.xw+0.3*p.cr,p), sA=section(Math.min(p.L,p.gpsX),p), A0=polyPA(sM).A, L0=polyPA(sM).L, bx=sectionBox(p.xw+0.3*p.cr,p), Ab=4*bx.hw*bx.hh-(4-Math.PI)*bx.r*bx.r, Lb=2*(2*(bx.hw-bx.r))+2*(2*(bx.hh-bx.r))+2*Math.PI*bx.r;
-    msgs.push(['ok', `단면 D (바닥 평평, 바닥 모서리 R ${p.R} cm, 윗면 곡선): 뚜껑·날개 뿌리 구간 (코에서 ${f1(Math.min(p.lidX0,p.xw)-1)}~${f1(Math.max(p.lidX0+p.lidL,p.xw+p.cr)+1)} cm) 지수 ${p.secNL}·높이 ${p.secCapL} cm (어깨 ${f1(wallTop(sM))} cm — 뚜껑 구멍 폭·XT90/DB9 고정판·날개 윗면 때문에 거의 평평), 그 밖 (코 쪽·GPS·꼬리) 지수 ${p.secN}·높이 ${p.secCap} cm (GPS 자리 어깨 ${f1(wallTop(sA))} cm). 4 cm 에서 부드럽게 바뀜, 앞코·꼬리 끝은 원으로. 날개 자리 단면 둘레 ${f1(L0)} cm (상자 ${f1(Lb)}), 넓이 ${f0(A0)} cm² (상자 ${f0(Ab)})`]); }
+    msgs.push(['ok', `단면 D (바닥 평평, 바닥 모서리 R ${p.R} cm, 윗면 곡선): 뚜껑·날개 뿌리 구간 (코에서 ${f1(Math.min(p.lidX0,p.xw)-1)}~${f1(Math.max(p.lidX0+p.lidL,p.xw+p.cr)+1)} cm) 지수 ${p.secNL}·높이 ${p.secCapL} cm (어깨 ${f1(wallTop(sM))} cm — 뚜껑 구멍 폭·XT60/6핀 고정판·날개 윗면 때문에 거의 평평), 그 밖 (코 쪽·GPS·꼬리) 지수 ${p.secN}·높이 ${p.secCap} cm (GPS 자리 어깨 ${f1(wallTop(sA))} cm). 4 cm 에서 부드럽게 바뀜, 앞코·꼬리 끝은 원으로. 날개 자리 단면 둘레 ${f1(L0)} cm (상자 ${f1(Lb)}), 넓이 ${f0(A0)} cm² (상자 ${f0(Ab)})`]); }
   msgs.push([mx<=15?'ok':mx<=22?'warn':'bad', `몸통 뒤 좁아지는 최대각 ${mx.toFixed(1)}° ${mx<=15?'(좋음)':mx<=22?'(경계: 끝에서 흐름이 조금 떨어짐, 저항 약간)':'(흐름 떨어짐 → 좁아지는 길이를 길게)'}`]);
   { const perim=s=>(s.cap!=null||s.rt!=null)?polyPA(s).L:2*(2*(s.hw-s.r))+2*(2*(s.hh-s.r))+2*Math.PI*s.r; let a=0; const n=200, xa=p.podX, xb=p.L;
     for(let i=0;i<n;i++){ const x=xa+(xb-xa)*(i+0.5)/n; a+=perim(section(x,p))*(xb-xa)/n; }
@@ -1039,16 +1040,16 @@ function render(){
   { const okL=BAT.openL>=p.batL+0.4, okW=BAT.openW>=p.batW+0.4;
     if(!+p.noseX) msgs.push([okL&&okW&&BAT.behind?'ok':'bad', `뚜껑 구멍 ${BAT.openL.toFixed(1)}×${BAT.openW.toFixed(1)} cm (스파 뒤) vs 배터리 ${P.batL}×${P.batW} → ${okL&&okW&&BAT.behind?'배터리를 스파 뒤에 똑바로 내려놓고 앞으로 밀면 끝':'구멍이 작거나 스파에 걸림 → 뚜껑을 늘리기'}`]); }
   { // 날개 뿌리 커넥터 검사
-    for(const c of CN.list){ const nm=c.k==='db'?'DB9 (신호)':'XT90 (전원)';
+    for(const c of CN.list){ const nm=c.k==='db'?'6핀 (신호)':'XT60 (전원)';
       msgs.push([c.inFoil?'ok':'bad', c.inFoil?`${nm}: 코에서 ${c.xa.toFixed(1)}~${c.xb.toFixed(1)} cm, 바닥에서 ${c.za.toFixed(1)}~${c.zb.toFixed(1)} cm (홈 2 mm 크게, ±1 mm 떠서 맞춤). 날개 뿌리 단면 ${c.lo.toFixed(1)}~${c.hi.toFixed(1)} cm 안, 벽 위 ${((c.hi-c.zb)*10).toFixed(1)} / 아래 ${((c.za-c.lo)*10).toFixed(1)} mm (기준 1.5 mm)`:
         `${nm}가 날개 뿌리 단면(${c.lo.toFixed(1)}~${c.hi.toFixed(1)} cm, 벽 1.5 mm)에 안 들어감 (홈 ${c.za.toFixed(1)}~${c.zb.toFixed(1)} cm) → 날개 두꺼운 쪽(스파 근처)으로 옮기기`]);
       msgs.push([c.cSpar>=0.3&&c.cPin>=0.3?'ok':'bad', `${nm} ↔ 스파 소켓 통 ${(c.cSpar*10).toFixed(0)} mm, ↔ 뒤 고정 핀 ${(c.cPin*10).toFixed(0)} mm (기준 3 mm)`]);
       msgs.push([c.cBat>=0.2?'ok':'bad', c.cBat>=0.2?`${nm} ↔ 배터리 길 (뒤 뚜껑으로 내리고 앞으로 미는 길 전체) ${(c.cBat*10).toFixed(0)} mm`:`${nm}가 배터리 넣는 길을 막음 (${(c.cBat*10).toFixed(0)} mm) → 위치를 옮기거나 짧은 커넥터`]);
       const cLok=c.cLid>=0.1-1e-9&&c.plateFlat; msgs.push([cLok?'ok':'bad', cLok?`${nm} 고정판(2 mm, M2 2개) ↔ 뚜껑 립·혀 ${c.cLid>50?'안 겹침':(c.cLid*10).toFixed(0)+' mm'}, 판이 옆 평면 안`:`${nm} 고정판이 뚜껑 립과 겹치거나 옆벽 모서리 곡면에 걸림 → 위치 조정`]); }
-    const thrust=p.mass/4, I1=13, Iw=2*I1, Ipk=2*Iw;      // MN501S KV360 + 18" 6S, 2 kg 추력 약 12~15 A (추정)
-    msgs.push([Ipk<=90?'ok':'bad',`전류 (날개 한쪽 = 리프트 모터 2개): 호버 모터당 ${thrust.toFixed(1)} kg 추력 → 약 ${I1} A (MN501S KV360, 18인치, 6S, 추정 12~15 A) → 날개당 ${Iw} A, 순간 최대 2배 ${Ipk} A vs XT90 연속 90 A (가정) → 여유 ${(90/Ipk).toFixed(1)}배. 선은 10 AWG 권장 (추정)`]);
-    msgs.push(['ok',`DB9 핀 배치 (핀당 약 3 A, 가정, 신호 전용): 1 ESC 앞 PWM · 2 ESC 뒤 PWM · 3 에일러론 PWM · 4,5 5V(서보, 2핀 병렬 → 서보 순간 2.5 A여도 핀당 1.3 A, 추정) · 6~9 GND 4핀. 모터 전류는 DB9로 안 보냄`]);
-    msgs.push(['ok','배선: ESC는 '+(p.podL>0?'모터 덮개 안 붐 밑':'붐 밑 모터 근처 (바깥 공기에 노출, 냉각 좋음)')+' (XT90로 6S 직접), 몸통 쪽은 배터리 → 분배 → 좌우 XT90. 공통 접지: ESC 신호 GND와 배터리 −는 몸통 안 한 점(분배판)에서 만나게, DB9 GND는 신호 기준용']); }
+    const I1=8, Imax=19.4, Iw=2*I1, Ipk=2*Imax;      // 2026-12-18 v2: MN3510 KV700 + 13×4.4 4S, 호버 약 1.0~1.1 kg → 약 8 A, 100 % 19.4 A (제조사 표, LIGPOWER = T-Motor)
+    msgs.push([Iw<=30&&Ipk<=60?'ok':'warn',`전류 (날개 한쪽 = 리프트 모터 2개, 추정): 호버 모터당 약 ${I1} A (MN3510 KV700, 13×4.4, 4S, 제조사 표에서 보간) → 날개당 ${Iw} A, 전 스로틀 모터당 ${Imax} A → 날개당 ${Ipk.toFixed(0)} A (몇 초) vs XT60 연속 30 A·순간 60 A (가정) → 호버 여유 ${(30/Iw).toFixed(1)}배. 선은 14 AWG 이상 (추정)`]);
+    msgs.push(['ok',`신호 6핀 (2×3 핀헤더 2.54 mm, 핀당 약 3 A, 가정, 신호 전용): 1 ESC 앞 PWM · 2 ESC 뒤 PWM · 3 에일러론 PWM · 4 5V (서보) · 5,6 GND. 서보 순간 전류가 크면 5V 를 2핀으로 (그때는 GND 1핀). 모터 전류는 신호 핀으로 안 보냄. 블라인드 메이트라 홈 안에서 핀이 맞게 가이드 시험 조각부터 (확인 필요)`]);
+    msgs.push(['ok','배선: ESC는 '+(p.podL>0?'모터 덮개 안 붐 밑':'붐 밑 모터 근처 (바깥 공기에 노출, 냉각 좋음)')+' (XT60로 4S 직접), 몸통 쪽은 배터리 → 분배 → 좌우 XT60. 공통 접지: ESC 신호 GND와 배터리 −는 몸통 안 한 점(분배판)에서 만나게, 6핀 GND는 신호 기준용']); }
   msgs.push(['ok',`파이프 높이 ${(sp.z-p.sparD/2).toFixed(1)}~${(sp.z+p.sparD/2).toFixed(1)} cm (몸통 높이 ${p.H} cm의 ${(sp.z/p.H*100).toFixed(0)}% 지점), 코에서 ${sp.x.toFixed(1)} cm`]);
   if (hitPhone(sp,p.sparD)||hitPhone(pn,0.6)) msgs.push(['bad','파이프/핀이 폰과 겹침']);
   if (!inBody(sp,p.sparD,sIn)) msgs.push(['bad','파이프가 몸통 벽 밖으로 나감 → 날개 높이 조정']);
@@ -1066,7 +1067,7 @@ function render(){
       const cf=p.ailC/100, th=Math.acos(2*cf-1), tau=1-(th-Math.sin(th))/Math.PI, eta=p.ailD<=15?0.85:0.85-0.01*(p.ailD-15)*1.5, pb=tau*eta*p.ailD*Math.PI/180*p.b*I1/(2*I2), V55=55/3.6, rate=pb*2*V55/(p.b/100)*180/Math.PI;
       const mSv=15, mRod=3, mHinge=2, mWire=A.mWire, mOne=A.mSys;
       msgs.push([pb>=0.07?'ok':'warn', `에일러론 (양쪽, 추정): 반스팬 ${(A.AZ.y0/sH*100).toFixed(0)}~${(A.AZ.y1/sH*100).toFixed(0)}% (y ${A.AZ.y0.toFixed(1)}~${A.AZ.y1.toFixed(1)} cm, 한쪽 ${(A.AZ.y1-A.AZ.y0).toFixed(1)} cm), 시위 ${p.ailC}% (${(wingChord(p,(A.AZ.y0+A.AZ.y1)/2)*cf).toFixed(1)} cm), ±${p.ailD}°. 줄 이론 (효율 τ ${tau.toFixed(2)} × 큰 각 손실 ${eta.toFixed(2)}, 굴림 감쇠는 2D 기울기 같은 값이라 상쇄) pb/2V ${pb.toFixed(3)} (기준 0.07 이상) → 55 km/h 굴림 약 ${rate.toFixed(0)}°/s (끝 손실·몸통 무시라 실제는 더 작음, 그래도 기준의 ${(pb/0.07).toFixed(1)}배)`]);
-      msgs.push(['ok', `에일러론 만들기: 날개 뒤 ${p.ailC}% 를 칸으로 잘라냄 (날개 STL 은 칸 있는 한 덩어리, 에일러론은 따로 STL). 축 = 두께 가운데, 날개 면은 축 앞 ${(P.ailG*10).toFixed(1)} mm, 에일러론 앞은 쐐기 → ±${p.ailD}° 돌려도 날개 면에 안 닿음. 경첩: 축 높이 (두께 가운데) 에 납작한 CA 경첩 3장 (칼집 + 순간접착) — 리빙 힌지 (얇은 PLA) 는 PLA 가 피로에 약해서 안 씀, 핀 경첩은 마디 출력이 번거로워 안 씀. 끝 틈 2 mm. 서보 9 g급 (23×12×23 mm, 가정) 한쪽 1개: 칸 안쪽 끝 4 cm 바깥, 시위 50% 아래 면 주머니 (덮개 판) → 막대 (Ø1.5 강선 Z 굽힘, 약 ${(wingChord(p,A.AZ.y0+4)*(1-cf-0.52+0.06)).toFixed(1)} cm) → 에일러론 아래 혼. 선: 서보 → 날개 속 (스파 옆 갈비 구멍) → 뿌리 DB9 3번 핀 (날개마다 DB9 하나라 양쪽이 따로 들어옴) → 몸통 안에서 FC 출력 2개로 따로 (Y 케이블 안 씀: 거울로 단 서보라 Y 도 되지만, 따로면 다듬기·차동·고장 시 한쪽 끊김 대처가 쉬움, ArduPilot Aileron 함수 2개)`]);
+      msgs.push(['ok', `에일러론 만들기: 날개 뒤 ${p.ailC}% 를 칸으로 잘라냄 (날개 STL 은 칸 있는 한 덩어리, 에일러론은 따로 STL). 축 = 두께 가운데, 날개 면은 축 앞 ${(P.ailG*10).toFixed(1)} mm, 에일러론 앞은 쐐기 → ±${p.ailD}° 돌려도 날개 면에 안 닿음. 경첩: 축 높이 (두께 가운데) 에 납작한 CA 경첩 3장 (칼집 + 순간접착) — 리빙 힌지 (얇은 PLA) 는 PLA 가 피로에 약해서 안 씀, 핀 경첩은 마디 출력이 번거로워 안 씀. 끝 틈 2 mm. 서보 9 g급 (23×12×23 mm, 가정) 한쪽 1개: 칸 안쪽 끝 4 cm 바깥, 시위 50% 아래 면 주머니 (덮개 판) → 막대 (Ø1.5 강선 Z 굽힘, 약 ${(wingChord(p,A.AZ.y0+4)*(1-cf-0.52+0.06)).toFixed(1)} cm) → 에일러론 아래 혼. 선: 서보 → 날개 속 (스파 옆 갈비 구멍) → 뿌리 6핀 3번 핀 (날개마다 6핀 하나라 양쪽이 따로 들어옴) → 몸통 안에서 FC 출력 2개로 따로 (Y 케이블 안 씀: 거울로 단 서보라 Y 도 되지만, 따로면 다듬기·차동·고장 시 한쪽 끊김 대처가 쉬움, ArduPilot Aileron 함수 2개)`]);
       msgs.push(['ok', `에일러론 무게 (추정, 한쪽): 서보 ${mSv} + 막대·혼 ${mRod} + 경첩 ${mHinge} + 선 연장 ${mWire} + 칸 벽·주머니 덮개 3 = 약 ${mOne} g → 양쪽 +${2*mOne} g (에일러론 판 자체 ${A.mAil.toFixed(0)} g 은 잘라 낸 날개 껍질과 거의 같아 0 으로 봄). 무게 위치 코에서 약 ${A.xSys.toFixed(1)} cm (무게중심 뒤 → 아래 무게 맞춤에 넣음, 배터리 약 ${(2*mOne*(A.xSys-(p.xw+0.275*wingPlan(p).mac))/2600).toFixed(2)} cm 앞으로). 떨림 (플러터, 대략, 가정): 최고 100 km/h 에 작은 에일러론 (한쪽 약 ${A.mAil.toFixed(0)} g, 축 뒤 무게중심), 서보 직결 막대 + 틈 없는 혼이면 무게 균형 없이 보통 문제없음 (RC 경험칙, 계산 아님). 덜그럭거림 (막대 유격) 이 생기면 바로 고칠 것. 날개 비틀림은 PLA 껍질 + 카본 관이라 첫 비행 전 손으로 비틀어 보고, 100 km/h 다이브 시험은 단계적으로`]);
       msgs.push(['ok', `플랩: 안 넣음 — 쿼드플레인은 이착륙을 리프트 모터로 해서 낮은 실속 속도가 필요 없음 (실속 ${p.wingPlan==='rect'?'47.3':'47.3'} km/h 추정, 전이는 리프트 모터가 받침). 필요하면 에일러론을 플래퍼론으로 (따로 채널이라 가능)`]); } }
     msgs.push(['ok',`스파 파이프: 코에서 ${sp.x.toFixed(1)} cm = 뿌리 시위 ${p.sparX}% (안쪽 패널 두께 ${sp.th.toFixed(2)} cm, 슬리브 Ø${need.toFixed(1)} 필요)`]);
@@ -1099,7 +1100,7 @@ function render(){
     const dBare=2*q*t*t*Math.max(0,0.75*tc-0.0003/(tc*tc));
     const sW=section(p.xw+0.3*p.cr,p), tt=tcA*p.cr;
     const upK=wingUpK(p), room=upK>0? Math.min(wallTop(sW)-(p.zw+tt/2), (p.zw-tt/2)-(sW.zb+sW.r)) : (p.zw-tt/2)-(sW.zb+sW.r);
-    msgs.push(['ok',`날개–몸통 이음 (필렛 대신 글라이더식 이음, 날개 뿌리 부품에 붙음): 옆 폭 ${p.bA}→${p.bAT} cm, 아래 높이 ${p.rf}→${p.rfT} cm, 위 높이 ${p.rfU}→${p.rfUT} cm (${(p.upFair??1)>0.5?`위는 몸통 윗면 2 mm 아래까지 → 어깨에 둥글게 이어짐. 뚜껑 자리 (코에서 ${p.lidX0}~${(p.lidX0+p.lidL).toFixed(1)}) 에서는 이음선 위 부분 = 뚜껑에 붙은 조각 (뚜껑 STL), 날개 쪽 조각은 이음선 1.5 mm 아래에서 평평하게 잘림 (그 사이 1.5 mm 틈)`:`위는 뚜껑 이음선 1.5 mm 아래·몸통 윗면 2 mm 아래까지만 → 최대두께 근처는 날개 윗면이 몸통 위와 거의 같아서 저절로 0`}), 앞전 앞 ${p.bF} cm·뒷전 뒤 ${p.bR} cm 로 늘여 몸통 옆면에 0 으로 스며듦. 이음선 = 몸통 겉면 (날개 뺄 때 옆으로 빠짐, XT90/DB9·스파·핀 자리 그대로)${(p.bN??2)>2.05?`. 단면 곡선 = 초타원 (지수 ${p.bN}): 날개 면·몸통 면에 닿는 두 끝에서 곡률 0 → 꺾인 빛 선 없음 (bN 2 = 예전 타원). 뒷전에서 이음 높이 ${Math.round((p.bTE??0)*100)}% 남겨 뒷전 모서리를 둥글게 (bTE 0 = 예전 칼날). 밑동은 몸통 면에서 0.8 mm 띄움 (깃털 끝, 보기 톱니 막음)`:''}`]);
+    msgs.push(['ok',`날개–몸통 이음 (필렛 대신 글라이더식 이음, 날개 뿌리 부품에 붙음): 옆 폭 ${p.bA}→${p.bAT} cm, 아래 높이 ${p.rf}→${p.rfT} cm, 위 높이 ${p.rfU}→${p.rfUT} cm (${(p.upFair??1)>0.5?`위는 몸통 윗면 2 mm 아래까지 → 어깨에 둥글게 이어짐. 뚜껑 자리 (코에서 ${p.lidX0}~${(p.lidX0+p.lidL).toFixed(1)}) 에서는 이음선 위 부분 = 뚜껑에 붙은 조각 (뚜껑 STL), 날개 쪽 조각은 이음선 1.5 mm 아래에서 평평하게 잘림 (그 사이 1.5 mm 틈)`:`위는 뚜껑 이음선 1.5 mm 아래·몸통 윗면 2 mm 아래까지만 → 최대두께 근처는 날개 윗면이 몸통 위와 거의 같아서 저절로 0`}), 앞전 앞 ${p.bF} cm·뒷전 뒤 ${p.bR} cm 로 늘여 몸통 옆면에 0 으로 스며듦. 이음선 = 몸통 겉면 (날개 뺄 때 옆으로 빠짐, XT60/6핀·스파·핀 자리 그대로)${(p.bN??2)>2.05?`. 단면 곡선 = 초타원 (지수 ${p.bN}): 날개 면·몸통 면에 닿는 두 끝에서 곡률 0 → 꺾인 빛 선 없음 (bN 2 = 예전 타원). 뒷전에서 이음 높이 ${Math.round((p.bTE??0)*100)}% 남겨 뒷전 모서리를 둥글게 (bTE 0 = 예전 칼날). 밑동은 몸통 면에서 0.8 mm 띄움 (깃털 끝, 보기 톱니 막음)`:''}`]);
     const rm=p.rfT;
     msgs.push([rm<=room+0.05?'ok':'warn', rm<=room+0.05? `이음 아래 높이 최대 ${rm.toFixed(1)} cm, 몸통 옆 평면 안 (들어갈 수 있는 최대 ${room.toFixed(1)} cm)`
       : `필렛 ${rm.toFixed(1)} cm가 몸통 옆 평면(${room.toFixed(1)} cm)을 넘어 모서리 곡면에 걸림 → ${room.toFixed(1)} cm 이하로`]);
@@ -1148,14 +1149,14 @@ function render(){
     const Dp=4*q*0.0003, Dpa=4*q*0.00015;
     msgs.push(['ok', `멈춘 리프트 프롭 4개 (따로, 추정): 아무 방향 ${Dp.toFixed(2)} N (${W(Dp).toFixed(0)} W) → 2날 프롭을 앞뒤 방향으로 세우면 약 ${Dpa.toFixed(2)} N (${W(Dpa).toFixed(0)} W), ${W(Dp-Dpa).toFixed(0)} W 더 절약 가능 (ESC 정지 위치 기능 또는 기계식 멈춤, 추정)`]);
     if(PG){
-      msgs.push([PG.propClr>=0.5?'ok':'bad', `프롭 ↔ 덮개: 덮개 꼭대기가 모터 바닥 위 1 cm (모터 아래쪽 1 cm 를 감쌈, 모터 둘레 틈 2 mm), 프롭 날개 밑 ↔ 덮개 ${(PG.propClr*10).toFixed(0)} mm (날개 밑 = 프롭 면 − 1 cm, 가정) ${PG.propClr>=0.5?'(5 mm 이상)':'→ 모터를 올리기 (motH)'}. 모터 Ø${MOT.D*10}×${MOT.H*10} mm (파일 그림 크기, MN501S 실측 아님, 가정)`]);
+      msgs.push([PG.propClr>=0.5?'ok':'bad', `프롭 ↔ 덮개: 덮개 꼭대기가 모터 바닥 위 1 cm (모터 아래쪽 1 cm 를 감쌈, 모터 둘레 틈 2 mm), 프롭 날개 밑 ↔ 덮개 ${(PG.propClr*10).toFixed(0)} mm (날개 밑 = 프롭 면 − 1 cm, 가정) ${PG.propClr>=0.5?'(5 mm 이상)':'→ 모터를 올리기 (motH)'}. 모터 Ø${MOT.D*10}×${MOT.H*10} mm (그림 크기 = 넉넉한 자리, 실제 MN3510 약 Ø42, 가정)`]);
       const Ad=Math.PI*R*R, fr=PG.planAdd/Ad, loss=fr*0.6*0.5;
       msgs.push([loss<=0.01?'ok':'warn', `호버 아래로 막음: 덮개가 붐·모터 그늘보다 더 막는 넓이 ${PG.planAdd.toFixed(0)} cm² = 원판의 ${(fr*100).toFixed(1)}% → 추력 손실 약 ${(loss*100).toFixed(1)}% (Cd 0.6, 원판 바로 밑 바람 동압 = 원판 하중의 0.5배 가정, 허브 근처라 더 작을 수 있음, 추정)`]);
       const wF=wingXform(p,p.boomY), wLE=wF.f(0,0)[0], wTE=wF.f(1,0)[0], gF=wLE-(ti.xF+PG.x1), gR=(ti.xR+PG.x0)-wTE, tailF=ti.xR+R+ti.tailLiftGap, gT=tailF-(ti.xR+PG.x1);
       const gG=PG.zBot-(sOn?SGc.zg:lastLeg.zg), gMin=Math.min(gF,gR,gT);
       msgs.push([gMin>=1?'ok':gMin>=0?'warn':'bad', `덮개 간격 (위에서 볼 때): 앞 덮개 뒤 끝 ↔ 날개 앞전 ${gF.toFixed(1)} cm, 날개 뒷전 ↔ 뒤 덮개 앞 끝 ${gR.toFixed(1)} cm, 뒤 덮개 뒤 끝 ↔ Λ 꼬리 소켓 ${gT.toFixed(1)} cm, 덮개 바닥 ↔ 땅 ${gG.toFixed(1)} cm ${gMin>=1?'(겹침 없음)':'→ 덮개 길이 줄이기'}`]);
       if(sOn) msgs.push([PG.clampIn&&SGc.bossOut<=0.01?'ok':'warn', `다리와 합침: 클램프(귀 포함)가 덮개 안에 ${PG.clampIn?'숨음':'다 안 들어감 → 지름 키우기'}, 관 소켓 보스 ${SGc.bossOut<=0.01?'바닥이 덮개 바닥과 같음 (소켓 '+(SGc.sockL*10).toFixed(0)+' mm)':(SGc.bossOut*10).toFixed(0)+' mm 아래로 나옴'}. 다리 덮개 위 끝 ↔ 덮개 바닥 틈 최대 ${(PG.fairGap*10).toFixed(1)} mm (덮개 바닥 구멍은 보스가 막음)`]);
-      msgs.push([PG.escIn?'ok':'bad', PG.escIn?`ESC (${ESC.L*10}×${ESC.W*10}×${ESC.H*10} mm, 6S 40~60 A 가정) 가 붐 밑, 클램프 뒤 (모터 뒤 ${(PG.escX0).toFixed(1)}~${(PG.escX0+ESC.L).toFixed(1)} cm) 에 들어감, ESC 받침(PETG)이 붐에 끼워짐`:`ESC (${ESC.L*10}×${ESC.W*10}×${ESC.H*10} mm 가정) 가 덮개 안에 안 들어감 → 덮개 길이나 지름 키우기`]);
+      msgs.push([PG.escIn?'ok':'bad', PG.escIn?`ESC (${ESC.L*10}×${ESC.W*10}×${ESC.H*10} mm, 4S 30~40 A 가정) 가 붐 밑, 클램프 뒤 (모터 뒤 ${(PG.escX0).toFixed(1)}~${(PG.escX0+ESC.L).toFixed(1)} cm) 에 들어감, ESC 받침(PETG)이 붐에 끼워짐`:`ESC (${ESC.L*10}×${ESC.W*10}×${ESC.H*10} mm 가정) 가 덮개 안에 안 들어감 → 덮개 길이나 지름 키우기`]);
       msgs.push(['ok', `ESC 냉각: 들어오는 구멍 ${PG.slotIn.toFixed(1)} cm² (모터 뒤 윗면, 호버 때 프롭 바람이 위에서 눌러 넣음) → 나가는 구멍 ${PG.slotOut.toFixed(1)} cm² (뒤 아랫면, 나가는 쪽을 더 크게). 순항 때 리프트 ESC 는 쉬므로 냉각 거의 필요 없음. 모터 둘레 2 mm 틈도 공기 통로 (추정)`]);
       msgs.push(['ok', `덮개 무게 (PETG 벽 1.2 mm, 반쪽 2장 + 귀 + M3 4개 + ESC 받침, ESC 제외): 한 세트 약 ${PG.mass.toFixed(0)} g, 4세트 약 ${(4*PG.mass).toFixed(0)} g (추정). 모터 받침이 ${(P.motH-P.boomD/2).toFixed(1)} cm 높아짐 (구조는 모터 받침, 덮개는 껍질만). 붐 굽힘 변화는 무시할 만함 (모터 자리 +${PG.mass.toFixed(0)} g)`]);
       msgs.push(['ok', `덮개 고정: 앞뒤 끝 고리(붐에 꼭 맞음)를 반쪽 2장이 감싸고 M3 4개(위·아래 귀)로 조여 붐에 물림. 모터 자리 구멍 Ø${(MOT.D+0.4)*10} mm, 다리 보스 자리 바닥 구멍. 반쪽은 가르는 면을 바닥에 놓고 출력 (서포트 거의 없음)`]); }
@@ -1697,7 +1698,7 @@ const SLIP={conv:{f:[0.53,0.52,0.48],Qc:[1.96,1.39,1.32],Qf:[3.85,2.03,1.50],Kc:
   convF:{f:[0.53,0.53,0.50],Qc:[1.96,1.39,1.32],Qf:[3.85,2.03,1.50],Kc:[1.50,1.21,1.16],Kf:[2.42,1.53,1.25],dC:[2.0,0.5,0.2],dF:[3.7,0.9,0.3],fV:0.38,wake:[3,21]},   // 평평한 카울 (추력축 8.5 cm = H 11.5 − 스피너 Ø60 반지름, 꼬리관 7.5 그대로, 무게중심 약 7.3 cm): flattop_vlm.py 0.085 (안전안 몸통, 7.8 kg)
   cross:{f:[0,0,0],Qc:[1.96,1.39,1.32],Qf:[3.85,2.03,1.50],Kc:[1,1,1],Kf:[1,1,1],dC:[0.6,0.1,0.1],dF:[0.5,0.2,0.1],fV:0.39,wake:[13.5,30]},
   swirl:{phiC:[4.2,2.9,3.1],phiF:[8.8,6.4,4.5],rud80:[-2.5,-6.6],Mr:[0.2,0.7],Qt:[0.3,1.0]}};
-const MOTT=hwReg({D:4.2,H:3.2}), ESCT=hwReg({L:6.0,W:3.0,H:1.5}), SERVO=hwReg({L:2.3,W:1.25,H:2.2});                   // 트랙터 모터·ESC·서보 9~15 g 크기 (가정)
+const MOTT=hwReg({D:4.2,H:3.2}), ESCT=hwReg({L:6.0,W:3.0,H:1.5}), SERVO=hwReg({L:2.35,W:0.8,H:2.2});                   // 트랙터 모터·ESC 자리 (가정, 그대로 둠: 2026-12-18 v2 AT2814 KV900 은 Ø35.2 라 이 자리 안에 들어감) · 꼬리 서보 = KST X08 (23.5×8×16.8 mm, 8 g. 2026-12-18 v2: MG90S 23×12.5 → 0.75 수직 꼬리 뿌리 안에 들게. 높이 칸 2.2 는 그대로 = 여유)
 // 날개꼴의 시위 [xa, xb] 구간만 자른 모양 (앞뒤가 곧은 단면). holes: [[x, r]] 원 구멍, rects: [[x0,x1,y0,y1]] 사각 구멍
 function foilPart(chord,t,xa,xb,holes=[],rects=[],tmin=0){
   const N=60, yt=x=>{ const u=Math.min(1,Math.max(0,x/chord)); return 5*t*(0.2969*Math.sqrt(u)-0.1260*u-0.3516*u*u+0.2843*u**3-0.1036*u**4)*chord+tmin/20*u; };
@@ -2155,10 +2156,10 @@ function tractorMsgs(p,wp,ti,msgs){
     msgs.push(['ok', `코 저항 (80 km/h, 트랙터 바람 q ${qs.toFixed(0)} Pa, 추정): 예전 잘린 코 = 방화벽 면 둘레 턱 (${faceA.toFixed(1)} cm² 면 − 모터) + 모터 앞 턱 (스피너 Ø38 < 모터 Ø42), 턱 Cd 0.3~0.7 → ${dCut[0].toFixed(2)}~${dCut[1].toFixed(2)} N. 카울 = 턱 없음 (스피너 틈 1.5 mm, 약 0.01 N) + 냉각 공기 ${dCool[0].toFixed(2)}~${dCool[1].toFixed(2)} N + 껍질 넓이 변화 마찰 ${dSk>=0?'+':''}${dSk.toFixed(2)} N → 약 ${(dCut[0]-0.01-dCool[1]-dSk).toFixed(2)}~${(dCut[1]-0.01-dCool[0]-dSk).toFixed(2)} N 줄어듦 (${((dCut[0]-0.01-dCool[1]-dSk)*80/3.6/0.6).toFixed(0)}~${((dCut[1]-0.01-dCool[0]-dSk)*80/3.6/0.6).toFixed(0)} W, 프롭 효율 0.6 가정)`]);
     msgs.push(['ok', `카울 냉각 (모터 + ESC, 순항 열 약 50~60 W, 온도 상승 20 K 가정 → 공기 약 2.4 L/s, 추정): 들어감 = 카울 아래쪽 앞 (코에서 0.5~2 cm, 프롭 바람 속) 1.0×1.5 cm 구멍 2개 (3 cm²) → 모터 통을 지나 받침 플러그의 Ø10 가운데 구멍 + 둘레 틈으로 ESC 칸 → 나감 = 옆 아래 (코에서 ${f1(T.xE+ESCT.L)}~${f1(T.xE+ESCT.L+2.2)} cm, 카울이 넓어지는 어깨 = 낮은 압력) 1.0×2.2 cm 구멍 2개 (4.4 cm², 들어감의 1.5배). 구멍은 STL 에 없음 → 출력 뒤 뚫기. 호버 때는 트랙터가 꺼져 열 없음`]);
   } else
-  msgs.push([fOK?'ok':'warn', `코 트랙터: 코끝을 잘라 방화벽 면 ${f1(T.face.w)}×${f1(T.face.h)} cm (바닥에서 ${f1(T.face.zb)}~${f1(T.face.zt)} cm, 가운데 = 추력축 ${Zt} cm). 면 뒤 모터 받침 플러그 (PETG, 코에서 0~1.5 cm, M3×4 인서트, 19/16 mm 십자 가정), 모터 Ø${(MOTT.D*SC)}×${(MOTT.H*SC)} cm (가정)는 면 앞, 12 in 프롭 면 코에서 ${p.trX} cm, 스피너 Ø${P.spinD} mm. 코 모양이 바뀜 (코끝 높이 ${p.zTip} cm → 방화벽 면): 앞 해치·폰 자리는 그대로 ${fOK?'':'→ 모터가 면보다 큼: fwD 키우기'}`]);
+  msgs.push([fOK?'ok':'warn', `코 트랙터: 코끝을 잘라 방화벽 면 ${f1(T.face.w)}×${f1(T.face.h)} cm (바닥에서 ${f1(T.face.zb)}~${f1(T.face.zt)} cm, 가운데 = 추력축 ${Zt} cm). 면 뒤 모터 받침 플러그 (PETG, 코에서 0~1.5 cm, M3×4 인서트, 19/16 mm 십자 가정), 모터 Ø${(MOTT.D*SC)}×${(MOTT.H*SC)} cm (가정)는 면 앞, ${(P.pushD/2.54).toFixed(0)} in 프롭 면 코에서 ${p.trX} cm, 스피너 Ø${P.spinD} mm. 코 모양이 바뀜 (코끝 높이 ${p.zTip} cm → 방화벽 면): 앞 해치·폰 자리는 그대로 ${fOK?'':'→ 모터가 면보다 큼: fwD 키우기'}`]);
   const xE1=T.xE+ESCT.L, zE0=T.zE-ESCT.H/2, zE1=T.zE+ESCT.H/2, phTop=floorZ(p,p.px,RZ(16))+p.wall+RZ(1.0);
   const ovP=!!p.phoneOn&&xE1>p.px&&T.xE<p.px+RZ(16)&&zE0<phTop+0.3, ovH=!!p.hatchOn&&xE1>p.nhX0&&T.xE<p.nhX0+p.nhL&&zE1>p.nhZ-0.3, ov=T.isK?(ovP||ovH):((p.phoneOn&&xE1>p.px+1e-6)||(p.hatchOn&&xE1>p.nhX0+1e-6));
-  msgs.push([T.escFit&&!ov?'ok':'bad', T.escFit&&!ov?`트랙터 ESC (${(ESCT.L*SC)*10}×${(ESCT.W*SC)*10}×${(ESCT.H*SC)*10} mm, 6S 60 A급 가정)가 코 안 x ${f1(T.xE)}~${f1(xE1)} cm, 높이 (${f1(zE0)}~${f1(zE1)} cm)에 들어감 → ${T.isK?`${p.phoneOn?`폰 (${p.px}~${p.px+RZ(16)} cm, 윗면 ${f1(phTop)} cm) 위, `:''}${p.hatchOn?`앞 해치 (${p.nhX0}~${(p.nhX0+p.nhL).toFixed(1)} cm, ${p.nhZ} cm 위를 잘라냄) 아래 → 서로 안 닿고 해치로 손 닿음`:'추력축 높이, 받침 플러그 바로 뒤 → 플러그를 빼면 앞으로 꺼냄 (앞 해치 없음)'}`:`앞 해치 (${p.nhX0}~${(p.nhX0+p.nhL).toFixed(1)} cm) · 폰 (${p.px}~${p.px+RZ(16)} cm)과 안 겹침. 냉각: 코 밑 작은 공기 구멍 (프롭 바람, 추정)`}`:`트랙터 ESC가 코 안에 안 들어가거나 폰·해치와 겹침 → ${T.isK?'카울 길이(cwS/cwB)나 ESC 위치 조정':'방화벽 면(fwD)을 키우거나 ESC 위치 조정'}`]);
+  msgs.push([T.escFit&&!ov?'ok':'bad', T.escFit&&!ov?`트랙터 ESC (${(ESCT.L*SC)*10}×${(ESCT.W*SC)*10}×${(ESCT.H*SC)*10} mm, 4S 40 A급 가정)가 코 안 x ${f1(T.xE)}~${f1(xE1)} cm, 높이 (${f1(zE0)}~${f1(zE1)} cm)에 들어감 → ${T.isK?`${p.phoneOn?`폰 (${p.px}~${p.px+RZ(16)} cm, 윗면 ${f1(phTop)} cm) 위, `:''}${p.hatchOn?`앞 해치 (${p.nhX0}~${(p.nhX0+p.nhL).toFixed(1)} cm, ${p.nhZ} cm 위를 잘라냄) 아래 → 서로 안 닿고 해치로 손 닿음`:'추력축 높이, 받침 플러그 바로 뒤 → 플러그를 빼면 앞으로 꺼냄 (앞 해치 없음)'}`:`앞 해치 (${p.nhX0}~${(p.nhX0+p.nhL).toFixed(1)} cm) · 폰 (${p.px}~${p.px+RZ(16)} cm)과 안 겹침. 냉각: 코 밑 작은 공기 구멍 (프롭 바람, 추정)`}`:`트랙터 ESC가 코 안에 안 들어가거나 폰·해치와 겹침 → ${T.isK?'카울 길이(cwS/cwB)나 ESC 위치 조정':'방화벽 면(fwD)을 키우거나 ESC 위치 조정'}`]);
   const camX=p.px, ang=Math.atan2(camX-p.trX,rp-Zt)*180/Math.PI;
   if(p.phoneOn) msgs.push([ang>=60?'ok':'warn', `폰 카메라 (바닥, 코에서 ${camX}~${camX+4} cm, 가정): 프롭 아래 끝 (바닥보다 ${f1(rp-Zt)} cm 아래, 코에서 ${p.trX} cm)이 카메라에서 수직으로부터 ${ang.toFixed(0)}° → ${ang>=60?'보통 화각엔 안 보임 (추정)':'광각 (120°급) 카메라는 화면 앞 가장자리에 프롭 끝이 보일 수 있음 (추정) → 화면 앞쪽을 잘라 쓰거나 기본 화각 카메라'}`]);
   const gF=Math.hypot(p.trX-(+p.noseX||0)-ti.xF,Math.max(0,p.boomY-rp))-R;
@@ -2194,6 +2195,7 @@ function crossMsgsB(p,wp,ti,msgs,BAT){
     const M=a=>a.reduce((s,[,m,x])=>s+m*(x-cg),0), dM=M(add)-M(rem), need=-dM/mb, dm=add.reduce((s,[,m])=>s+m,0)-rem.reduce((s,[,m])=>s+m,0);
     const err=(p.batDx-need)*mb/(p.mass*1000+dm);
     if(+p.noseX===8.5&&Math.abs(p.batDx+14.2)<0.05) msgs.push(['ok','무게 맞춤 (2026-12-16, 출력물 = 슬라이스 무게, 모터·전장·전선 = 가정): 앞코 8.5 cm 늘림 + 배터리 가운데 코(예전 코끝)에서 12.8 cm → 무게중심 28.3 cm (목표 27.0, 1.5 cm 뒤까지 한계), 전체 약 9.0 kg (목표보다 1.4 kg 무거움). 배터리는 앞으로 끝까지 밀었음. 조립 뒤 저울로 다시 맞추기']); else msgs.push([Math.abs(err)<=0.3?'ok':Math.abs(err)<=1?'warn':'bad', `무게 맞춤 (가정: 예전 Λ + 푸셔에서 배터리 가운데 = 목표 무게중심일 때 맞았다고 봄, 배터리 2.6 kg): 뺀 것 ${rem.map(([n,m,x])=>`${n} ${f0(m)} g @${f1(x)}`).join(', ')} / 더한 것 ${add.map(([n,m,x])=>`${n} ${f0(m)} g @${f1(x)}`).join(', ')} → 모멘트 ${dM>=0?'+':''}${f1(dM/1000)} kg·cm → 배터리 중심을 목표 무게중심보다 ${f1(need)} cm 뒤 (코에서 ${f1(cg+need)} cm). 지금 설정 ${p.batDx} cm (코에서 ${f1(BAT.cgT)} cm) → 무게중심 어긋남 ${err>=0?'+':''}${err.toFixed(2)} cm ${Math.abs(err)<=0.3?'(맞음)':'→ batDx를 '+f1(need)+' 로'}. 전체 무게 ${dm>=0?'+':''}${f0(dm)} g. 실제는 다 만든 뒤 저울로 다시 맞추기`]);
+    if(Math.abs(p.batM-mb/1000)>0.2) msgs.push(['warn',`무게 맞춤 주의 (2026-12-18 v2): 위 무게 맞춤은 배터리 ${f1(mb/1000)} kg 기준. 지금 배터리 ${p.batM} kg 이라 코 쪽 무게가 ${f1(mb/1000-p.batM)} kg 줄어 무게중심이 뒤로 감 (얼마인지는 0.75 무게 모델이 없어 계산 안 함 → 조립 뒤 저울로 재서 코에 무게추 / 폰을 앞쪽에 / 배터리를 가장 앞에 두고 맞추기)`]);
     X.need=need; window.__MM.mb={need,err,dm}; }
   // 꼬리 용적
   msgs.push([X.Vh>=0.35&&X.Vh<=0.6&&X.Vv>=0.03&&X.Vv<=0.05?'ok':'warn', `꼬리 용적: 수평 ${p.hsB}×${p.hsC} = ${f0(X.Sh*1e4)} cm² (AR ${f1(X.ARh)}), 꼬리 팔 ${f0(X.lt*100)} cm → Vh ${f2(X.Vh)} (보통 0.35~0.6) / 수직 ${p.vfH}×${p.vfC} = ${f0(X.Sv*1e4)} cm², 팔 ${f0(X.lv*100)} cm → Vv ${X.Vv.toFixed(3)} (보통 0.03~0.045)`]);
@@ -2206,7 +2208,7 @@ function crossMsgsB(p,wp,ti,msgs,BAT){
   msgs.push([Math.abs(ti.npOld.x-30.2)<0.5?'ok':'bad', `검산: 같은 식에 예전 ㅗ 꼬리(45×16.5, 코에서 98~114.5 cm, 몸통 76 cm)를 넣으면 중립점 ${ti.npOld.x.toFixed(2)} cm = MAC ${(ti.npOld.h*100).toFixed(1)}% (예전 값 약 30.2 cm / 39%와 ${Math.abs(ti.npOld.x-30.2)<0.5?'맞음':'다름'})`]);
   msgs.push([X.Cnb>=0.06?'ok':'warn', `방향 안정 Cnβ (추정, /rad): 수직 꼬리 ${X.CnbV.toFixed(3)} (Helmbold, 가운데 수평 꼬리의 끝판 효과 1.4배, 효율 0.9 가정) + 몸통 ${X.CnbF.toFixed(3)} (Raymer) = ${X.Cnb.toFixed(3)}. VLM (${nm}, 기본 크기) ${V.Cnb} → 0.06 이상이면 충분 (가정)`]);
   msgs.push(['ok', `붙임각 ${p.hsI}° (VLM ${V.it}°, 80 km/h 가운데 무게중심에서 엘리베이터 0). 엘리베이터 다듬기 (VLM, ${nm}, 공회전 바람 없음, 효율 τ 0.5, 앞 / 가운데 / 뒤 무게중심, 기본 크기): 55 km/h ${V.t55.join(' / ')}°, 80 km/h ${V.t80.join(' / ')}°, 100 km/h ${V.t100.join(' / ')}°, CL 1.3 앞 무게중심 ${V.tCL13}° → 엘리베이터 ±25° (시위 ${p.cfF}%) 안. 러더: 옆미끄럼 10°에 ${V.dr10}° (±25° 안)`]);
-  const gapS=p.hsZ-X.zSlip, cgZ=(2.6*(BAT.z0+p.wall+p.batH/2)+(p.mass-2.6)*p.zw)/p.mass;
+  const gapS=p.hsZ-X.zSlip, cgZ=(p.batM*(BAT.z0+p.wall+p.batH/2)+(p.mass-p.batM)*p.zw)/p.mass;
   if(X.isC){ const S2=X.SL, sw=SLIP.swirl;
     msgs.push([isT?'warn':'ok', `수평 꼬리 높이 ${f1(X.zS)} cm (판 가운데, 꼬리관 위 3 mm 안장)${isT?`: 트랙터 바람 한가운데 (바람 중심 55 / 80 / 100 km/h 에서 약 11 / 5 / 2 cm, 반지름 약 14~15 cm, 운동량 이론, 추정) → 수평 꼬리 폭의 ${S2.f.map(v=>(v*100).toFixed(0)).join(' / ')}% 가 바람 속, 그 속 동압 순항 ${S2.Qc.join(' / ')}배 · 전 스로틀 ${S2.Qf.join(' / ')}배 → 엘리베이터 효과 순항 ${S2.Kc.join(' / ')}배 · 전 스로틀 ${S2.Kf.join(' / ')}배 (공회전 = 1)`:''}`]);
     msgs.push([isT&&S2.dF[0]>3?'warn':'ok', `스로틀–피치 결합 (ㅗ, 추정): 공회전 → 순항 추력이면 엘리베이터 다듬기가 55 / 80 / 100 km/h 에서 +${S2.dC.join(' / +')}°, 공회전 → 전 스로틀이면 +${S2.dF.join(' / +')}° (+ = 엘리베이터를 아래로 → 스로틀 올리면 머리가 드는 쪽). 원인: 순항 때 수평 꼬리는 아래로 누르는 힘을 내는데 바람이 그 힘을 키움 + 추력선 (축 ${f1(trZ(p))} cm vs 무게중심 약 ${f1(cgZ)} cm${trZ(p)>cgZ+0.3?' → 축이 위라 스로틀을 올리면 머리 숙임 → 바람 몫(머리 듦)을 일부 지움':''}; 같은 식으로 십자는 ${SLIP.cross.dF.join(' / ')}°). 느릴 때 큼 → 전이·실속 근처에서 스로틀을 확 올리면 머리 듦. 대책: ArduPilot 스로틀→엘리베이터 믹스 (TKOFF/THR 피치 보정) 또는 첫 비행 때 측정해 맞춤`]);
@@ -2229,7 +2231,7 @@ function crossMsgsB(p,wp,ti,msgs,BAT){
   // 출력·서보
   if(X.isC){ const Q=X.Q, fz=Q.fit, d1=a=>a.d.map(v=>v.toFixed(1)).join('×'), pcs=[['수평 반쪽 (고정, 스파 구멍)',fz.stab],['엘리베이터 반쪽',fz.elev],['수직 꼬리 (페어링 위 ~ 끝)',fz.fin],['러더',fz.rud],['페어링 본체 (안장 + 뿌리 필렛 + 서보 자리)',fz.pod],['페어링 앞 덮개',fz.nose],...(fz.cone?[['페어링 꼬리 원뿔 (관 끝 뒤, 붙임)',fz.cone]]:[])], bad=pcs.filter(([,a])=>a.how==='안 들어감');
     msgs.push([bad.length?'warn':'ok', `출력 조각 (ㅗ, 베드 25.6 cm): ${pcs.map(([n,a])=>`${n} ${d1(a)} cm${a.how==='바로'?'':' → '+a.how}`).join(', ')}. 모두 닫힌 면 (STL). 수평 반쪽·엘리베이터는 한 벌 출력 후 반대쪽은 좌우 대칭으로. 페어링 = 꼬리관 끝에 끼움 (관 끝 막힘, 앞은 열림) + 가운데 수평 판 (반폭 ${f1(Q.ys)} cm, 러더 ±25° 자리) + 수직 꼬리 뿌리 (높이 ${f1(Q.zFs)} cm 까지) 를 한 몸으로. 구멍·서보 자리는 페어링 STL 에 실제로 파여 있음 (수평 스파 Ø8.4, 힌지 봉 Ø3.5, 수직 스파 소켓 Ø10.4, 서보 2 + 팔 홈 + 옆 창과 덮개 2장, 선 길 Ø9). 서보 선은 선 길 → 꼬리관 뒤끝 → 꼬리관 속 → 몸통 (꼬리관에 구멍 안 뚫음). 조각 수: 수평 2 + 엘리베이터 2 + 수직 1 + 러더 1 + 페어링 ${fz.cone?3:2} + 서보 덮개 2 = ${fz.cone?11:10}${bad.length?' → '+bad.map(([n])=>n).join(', ')+' 나눠서':''}`]);
-    msgs.push([Q.clrRudElev>=0.2&&(Q.clrRudTop===null||Q.clrRudTop>=0.1)&&Q.sparWallH>=0.12&&Q.sparWallV>=0.12&&Q.svWall>=0.1&&Q.svAft>=0.2?'ok':'warn', `ㅗ 꼬리 모양 (넓이·가로세로비·1/4 MAC 위치 = ${p.hsB}×${p.hsC} / ${p.vfH}×${p.vfC} 직사각과 같음 → 꼬리 팔·Vh·Vv·정적 여유 그대로, VLM 다시 안 돌림. 테이퍼·둥근 끝의 양력 기울기 차이 1% 안쪽, 추정): 수평 NACA 0010 ${Q.lamH===1?`직사각 (stabPlan rect): 시위 ${f1(Q.crH)} cm 일정 (넓이 ${p.hsB}×${p.hsC} 에 맞춤${Q.RtH>0?`: 둥근 끝이 깎은 만큼 ${p.hsC} 보다 조금 큼), 끝 ${Q.RtH} cm 둥글게`:`), 끝 네모 (stabTip square: 평평하게 잘라 날개꼴 뚜껑)`}, 엘리베이터 ${p.cfF}% 전 폭 같은 비율${Q.RtH>0?'':' (끝까지)'}`:`뿌리 ${f1(Q.crH)} → 끝 ${f1(Q.ctH)} cm (테이퍼 ${Q.lamH}, ${Q.RtH>0?`끝 ${Q.RtH} cm 둥글게`:'끝 네모'})`}, MAC ${f1(Q.macH)}, 넓이 ${f0(Q.ShChk)} cm². 수직 NACA 00${Math.round(Q.tV*100)} ${Q.FR?`직사각 (finPlan rect): 시위 ${f1(Q.crV)} cm 일정 × 높이 ${p.vfH} cm, 앞전·힌지·뒷전 수직, 끝 ${Q.RtV>0?`${Q.RtV} cm 둥글게`:'네모 (finTip square: 평평하게 잘라 날개꼴 뚜껑, 러더도 끝까지)'}`:`뿌리 ${f1(Q.crV)} → 끝 ${f1(Q.ctV)} cm (테이퍼 ${Q.lamV}), 앞전 ${f0(Q.sweepLE)}° · 힌지 ${Q.swV}° · 뒷전 ${f0(Q.sweepTE)}° 젖힘, 끝 ${Q.RtV>0?`${Q.RtV} cm 둥글게`:'네모'}`}, 넓이 ${f0(Q.SvChk)} cm², 뿌리에 ${Q.Ev>0?`등지느러미 (앞으로 ${Q.Ev} cm) + `:''}필렛. 엘리베이터 ${p.cfF}% 두 쪽: 힌지 = 판 가운데 면의 곧은 선 (코에서 ${f1(Q.xh)} cm, 옆으로 수직), 둥근 코 (힌지 축 중심) + 고정 쪽 틈 ${(TQ.gap*SC)*10} mm → ±25° 내내 틈 그대로, ${Q.hinge.HT?`Ø3 카본 봉 한 개 (${f1(Q.hinge.lRodE)} cm) 가 힌지 축을 끝까지 지남: 가운데 판과 양 끝 고정 조각 (폭 10 mm) 이 Ø3.5 구멍으로 잡고 봉은 엘리베이터에 붙음 → 안쪽·바깥쪽 양끝 받침, 끝 조각 벽 ${f1(Q.hinge.tipWall*10)} mm. 러더도 같은 방식 (Ø3 × ${f1(Q.hinge.lRodR)} cm, 아래 뿌리 + 위 끝 조각)`:'Ø3 카본 봉 (힌지 축, 가운데 판 구멍 지나 양쪽 4 cm 꽂음) 으로 이음'}. 러더 ${p.cfF}%: 둥근 코, 아래 끝 ${f1(Q.zR0)} cm (가운데 판 윗면 + 3 mm), ${Q.clrRudTop===null?`위 끝 = 꼬리 끝 (${f1(Q.zR1)} cm, 평평)${Q.rudTopRise>0.005?`, ±25° 때 젖힌 힌지라 ${f1(Q.rudTopRise*10)} mm 올라감`:''}.`:`위 끝 ↔ 둥근 끝 뚜껑 ${f1(Q.clrRudTop*10)} mm (±25° 때, 젖힌 힌지라 ${f1(Q.rudTopRise*10)} mm 올라감 뺌).`} 러더 ±25° 옆 폭 ${f1(Q.ruLat)} cm ↔ 엘리베이터 안쪽 끝 ${f1(Q.ye0)} cm: 틈 ${f1(Q.clrRudElev*10)} mm (엘리베이터 ±25° 어느 때나, 옆으로 떨어져 있음). 엘리베이터 혼 = 왼쪽 엘리베이터 윗면 안쪽 끝 (y ${f1(-Q.ye0-0.6)}), 러더 ±25° 와 ${f1(Q.hornRudGap)} cm 떨어짐. 서보: 엘리베이터 (아래, 축 위로, 팔 왼쪽) · 러더 (위, 축 아래로, 팔 오른쪽) 둘 다 수직 꼬리 뿌리 안 스파 뒤 (코에서 ${f1(Q.xsE)} / ${f1(Q.xsR)} cm, 높이 ${Q.zEs.map(f1).join('~')} / ${Q.zRs.map(f1).join('~')} cm), 옆 벽 ${f1(Q.svWall*10)} mm, 힌지 면까지 ${f1(Q.svAft)} cm. 푸시로드 Ø1.2 강선 Z 꺾기 (가정). 스파 구멍 벽 (가장 얇은 곳): 수평 ${f1(Q.sparWallH*10)} mm, 수직 ${f1(Q.sparWallV*10)} mm (수직 스파 끝 ${f1(Q.zSp1)} cm)`]); }
+    msgs.push([Q.svWall<0||Q.svAft<0?'bad':Q.clrRudElev>=0.2&&(Q.clrRudTop===null||Q.clrRudTop>=0.1)&&Q.sparWallH>=0.12&&Q.sparWallV>=0.12&&Q.svWall>=0.1&&Q.svAft>=0.2?'ok':'warn', `ㅗ 꼬리 모양 (넓이·가로세로비·1/4 MAC 위치 = ${p.hsB}×${p.hsC} / ${p.vfH}×${p.vfC} 직사각과 같음 → 꼬리 팔·Vh·Vv·정적 여유 그대로, VLM 다시 안 돌림. 테이퍼·둥근 끝의 양력 기울기 차이 1% 안쪽, 추정): 수평 NACA 0010 ${Q.lamH===1?`직사각 (stabPlan rect): 시위 ${f1(Q.crH)} cm 일정 (넓이 ${p.hsB}×${p.hsC} 에 맞춤${Q.RtH>0?`: 둥근 끝이 깎은 만큼 ${p.hsC} 보다 조금 큼), 끝 ${Q.RtH} cm 둥글게`:`), 끝 네모 (stabTip square: 평평하게 잘라 날개꼴 뚜껑)`}, 엘리베이터 ${p.cfF}% 전 폭 같은 비율${Q.RtH>0?'':' (끝까지)'}`:`뿌리 ${f1(Q.crH)} → 끝 ${f1(Q.ctH)} cm (테이퍼 ${Q.lamH}, ${Q.RtH>0?`끝 ${Q.RtH} cm 둥글게`:'끝 네모'})`}, MAC ${f1(Q.macH)}, 넓이 ${f0(Q.ShChk)} cm². 수직 NACA 00${Math.round(Q.tV*100)} ${Q.FR?`직사각 (finPlan rect): 시위 ${f1(Q.crV)} cm 일정 × 높이 ${p.vfH} cm, 앞전·힌지·뒷전 수직, 끝 ${Q.RtV>0?`${Q.RtV} cm 둥글게`:'네모 (finTip square: 평평하게 잘라 날개꼴 뚜껑, 러더도 끝까지)'}`:`뿌리 ${f1(Q.crV)} → 끝 ${f1(Q.ctV)} cm (테이퍼 ${Q.lamV}), 앞전 ${f0(Q.sweepLE)}° · 힌지 ${Q.swV}° · 뒷전 ${f0(Q.sweepTE)}° 젖힘, 끝 ${Q.RtV>0?`${Q.RtV} cm 둥글게`:'네모'}`}, 넓이 ${f0(Q.SvChk)} cm², 뿌리에 ${Q.Ev>0?`등지느러미 (앞으로 ${Q.Ev} cm) + `:''}필렛. 엘리베이터 ${p.cfF}% 두 쪽: 힌지 = 판 가운데 면의 곧은 선 (코에서 ${f1(Q.xh)} cm, 옆으로 수직), 둥근 코 (힌지 축 중심) + 고정 쪽 틈 ${(TQ.gap*SC)*10} mm → ±25° 내내 틈 그대로, ${Q.hinge.HT?`Ø3 카본 봉 한 개 (${f1(Q.hinge.lRodE)} cm) 가 힌지 축을 끝까지 지남: 가운데 판과 양 끝 고정 조각 (폭 10 mm) 이 Ø3.5 구멍으로 잡고 봉은 엘리베이터에 붙음 → 안쪽·바깥쪽 양끝 받침, 끝 조각 벽 ${f1(Q.hinge.tipWall*10)} mm. 러더도 같은 방식 (Ø3 × ${f1(Q.hinge.lRodR)} cm, 아래 뿌리 + 위 끝 조각)`:'Ø3 카본 봉 (힌지 축, 가운데 판 구멍 지나 양쪽 4 cm 꽂음) 으로 이음'}. 러더 ${p.cfF}%: 둥근 코, 아래 끝 ${f1(Q.zR0)} cm (가운데 판 윗면 + 3 mm), ${Q.clrRudTop===null?`위 끝 = 꼬리 끝 (${f1(Q.zR1)} cm, 평평)${Q.rudTopRise>0.005?`, ±25° 때 젖힌 힌지라 ${f1(Q.rudTopRise*10)} mm 올라감`:''}.`:`위 끝 ↔ 둥근 끝 뚜껑 ${f1(Q.clrRudTop*10)} mm (±25° 때, 젖힌 힌지라 ${f1(Q.rudTopRise*10)} mm 올라감 뺌).`} 러더 ±25° 옆 폭 ${f1(Q.ruLat)} cm ↔ 엘리베이터 안쪽 끝 ${f1(Q.ye0)} cm: 틈 ${f1(Q.clrRudElev*10)} mm (엘리베이터 ±25° 어느 때나, 옆으로 떨어져 있음). 엘리베이터 혼 = 왼쪽 엘리베이터 윗면 안쪽 끝 (y ${f1(-Q.ye0-0.6)}), 러더 ±25° 와 ${f1(Q.hornRudGap)} cm 떨어짐. 서보: 엘리베이터 (아래, 축 위로, 팔 왼쪽) · 러더 (위, 축 아래로, 팔 오른쪽) 둘 다 수직 꼬리 뿌리 안 스파 뒤 (코에서 ${f1(Q.xsE)} / ${f1(Q.xsR)} cm, 높이 ${Q.zEs.map(f1).join('~')} / ${Q.zRs.map(f1).join('~')} cm), 옆 벽 ${f1(Q.svWall*10)} mm, 힌지 면까지 ${f1(Q.svAft)} cm. 푸시로드 Ø1.2 강선 Z 꺾기 (가정). 스파 구멍 벽 (가장 얇은 곳): 수평 ${f1(Q.sparWallH*10)} mm, 수직 ${f1(Q.sparWallV*10)} mm (수직 스파 끝 ${f1(Q.zSp1)} cm)`]); }
     if(X.isC&&X.Q.TI){ const Q=X.Q, T=Q.TIq; msgs.push([T.wallMin>=0.1&&T.ang<=20?'ok':'warn', `ㅗ 꼬리 일체형 (tailInteg 1): 꼬리관 → 페어링 → 수평·수직 뿌리가 한 면 (단면마다 몸통·판·뿌리를 3차 부드러운 합으로 이음, 필렛 반지름 수평 ${TQ.kS*10} · 수직 ${TQ.kF*10} mm → 꺾인 선 없음). 앞 덮개 ${f1(T.lenNose)} cm: 꼬리관 + ${(TQ.lipI*SC)*10} mm 입술에서 기울기 0 으로 (5차 곡선, C2) 부풀어 원 → 초타원. 뒤: 꼬리관은 코에서 ${f1(X.x1B)} cm (수평 스파 밑) 에서 끝나고, 아랫면 ${f1(T.angB)}° · 옆 ${f1(T.angW)}° · 윗면 ${f1(T.angT)}° 로 올라가 꼬리 뒷전 (${f1(T.xE)} cm) 에서 닫힘 → 뒷전 뒤로 나오는 원뿔 없음. 아랫면 각은 흔한 기준 12° 보다 커서 바로 뒤 바람이 조금 떨어질 수 있음 (저항 조금 늘어남, 계산 안 함). 러더 아래 끝 ${f1(Q.zR0old)} → ${f1(Q.zR0)} cm (그 아래 ${f1(Q.zR0-Q.zR0old)} cm 는 고정 뿌리 띠 = 페어링 한 몸, 러더 넓이 약 ${(T.rudLoss*100).toFixed(0)}% 줄어듦 → 러더 힘 그만큼 줄어듦, 추정. 수직 꼬리 전체 넓이·모양 그대로). 꼬리관 둘레 벽 최소 ${f1(T.wallMin*10)} mm (앞 끝 2 cm 의 얇아지는 입술 빼고). 출력: 앞 덮개 / 본체 (수직 뿌리 zFs 까지 포함) — 나눈 곳 = 필렛이 시작하기 전.`]); }
   else { const pcs=[['수평 반쪽',p.hsB/2-1.5],['수직 아래',X.zB0-(p.Zt-X.tbR-0.4)],['수직 위',X.zTop-X.zB1],['러더 아래',p.hsZ-X.zF0],['러더 위',X.zTop-p.hsZ]], big=pcs.filter(([,l])=>l>RZ(25.6));
     msgs.push([big.length?'warn':'ok', `출력 조각 (베드 25.6 cm): ${pcs.map(([n,l])=>`${n} ${f1(l)}`).join(', ')} cm + 가운데 블록 (PETG, 4 cm, 수평 스파 홈 8.4 mm 네모 + 엘리베이터 서보 자리) + 엘리베이터 반쪽 2 (안쪽 끝 y 3 cm: 러더 ±25° 자리) ${big.length?'→ '+big.map(([n])=>n).join(', ')+' 나눠서':''}. 서보 9~15 g × 2 (엘리베이터 = 블록 안, 러더 = 아래 조각 안), 선은 꼬리관 속 → 몸통. 엘리베이터 두 쪽은 힌지 선의 Ø3 카본 봉으로 이음 → 러더에 그 봉이 지나는 부채꼴 홈 (±25°)`]); }
@@ -2246,7 +2248,7 @@ function crossRows(p,ti,sm,BAT){
     ['수직 꼬리',`${p.vfH}×${p.vfC} cm NACA 0012, 코에서 ${f1(X.xV)}~${f1(X.xTE)}, 끝 높이 ${f1(X.zTop)}, 러더 ${p.cfF}%, 스파 Ø10/8`]]),
     ['꼬리 팔 (수평 / 수직)',`${(X.lt*100).toFixed(0)} / ${(X.lv*100).toFixed(0)} cm`],['Vh / Vv',`${X.Vh.toFixed(2)} / ${X.Vv.toFixed(3)}`],
     ['중립점 / 정적 여유 (가운데, 프롭 포함, 추정)',`${f1(X.npP)} cm / ${(sm*100).toFixed(1)}%`],
-    [p.propLoc==='tractor'?'트랙터 프롭':'푸셔 프롭',p.propLoc==='tractor'?`12 in, 면 코에서 ${p.trX} cm, 축 ${trZ(p).toFixed(2)} cm, 스피너 Ø${P.spinD} mm`:`코에서 ${(p.L+1.5).toFixed(1)} cm`],
+    [p.propLoc==='tractor'?'트랙터 프롭':'푸셔 프롭',p.propLoc==='tractor'?`${(P.pushD/2.54).toFixed(0)} in, 면 코에서 ${p.trX} cm, 축 ${trZ(p).toFixed(2)} cm, 스피너 Ø${P.spinD} mm`:`코에서 ${(p.L+1.5).toFixed(1)} cm`],
     ['배터리 중심 (코에서)',`${f1(BAT.cgT)} cm (목표 무게중심 + ${p.batDx})`],
     ['전체 길이 (앞 끝 → 꼬리 끝)',(Math.max(X.x1B,X.xTE||0)-Math.min(ti.xF-p.propD/2,p.trX-3.5-(+p.noseX||0))).toFixed(0)+' cm']];
 }
@@ -2371,7 +2373,7 @@ function slimLeg(p,l,zg){
   const skinB=(x,z)=>{ const u=Math.min(51.999,Math.max(0,(x-sx0)/0.25)), i=u|0, f=u-i, [zb,R,ab]=SK[i].map((v,k)=>v+(SK[i+1][k]-v)*f), e=Math.min(R*0.98,Math.max(0,Math.abs(z)-ab)); return yb+zb-zb0+R-Math.sqrt(R*R-e*e); };
   const yTop=Math.min(yb,...SK.filter((_,i)=>Math.abs(sx0+i*0.25-l.xc)<SLIM.hx+RAIL.slide).map(v=>yb+v[0]-zb0)), skin=()=>yTop, gapE=Math.max(...[-4,0,4].map(d=>skinB(l.xc+d,z1-0.15)-yTop));   // 평평한 윗면 (몸통 바닥보다 위로 안 올라감). gapE = 옆 끝에서 몸통과 벌어진 틈
   const xm=l.xc+SLIM.xm, zm=0, hz=z1, nn=SLIM.n, rho=(x,z)=>(Math.abs((x-xm)/SLIM.hx)**nn+Math.abs((z-zm)/hz)**nn)**(1/nn), edgeD=(x,z)=>{ const a=rho(x,z); if(a<0.05) return 9; const gx=Math.abs((x-xm)/SLIM.hx)**(nn-1)/SLIM.hx, gz=Math.abs((z-zm)/hz)**(nn-1)/hz; return (1-a)/(Math.hypot(gx,gz)/a**(nn-1)); };
-  const bot=(x,z)=>{ const u=Math.min(1,Math.max(0,edgeD(x,z)/SLIM.blend)); const v=Math.min(1,Math.max(0,(l.xc-1.6-x)/0.8)), D=SLIM.T-(SLIM.T-RAIL.floor-RAIL.hookH-0.02)*v*v*(3-2*v); return skin(x,z)-SLIM.rim-(D-SLIM.rim)*(1-(1-u)**2); };   // 걸쇠 창 자리는 단추와 같은 면이 되게 조금 얇게
+  const bot=(x,z)=>{ const u=Math.min(1,Math.max(0,edgeD(x,z)/(SLIM.blend*SC*SC)));   /* 2026-12-18 v2: 가장자리 얇아지는 폭 × SC² (레일은 실제 크기라 0.75 에서 레일 밑 살이 깎이던 것 막음, SC 1 은 그대로) */ const v=Math.min(1,Math.max(0,(l.xc-1.6-x)/0.8)), D=SLIM.T-(SLIM.T-RAIL.floor-RAIL.hookH-0.02)*v*v*(3-2*v); return skin(x,z)-SLIM.rim-(D-SLIM.rim)*(1-(1-u)**2); };   // 걸쇠 창 자리는 단추와 같은 면이 되게 조금 얇게
   // 이음: 받침 면에서 벌어지는 양 (단면 점마다)
   const R0=ring(yp), off=R0.map((q,k)=>{ const [nx,nz]=FOIL.N[k], s=(1+nz)/2, w=SLIM.filIn+(SLIM.fil-SLIM.filIn)*s*s*(3-2*s), x=q[0]-l.xc-0.5, xf=FOIL.P[k][0], e1_=Math.min(1,Math.max(0,Math.min(xf-0.01,0.93-xf)/0.14)), in_=FOIL.P[k][1]<0?e1_*e1_*(3-2*e1_):0, b=Math.abs(x)<SLIM.tongW?Math.cos(Math.PI*x/(2*SLIM.tongW))**2:0; return [nx*w, nz*w-in_*TG*b]; });
   const dy=R0.map((q,k)=>bot(q[0]+off[k][0],q[2]+off[k][1])-yp), body=[], NF=44; for(let i=0;i<=NF;i++){ const f=Math.PI/2*(1-i/NF), g=1-Math.cos(f), y=yp-H*(1-Math.sin(f)), r=ring(y); body.push(r.map((q,k)=>[q[0]+off[k][0]*g,y+dy[k]*(1-i/NF)**2,q[2]+off[k][1]*g])); }
@@ -2474,7 +2476,7 @@ function muginLeg(p,l,zg){
 }
 // 다리 (예비안, strutOn=1 일 때만): 붐 밑 유선형 기둥 4개 (리프트 모터 바로 아래). 두 쪽 클램프(PETG/PA-CF, M3 4개) + 카본 관 + NACA 0030 덮개(PETG, 세로 출력) + TPU 발
 // 지오메트리는 x=0(모터 위치), z=0(붐 중심선 옆 위치) 기준, 높이(y)는 실제 높이. 그릴 때 (xm, 0, ±boomY)로 옮김
-// 리프트 모터 (파일 그림 크기 Ø60×32 mm, MN501S 실측 아님 → 가정), ESC (6S 40~60 A급 가정)
+// 리프트 모터 (그림 크기 Ø60×32 mm 그대로 = 넉넉한 자리. 2026-12-18 v2 모터 MN3510 KV700 은 약 Ø42×27 mm (가정)), ESC (4S 30~40 A급 가정)
 const MOT=hwReg({D:6.0,H:3.2}), ESC=hwReg({L:5.5,W:2.8,H:1.2});
 // 덮개 모양: 길이 podL, 가장 두꺼운 곳(앞에서 30%) = 모터 자리. 단면은 원, 반지름 ρ(t) = 끝 고리(붐+1.5 mm) ~ podD/2 (NACA 00xx 두께 분포)
 // 원 중심 높이는 끝에서 붐 중심, 가운데에서 (꼭대기 = 모터 바닥 + 1 cm) − podD/2 로 이어짐. 좌표: x 는 모터에서, 높이는 실제, 옆은 붐 중심에서
@@ -2689,8 +2691,8 @@ function latchParts(p,LD){
   const printSet=mergeGeos([flat(lever,0),flat(armL,1),flat(armR,2)]);
   return {ears, lever, armL, armR, keeper, bolts, h, snap, torque, pullDeg, printSet, xb, zb, xl, zl, xc, zc};
 }
-// 날개 뿌리 커넥터 (블라인드 메이트). 크기 가정: DB9 몸체 31×12.5 mm, 깊이 15 mm / XT90 21×11 mm, 길이 25 mm (반쪽마다)
-const CONN=hwReg({db:{w:3.1,h:1.25,d:1.5,x:'dbX'}, xt:{w:2.1,h:1.1,d:2.5,x:'xtX'}});
+// 날개 뿌리 커넥터 (블라인드 메이트). 크기 가정 (2026-12-18 v2): 신호 2×3 핀헤더 8×5.5 mm, 깊이 12 mm / XT60 16×8.5 mm, 길이 20 mm (반쪽마다). 예전 DB9 31×12.5 / XT90 21×11
+const CONN=hwReg({db:{w:0.8,h:0.55,d:1.2,x:'dbX'}, xt:{w:1.6,h:0.85,d:2.0,x:'xtX'}});   // 2026-12-18 v2: 신호 = 2×3 핀헤더 2.54 mm (암 소켓 약 7.6×5.1 mm, 가정 → 실측), 전원 = XT60 (약 16×8.5 mm, 가정 → 실측). 예전 DB9 31×12.5 / XT90 21×11
 function rootZ(p,X){                                  // 날개 뿌리 단면 (몸통 옆면)에서 x 위치의 아래/위 높이
   const af=airfoil(p,80), N=80, up=af.loop.slice(0,N+1).reverse(), lo=af.loop.slice(N), T=wingXform(p,p.W/2);
   const it=(arr)=>{ const q=arr.map(([x,z])=>T.f(x,z)); for(let i=0;i<q.length-1;i++){ const [x1,z1]=q[i],[x2,z2]=q[i+1]; if((X-x1)*(X-x2)<=0&&x1!==x2) return z1+(z2-z1)*(X-x1)/(x2-x1); } return null; };
