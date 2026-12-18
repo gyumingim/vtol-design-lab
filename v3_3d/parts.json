@@ -1,0 +1,169 @@
+{
+ "parts": [
+  {
+   "name": "몸통 조각 1",
+   "grp": "body"
+  },
+  {
+   "name": "몸통 조각 2",
+   "grp": "body"
+  },
+  {
+   "name": "몸통 조각 3",
+   "grp": "body"
+  },
+  {
+   "name": "몸통 조각 4",
+   "grp": "body"
+  },
+  {
+   "name": "몸통 이음 고리 1",
+   "grp": "petg"
+  },
+  {
+   "name": "몸통 이음 고리 2",
+   "grp": "petg"
+  },
+  {
+   "name": "코 모터받침 플러그 (PETG)",
+   "grp": "petg"
+  },
+  {
+   "name": "날개 오른쪽",
+   "grp": "wing"
+  },
+  {
+   "name": "날개 왼쪽",
+   "grp": "wing"
+  },
+  {
+   "name": "붐-날개 이음 블록 오른쪽 (PETG)",
+   "grp": "petg"
+  },
+  {
+   "name": "붐-날개 이음 블록 왼쪽 (PETG)",
+   "grp": "petg"
+  },
+  {
+   "name": "날개 클램프 받침 오른쪽 (PETG)",
+   "grp": "clamp"
+  },
+  {
+   "name": "날개 클램프 받침 왼쪽 (PETG)",
+   "grp": "clamp"
+  },
+  {
+   "name": "날개 클램프 턱 오른쪽 (PETG)",
+   "grp": "clamp"
+  },
+  {
+   "name": "날개 클램프 턱 왼쪽 (PETG)",
+   "grp": "clamp"
+  },
+  {
+   "name": "날개 클램프 레버 오른쪽 (PETG)",
+   "grp": "clamp"
+  },
+  {
+   "name": "날개 클램프 레버 왼쪽 (PETG)",
+   "grp": "clamp"
+  },
+  {
+   "name": "뚜껑",
+   "grp": "tail"
+  },
+  {
+   "name": "수평꼬리 반쪽 오른쪽(+Y)",
+   "grp": "tail"
+  },
+  {
+   "name": "수평꼬리 반쪽 왼쪽(-Y거울)",
+   "grp": "tail"
+  },
+  {
+   "name": "수직꼬리+러더",
+   "grp": "tail"
+  },
+  {
+   "name": "꼬리페어링 앞덮개",
+   "grp": "tail"
+  },
+  {
+   "name": "꼬리페어링 본체",
+   "grp": "tail"
+  },
+  {
+   "name": "꼬리서보덮개 엘리베이터",
+   "grp": "tail"
+  },
+  {
+   "name": "꼬리서보덮개 러더",
+   "grp": "tail"
+  },
+  {
+   "name": "카본 스파 Ø20 x 750",
+   "grp": "carbon"
+  },
+  {
+   "name": "바깥 스파 Ø12 오른쪽",
+   "grp": "carbon"
+  },
+  {
+   "name": "붐 Ø25 오른쪽",
+   "grp": "carbon"
+  },
+  {
+   "name": "리프트 모터 오른쪽 앞",
+   "grp": "motor"
+  },
+  {
+   "name": "리프트 프롭 13인치 오른쪽 앞",
+   "grp": "prop"
+  },
+  {
+   "name": "리프트 모터 오른쪽 뒤",
+   "grp": "motor"
+  },
+  {
+   "name": "리프트 프롭 13인치 오른쪽 뒤",
+   "grp": "prop"
+  },
+  {
+   "name": "바깥 스파 Ø12 왼쪽",
+   "grp": "carbon"
+  },
+  {
+   "name": "붐 Ø25 왼쪽",
+   "grp": "carbon"
+  },
+  {
+   "name": "리프트 모터 왼쪽 앞",
+   "grp": "motor"
+  },
+  {
+   "name": "리프트 프롭 13인치 왼쪽 앞",
+   "grp": "prop"
+  },
+  {
+   "name": "리프트 모터 왼쪽 뒤",
+   "grp": "motor"
+  },
+  {
+   "name": "리프트 프롭 13인치 왼쪽 뒤",
+   "grp": "prop"
+  },
+  {
+   "name": "꼬리관 Ø22",
+   "grp": "carbon"
+  },
+  {
+   "name": "앞 모터",
+   "grp": "motor"
+  }
+ ],
+ "made": "scene_v3.py",
+ "src": [
+  "C:\\Users\\a3162\\Desktop\\출력_STL_075_v2",
+  "C:\\Users\\a3162\\Desktop\\출력_STL_075_v3"
+ ]
+}

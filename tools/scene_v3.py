@@ -1,0 +1,36 @@
+"""v3 조립 모습 GLB (보기 전용). python tools/scene_v3.py  ->  v3_3d/scene.glb
+출력 STL 은 출력 자세라서, make_v3 의 함수로 비행기 자리 그대로 다시 만든다. 카본관·붐·모터·프롭은 단순 원통 (모양만)."""
+import sys, pathlib, json, numpy as np, trimesh
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v3 as M
+ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT/'v3_3d'; OUT.mkdir(exist_ok=True)
+V2 = M.DESK/'출력_STL_075_v2'; V3 = M.DESK/'출력_STL_075_v3'
+p = v3_params.read(); D = M.design(p); FP, COL, plug, seat = M.fuselage(p, V2)
+sc = trimesh.Scene(); info = []
+def put(name, m, grp):
+    t = m if isinstance(m, trimesh.Trimesh) else M.tm(m)
+    sc.add_geometry(t, node_name=name, geom_name=name); info.append(dict(name=name, grp=grp))
+def tube(a, b, d):
+    a, b = np.array(a, float), np.array(b, float); t = trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=48); return t
+for i, m in enumerate(FP): put(f'몸통 조각 {i+1}', m, 'body')
+for i, m in enumerate(COL): put(f'몸통 이음 고리 {i+1}', m, 'petg')
+put('코 모터받침 플러그 (PETG)', plug, 'petg')
+put('날개 오른쪽', trimesh.load(next(V3.glob('02_날개_오른쪽*'))), 'wing')
+put('날개 왼쪽', trimesh.load(next(V3.glob('02_날개_왼쪽*'))), 'wing')
+put('붐-날개 이음 블록 오른쪽 (PETG)', D['block'], 'petg'); put('붐-날개 이음 블록 왼쪽 (PETG)', M.mir(D['block']), 'petg')
+for n, m in zip(('받침', '턱', '레버'), M.clamp()):
+    put(f'날개 클램프 {n} 오른쪽 (PETG)', m, 'clamp'); put(f'날개 클램프 {n} 왼쪽 (PETG)', M.mir(m), 'clamp')
+for f in sorted(V3.glob('*.stl')):
+    if f.name[:3] in ('10_', '11_', '12_', '13_', '14_', '15_', '16_', '17_'): put(f.stem.split('_', 1)[1].replace('_x0.75', '').replace('_', ' '), trimesh.load(f), 'tail')
+X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
+put('카본 스파 Ø20 x 750', tube((X, -p['sparEnd'], Z), (X, p['sparEnd'], Z), 20), 'carbon')
+for s in (1, -1):
+    put(f'바깥 스파 Ø12 {"오른쪽" if s > 0 else "왼쪽"}', tube(p['oA'][:1]+[s*p['oA'][1]]+p['oA'][2:], p['oB'][:1]+[s*p['oB'][1]]+p['oB'][2:], 12), 'carbon')
+    put(f'붐 Ø25 {"오른쪽" if s > 0 else "왼쪽"}', tube((p['boomX0'], s*Y, BZ), (p['boomX1'], s*Y, BZ), 25), 'carbon')
+    for k, lx in enumerate(p['liftX']):
+        put(f'리프트 모터 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+12.5), (lx, s*Y, BZ+42), 35), 'motor')
+        put(f'리프트 프롭 13인치 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+46), (lx, s*Y, BZ+47), 330), 'prop')
+put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, p['trZ']), (830, 0, p['trZ']), 22), 'carbon')
+pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]; put('앞 모터', tube((nx-32, 0, pz), (nx-2, 0, pz), 35), 'motor')
+sc.export(OUT/'scene.glb')
+json.dump(dict(parts=info, made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print('ok', len(info), (OUT/'scene.glb').stat().st_size//1024, 'KB')

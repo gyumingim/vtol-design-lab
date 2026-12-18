@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v3 조립 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',system-ui,sans-serif;overflow:hidden}
+#ui{position:absolute;left:10px;top:10px;background:#fffe;border-radius:10px;padding:10px 12px;box-shadow:0 2px 10px #0002;font-size:14px;max-width:250px}
+#ui h1{font-size:16px;margin:0 0 6px}
+#ui label{display:flex;align-items:center;gap:6px;margin:3px 0;cursor:pointer}
+#ui .sw{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid #0003}
+#ui button{margin:6px 4px 0 0;padding:4px 8px;border:1px solid #bbb;background:#fff;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+#tip{position:absolute;right:10px;top:10px;background:#222d;color:#fff;padding:6px 10px;border-radius:8px;font-size:14px;display:none}
+#help{position:absolute;left:10px;bottom:10px;color:#555;font-size:12px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js",
+"three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}
+</script></head><body>
+<div id="ui"><h1>0.75배 v3 조립</h1><div id="groups"></div>
+<label><input type="checkbox" id="xray"> 몸통·날개 반투명</label>
+<div><button data-v="iso">비스듬히</button><button data-v="top">위</button><button data-v="side">옆</button><button data-v="front">앞</button></div></div>
+<div id="tip"></div>
+<div id="help">끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 옮기기 · 부품 클릭 = 이름. 카본·붐·모터·프롭은 모양만 (단순 원통).</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const G = {body:['몸통 (PLA)','#f2c48d'], wing:['날개 (PLA)','#9ec3ee'], tail:['꼬리·뚜껑 (PLA)','#c9b6e8'], petg:['이음 블록·고리·플러그 (PETG)','#35c08a'],
+  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], motor:['모터','#b0b4ba'], prop:['프롭 13인치','#7aa8ff']};
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
+const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
+const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+scene.add(new THREE.HemisphereLight('#ffffff', '#8890a0', 1.6)); const sun = new THREE.DirectionalLight('#fff', 1.8); sun.position.set(-600, 900, 500); scene.add(sun);
+const ctl = new OrbitControls(cam, R.domElement); ctl.enableDamping = true;
+const root = new THREE.Group(); root.rotation.x = -Math.PI/2; scene.add(root);   // 설계 좌표 z 위 -> three y 위
+const info = await (await fetch('parts.json')).json(); const grpOf = {}; const lab = {}; info.parts.forEach(p => { const k = THREE.PropertyBinding.sanitizeNodeName(p.name); grpOf[k] = p.grp; lab[k] = p.name; });
+const mats = {}; for (const k in G) mats[k] = new THREE.MeshStandardMaterial({color:G[k][1], roughness:.6, metalness:k==='motor'?.5:0, side:THREE.DoubleSide,
+  transparent:k==='prop', opacity:k==='prop'?.25:1, depthWrite:k!=='prop'});
+const byGrp = {}; const pick = [];
+new GLTFLoader().load('scene.glb', g => {
+  g.scene.traverse(o => { if (!o.isMesh) return; let n = o.name, p = o; while (!(n in grpOf) && p.parent) { p = p.parent; n = p.name; }
+    const k = grpOf[n] || grpOf[o.name] || 'body'; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); if (o.geometry.attributes.color) o.geometry.deleteAttribute('color'); o.material = mats[k]; o.userData.label = lab[n] || n; (byGrp[k] ||= []).push(o); pick.push(o); });
+  root.add(g.scene);
+  const box = new THREE.Box3().setFromObject(root); const c = box.getCenter(new THREE.Vector3()); ctl.target.copy(c); window.C = c; view('iso');
+});
+const gd = document.getElementById('groups');
+for (const k in G) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" checked data-k="${k}"><span class="sw" style="background:${G[k][1]}"></span>${G[k][0]}`; gd.appendChild(l); }
+gd.addEventListener('change', e => (byGrp[e.target.dataset.k] || []).forEach(o => o.visible = e.target.checked));
+document.getElementById('xray').addEventListener('change', e => { for (const k of ['body','wing','tail']) { const m = mats[k]; m.transparent = e.target.checked; m.opacity = e.target.checked ? .28 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; } });
+function view(v) { const c = window.C || new THREE.Vector3(); const d = 1500;
+  const D = {iso:[-.75,.55,.9], top:[0,1,0.001], side:[0,0,1], front:[-1,0,0]}[v]; cam.position.set(c.x+D[0]*d, c.y+D[1]*d, c.z+D[2]*d); ctl.target.copy(c); ctl.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+const ray = new THREE.Raycaster(), tip = document.getElementById('tip'); let down;
+R.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+R.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 4) return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1), cam);
+  const h = ray.intersectObjects(pick.filter(o => o.visible && o.material.opacity > .5)); tip.style.display = h.length ? 'block' : 'none'; if (h.length) tip.textContent = h[0].object.userData.label; });
+addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+(function loop(){ requestAnimationFrame(loop); ctl.update(); R.render(scene, cam); })();
+</script></body></html>
