@@ -307,6 +307,11 @@ const DEF = [
   ['gpsLip','모듈 윗면이 껍질보다 솟는 높이 (mm, 0 = 같은 면)',0,3,0.5,1],
   ['gpsX','GPS 위치 (코에서, cm. 2026-12-18 v2: 57 → 55 (0.75 에서 GPS 받침판이 꼬리관과 겹치고 윗면 틈이 커서). 껍질 안: 57 = 배터리 11 cm 지키는 가장 앞 (뚜껑 구멍에서 4.9 cm 밀어 넣음), 더 앞은 배터리 간섭 높음. 묻음: 뚜껑 이음선 뒤 ~ 57. 57 = 배터리에서 가장 먼 곳 (더 뒤면 모듈 가장자리가 윗면 모서리 곡면으로 1 mm 넘게 떨어짐), 51 이하 = 뚜껑 이음선에 걸림)',10,95,0.1,55],
   ['gpsH','마스트 높이 (붙인 면에서, cm, 마스트일 때)',0,20,0.5,12],
+  ['sec','무게 · 무게중심 (2026-12-18 부품별 모델: 출력물 = 0.75 v2 STL 슬라이스 무게 × 배율, 구입품 = 실제 무게, 자리 = 이 페이지 배치)'],
+  ['sel','prSet','출력 설정 (무게 계산용, Bambu 슬라이스 0.2 mm, 서포트·브림 뺌)',[['B','벽 2 · 채움 10 % 자이로이드 (사용자 설정, 기본)'],['Bt','벽 2 · 10 %, 꼬리 출력물 (수평·수직·페어링·덮개) 만 벽 1 · 5 %'],['A','벽 1 · 채움 5 % 자이로이드 (예전 0.75 출력 설정)']],'B'],
+  ['phIn','폰 (Galaxy S24 167 g + 받침 10 g) 을 무게에 넣기 (1 = 넣음: 비행 제어가 폰이라 늘 실림, 자리 = 아래 px. 폰 그림·맞춤 검사 phoneOn 과 따로)',0,1,1,1],
+  ['elX','전장 묶음 (STM32·수신기·BEC·분배판) 가운데 위치 (설계 cm. 0 = 기본: 예전 배치표 분배판 31.5 / BEC 36.8 / 수신기 41.5 / STM32 52.2. 값을 넣으면 넷 다 그 자리로, 맞춤 검사 안 함)',0,60,0.5,0],
+  ['ballG','코 무게추 (g, 카울 안 받침 플러그 바로 뒤, 코끝에서 약 55 mm)',0,1000,5,0],
   ['sec','부품 위치 (코에서)'],
   ['phoneOn','폰 (0 = 뺌, 1 = 넣음: 바닥, 카메라 아래, 190 g 가정)',0,1,1,0],
   ['px','폰 시작 (코에서, cm. H 11.5 에선 8.5 가 끝: 더 뒤면 배터리 앞 여유 < 3 cm (배터리가 폰 위로 올라타 스파 소켓 통·XT60 에 걸림). 타공판 앞 끝 16.5 → 카메라 창 때문에 12.5 가 최대)',0,60,0.5,8.5],
@@ -855,7 +860,7 @@ function render(){
     ['꼬리 윗면 최대각',mt.maxTop.toFixed(1)+'°'],['꼬리 밑면 최대각',mt.maxBot.toFixed(1)+'°'],['꼬리 옆면 최대각',mt.maxSide.toFixed(1)+'°']];
   document.getElementById('tbl').innerHTML=rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
   const msgs=[];
-  if(SC!==1) msgs.push(['warn',`기체 배율 ×${SC} (2026-12-18 기준 기체 = 0.75): STL 은 실제 크기 (mm) 로 나옴. 아래 메시지·표의 위치·길이 (cm, mm) 는 설계 기준 (1.0) 좌표 값 → 실제 = × ${SC}. 구입품·구멍·벽 두께 입력값은 실제 크기 그대로 넣음 (메시지 안 '가정 크기' 숫자도 실제 값). 무게·무게중심·날개 하중·실속·레이놀즈·꼬리 용적 같은 공력·무게 계산은 아직 배율을 반영하지 않음 (1.0 기준 값, 참고만)`]);
+  if(SC!==1) msgs.push(['warn',`기체 배율 ×${SC} (2026-12-18 기준 기체 = 0.75): STL 은 실제 크기 (mm) 로 나옴. 아래 메시지·표의 위치·길이 (cm, mm) 는 설계 기준 (1.0) 좌표 값 → 실제 = × ${SC}. 구입품·구멍·벽 두께 입력값은 실제 크기 그대로 넣음 (메시지 안 '가정 크기' 숫자도 실제 값). 무게·무게중심은 아래 '무게 모델' 메시지 (부품별, 배율 반영, 2026-12-18). 날개 하중·실속·레이놀즈·다리 힘은 아직 'mass' 입력값을 씀 (1.0 기준, 참고만)`]);
   { // 장착 나사 검사: 바닥 평면 안, 폰과 안 겹침
     let flatOK=true, phoneHit=false; const R=MOUNT.boss/2;
     for(const [x,y] of MT.pts){ for(const dx of [-R,R]){ const s=section(Math.min(p.L,Math.max(0.01,x+dx)),p);
@@ -1023,7 +1028,7 @@ function render(){
   const tubeFitsWing = p.sparD <= sp.th-0.3;
   const hitPhone=(o,d)=> PH && o.x+d/2>p.px && o.x-d/2<p.px+RZ(16) && o.z-d/2<pz+p.wall+RZ(1.2);
   msgs.push([BAT.fit?'ok':'bad', BAT.fit?`배터리 ${P.batL}×${P.batW}×${P.batH} cm (가정): 코에서 ${BAT.x0.toFixed(1)}~${BAT.x1.toFixed(1)} cm, 가운데 = 목표 무게중심 ${p.batDx>=0?'+':''}${p.batDx} cm (${BAT.cgT.toFixed(1)} cm), 바닥에서 ${(BAT.z0+p.wall).toFixed(1)} cm 위 (${BAT.z0>pocketDepth(p)+0.05?'폰 위 받침판':'타공판 홈 천장 위'})`:'배터리가 몸통 안에 안 들어감']);
-  /*FWDMSG*/ if(+p.noseX===8.5&&Math.abs(p.batDx+14.2)<0.05) msgs.push(['ok','배터리 앞으로 더 밀 여유 없음 (제작용 3D 겹침 계산), 뒤로는 약 5 cm (분배판 앞까지). 배터리 위 ↔ 스파 소켓 통 밑 '+(FWD.clrSpar*10).toFixed(0)+' mm']); else msgs.push([FWD.room>=3?'ok':'warn', `배터리 앞으로 더 밀 여유 (무게중심 맞춤 범위) ${FWD.room.toFixed(1)} cm (기준 3 cm), 막는 것: ${FWD.why}. 배터리 위 ↔ 스파 소켓 통 밑 ${(FWD.clrSpar*10).toFixed(1)} mm`]);
+  /*FWDMSG*/ if(SC===1&&+p.noseX===8.5&&Math.abs(p.batDx+14.2)<0.05) msgs.push(['ok','배터리 앞으로 더 밀 여유 없음 (제작용 3D 겹침 계산), 뒤로는 약 5 cm (분배판 앞까지). 배터리 위 ↔ 스파 소켓 통 밑 '+(FWD.clrSpar*10).toFixed(0)+' mm']); else msgs.push([FWD.room>=3?'ok':'warn', `배터리 앞으로 더 밀 여유 (무게중심 맞춤 범위) ${FWD.room.toFixed(1)} cm (기준 3 cm), 막는 것: ${FWD.why}. 배터리 위 ↔ 스파 소켓 통 밑 ${(FWD.clrSpar*10).toFixed(1)} mm`]);
   if(BAT.aft) msgs.push(['ok',`배터리 앞 끝 ${BAT.x0.toFixed(1)} cm가 스파 소켓 통 뒤 끝(${BAT.sleeveR.toFixed(1)} cm)보다 ${((BAT.x0-BAT.sleeveR)*10).toFixed(0)} mm 뒤 → 스파 밑으로 밀 필요 없음 (뚜껑으로 내려놓고 앞으로 밀어 통에 닿기 전 멈춤)`]);
   else msgs.push([BAT.clr>=0.2?'ok':'bad', BAT.clr>=0.2?`배터리 위 ↔ 스파 소켓 통 ${(BAT.clr*10).toFixed(0)} mm 띄움 → 스파 밑으로 밀어 넣을 수 있음`:`배터리가 스파 소켓 통에 걸림 (${(BAT.clr*10).toFixed(0)} mm) → 날개를 더 올리기`]);
   if(p.hatchOn){ // 앞 해치 검사
@@ -2144,6 +2149,84 @@ function tractorParts(p,G,mats){
   return {plug,escFit,face:{w:2*s0.hw,h:s0.zt-s0.zb,zb:s0.zb,zt:s0.zt},faceIn,isK,xFW,xE,zE,motGap};
 }
 
+// ---------- 무게 · 무게중심 모델 (2026-12-18, CG_075_REPORT.md) ----------
+// 출력물: 0.75 v2 STL (출력_STL_075_v2) 을 Bambu Studio CLI 로 슬라이스한 부품 무게 (서포트·브림 뺌). [이름, 개수, x, z (설계 cm, 몸통 좌표), [A g, A 채움 g], [B g, B 채움 g], 꼬리]
+//   A = 벽 1·자이로이드 5 %, B = 벽 2·자이로이드 10 %, 둘 다 0.2 mm, 윗·아랫면 층은 예전 0.75 출력 설정 그대로. 다른 배율: 벽·윗아랫면 = ×(SC/0.75)², 채움 = ×(SC/0.75)³ (추정).
+//   위치 = 슬라이스 G-code 압출 무게중심 (날개 1·5, 에일러론 안은 꽉 찬 STL 무게중심). 모양을 바꾸면 무게·위치는 다시 슬라이스해야 맞음.
+const PRINT075=[["몸통 1 (앞코)",1,4.27,5.92,[72.3,20.2],[126.2,23.9],0],["몸통 2",1,26.55,5.3,[90.9,28.5],[152.0,30.9],0],["몸통 3",1,50.57,4.57,[62.0,16.5],[104.6,17.3],0],["몸통 4 (꼬리 쪽)",1,71.08,5.95,[22.6,6.9],[38.0,5.7],0],["뒤 뚜껑 (+위 이음 조각)",1,38.88,10.24,[38.8,2.3],[40.8,2.5],0],["날개 1",2,31.12,10.06,[88.0,43.7],[158.0,73.4],0],["날개 2",2,31.41,10.03,[66.6,33.7],[116.4,53.2],0],["날개 3",2,30.34,10.15,[61.4,31.8],[107.0,51.6],0],["날개 4",2,29.4,10.33,[56.3,30.5],[99.8,51.2],0],["날개 5",2,29.66,10.47,[56.4,30.5],[101.1,53.0],0],["에일러론 안",2,42.51,9.44,[13.1,5.2],[21.7,5.8],0],["에일러론 밖",2,42.98,9.73,[11.9,4.0],[22.0,6.0],0],["수평 꼬리 반쪽 (+엘리베이터)",2,114.66,8.91,[34.6,11.9],[63.1,17.8],1],["수직 꼬리 + 러더",1,114.53,25.1,[46.4,9.0],[53.8,16.1],1],["꼬리 페어링 본체",1,112.75,9.82,[30.0,7.9],[43.0,12.2],1],["꼬리 페어링 앞 덮개",1,103.08,6.73,[6.4,1.7],[9.4,1.5],1],["꼬리 서보 덮개 2개",1,114.05,11.81,[2.0,0.2],[2.2,0.2],1]];
+const LIFT_T=1800;   // 리프트 모터 하나 최대 추력 g (MN3510 KV700 + 13×4.4, 14.8 V 100 %, 제조사 표)
+function massModel(p,wp,ti,X,mFw){
+  const BAT=window.__dbg.BAT, sp=window.__dbg.sp, k=SC/0.75, sc2=k*k, sc3=k*k*k, it=[], mm=v=>v/(10*SC);   // mm: 실제 mm → 설계 cm
+  const add=(n,m,x,z,src,u,g)=>it.push({n,m,x,z,src,u,g});
+  const tube=(D,d,L)=>Math.PI/4*(D*D-d*d)*L/1000*1.55;   // 카본관 g (mm), 1.55 g/cm³ (가정)
+  const set=p.prSet||'B';
+  for(const [n,c,x,z,A,B,tl] of PRINT075){ const q=(set==='A'||(set==='Bt'&&tl))?A:B, g=((q[0]-q[1])*sc2+q[1]*sc3)*c;
+    add('출력 '+n+(c>1?' ×2':''),g,x,z,`슬라이스 ${(set==='A'||(set==='Bt'&&tl))?'벽 1·5 %':'벽 2·10 %'}`,0.08,'print'); }
+  // 다리 한 벌 (PLA 벽 4·100 %, 슬라이스 170.7 g = 벽 65.8 + 채움 104.9)
+  add('출력 다리 앞 한 벌 (PLA 100 %)',(65.8*sc2+104.9*sc3),p.mx-p.legDx,mm(-45),'슬라이스 벽 4·100 %',0.05,'print');
+  add('출력 다리 뒤 한 벌 (PLA 100 %)',(65.6*sc2+104.9*sc3),p.mx+p.legDx,mm(-45),'슬라이스 벽 4·100 %',0.05,'print');
+  add('출력 타공판 (벽 3·15 %)',36.3*sc2+8.0*sc3,p.mx,mm(3),'슬라이스',0.05,'print');
+  add('출력 다리 레일 2개 (PETG 100 %)',35*sc3,p.mx,mm(-3),'계산 STL 부피 × 1.27 (추정)',0.1,'print');
+  const T=ti.TR, xPl=T?NW(T.xFW+RZ(0.75),p):0, Zt=trZ(p);
+  add('출력 코 모터 받침 플러그 (PETG 벽 5·40 %)',50*sc2,xPl,Zt,'계산 STL 부피 × 0.91 (추정)',0.15,'print');
+  // 구입품 (실제 무게)
+  const nb=1, bz=BAT.z0+p.wall+p.batH/2;
+  add('배터리 VEGA 4S 5200 70C',p.batM*1000,BAT.cgT,bz,'판매처 표 497 g',0.02,'hw');
+  const xF=ti.xF, xR=ti.xR, zb=ti.zb;
+  for(const [xm,t,de] of [[xF,'앞',1],[xR,'뒤',-1]]){
+    add(`리프트 모터 MN3510 KV700 ×2 (${t})`,236,xm,zb+p.motH+RZ(0.75),'제조사 표 118 g',0.03,'hw');
+    add(`리프트 프롭 13×4.4 CF ×2 (${t})`,28,xm,ti.liftZ,'추정 14 g',0.15,'hw');
+    add(`리프트 모터 받침 ×2 (${t}, 구입, STL 없음)`,30,xm,zb+RZ(1.5),'추정 15 g',0.4,'hw');
+    add(`리프트 ESC 4S 30~40 A ×2 (${t}, 붐 밑)`,50,xm+de*RZ(5),zb-RZ(1.6),'추정 25 g',0.25,'hw'); }
+  const xMot=T?NW(RZ(0.3)+MOTT.H/2,p):-2, xEsc=T?NW(T.xE+ESCT.L/2,p):-2;
+  add('앞 모터 AT2814 Long Shaft KV900',108,xMot,Zt,'제조사 표 108 g',0.03,'hw');
+  add('앞 프롭 APC 10×7E + 스피너 Ø60·어댑터',40,NW(p.trX-RZ(1),p),Zt,'추정',0.3,'hw');
+  add('앞 ESC 4S 40~50 A',35,xEsc,T?T.zE:Zt,'추정',0.25,'hw');
+  if(p.ballG>0) add('코 무게추',p.ballG,xPl+RZ(1.25),Zt-RZ(1),'입력',0,'hw');
+  const Lb=(ti.xEnd-ti.xStart)*10*SC, kY=kinkY(p);
+  add(`붐 카본관 Ø${P.boomD*10}/${P.boomD*10-2} × ${Lb.toFixed(0)} mm ×2`,2*tube(P.boomD*10,P.boomD*10-2,Lb),(ti.xStart+ti.xEnd)/2,zb,'계산 (벽 1 mm 가정)',0.15,'hw');
+  add(`날개 안쪽 스파 Ø${P.sparD*10}/${P.sparD*10-2} × ${(p.sparL*10*SC).toFixed(0)} mm`,tube(P.sparD*10,P.sparD*10-2,p.sparL*10*SC),sp.x,sp.z,'계산',0.15,'hw');
+  const Lo=(p.b/2-kY)*p.oSparF/100*10*SC;
+  add(`날개 바깥 스파 Ø${P.oSparD*10}/${P.oSparD*10-2} × ${Lo.toFixed(0)} mm ×2`,2*tube(P.oSparD*10,P.oSparD*10-2,Lo),sp.x,sp.z,'계산',0.15,'hw');
+  add('꺾임 이음 알루미늄 봉 Ø10 × 100 ×2 + 뒤 핀 Ø6 ×2',2*Math.PI/4*100*100/1000*2.7+7,sp.x+RZ(1),sp.z,'계산 (Al 2.7)',0.05,'hw');
+  add('붐–날개 이음 블록 ×2 (PETG, v2 STL 없음)',113*sc2,sp.x,zb+RZ(1),'추정: 0.75 예전 붐 안장 슬라이스 113 g',0.5,'hw');
+  const tq=(X.mParts||[]).find(a=>/^꼬리관/.test(a[0])), x0B=X.x0B, xcT=tq?tq[2]:x0B+20, LT=2*(xcT-x0B)*10*SC;
+  add(`꼬리관 Ø${P.tbD}/${P.tbD-2} × ${LT.toFixed(0)} mm`,tube(P.tbD,P.tbD-2,LT),xcT,p.Zt,'계산',0.15,'hw');
+  add('수평 꼬리 스파 Ø8/6',tube(8,6,(p.hsB-4)*10*SC),X.xSpH,X.zS,'계산',0.15,'hw');
+  add('수직 꼬리 스파 Ø10/8',tube(10,8,(X.zTop-X.zF0)*10*SC),X.xSpV,(X.zTop+X.zF0)/2,'계산',0.15,'hw');
+  add('꼬리 서보 KST X08 ×2 + 선 + 힌지 봉 Ø3·혼·푸시로드',16+8+12,(X.hgH||X.xSpH)-RZ(2),X.zS+RZ(2),'제조사 8 g + 추정',0.3,'hw');
+  const A=lastAil; add('에일러론 서보 9 g급 ×2 + 막대·혼·경첩·선',40,A?A.xSys:sp.x+10,sp.z,'추정',0.3,'hw');
+  const G=window.__gps; add('GPS + 나침반 (Ø50×15 가정)',35,G?G.x:p.gpsX,G?G.z:p.H-1,'추정',0.3,'hw');
+  if(+p.phIn) add('폰 Galaxy S24 + 받침',177,p.px+RZ(8),RZ(1.6),'제조사 167 g + 받침 추정 10 g',0.03,'hw');
+  const E=p.elX>0?{pdb:p.elX,bec:p.elX,rx:p.elX,fc:p.elX}:{pdb:31.5,bec:36.8,rx:41.5,fc:52.2};
+  add('STM32 H7 개발 보드 (IMU 없음)',30,E.fc,RZ(2.5),'추정 (보드 미정 15~50 g)',0.5,'hw');
+  add('분배판 + 전류 센서',25,E.pdb,RZ(1.4),'추정',0.4,'hw'); add('BEC 5 V',15,E.bec,RZ(1.5),'추정',0.4,'hw'); add('수신기 + 텔레메트리',25,E.rx,RZ(1.5),'추정',0.4,'hw');
+  // 전선 (14 AWG 실리콘 26 g/m 가닥 가정, 길이 = 이 페이지 자리)
+  const w=(a,b)=>Math.abs(a-b)*10*SC/1000*26, xw=sp.x+RZ(3), wR=2*2*w(0,p.boomY)+2*2*0.15*26, wF=2*2*w(xw,xF), wB=2*2*w(xR,xw);   // 2가닥 × 좌우
+  add('전원선 (분배판 → 날개 뿌리 → 붐, 좌우 2가닥씩)',wR,xw,sp.z-RZ(1),'추정 26 g/m',0.3,'hw');
+  add('전원선 (붐 속 → 앞 ESC 2개)',wF,(xw+xF)/2,zb,'추정 26 g/m',0.3,'hw'); add('전원선 (붐 속 → 뒤 ESC 2개)',wB,(xw+xR)/2,zb,'추정 26 g/m',0.3,'hw');
+  add('전원선 (배터리 → 분배판 → 앞 ESC)',2*(w(BAT.cgT,E.pdb)+w(E.pdb,xEsc)),(BAT.cgT+E.pdb+xEsc)/3,RZ(4),'추정',0.3,'hw');
+  add('신호선 (ESC·서보·GPS·수신기)',30,(E.fc+sp.x)/2,RZ(5),'추정',0.4,'hw');
+  add('XT60 3쌍 + 6핀 헤더 2쌍',28,p.xtX,RZ(7),'추정',0.2,'hw');
+  add('M3 나사·인서트 + 벨크로·폼',60,p.mx+RZ(3),RZ(4),'추정',0.35,'hw');
+  add('에폭시·순간접착',25,40,RZ(4),'추정',0.5,'hw');
+  const M=it.reduce((a,q)=>a+q.m,0), x=it.reduce((a,q)=>a+q.m*q.x,0)/M, z=it.reduce((a,q)=>a+q.m*q.z,0)/M;
+  return {it,M,x,z,pr:it.filter(q=>q.g==='print').reduce((a,q)=>a+q.m,0),set};
+}
+function massMsgs(p,wp,ti,X,msgs,mFw){
+  const MD=massModel(p,wp,ti,X,mFw), f0=v=>v.toFixed(0), f1=v=>v.toFixed(1), n0=+p.noseX||0, R=x=>(x+n0)*10*SC;   // R: 설계 cm → 코끝에서 실제 mm
+  const V=X.isC?(p.wingPlan==='rect'?XVLMCR:XVLMC):XVLM, mac=wp.mac, isDef=p.wingPlan==='rect'&&p.crR===V.cr&&p.hsB===V.hsB&&p.hsC===V.hsC&&p.vfH===V.vfH&&p.vfC===V.vfC;
+  const npH=X.npP, npV=V.xnp!=null&&isDef?V.xnp+X.dhP[1]*mac:null, np=npV??npH, aft=np-0.08*mac, cgm=(wp.cg1+wp.cg2)/2, fwd=wp.cg1-1.5;
+  const x=MD.x, sm=(np-x)/mac, xF=ti.xF, xR=ti.xR, fF=(xR-x)/(xR-xF), Tmax=Math.max(fF,1-fF)*MD.M/2, TW=4*LIFT_T/MD.M;
+  const xb=(ti.TR?NW(ti.TR.xFW+RZ(0.75),p):0)+RZ(1.25), need=t=>Math.max(0,MD.M*(x-t)/(t-xb));
+  window.__MM.mass={...MD,np,npH,npV,aft,cgm,fwd,sm,fF,TW,Tmax,R0:n0,SC,xb,needAft:need(aft),needTgt:need(cgm)};
+  const g=x>aft||x<fwd?'bad':x>wp.cg2||x<wp.cg1?'warn':'ok';
+  msgs.push([g,`무게 모델 (부품별, 배율 ×${SC}, 출력 설정 ${MD.set==='A'?'벽 1·5 %':MD.set==='Bt'?'벽 2·10 % + 꼬리 벽 1·5 %':'벽 2·10 %'}${+p.phIn?', 폰 포함':''}${p.ballG>0?`, 무게추 ${p.ballG} g`:''}): 전체 ${f0(MD.M)} g (출력물 ${f0(MD.pr)} g + 구입품 ${f0(MD.M-MD.pr)} g). 무게중심 코끝에서 ${f0(R(x))} mm (MAC ${f1((x-wp.xmac)/mac*100)} %), 목표 ${f0(R(wp.cg1))}~${f0(R(wp.cg2))} mm (MAC 25~30 %), 뒤 한계 ${f0(R(aft))} mm (정적 여유 8 %). 중립점 ${f0(R(np))} mm (${npV!=null?'VLM + 트랙터 프롭':'쪽 식 + 프롭'}; 쪽 식 ${f0(R(npH))}) → 정적 여유 ${f1(sm*100)} %. ${g==='ok'?'(목표 안)':x>aft?`→ 뒤로 ${f0(R(x)-R(aft))} mm 넘음: 코 무게추 뒤 한계까지 ${f0(need(aft))} g / 목표까지 ${f0(need(cgm))} g, 또는 CG_075_REPORT.md 의 고치는 법`:x>wp.cg2?`목표보다 ${f0(R(x)-R(wp.cg2))} mm 뒤 (뒤 한계 안). 목표까지 무게추 ${f0(need(cgm))} g`:'목표보다 앞'} 모두 추정 → 조립 뒤 저울로 재기`]);
+  msgs.push([TW>=1.6?'ok':TW>=1.4?'warn':'bad',`리프트 추력/무게 ${TW.toFixed(2)} (4 × ${LIFT_T} g ÷ ${f0(MD.M)} g, 기준 1.6). 호버 추력 중심 (리프트 모터 앞뒤 가운데) 코끝에서 ${f0(R((xF+xR)/2))} mm vs 무게중심 ${f0(R(x))} mm → ${R(x)-R((xF+xR)/2)>=0?'뒤':'앞'}로 ${f0(Math.abs(R(x)-R((xF+xR)/2)))} mm, 앞 모터 ${f1(fF*100)} % / 뒤 ${f1(100-fF*100)} % 를 받음 → 가장 힘든 모터 ${f0(Tmax)} g = 최대의 ${f0(Tmax/LIFT_T*100)} % (여유 ${(LIFT_T/Tmax).toFixed(2)} 배)`]);
+  const grp={}; for(const q of MD.it){ const k=q.g==='print'?'출력물':/배터리/.test(q.n)?'배터리':/리프트|붐 카본/.test(q.n)?'리프트 (모터·프롭·ESC·받침·붐)':/앞 모터|앞 프롭|앞 ESC|무게추/.test(q.n)?'앞 (트랙터·무게추)':/스파|봉|꼬리관|이음/.test(q.n)?'카본관·봉·이음':'전장·폰·선·나사'; grp[k]=(grp[k]||[0,0]); grp[k][0]+=q.m; grp[k][1]+=q.m*q.x; }
+  msgs.push(['ok',`무게 모델 묶음 (g @ 코끝에서 mm): ${Object.entries(grp).map(([k,[m,mx]])=>`${k} ${f0(m)} @${f0(R(mx/m))}`).join(', ')}. 부품 ${MD.it.length} 줄 전체 = window.__MM.mass.it. 출력물 = 0.75 v2 STL 슬라이스 (다른 배율은 벽 ×배율², 채움 ×배율³, 추정), 구입품은 실제 무게 (제조사 표 또는 추정), 자리는 이 페이지 배치`]);
+}
+
 // ---------- 십자 꼬리 · 트랙터 메시지 ----------
 function tractorMsgs(p,wp,ti,msgs){
   const T=ti.TR, Zt=trZ(p), rp=p.pushD/2, R=p.propD/2, f1=v=>v.toFixed(1);
@@ -2194,9 +2277,10 @@ function crossMsgsB(p,wp,ti,msgs,BAT){
     { const A=lastAil; window.__MM.ailM=A?2*A.mSys:0; if(A) add.push(['에일러론 서보·막대·경첩·선 (양쪽, 가정)',2*A.mSys,A.xSys]); }
     const M=a=>a.reduce((s,[,m,x])=>s+m*(x-cg),0), dM=M(add)-M(rem), need=-dM/mb, dm=add.reduce((s,[,m])=>s+m,0)-rem.reduce((s,[,m])=>s+m,0);
     const err=(p.batDx-need)*mb/(p.mass*1000+dm);
-    if(+p.noseX===8.5&&Math.abs(p.batDx+14.2)<0.05) msgs.push(['ok','무게 맞춤 (2026-12-16, 출력물 = 슬라이스 무게, 모터·전장·전선 = 가정): 앞코 8.5 cm 늘림 + 배터리 가운데 코(예전 코끝)에서 12.8 cm → 무게중심 28.3 cm (목표 27.0, 1.5 cm 뒤까지 한계), 전체 약 9.0 kg (목표보다 1.4 kg 무거움). 배터리는 앞으로 끝까지 밀었음. 조립 뒤 저울로 다시 맞추기']); else msgs.push([Math.abs(err)<=0.3?'ok':Math.abs(err)<=1?'warn':'bad', `무게 맞춤 (가정: 예전 Λ + 푸셔에서 배터리 가운데 = 목표 무게중심일 때 맞았다고 봄, 배터리 2.6 kg): 뺀 것 ${rem.map(([n,m,x])=>`${n} ${f0(m)} g @${f1(x)}`).join(', ')} / 더한 것 ${add.map(([n,m,x])=>`${n} ${f0(m)} g @${f1(x)}`).join(', ')} → 모멘트 ${dM>=0?'+':''}${f1(dM/1000)} kg·cm → 배터리 중심을 목표 무게중심보다 ${f1(need)} cm 뒤 (코에서 ${f1(cg+need)} cm). 지금 설정 ${p.batDx} cm (코에서 ${f1(BAT.cgT)} cm) → 무게중심 어긋남 ${err>=0?'+':''}${err.toFixed(2)} cm ${Math.abs(err)<=0.3?'(맞음)':'→ batDx를 '+f1(need)+' 로'}. 전체 무게 ${dm>=0?'+':''}${f0(dm)} g. 실제는 다 만든 뒤 저울로 다시 맞추기`]);
-    if(Math.abs(p.batM-mb/1000)>0.2) msgs.push(['warn',`무게 맞춤 주의 (2026-12-18 v2): 위 무게 맞춤은 배터리 ${f1(mb/1000)} kg 기준. 지금 배터리 ${p.batM} kg 이라 코 쪽 무게가 ${f1(mb/1000-p.batM)} kg 줄어 무게중심이 뒤로 감 (얼마인지는 0.75 무게 모델이 없어 계산 안 함 → 조립 뒤 저울로 재서 코에 무게추 / 폰을 앞쪽에 / 배터리를 가장 앞에 두고 맞추기)`]);
+    if(SC!==1){} else if(+p.noseX===8.5&&Math.abs(p.batDx+14.2)<0.05) msgs.push(['ok','무게 맞춤 (2026-12-16, 출력물 = 슬라이스 무게, 모터·전장·전선 = 가정): 앞코 8.5 cm 늘림 + 배터리 가운데 코(예전 코끝)에서 12.8 cm → 무게중심 28.3 cm (목표 27.0, 1.5 cm 뒤까지 한계), 전체 약 9.0 kg (목표보다 1.4 kg 무거움). 배터리는 앞으로 끝까지 밀었음. 조립 뒤 저울로 다시 맞추기']); else msgs.push([Math.abs(err)<=0.3?'ok':Math.abs(err)<=1?'warn':'bad', `무게 맞춤 (가정: 예전 Λ + 푸셔에서 배터리 가운데 = 목표 무게중심일 때 맞았다고 봄, 배터리 2.6 kg): 뺀 것 ${rem.map(([n,m,x])=>`${n} ${f0(m)} g @${f1(x)}`).join(', ')} / 더한 것 ${add.map(([n,m,x])=>`${n} ${f0(m)} g @${f1(x)}`).join(', ')} → 모멘트 ${dM>=0?'+':''}${f1(dM/1000)} kg·cm → 배터리 중심을 목표 무게중심보다 ${f1(need)} cm 뒤 (코에서 ${f1(cg+need)} cm). 지금 설정 ${p.batDx} cm (코에서 ${f1(BAT.cgT)} cm) → 무게중심 어긋남 ${err>=0?'+':''}${err.toFixed(2)} cm ${Math.abs(err)<=0.3?'(맞음)':'→ batDx를 '+f1(need)+' 로'}. 전체 무게 ${dm>=0?'+':''}${f0(dm)} g. 실제는 다 만든 뒤 저울로 다시 맞추기`]);
+    if(SC===1&&Math.abs(p.batM-mb/1000)>0.2) msgs.push(['warn',`무게 맞춤 주의 (2026-12-18 v2): 위 무게 맞춤은 배터리 ${f1(mb/1000)} kg 기준. 지금 배터리 ${p.batM} kg 이라 코 쪽 무게가 ${f1(mb/1000-p.batM)} kg 줄어 무게중심이 뒤로 감 (얼마인지는 0.75 무게 모델이 없어 계산 안 함 → 조립 뒤 저울로 재서 코에 무게추 / 폰을 앞쪽에 / 배터리를 가장 앞에 두고 맞추기)`]);
     X.need=need; window.__MM.mb={need,err,dm}; }
+  massMsgs(p,wp,ti,X,msgs,isT?mFw:0);
   // 꼬리 용적
   msgs.push([X.Vh>=0.35&&X.Vh<=0.6&&X.Vv>=0.03&&X.Vv<=0.05?'ok':'warn', `꼬리 용적: 수평 ${p.hsB}×${p.hsC} = ${f0(X.Sh*1e4)} cm² (AR ${f1(X.ARh)}), 꼬리 팔 ${f0(X.lt*100)} cm → Vh ${f2(X.Vh)} (보통 0.35~0.6) / 수직 ${p.vfH}×${p.vfC} = ${f0(X.Sv*1e4)} cm², 팔 ${f0(X.lv*100)} cm → Vv ${X.Vv.toFixed(3)} (보통 0.03~0.045)`]);
   // 중립점·정적 여유
