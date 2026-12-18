@@ -29,7 +29,9 @@ for s in (1, -1):
     for k, lx in enumerate(p['liftX']):
         put(f'리프트 모터 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+12.5), (lx, s*Y, BZ+42), 35), 'motor')
         put(f'리프트 프롭 13인치 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+46), (lx, s*Y, BZ+47), 330), 'prop')
-put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, p['trZ']), (830, 0, p['trZ']), 22), 'carbon')
+fs = trimesh.load(next(V3.glob('15_*'))).section(plane_origin=[820, 0, 0], plane_normal=[1, 0, 0])   # 꼬리관 높이 = 페어링 관 구멍 가운데 (trZ 는 프롭 축이라 틀림)
+hz = min(fs.discrete, key=lambda l: np.ptp(l[:, 1]))[:, 2]; tz = (hz.min()+hz.max())/2; print('꼬리관 z', round(tz, 2))
+put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, tz), (880, 0, tz), 22), 'carbon')
 pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]; put('앞 모터', tube((nx-32, 0, pz), (nx-2, 0, pz), 35), 'motor')
 sc.export(OUT/'scene.glb')
 json.dump(dict(parts=info, made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
