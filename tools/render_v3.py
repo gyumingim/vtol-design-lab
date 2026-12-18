@@ -98,17 +98,17 @@ plt.close()
 import math
 tr = lambda m: trimesh.Trimesh(*(lambda g: (g.vert_properties[:, :3].astype(float), g.tri_verts))(m.to_mesh()), process=False)
 kb, kj, kv = make_v3.clamp(); CX, CZ, AZ = CP['x'], CP['z'], CP['z']-CP['drop']
-jw = lambda a: tr(kj.translate([0, 0, -CP['e']*(1-math.cos(math.radians(a)))])); lv = lambda a: tr(kv.translate([-CX, 0, -AZ]).rotate([0, -a, 0]).translate([CX, 0, AZ]))
+jw = lambda a: tr(kj.translate([0, 0, make_v3.jaw_dz(a)])); lv = lambda a: tr(kv.translate([-CX, 0, -AZ]).rotate([0, -a, 0]).translate([CX, 0, AZ]))
 CC = ('#b8c4d6', '#f2a65a', '#6fbf73'); pinm = tr(make_v3.cyl((CX, 39.2, CZ), (CX, 120.2, CZ), 10)-(make_v3.cyl((CX, 41.5, CZ), (CX, 45.5, CZ), 12)-make_v3.cyl((CX, 30, CZ), (CX, 60, CZ), 7)))
 fig, A = plt.subplots(1, 4, figsize=(21, 7.5))
-for a, ang in zip(A, (0, 115)):
+for a, ang in zip(A, (CP['stop'], 115)):
     cut(a, BP[1], 1, 43.3, C4[1], 0, 2); cut(a, tr(kb), 1, 46.2, CC[0], 0, 2); cut(a, jw(ang), 1, 43.3, CC[1], 0, 2); cut(a, lv(ang), 1, 43.3, '#2f7d3a', 0, 2); cut(a, lv(ang), 1, 35, CC[2], 0, 2); cut(a, pinm, 1, 43.3, '#555', 0, 2)
-    a.set(xlim=(240, 315), ylim=(8, 92), title=('닫힘' if not ang else '열림 (위로 115도)')+' — 몸통 안에서 오른쪽 벽을 봄')
+    a.set(xlim=(240, 315), ylim=(8, 92), title=('닫힘 (-5도에서 멈춤)' if ang < 0 else '열림 (위로 115도)')+' — 몸통 안에서 오른쪽 벽을 봄')
 a = A[2]; cut(a, BP[1], 0, CX, C4[1], 1, 2); cut(a, w, 0, CX, W, 1, 2); cut(a, LID, 0, CX, '#d7b4e8', 1, 2)
-for m, c in ((tr(kb), CC[0]), (jw(0), CC[1]), (lv(0), CC[2]), (pinm, '#555')): cut(a, m, 0, CX, c, 1, 2)
+for m, c in ((tr(kb), CC[0]), (jw(0), CC[1]), (lv(CP['stop']), CC[2]), (pinm, '#555')): cut(a, m, 0, CX, c, 1, 2)
 a.add_patch(Rectangle((-35.3, 17.63), 70.6, 7.6, fc='none', ec='g', lw=2)); a.set(xlim=(15, 125), ylim=(8, 98), title='앞에서 본 단면 (핀 자리, 닫힘): 보라 뚜껑, 초록 테두리 폰')
 A[3].remove(); a = fig.add_subplot(1, 4, 4, projection='3d'); al = []
-for m, c, d in ((tr(kb), CC[0], 0), (jw(0), CC[1], -18), (lv(0), CC[2], -36), (pinm, '#888888', 25)): m = m.copy(); m.apply_translation([0, d, 0]); al.append(m); show(a, m, c, 1, (20, -120))
+for m, c, d in ((tr(kb), CC[0], 0), (jw(0), CC[1], -18), (lv(CP['stop']), CC[2], -36), (pinm, '#888888', 25)): m = m.copy(); m.apply_translation([0, d, 0]); al.append(m); show(a, m, c, 1, (20, -120))
 lim(a, trimesh.util.concatenate(al)); a.set_title('분해 (회색 받침, 주황 턱, 초록 레버, 핀)')
 for a in A[:3]: a.set_aspect('equal'); a.grid(alpha=.3)
 plt.tight_layout(); plt.savefig(O/'v3_날개클램프.png', dpi=80)

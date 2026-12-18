@@ -17,7 +17,7 @@ def man(t):
     m = m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); return m
 def cyl(a, b, d): return man(trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=180))
 one = lambda d, g: next(iter(sorted(d.glob(g))))
-fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '19_', '20_', '21_', '22_')]
+fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '19_', '20_', '21_', '22_', '23_')]
 for f in new:
     t = ld(f); ok('닫힘+양의 부피 '+f.name, t.is_watertight and t.is_winding_consistent and t.volume > 0 and t.body_count == 1, f'{t.volume/1000:.2f} cm3, 덩어리 {t.body_count}')
     if '한덩어리' not in f.name: ok('240 안 '+f.name, max(t.extents) <= 240, np.round(t.extents, 1))
@@ -207,19 +207,40 @@ for n, m0 in zip(('받침', '턱', '레버'), make_v3.clamp()):
     t = trimesh.Trimesh(v, t.faces, process=False); t.apply_translation(np.array(m0.bounding_box()[:3])-t.bounds[0]); KR.append(man(t))
     L_ = ld(one(V3, f'22_날개클램프_{n}_왼쪽*')); ok(f'클램프 {n} 왼쪽 = 거울', abs(L_.volume-t.volume) < .5 and np.allclose(sorted(L_.extents), sorted(t.extents), atol=2e-3))
 AX = (C['x'], 0, C['z']-C['drop']); un = lambda l: m3.Manifold.batch_boolean(l, m3.OpType.Add)
-lv = lambda a: KR[2].translate([-v for v in AX]).rotate([0, -a, 0]).translate(AX); jw = lambda a: KR[1].translate([0, 0, -C['e']*(1-math.cos(math.radians(a)))])
-bolt = cyl((AX[0], 33.4, AX[2]), (AX[0], 49.4, AX[2]), 3)+cyl((AX[0], 30.4, AX[2]), (AX[0], 33.4, AX[2]), 5.5); kl = lambda a: un([KR[0], jw(a), lv(a), bolt]); K2 = lambda a: kl(a)+sy(kl(a))
+lv = lambda a: KR[2].translate([-v for v in AX]).rotate([0, -a, 0]).translate(AX); JZ = make_v3.jaw_dz; jw = lambda a, f=False: KR[1].translate([0, 0, JZ(a, f)]); cd = lambda a: C['e']*(1-math.cos(math.radians(a)))
+bolt = cyl((AX[0], 32.8, AX[2]), (AX[0], 48.8, AX[2]), 3)+cyl((AX[0], 30.9, AX[2]), (AX[0], 32.8, AX[2]), 5.7); kl = lambda a: un([KR[0], jw(a), lv(a), bolt]); K2 = lambda a: kl(a)+sy(kl(a))
 ok('M3x16 축 ↔ 레버·턱·받침', max((bolt^(lv(a)+jw(a)+KR[0])).volume() for a in (0, 60, 115)) < .05, '')
 gpin = cyl((C['x'], C['y0'], C['z']), (C['x'], 120.2, C['z']), 10)-(cyl((C['x'], C['g0'], C['z']), (C['x'], C['g1'], C['z']), 12)-cyl((C['x'], 30, C['z']), (C['x'], 60, C['z']), 7)); gup = gpin.translate([0, 0, C['lift']])
 bat0 = cube(LB, WB, HB, p['batX0'], p['batZ0']+.05); ph0 = cube(PL_, PW_, PT_, 175.7, BOS); wires = un(list(WR.values())); wires = wires+sy(wires); fix = BD+SP
-for a in (0, 20, 40, 60, 80, 100, 115):
+ST = C['stop']
+for a in (ST, 0, 10, 20, 40, 60, 80, 100, 115):
     k = kl(a); ok(f'클램프 {a}도: 몸통·스파·배터리·폰·전선과 겹침 0', max((k^x).volume() for x in (fix, bat0, ph0, wires)) < .01, f'몸통 {(k^fix).volume():.3f} 폰 {(k^ph0).volume():.3f} 전선 {(k^wires).volume():.3f}')
-    ok(f'클램프 {a}도: 부품끼리 겹침 0', max((lv(a)^jw(a)).volume(), (lv(a)^KR[0]).volume(), (jw(a)^KR[0]).volume()) < .02)
-ok('닫힘: 턱 ↔ 핀 겹침 거의 0', (jw(0)^gup).volume() < .1, f'{(jw(0)^gup).volume():.3f}'); ok('닫힘: 핀을 0.5 mm 당기면 걸림', (jw(0)^gup.translate([0, .5, 0])).volume() > 2)
-hold = (jw(0)^cyl((C['x'], 39.2, C['z']+C['lift']), (C['x'], 60, C['z']+C['lift']), 10)).volume()/3.9; R['턱 걸림 넓이'] = hold; ok('턱이 핀 홈에 걸린 넓이 > 10 mm2', hold > 10, f'{hold:.1f} mm2')
-ok('열림: 핀이 받침·턱을 그냥 빠져나감', max((gpin.translate([0, d, 0])^(KR[0]+jw(115)+lv(115)+BD)).volume() for d in np.arange(0, 20, .5)) < 1e-3)
-ok('닫힌 뚜껑 ↔ 닫힌 클램프 겹침 0', (LDc^K2(0)).volume() < 1e-3, f'틈 {LDc.min_gap(K2(0), 20):.2f}'); ok('레버가 열려 있으면 뚜껑이 안 닫힘', (LDc^K2(115)).volume() > 5)
-mx = max(a for a in range(0, 40) if (LDc^(lv(a)+sy(lv(a)))).volume() < 1e-3); R['뚜껑 닫힌 채 레버가 움직이는 각'] = mx; print('뚜껑이 닫혀 있을 때 레버가 풀릴 수 있는 각', mx, '도, 그때 턱', round(C['e']*(1-math.cos(math.radians(mx))), 3), 'mm 내려감'); ok('뚜껑이 레버를 잠금 (턱 0.3 mm 안)', C['e']*(1-math.cos(math.radians(mx))) < .3)
+    ok(f'클램프 {a}도: 부품끼리 겹침 0', max((lv(a)^KR[1].translate([0, 0, z_])).volume() for z_ in (-cd(a)+C['pre']-.001, -cd(a)+C['pre']+C['slack']-.02)) < .02 and (lv(a)^KR[0]).volume() < .02 and max((jw(a, f_)^KR[0]).volume() for f_ in (0, 1)) < .02, '용수철 판이 안 눌린 자리 기준')
+ok('닫힘: 턱 ↔ 핀 겹침 거의 0', (jw(0)^gup).volume() < .1, f'{(jw(0)^gup).volume():.3f}'); ok('닫힘: 핀을 1 mm 당기면 걸림', (jw(0)^gup.translate([0, 1, 0])).volume() > 5, [round((jw(0)^gup.translate([0, d_, 0])).volume(), 2) for d_ in (.2, .5, 1)])
+cl_ = lambda d, g=gup: (KR[1].translate([0, 0, d])^g).volume()
+def touch(g):      # 턱을 올리다가 핀에 처음 닿는 높이 (0.005 mm 씩)
+    return next(d for d in np.arange(-1.6, .6, .005) if cl_(d, g) > .004)
+T0 = touch(gup); ok('닫힘: 턱 원뿔이 핀에 닿음 (높이 오차 0.06 안)', abs(T0) < .06, f'{T0:.3f}')
+fl = KR[1].translate([0, 0, 0])^cyl((C['x'], 43.6, C['z']+C['lift']), (C['x'], 44.4, C['z']+C['lift']), 7); ok('닫힘: 홈 바닥은 안 닿음 (원뿔만 힘을 받음)', fl.volume() < 1e-3 and KR[1].min_gap(cyl((C['x'], 43.6, C['z']+C['lift']), (C['x'], 44.4, C['z']+C['lift']), 7), 3) > .2, f"틈 {KR[1].min_gap(cyl((C['x'], 43.6, C['z']+C['lift']), (C['x'], 44.4, C['z']+C['lift']), 7), 3):.2f}")
+R['턱 당김'] = {}
+for dy in (-.2, -.1, 0, .1, .2, .3, .5):      # 핀 (날개) 이 바깥으로 dy 만큼 어긋났을 때: 닿는 턱 높이와 그때 레버 각
+    h = touch(gup.translate([0, dy, 0])); D_ = C['pre']-h; R['턱 당김'][dy] = [round(float(h), 3), round(math.degrees(math.acos(max(-1, 1-D_/C['e']))), 1) if D_ >= 0 else None, round(float(D_), 3)]
+print('핀이 바깥으로 어긋난 양: [닿는 턱 높이, 닿기 시작하는 레버 각, 닫을 때 눌리는 양]', R['턱 당김']); ok('핀이 안 -0.05 ~ 바깥 +0.15 어긋나도 닫으면 눌리고 용수철 틈 (0.6) 안', all(0 < C['pre']-touch(gup.translate([0, y_, 0])) < .6 for y_ in (-.05, 0, .05, .1, .15)))
+R['30도에서 굳히면 눌림'] = cd(30)-cd(0); ok('레버 30도에서 핀을 굳히면 닫을 때 눌림 0.2~0.4', .2 < cd(30) < .4, f'{cd(30):.3f} mm')
+# 멈춤: 레버가 -5도에서 받침에 닿고 더 못 내려감
+sv_ = {a: (lv(a)^KR[0]).volume() for a in (ST+.5, ST, ST-1, ST-3, -20, -40, -60)}; ok('닫힘 멈춤', sv_[ST] < .02 and sv_[ST-1] > .5 and all(sv_[a] > .5 for a in (-20,)), {k: round(v, 2) for k, v in sv_.items()})
+ok('멈춤까지 오는 동안 꼭대기를 넘은 뒤 풀림 0.01 안', cd(ST) < .01, f'{cd(ST):.4f} mm')
+tip = 32.8+16; ok('볼트 끝 ↔ 몸통 벽 0.5 넘음', cyl((AX[0], 40, AX[2]), (AX[0], tip, AX[2]), 3).min_gap(BD, 5) >= .5, f"{cyl((AX[0], 40, AX[2]), (AX[0], tip, AX[2]), 3).min_gap(BD, 5):.2f}")
+# 받침 각도: 핀 구멍 둘레로 돌려 천장에 닿는 각 (위로 0.1 밀어 붙인 상태 / 그냥 놓은 상태)
+rotb = lambda a, dz: KR[0].translate([-C['x'], 0, -C['z']]).rotate([0, a, 0]).translate([C['x'], 0, C['z']+dz])
+for dz in (0, .1):
+    an = [next((a for a in np.arange(.1, 8, .1) if (rotb(sg*a, dz)^BD).volume() > .02), 99) for sg in (1, -1)]; R[f'받침 도는 각 (위로 {dz})'] = [float(v) for v in an]; print('받침이 돌 수 있는 각', dz, np.round(an, 1))
+ok('받침을 천장에 대면 각도 1.5도 안', max(R['받침 도는 각 (위로 0.1)']) <= 1.5, R['받침 도는 각 (위로 0.1)'])
+hold = (jw(0)^cyl((C['x'], 39.2, C['z']+C['lift']), (C['x'], 60, C['z']+C['lift']), 10)-cyl((C['x'], 39.2, C['z']+C['lift']), (C['x'], 44, C['z']+C['lift']), 10)).volume()/1.0; R['턱 걸림 넓이'] = hold; ok('턱이 핀 홈에 걸린 넓이 > 10 mm2', hold > 10, f'{hold:.1f} mm2')
+ok('열림: 핀이 받침·턱을 그냥 빠져나감', max((g_.translate([0, d, 0])^(KR[0]+jw(115, True)+lv(115)+BD)).volume() for g_ in (gpin, gpin.translate([0, 0, -.14])) for d in np.arange(0, 20, .5)) < 1e-3)
+ok('닫힌 뚜껑 ↔ 닫힌 클램프 겹침 0', max((LDc^K2(a)).volume() for a in (ST, 0)) < 1e-3, f'틈 {LDc.min_gap(K2(ST), 20):.2f}'); ok('레버가 열려 있으면 뚜껑이 안 닫힘', (LDc^K2(115)).volume() > 5)
+mx = max(a for a in range(0, 60) if (LDc^(lv(a)+sy(lv(a)))).volume() < 1e-3); lo = JZ(mx, False); R['뚜껑 닫힌 채 레버가 움직이는 각'] = [mx, lo]; eng = min((KR[1].translate([0, 0, lo])^gg.translate([0, .7, 0])).volume() for gg in (gup, gpin.translate([0, 0, 0])))
+print('뚜껑이 닫혀 있을 때 레버가 풀릴 수 있는 각', mx, '도, 그때 턱 (다 떨어져도)', round(lo, 3), 'mm'); ok('뚜껑이 레버를 잠금 (턱이 0.3 mm 안으로만 내려가고 핀은 그대로 걸림)', lo > -.3 and eng > 1, f'걸림 {eng:.2f}')
 # 날개 빼기: 오른쪽 = 스파에서 미끄러짐, 왼쪽 = 스파를 달고 빠짐
 bush = cyl((X, 275, Z), (X, 375, Z), 17.7)-cyl((X, 270, Z), (X, 380, Z), 10.3); hol = lambda a_: a_-cyl((X, -400, Z), (X, 400, Z), 18.2)
 rod = cyl((X, E-96, Z), (X, E+100, Z), 10); otb = tubes['바깥 스파 Ø12']-cyl((X, 370, Z), (X, 700, Z), 10); SPt = hol(SP)+bush+sy(bush)
@@ -248,6 +269,9 @@ lev_off = un([KR[0], KR[1]]); lev_off = lev_off+sy(lev_off)
 for n, k in (('레버 닫힘', K2(0)), ('레버 열림', K2(115)), ('레버 뺌', lev_off)):
     res = {x0: rollway(fix+k+bat0, x0) for x0 in (217.5, 219, 221)}; sl = {x0: max((cube(PL_, PW_, PT_, x, BOS+.4)^(fix+k+bat0)).volume() for x in np.arange(175.9, x0+.1, 3)) for x0 in res}
     R['폰 넣기 '+n] = [str(res), str(sl)]; print('폰을 기울여 넣기 (배터리·클램프 있음)', n, res, '바닥에서 앞으로 밀기 겹침', {k_: round(v_, 2) for k_, v_ in sl.items()})
+ok('맨 폰은 레버가 닫혀 있어도 들어감', any(v_[0] for v_ in {x0: rollway(fix+K2(ST)+bat0, x0) for x0 in (217.5, 219, 221)}.values()))
+PL_, PW_, PT_ = 150, 74, 10      # 케이스 낀 폰
+for n, k in (('레버 닫힘', K2(ST)), ('레버 열림', K2(115)), ('레버 뺌', lev_off)): res = {x0: rollway(fix+k+bat0, x0) for x0 in (214.8, 215.5, 216.5, 218)}; R['케이스 폰 '+n] = str(res); print('케이스 낀 폰 150x74x10 넣기', n, res)
 # 힘 (손 계산): 모터 하나 최대, 스파를 안 붙인 쪽
 Tq = 17.66*.354*1000; arm = C['x']-X; tb = trimesh.Trimesh(*(lambda g_: (g_.vert_properties[:, :3].astype(float), g_.tri_verts))(bl.to_mesh()), process=False)
 pts, fi = trimesh.sample.sample_surface(tb, 20000, seed=1); pn_ = pts+tb.face_normals[fi]*.45; inw = ld(one(V3, '02_날개_오른쪽*')).contains(pn_); rr = np.hypot(pts[:, 0]-X, pts[:, 2]-Z); dA = tb.area/20000; IrA = (rr[inw]*dA).sum()

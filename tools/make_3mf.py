@@ -1,0 +1,138 @@
+"""출력_STL_075_v3 의 STL -> Bambu Studio 프로젝트 3mf (P1S 0.4, Textured PEI). 쓰는 법: python tools/make_3mf.py <v3 폴더> <작업 폴더> [파일 이름 일부]
+사용자 프리셋 (비행기 위아래2, PLA 비행기 213) 은 읽기만 함. 슬라이스는 Bambu Studio CLI (창 없음), 프린터로는 아무것도 안 보냄."""
+import sys, os, json, zipfile, pathlib, subprocess, math, re, uuid
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np, trimesh, manifold3d as m3
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M
+BBL = pathlib.Path('C:/Program Files/Bambu Studio/resources/profiles/BBL'); EXE = 'C:/Program Files/Bambu Studio/bambu-studio.exe'
+USER = pathlib.Path(os.environ['APPDATA'])/'BambuStudio/user/3291177364'
+BED, STRIDE, BRIM = 256.0, 256.0*1.2, 9.0
+
+def merge(base, top):      # 'nil' 은 부모 값
+    out = dict(base)
+    for k, v in top.items():
+        if isinstance(v, list) and 'nil' in v:
+            b = base.get(k, v); b = b if isinstance(b, list) else [b]; v = [b[min(i, len(b)-1)] if x == 'nil' else x for i, x in enumerate(v)]
+        out[k] = v
+    return out
+def system(kind, name):
+    d = json.load(open(BBL/kind/f'{name}.json', encoding='utf-8')); b = system(kind, d['inherits']) if d.get('inherits') else {}
+    for i in d.get('include', []): b = merge(b, system(kind, i))
+    return merge(b, d)
+def preset(kind, f):
+    d = json.load(open(USER/kind/f'{f}.json', encoding='utf-8')); return merge(system(kind, d['inherits']), d)
+def flat(d, name, typ):
+    d = dict(d); d.update(name=name, type=typ); d['from'] = 'system'; d.pop('include', None); d.pop('instantiation', None); d.pop('setting_id', None); inh = d.pop('inherits', ''); return d
+
+# ---- 부품 설정. 값이 없는 것은 사용자 프리셋 그대로 (벽 1 · 자이로이드 5 % · 바깥벽 0.5 · 브림 9)
+SOL = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag')
+def w(n, f=None): return dict(wall_loops=str(n), **({} if f is None else dict(SOL) if f == 100 else dict(sparse_infill_density=f'{f}%')))
+SUP = dict(enable_support='1'); SU2 = dict(SUP, support_threshold_angle='20', support_on_build_plate_only='1'); SU3 = dict(SU2, support_threshold_angle='30')     # 예전 출력본 값 (몸통·날개·뚜껑 20도, 꼬리 30도). 다리·레일은 프리셋 45도
+SH = dict(top_shell_layers='6', bottom_shell_layers='4')      # PETG 힘받는 부품은 위 6 · 아래 4 겹 (블록 무게를 잰 설정)
+ROT = dict(tipdown=[[1, 0, 0], [0, 0, 1], [0, -1, 0]], side=[[0, 0, 1], [1, 0, 0], [0, 1, 0]], flip=[[1, 0, 0], [0, -1, 0], [0, 0, -1]], xdown=[[0, 1, 0], [0, 0, 1], [1, 0, 0]], xup=[[0, 0, 1], [0, 1, 0], [-1, 0, 0]])
+# (STL 이름 앞부분, 설정, 높이 범위 [(아래, 위, 설정)], 돌리기, 덩어리 고르기)
+def P(stl, cfg=None, rng=(), rot=None, pick=None): return dict(stl=stl, cfg=cfg or {}, rng=list(rng), rot=rot, pick=pick)
+def wing(s, i):
+    r = {1: [(70, 999, w(2, 15))], 2: [(109, 999, w(3, 25))], 3: [(0, 4, w(3, 25)), (25, 47, w(2, 15))]}.get(i, [])
+    return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, r)
+CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
+clampset = lambda s: [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
+BLOCK = P('20_', dict(w(4, 15), **SH)); BUSH = P('21_', w(4, 100))
+JOBS = {
+ 'PLA_0_클램프시험대': ('PLA', [('시험대', [P('23_시험대_몸통벽', dict(w(2, 15), brim_width='5')), P('23_시험대_날개토막', dict(w(2, 15)))])]),
+ 'PLA_1_몸통': ('PLA', [('몸통 1 앞코', [P('01_몸통조각_1of4')]), ('몸통 2 가운데 (서포트)', [P('01_몸통조각_2of4', SU2, [(50, 86, w(2, 15)), (138, 167, w(2, 15))])]),
+                      ('몸통 3 뒤 (서포트)', [P('01_몸통조각_3of4', SU2)]), ('몸통 4 + 이음고리 2', [P('01_몸통조각_4of4'), P('01_몸통_이음고리_조각1-2', w(3)), P('01_몸통_이음고리_조각3-4', w(3))])]),
+ 'PLA_2_날개': ('PLA', [(f'날개 {i} 오른쪽+왼쪽'+(' (서포트)' if i == 1 else ''), [wing('오른쪽', i), wing('왼쪽', i)]) for i in range(1, 6)]),
+ 'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
+                             ('수평 꼬리 + 엘리베이터', [P(n, None, (), 'tipdown' if n == '11_' else 'side', k) for n in ('11_', '12_') for k in ('고정', '움직임')]),
+                             ('수직 꼬리 + 러더', [P('13_', None, (), 'flip', k) for k in ('고정', '움직임')]),
+                             ('꼬리 페어링 + 덮개 (서포트)', [P('15_', SU3, (), 'fair'), P('14_', SU3, (), 'fair'), P('16_', SU3, (), 'lid'), P('17_', SU3, (), 'lid')])]),
+ 'PLA_4_뚜껑_타공판_다리': ('PLA', [('뒤 뚜껑 (서포트) + 타공판', [P('10_', SU2, (), 'side'), P('06_', w(3, 15))]), ('앞다리 (서포트)', [P('07_', dict(w(4, 100), **SUP))]), ('뒷다리 (서포트)', [P('08_', dict(w(4, 100), **SUP))])]),
+ 'PETG_0_먼저_클램프오른쪽_블록1': ('PETG', [('클램프 오른쪽 + 이음 블록 1', clampset('오른쪽')+[BLOCK])]),
+ 'PETG_1_나머지': ('PETG', [('클램프 왼쪽 + 이음 블록 2 + 부싱 2', clampset('왼쪽')+[BLOCK, BUSH, BUSH]), ('코 플러그 + 다리 레일 (서포트)', [P('19_', dict(w(5, 40), **SH)), P('09_', dict(w(5, 100), **SUP))])]),
+}
+def overhang(t):
+    n = t.face_normals[:, 2]; return float(t.area_faces[(n < -math.cos(math.radians(45))-1e-3) & (t.triangles_center[:, 2] > t.bounds[0][2]+.05)].sum())
+def solid(src, part):
+    """STL 하나를 닫힌 덩어리로 (겹친 덩어리는 합침, 두께 0 면은 버림), 세우고 바닥에 놓음."""
+    f = sorted(src.glob(part['stl']+'*.stl')); assert len(f) == 1 and '음수' not in f[0].name and '참고용' not in f[0].name, (part['stl'], f)
+    t = trimesh.load(f[0]); c = [M.man(q) for q in t.split(only_watertight=False) if abs(q.volume) > 1]
+    m = M.add(*c)
+    if part['pick']:       # 꼬리: 움직이는 판 (엘리베이터·러더) 을 따로 세움
+        D = sorted(m.decompose(), key=lambda q: -q.volume()); assert len(D) == 2, len(D); m = D[0 if part['pick'] == '고정' else 1]
+    t = M.tm(m); r = part['rot']
+    if not t.is_watertight: g = m.to_mesh(); t = trimesh.Trimesh(g.vert_properties[:, :3].astype(float), g.tri_verts, process=False)      # 모서리만 맞닿은 곳: 점을 합치지 않으면 닫힘
+    cand = {'fair': ('xdown', 'xup'), 'lid': ('tipdown', 'side')}.get(r, (r,) if r else ())
+    if cand:
+        best = None
+        for k in cand:
+            q = t.copy(); q.vertices = q.vertices @ np.array(ROT[k], float).T; s = overhang(q)
+            if best is None or s < best[0]-1: best = (s, q, k)
+        t = best[1]
+    t.vertices -= [*t.bounds.mean(0)[:2], t.bounds[0][2]]; assert t.is_watertight and t.volume > 0, part['stl']
+    return f[0].stem+(f"_{part['pick']}" if part['pick'] else ''), t
+def layout(parts):     # 큰 것부터 줄 세우기. 앞왼쪽 18x28 (P1S 못 쓰는 자리) 은 피함
+    gap = 8; it = []
+    for i, (n, t, p) in enumerate(parts):
+        b = float(p['cfg'].get('brim_width', BRIM)); e = t.extents[:2]; r = e[0] < e[1]; it.append((i, (e[1] if r else e[0])+2*b, (e[0] if r else e[1])+2*b, r))
+    it.sort(key=lambda a: -a[1]*a[2]); pos = {}; x = y = 0; rowh = 0; W = 246; rows = []; cur = []
+    for i, a, b, r in it:
+        if cur and x+a > W: rows.append((cur, rowh)); cur = []; x = 0; rowh = 0
+        cur.append((i, x+a/2, a, b, r)); x += a+gap-4; rowh = max(rowh, b)
+    rows.append((cur, rowh)); H = sum(h for _, h in rows)+4*(len(rows)-1); assert H <= 250, H
+    y = (BED-H)/2+(0 if H > 215 else 0)
+    for c, h in rows:
+        wd = c[-1][1]+c[-1][2]/2
+        for i, cx, a, b, r in c: pos[i] = (cx+(BED-wd)/2, y+h/2, r)
+        y += h+4
+    return pos
+def rangexml(objs):
+    s = ['<?xml version="1.0" encoding="utf-8"?>', '<objects>']
+    for k, p in objs:
+        if p['rng']:
+            s.append(f' <object id="{k}">')
+            for a, b, c in p['rng']:
+                s.append(f'  <range min_z="{a}" max_z="{b}">'); [s.append(f'   <option opt_key="{o}">{v}</option>') for o, v in dict(c, extruder='0', layer_height='0.2').items()]; s.append('  </range>')
+            s.append(' </object>')
+    return '\n'.join(s+['</objects>'])
+def build(src, out, plates, proj):
+    """손으로 쓴 프로젝트 3mf (CLI 가 읽고 다시 내보냄)."""
+    n = len(plates); cols = math.ceil(math.sqrt(n)); res = []; items = []; cfg = []; pl = []; rng = []; info = []; k = 0
+    for j, (pname, parts) in enumerate(plates):
+        S = [(*solid(src, p), p) for p in parts]; pos = layout(S); ox, oy = (j % cols)*STRIDE, -(j//cols)*STRIDE; inst = []
+        for i, (name, t, p) in enumerate(S):
+            k += 1; cx, cy, r = pos[i]; V, F = t.vertices, t.faces; mid, oid = 2*k-1, 2*k; H = float(t.extents[2]); p = dict(p, rng=[(a, min(b, math.ceil(H*5+1)/5), c) for a, b, c in p['rng']])
+            res.append(f'<object id="{mid}" type="model"><mesh><vertices>'+''.join(f'<vertex x="{a:.5f}" y="{b:.5f}" z="{c:.5f}"/>' for a, b, c in V)+'</vertices><triangles>'+''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in F)+f'</triangles></mesh></object><object id="{oid}" type="model"><components><component objectid="{mid}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/></components></object>')
+            items.append(f'<item objectid="{oid}" transform="{"0 1 0 -1 0 0" if r else "1 0 0 0 1 0"} 0 0 1 {cx+ox:.4f} {cy+oy:.4f} 0" printable="1"/>')
+            cfg.append(f'<object id="{oid}"><metadata key="name" value="{name}"/><metadata key="extruder" value="1"/>'+''.join(f'<metadata key="{a}" value="{b}"/>' for a, b in p['cfg'].items())+f'<part id="{mid}" subtype="normal_part"><metadata key="name" value="{name}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/></part></object>')
+            inst.append(f'<model_instance><metadata key="object_id" value="{oid}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="{100+k}"/></model_instance>'); rng.append((k, p)); info.append(dict(plate=j+1, id=k, name=name, H=H, cfg=p['cfg'], rng=p['rng']))
+        pl.append(f'<plate><metadata key="plater_id" value="{j+1}"/><metadata key="plater_name" value="{pname}"/><metadata key="locked" value="false"/>'+''.join(inst)+'</plate>')
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+        z.writestr('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+        z.writestr('3D/3dmodel.model', '<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"><metadata name="Application">BambuStudio-02.05.00.66</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><resources>'+''.join(res)+'</resources><build>'+''.join(items)+'</build></model>')
+        z.writestr('Metadata/project_settings.config', json.dumps(proj, ensure_ascii=False, indent=1)); z.writestr('Metadata/model_settings.config', '<?xml version="1.0" encoding="UTF-8"?><config>'+''.join(cfg)+''.join(pl)+'</config>')
+        if any(p['rng'] for _, p in rng): z.writestr('Metadata/layer_config_ranges.xml', rangexml(rng))
+    return info
+def cli(args, cwd): return subprocess.run([EXE, *args], cwd=cwd, capture_output=True, creationflags=0x08000000 | 0x4000)     # 창 없음, 낮은 우선순위
+def project(mat, d):
+    """프리셋을 풀어 프로젝트 설정 하나로: CLI 로 작은 상자를 슬라이스해 그 설정 묶음을 씀."""
+    (d/'m.json').write_text(json.dumps(flat(system('machine', 'Bambu Lab P1S 0.4 nozzle'), 'Bambu Lab P1S 0.4 nozzle', 'machine'), ensure_ascii=False), encoding='utf-8')
+    pr = flat(preset('process', '비행기 위아래2'), '비행기 위아래2', 'process'); (d/'p.json').write_text(json.dumps(pr, ensure_ascii=False), encoding='utf-8')
+    fl = flat(preset('filament', 'PLA 비행기 213'), 'PLA 비행기 213', 'filament') if mat == 'PLA' else flat(system('filament', 'Bambu PETG HF @BBL P1S 0.4 nozzle'), 'Bambu PETG HF @BBL P1S 0.4 nozzle', 'filament')
+    fl['filament_settings_id'] = [fl['name']]; (d/f'f_{mat}.json').write_text(json.dumps(fl, ensure_ascii=False), encoding='utf-8'); trimesh.creation.box((20, 20, 2)).export(d/'b.stl')
+    r = cli(['--slice', '0', '--arrange', '1', '--curr-bed-type', 'Textured PEI Plate', '--load-settings', 'm.json;p.json', '--load-filaments', f'f_{mat}.json', '--export-3mf', f'b_{mat}.3mf', 'b.stl'], d)
+    if not (d/f'b_{mat}.3mf').exists(): raise SystemExit('설정 묶음 실패 '+(r.stdout+r.stderr)[-600:].decode('utf8', 'replace'))
+    c = json.loads(zipfile.ZipFile(d/f'b_{mat}.3mf').read('Metadata/project_settings.config'))
+    c.update(print_settings_id='비행기 위아래2', filament_settings_id=[fl['name']], printer_settings_id='Bambu Lab P1S 0.4 nozzle', curr_bed_type='Textured PEI Plate'); return c, pr, fl
+def main():
+    src, d = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]).resolve(); d.mkdir(parents=True, exist_ok=True); pat = sys.argv[3] if len(sys.argv) > 3 else ''; todo = []
+    PR = {m: project(m, d)[0] for m in ('PLA', 'PETG')}
+    for name, (mat, plates) in JOBS.items():
+        if pat not in name: continue
+        info = build(src, d/f'{name}.in.3mf', plates, PR[mat]); (d/f'{name}.json').write_text(json.dumps(dict(mat=mat, plates=[q[0] for q in plates], info=info), ensure_ascii=False, indent=1), encoding='utf-8'); todo.append(name); print(name, '판', len(plates), flush=True)
+    def go(n):
+        o = d/f'{n}.3mf'; o.unlink(missing_ok=True); r = cli(['--slice', '0', '--arrange', '0', '--orient', '0', '--export-3mf', o.name, f'{n}.in.3mf'], d); (d/f'{n}.log').write_bytes(r.stdout+r.stderr); return n, r.returncode, o.exists() and o.stat().st_size
+    with ThreadPoolExecutor(2) as ex:
+        for r in ex.map(go, todo): print(*r, flush=True)
+if __name__ == '__main__': main()

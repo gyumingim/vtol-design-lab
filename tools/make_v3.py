@@ -40,7 +40,11 @@ AIL = dict(y=541.5, rods=((306.0, 73.3), (320.0, 72.0)), d=3.2, deep=15.0)   # (
 
 # ---- 날개-몸통 레버 클램프 (예전 1.0 클램프 방식: 홈 판 핀 + 턱 + 편심 레버). 실제 mm, 오른쪽 기준
 CP = dict(x=266.0, z=74.5, d=10.0, y0=39.2, L=81.0, gd=7.0, g0=41.5, g1=45.5,   # 핀 Ø10 x 81 (예전과 같음), 홈 Ø7 x 4 = y 41.5~45.5
-          drop=28.5, e=2.0, rc=5.9, ang=115.0, arm=40.0, wedge=6.0, lift=0.15)  # 레버 축은 핀 아래 28.5, 편심 2, 115도. 턱 쐐기 1:6, 핀을 위로 0.15 밀어 붙임
+          drop=28.5, e=2.0, rc=5.9, ang=115.0, arm=40.0, lift=0.15,       # 레버 축은 핀 아래 28.5, 편심 2, 115도 열림. 핀을 위로 0.15 밀어 구멍 위쪽에 붙임
+          stop=-5.0, cone=0.5, pre=0.2, slack=0.35,                       # 닫힘 멈춤 -5도 (꼭대기를 살짝 넘김) / 턱 원뿔 기울기 1:2 / 턱 용수철 판 눌림 / 고리 위아래 남는 틈
+          roof=((-13, 84.68), (-7, 83.63), (0, 82.30), (7, 80.88), (13, 79.60)))   # 조각 2 천장 (x-266, z). 받침 윗면을 여기에 맞대어 각도를 맞춤
+def jaw_dz(a, forced=False):   # 레버 각 a 에서 턱 높이. forced = 고리 아래쪽이 끌어내리는 만큼만 (가장 덜 내려간 경우)
+    d = CP['e']*(1-math.cos(math.radians(a)))-CP['pre']; return -max(0.0, d-(CP['slack'] if forced else 0))
 def man(t):
     t = trimesh.Trimesh(t.vertices, t.faces, process=True)
     if t.volume < 0: t.invert()
@@ -60,6 +64,7 @@ def box(x0, x1, y0, y1, z0, z1): return m3.Manifold.cube([x1-x0, y1-y0, z1-z0]).
 def add(*a): return m3.Manifold.batch_boolean(list(a), m3.OpType.Add)
 def prism_y(pts, y0, y1):   # (x,z) 다각형을 y 로 늘임
     h = m3.Manifold.hull_points([(x, y, z) for x, z in pts for y in (y0, y1)]); return h
+def hull(*a): return m3.Manifold.batch_hull(list(a))
 def mir(m): return m.mirror([0, 1, 0])
 def save(m, path, ax=None):
     t = tm(m)
@@ -108,22 +113,25 @@ def design(p):
 
 def clamp():
     """오른쪽 클램프 3부품 (닫힌 자리): 받침 (몸통 벽에 접착), 턱, 레버"""
-    X, Z, e, rc = CP['x'], CP['z'], CP['e'], CP['rc']; A = Z-CP['drop']; T = e*(1-math.cos(math.radians(CP['ang'])))
+    X, Z, e, rc = CP['x'], CP['z'], CP['e'], CP['rc']; d = -CP['drop']; A = Z+d; yj = CP['g1']-.1; y0 = 32.8
     B = lambda u0, u1, y0, y1, v0, v1: box(X+u0, X+u1, y0, y1, Z+v0, Z+v1); Y = lambda u, v, r, y0, y1: cyl((X+u, y0, Z+v), (X+u, y1, Z+v), 2*r)
-    d = -CP['drop']; yj = CP['g1']-.1
-    hexa = m3.Manifold.hull_points([(X+5.7/2/math.cos(math.pi/6)*math.cos(a), y, A+5.7/2/math.cos(math.pi/6)*math.sin(a)) for a in np.linspace(0, 2*math.pi, 7)[:6] for y in (46.8, 50)])   # M3 너트 (5.5) 는 벽 쪽에서 넣고 접착 때 갇힘
-    body = add(prism_y([(X+u, Z+v) for u, v in ((-13, -36), (13, -36), (13, 1), (7, 6), (-7, 6.5), (-13, 6.5))], CP['g1'], 49.4), B(-9, -5.4, 38.9, CP['g1'], -16, -1), B(5.4, 9, 38.9, CP['g1'], -16, -1), B(-9, 9, 38.9, 40.95, -16, -7.5))
+    hexa = m3.Manifold.hull_points([(X+5.7/2/math.cos(math.pi/6)*math.cos(a), y, A+5.7/2/math.cos(math.pi/6)*math.sin(a)) for a in np.linspace(0, 2*math.pi, 7)[:6] for y in (46.6, 50)])   # M3 너트 (5.5) 는 벽 쪽에서 넣고 접착 때 갇힘
+    plate = prism_y([(X-13, Z-36), (X+13, Z-36)]+[(X+u, z-.1) for u, z in CP['roof']], CP['g1'], 49.4)      # 윗면 = 천장에서 0.1 아래 -> 위로 밀어 붙이면 각도가 맞음
+    # 멈춤 턱: 레버 팔 밑면이 -5도에서 닿음
+    t = math.radians(CP['stop']); low = lambda u: d-4/math.cos(t)+u*math.tan(t)
+    stop = prism_y([(X+12.4, Z-41), (X+16.2, Z-41), (X+16.2, Z+low(16.2)), (X+12.4, Z+low(12.4))], 37.3, 49.4)+B(8, 16.2, CP['g1'], 49.4, -41, -30)
+    body = add(plate, stop, B(-9, -5.4, 38.9, CP['g1'], -12.6, -1), B(5.4, 9, 38.9, CP['g1'], -12.6, -1), B(-9, 9, 38.9, 40.95, -12.6, -7.5))
     body -= add(Y(0, 0, CP['d']/2+PIN_FIT/2, 30, 60), Y(0, d, 1.65, 30, 60), hexa)
-    # 턱: 위는 핀 홈에 걸리는 포크, 아래는 편심이 도는 네모 고리 (닫힘 = 편심 위쪽)
-    vc = d+e; ro = rc+.2
-    fork = B(-5.1, 5.1, 41.1, yj, vc+ro+1, -1.2)
-    tp = lambda v: CP['g0']+(v+4.3)/CP['wedge']       # 핀 끝 쪽 면: 위로 갈수록 얇은 쐐기 -> 올라가며 날개를 안으로 당김
-    fork -= m3.Manifold.hull_points([(X+u, y, Z+v) for u in (-6, 6) for y, v in ((30, 0), (30, -8), (tp(-8), -8), (tp(0), 0))])
-    ring = B(-10.2, 10.2, 41.1, yj, vc-ro-2.6, vc+ro+3)-B(-ro-e-.1, ro+e+.1, 30, 60, vc-ro, vc+ro)
-    jaw = add(fork, ring)-add(Y(0, CP['lift'], CP['gd']/2+.05, 30, 60), Y(0, T, CP['d']/2+.25, 30, 60))
-    # 레버: 팔은 뚜껑 구멍 안쪽 (y 33~36.8), 닫으면 꼬리 쪽으로 눕고 위로 115도 들어 올리면 풀림
-    lev = add(Y(0, vc, rc, 40.5, yj-.1), Y(0, d, 7.6, 33, 40.95), B(0, CP['arm'], 33, 36.8, d-4, d+4), Y(CP['arm'], d, 4, 33, 36.8))
-    lev -= add(Y(0, d, 1.65, 20, 60), Y(0, d, 3.2, 20, 33.4))
+    # 턱: 위는 핀 홈에 걸리는 포크 (원뿔 면이 핀 끝 쪽 턱을 안으로 당김), 아래는 편심이 도는 네모 고리. 고리 천장은 2.2 mm 판 = 용수철 (위에 0.6 틈)
+    vc = d+e; top = vc+rc-CP['pre']; bot = vc-rc-CP['slack']-CP['pre']; s1 = top+2.2; s2 = s1+.6; hw = 9.5; h1 = s2+3.2
+    jaw = add(B(-hw-2.2, hw+2.2, 41.1, yj, bot-2.6, h1), B(-5.1, 5.1, 41.1, yj, h1-1, -1.2))-B(-hw, hw, 30, 60, bot, top)-hull(Y(-hw+.3, (s1+s2)/2, .3, 30, 60), Y(hw-.3, (s1+s2)/2, .3, 30, 60))
+    k = CP['cone']; yc = lambda r: CP['g0']+k*(5-r); cone = man(trimesh.creation.revolve([(0, 30), (5+.45/k, 30), (5+.45/k, yc(5+.45/k)), (3, yc(3)), (0, yc(3))], sections=N+6)).rotate([-90, 0, 0]).translate([X, 0, Z+CP['lift']])
+    jaw -= add(cone, Y(0, CP['lift'], CP['gd']/2+.3, 30, 60), Y(0, -jaw_dz(CP['ang'], True)-.2, CP['d']/2+.25, 30, 60),
+               B(-6, 6, 30, CP['g0']+.75, -3.3, 5),                                        # 옆쪽은 안 닿게: 아래쪽 원호만 당김 (안 그러면 옆이 먼저 물림)
+               hull(Y(0, CP['lift'], 5.4, 45.0, 60), Y(0, 4, 5.4, 45.0, 60)))             # 핀 홈의 날개 쪽 벽과 틈 0.5
+    # 레버: 팔은 뚜껑 구멍 안쪽 (y 32.8~36.8), 닫으면 꼬리 쪽으로 눕고 위로 115도 들어 올리면 풀림. 볼트 머리는 레버 겉면에 그대로 -> 볼트 끝이 벽에서 0.7
+    lev = add(Y(0, vc, rc, 40.5, yj-.1), Y(0, d, 7.6, y0, 40.95), B(0, CP['arm'], y0, 36.8, d-4, d+4), Y(CP['arm'], d, 4, y0, 36.8), B(0, 15, y0, 40.95, d-4, d+4))      # 안쪽 15 mm 는 두껍게: 벽 쪽 멈춤 턱 (y 37.3~) 에 닿는 자리
+    lev -= Y(0, d, 1.65, 20, 60)
     return body, jaw, lev
 
 def aileron(src):
@@ -234,6 +242,10 @@ def main():
     for n, m, ax in zip(('받침', '턱', '레버'), clamp(), ([[1, 0, 0], [0, 0, 1], [0, -1, 0]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]])):
         am = [[0, 0, 1], [1, 0, 0], [0, 1, 0]] if n != '레버' else [[1, 0, 0], [0, 0, 1], [0, -1, 0]]
         save(m, dst/f'22_날개클램프_{n}_오른쪽_PETG100_x0.75.stl', ax); save(mir(m), dst/f'22_날개클램프_{n}_왼쪽_PETG100_x0.75.stl', am)
+    # 클램프 시험대 (오른쪽): 몸통 조각 2 의 옆벽·천장 한 토막 + 날개 뿌리 한 토막
+    big = lambda m: max(m.decompose(), key=lambda c: c.volume())
+    save(big(FP[1] ^ box(247, 282, 39, 60, 28, 95)), dst/'23_시험대_몸통벽_오른쪽_x0.75.stl', UP_X)
+    save(big(w2 ^ box(243, 291, 40, 78, 50, 100)), dst/'23_시험대_날개토막_오른쪽_x0.75.stl', UP_L)
     p = {k: v for k, v in p.items() if k != 'rings'}
     q = dict(p, cuts=cuts, rod=ROD, pocketY=D['pocketY'], fit=FIT)
     json.dump(q, open(sys.argv[3], 'w'), indent=1) if len(sys.argv) > 3 else None
