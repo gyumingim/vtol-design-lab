@@ -13,7 +13,7 @@ window.__v3=()=>{ const p=effW(hwP(P)), k=10*SC, sp=sparPos(p,p.sparX/100), pn=s
   pinD:RZ(0.6)*k, pinX:pn.x*k, pinZ:pn.z*k, pinY0:(hwp-1.2)*k, pinY1:(hwp+5.0)*k, bodyHalfW:p.W/2*k,
   boomD:p.boomD*k, boomY:p.boomY*k, boomZ:ti.zb*k, boomX0:ti.xStart*k, boomX1:ti.xEnd*k, liftX:[ti.xF*k,ti.xR*k],
   jointLen:6*k,
-  trZ:trZ(p)*k, plugDX:NW(0,p)*k, bat:[p.batL*k,p.batW*k,p.batH*k], batX0:window.__dbg.BAT.x0*k, batZ0:(window.__dbg.BAT.z0+p.wall)*k,
+  L:p.L*k, tbIn:p.tbIn*k, trZ:trZ(p)*k, plugDX:NW(0,p)*k, bat:[p.batL*k,p.batW*k,p.batH*k], batX0:window.__dbg.BAT.x0*k, batZ0:(window.__dbg.BAT.z0+p.wall)*k,
   wall:p.wall*k, insets:INS, rings:stations(p).map(x=>{ const s=section(x,p); return [NW(x,p)*k, INS.map(w=>ring(insetSec(s,w/k)).map(q=>[+(q[0]*k).toFixed(5),+(q[1]*k).toFixed(5)]))]; }), jointWall:RZ(0.4)*k, dih:p.dih, wash:p.wash, b:p.b*k, cr:p.cr*k }; };
 '''
 def read():

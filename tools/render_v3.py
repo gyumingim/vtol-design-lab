@@ -74,3 +74,21 @@ fig = plt.figure(figsize=(18, 11))
 for k, (g, v) in enumerate([('01_몸통조각_1of4*', (25, 130)), ('01_몸통조각_2of4*', (25, 200)), ('01_몸통조각_3of4*', (25, 60)), ('01_몸통조각_4of4*', (25, 60)), ('01_몸통_이음고리_조각1-2*', (35, -60)), ('01_몸통_이음고리_조각3-4*', (35, -60)), ('02_날개조각_오른쪽_1of5*', (15, 20)), ('02_날개조각_오른쪽_5of5*', (15, 110))]):
     m = one(g); a = fig.add_subplot(2, 4, k+1, projection='3d'); show(a, m, '#e9b87c' if k < 6 else '#9fc0ea', 1, v); lim(a, m); a.set_title(g.strip('*')+' (출력 자세)', fontsize=10)
 plt.tight_layout(); plt.savefig(O/'v3_몸통_조각.png', dpi=90)
+
+plt.close()
+fig, A = plt.subplots(3, 1, figsize=(16, 13)); a = A[0]
+cut(a, w, 2, 75, W, 1, 0)
+for t, c in zip(BP, C4): cut(a, t, 2, 75, c, 1, 0)
+a.add_patch(Rectangle((0, X-9.6), 375, 19.2, fc=K, alpha=.5)); a.plot([44, 290], [213, 213], 'r', lw=3); a.plot([44, 419, 250+169], [235.5, 235.5, 245], 'b', lw=2)
+a.set(xlim=(20, 480), ylim=(355, 140), title='위에서 본 단면 (z 75): 빨강 전원선, 파랑 신호선, 검정 스파. 왼쪽 주황 = 몸통')
+for a, xc, pts, c, t in ((A[1], 213, [(44, 48), (44, 75.45), (290, 75.45), (299, 62), (299, 52)], 'r', '전원 길 x 213'), (A[2], 235.5, [(44, 48), (44, 74.35), (291, 74.35), (299, 62), (299, 52)], 'b', '신호 길 x 235.5 (더 나가서 서보 주머니까지)')):
+    cut(a, w, 0, xc, W, 1, 2)
+    for q, k in zip(BP, C4): cut(a, q, 0, xc, k, 1, 2)
+    a.add_patch(Circle((Y, BZ), 12.5, fc='#888', alpha=.5)); a.plot(*zip(*pts), color=c, lw=2); a.set(xlim=(20, 480), ylim=(30, 110), title=t)
+for a in A: a.set_aspect('equal'); a.grid(alpha=.3)
+plt.tight_layout(); plt.savefig(O/'v3_전선길.png', dpi=95); plt.close()
+fig, a = plt.subplots(figsize=(15, 6))
+for t, c in zip(BP, C4): cut(a, t, 1, 0.3, c, 0, 2)
+a.add_patch(Circle((X, Z), 10, fc=K)); a.add_patch(Rectangle((p['batX0'], p['batZ0']), L_, H_, fc='#8bd', alpha=.6))
+for x0, z0, c, t in ((63.75, 12, 'r', '페이지 자리 (겹침)'), (129, 17.63, 'orange', 'A 보스 위 (배터리를 25.2 까지 올려야)'), (175.7, 17.63, 'g', 'B 배터리 뒤')): a.add_patch(Rectangle((x0, z0), 147, 7.6, fill=False, ec=c, lw=2, label=t))
+a.legend(loc='upper right'); a.set(xlim=(-70, 400), ylim=(-5, 110), title='폰 (S24) 자리 비교: 파랑 배터리, 검정 스파'); a.set_aspect('equal'); a.grid(alpha=.3); plt.tight_layout(); plt.savefig(O/'v3_폰자리.png', dpi=90)

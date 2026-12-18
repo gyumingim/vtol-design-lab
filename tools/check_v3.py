@@ -85,11 +85,12 @@ for i, q in enumerate(BP): ok(f'몸통 조각 {i+1} 이 v2 겉모양 안', (q-O)
 for i in range(3): ok(f'몸통 조각 {i+1}↔{i+2} 겹침 0', (BP[i]^BP[i+1]).volume() < 0.5, f'{(BP[i]^BP[i+1]).volume():.3f}')
 BD = BP[0]+BP[1]+BP[2]+BP[3]; R['몸통 부피'] = [q.volume() for q in BP]
 def fit(f, x0):                      # 고리: 겹치지 않는 높이가 있는가 (0.05 mm 씩)
-    best = (9, None)
-    for z in np.arange(0, 30, .05):
-        g = place(f, -1, x0, 0, z); o = (g^BD).volume(); best = min(best, (round(o, 3), z)); 
-        if o < 1e-3: return g, z
-    return None, best
+    win = []; best = (9, None)
+    for z in np.arange(0, 30, .02):
+        o = (place(f, -1, x0, 0, z)^BD).volume(); best = min(best, (round(o, 3), z))
+        if o < 1e-3: win.append(z)
+        elif win: break
+    return (place(f, -1, x0, 0, np.mean(win)), round(float(np.mean(win)), 2)) if win else (None, best)     # 맞는 범위의 가운데
 for f, x0, n in ((one(V3, '01_몸통_이음고리_조각1-2*'), 106, '1-2'), (one(V3, '01_몸통_이음고리_조각3-4*'), 461, '3-4')):
     g, z = fit(f, x0); ok(f'이음 고리 {n} 들어감', g is not None, f'z {z}, 틈 {g.min_gap(BD, 3):.3f}' if g else z)
 wl = man(lt)
@@ -105,21 +106,37 @@ for y in (0, 25, 45):
     q = trimesh.Trimesh(*(lambda g_: (g_.vert_properties[:, :3], g_.tri_verts))(BD.to_mesh())).section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0]); ds = [Polygon(l[:, [0, 2]]) for l in q.discrete]; h = [k for k in ds if k.contains(Point(X, Z)) and k.area < 600]; ok(f'몸통 스파 통 y={y} 막힌 고리', len(h) == 1, f'구멍 넓이 {h[0].area:.1f}' if h else '없음')
 # 배터리 길 (뒤 뚜껑으로): 옆에서 본 격자 탐색, 배터리 폭 +1 안의 모든 것을 장애물로
 from collections import deque; import shapely; from shapely.affinity import rotate
-LB, WB, HB = p['bat']; pr = (BD ^ m3.Manifold.cube([530, WB+1, 130]).translate([-65, -(WB+1)/2, -10])).rotate([90, 0, 0]).project(); g = None
-for q in pr.to_polygons(): k = Polygon(q).buffer(0); g = k if g is None else g.symmetric_difference(k)
-if g.bounds[1] < -50: g = shapely.affinity.scale(g, 1, -1, origin=(0, 0))
-shapely.prepare(g); gx, gz, ga = np.arange(0, 340, 2.), np.arange(16, 190, 2.), np.arange(-80, 81, 4.); fr = np.zeros((len(gx), len(gz), len(ga)), bool); xx, zz = np.meshgrid(gx, gz, indexing='ij')
-for k, a_ in enumerate(ga): r = np.array(rotate(shapely.box(-LB/2, -HB/2, LB/2, HB/2), a_).exterior.coords); fr[:, :, k] = ~shapely.intersects(g, shapely.polygons(r[None]+np.stack([xx.ravel(), zz.ravel()], 1)[:, None])).reshape(xx.shape)
-i0 = (np.abs(gx-p['batX0']-LB/2).argmin(), np.abs(gz-p['batZ0']-HB/2-1).argmin(), np.abs(ga).argmin()); seen = {i0: None}; dq = deque([i0]); hit = None
-while dq and fr[i0]:
-    s_ = dq.popleft()
-    if gz[s_[1]] > 180: hit = s_; break
-    for d_ in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-        n_ = tuple(int(v) for v in np.add(s_, d_))
-        if all(0 <= n_[i] < fr.shape[i] for i in range(3)) and n_ not in seen and fr[n_]: seen[n_] = s_; dq.append(n_)
-path = []; s_ = hit
-while s_: path.append([float(gx[s_[0]]), float(gz[s_[1]]), float(ga[s_[2]])]); s_ = seen[s_]
-R['배터리 길'] = path[::-1]; ok('배터리 (153x45x34) 를 뒤 뚜껑으로 넣고 앞으로 밀기 (폰·전장 빼고)', hit is not None, path[::-1][::16])
+LB, WB, HB = p['bat']
+def way(L_, W_, H_, x0, z0, extra=None):      # 상자를 제자리 (앞 끝 x0, 밑면 z0) 에서 위로 빼는 길. 옆모습 격자 2 mm, 4도
+    ob = BD+SP if extra is None else BD+SP+extra; g = None
+    pr = (ob ^ m3.Manifold.cube([530, W_+1, 130]).translate([-65, -(W_+1)/2, -10])).rotate([90, 0, 0]).project()
+    for q in pr.to_polygons(): k = Polygon(q).buffer(0); g = k if g is None else g.symmetric_difference(k)
+    if g.bounds[1] < -50: g = shapely.affinity.scale(g, 1, -1, origin=(0, 0))
+    shapely.prepare(g); gx, gz, ga = np.arange(0, 340, 2.), np.arange(14, 190, 2.), np.arange(-80, 81, 4.); fr = np.zeros((len(gx), len(gz), len(ga)), bool); xx, zz = np.meshgrid(gx, gz, indexing='ij')
+    for k, a_ in enumerate(ga): r = np.array(rotate(shapely.box(-L_/2, -H_/2, L_/2, H_/2), a_).exterior.coords); fr[:, :, k] = ~shapely.intersects(g, shapely.polygons(r[None]+np.stack([xx.ravel(), zz.ravel()], 1)[:, None])).reshape(xx.shape)
+    st = [(i, j, int(np.abs(ga).argmin())) for i in np.argsort(np.abs(gx-x0-L_/2))[:2] for j in np.argsort(np.abs(gz-z0-H_/2))[:2]]; st = [t_ for t_ in st if fr[t_]]
+    if not st: return None
+    i0 = tuple(int(v) for v in st[0]); seen = {i0: None}; dq = deque([i0]); hit = None
+    while dq:
+        s_ = dq.popleft()
+        if gz[s_[1]] > 180: hit = s_; break
+        for d_ in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+            n_ = tuple(int(v) for v in np.add(s_, d_))
+            if all(0 <= n_[i] < fr.shape[i] for i in range(3)) and n_ not in seen and fr[n_]: seen[n_] = s_; dq.append(n_)
+    path = []; s_ = hit
+    while s_: path.append([float(gx[s_[0]]), float(gz[s_[1]]), float(ga[s_[2]])]); s_ = seen[s_]
+    return path[::-1] or None
+pt_ = way(LB, WB, HB, p['batX0'], p['batZ0']); R['배터리 길'] = pt_; ok('배터리 (153x45x34) 를 뒤 뚜껑으로 넣고 앞으로 밀기 (폰·전장 빼고)', pt_, pt_ and pt_[::16])
+# 폰 (Galaxy S24 147 x 70.6 x 7.6): 세 자리 비교 (보고용)
+PL_, PW_, PT_ = 147.0, 70.6, 7.6; BOS = 17.63; cube = lambda L_, W_, H_, x0, z0: m3.Manifold.cube([L_, W_, H_]).translate([x0, -W_/2, z0]); tv = lambda a, b: round((a^b).volume(), 1)
+bot = (BD ^ m3.Manifold.cube([28, 40, 37]).translate([X-14, -20, 40])).bounding_box()[2]
+def phone(n, x0, z0, bz):             # bz = 배터리 밑면
+    P_, B_ = cube(PL_, PW_, PT_, x0, z0), cube(LB, WB, HB, p['batX0'], bz); d = dict(폰=[x0, x0+PL_, z0, round(z0+PT_, 1)], 폰몸통겹침=tv(P_, BD), 폰배터리겹침=tv(P_, B_), 앞뒤겹침길이=round(max(0, min(x0+PL_, p['batX0']+LB)-max(x0, p['batX0'])), 1),
+        배터리몸통겹침=tv(B_, BD), 스파통까지=round(bot-bz-HB, 2), 뚜껑까지=round(P_.min_gap(LDc, 200), 1)); q = B_.translate([0, 0, .05])
+    d['배터리 빼기 (폰 그대로)'] = bool(way(LB, WB, HB, p['batX0'], bz, P_)); d['폰 빼기 (배터리 그대로)'] = bool(way(PL_, PW_, PT_, x0, z0, B_)); R['폰 '+n] = d; print('폰', n, d)
+LDc = m3.Manifold.batch_boolean([man(c) for c in ld(one(V3, '10_*')).split(only_watertight=False)], m3.OpType.Add)
+phone('페이지 자리', 63.75, p['batZ0'], p['batZ0'])
+phone('A 보스 위, 배터리는 그 위', 129.0, BOS, BOS+PT_); phone('B 배터리 뒤, 보스 높이', round(p['batX0']+LB+3, 1), BOS, p['batZ0'])
 bt_ = m3.Manifold.cube([LB, WB, HB]).translate([p['batX0'], -WB/2, p['batZ0']+.2]); ok('배터리 제자리 ↔ 몸통·스파', (bt_^(BD+SP)).volume() < 1e-3, f'스파 통까지 {bt_.min_gap(SP, 60):.1f}-3.2 mm')
 lid = [man(c) for c in ld(one(V3, '10_*')).split(only_watertight=False)]; lv = sum((c^(BD+SP+w+wl)).volume() for c in lid); ok('뚜껑 ↔ 몸통·날개·스파 겹침', lv < 1, f'{lv:.3f} mm3')
 LD = sum(lid[1:], lid[0]); PV = (214.5, 0, 89.1); obs = BD+w+wl       # 앞 혀를 지붕 밑에 끼우는 뚜껑: 뒤를 들고 뒤로 뺌
@@ -135,10 +152,36 @@ while dq and n_t < 4000:
         seen.add(q); n_t += 1
         if free(q): dq.append(q)
 ok('뚜껑: 뒤를 들면서 뒤로 빼기 (날개 끼운 채)', hit is not None, hit and f'{hit[0]}도 들고 뒤로 {hit[1]*.5} 위로 {hit[2]*.5} mm')
-pg = ld(one(V3, '19_*')); pv = pg.vertices[:, [2, 0, 1]]; pg = trimesh.Trimesh(pv, pg.faces, process=False); po = ld(one(V2, '19_*')); pg.apply_translation(po.bounds[0]-pg.bounds[0]+[p['plugDX'], 0, 0]); pg = man(pg)
+RG = fit(one(V3, '01_몸통_이음고리_조각3-4*'), 461)[0]; ZT = 46.5; T0 = p['L'] - p['tbIn']
+tt = lambda d, x0=T0: cyl((x0, 0, ZT), (900, 0, ZT), d)
+ok('꼬리관 Ø22 끝까지 (몸통 + 고리)', (tt(22)^(BD+RG)).volume() < 1e-3, f'{(tt(22)^(BD+RG)).volume():.3f} mm3, 틈 {tt(22).min_gap(BD+RG, 3):.3f}')
+ok('꼬리관 굵게 Ø22.3 으로도', (tt(22.3)^(BD+RG)).volume() < .05, f'{(tt(22.3)^(BD+RG)).volume():.3f}')
+ok('꼬리관 뒤에서 밀기 (5 mm 씩)', max((cyl((T0+d, 0, ZT), (1100+d, 0, ZT), 22)^(BD+RG)).volume() for d in range(0, 190, 5)) < 1e-3)
+pg = ld(one(V3, '19_*')); pv = pg.vertices[:, [2, 0, 1]]; pg = trimesh.Trimesh(pv, pg.faces, process=False); po = ld(one(V2, '19_*')); pom = man(po); pg.apply_translation([po.bounds[0][0]-pg.bounds[0][0], -pg.bounds[:, 1].mean(), 0]); g0 = man(pg)
+from scipy.optimize import minimize_scalar
+zz0 = min(np.arange(0, 40, .5), key=lambda z: (pom-g0.translate([0, 0, z])).volume()); zz0 = minimize_scalar(lambda z: (pom-g0.translate([0, 0, z])).volume(), bounds=(zz0-.6, zz0+.6), method='bounded', options=dict(xatol=1e-4)).x
+R['플러그 z 맞춤'] = [float(zz0), (pom-g0.translate([0, 0, zz0])).volume()]; pg = g0.translate([p['plugDX'], 0, float(zz0)])
 ok('코 플러그 ↔ 몸통', (pg^BD).volume() < 1, f'{(pg^BD).volume():.2f} mm3, 틈 {pg.min_gap(BD, 5):.2f}')
-ok('코 플러그를 조각 1 뒤에서 밀어 넣기', max((pg.translate([d, 0, 0])^BP[0]).volume() for d in range(0, 160, 4)) < 1, max((pg.translate([d, 0, 0])^BP[0]).volume() for d in range(0, 160, 4)))
-bu = ld(one(V3, '21_*')); ok('부싱 크기', np.allclose(bu.extents, [17.9, 17.9, 100], atol=.05), np.round(bu.extents, 2))
+mv_ = max((pg.translate([d, 0, 0])^BP[0]).volume() for d in range(0, 160, 2)); ok('코 플러그를 조각 1 뒤에서 밀어 넣기', mv_ < 1, f'{mv_:.2f}')
+xs = (po.bounds[0][0]+po.bounds[1][0])/2+p['plugDX']; H = p['trZ']
+for n, a_, b_ in (('오른쪽', (0, 1, 0), 30), ('왼쪽', (0, -1, 0), 30), ('위', (0, 0, 1), 22), ('아래', (0, 0, -1), 33.5)):   # 나사 둘레 (Ø7 고리) 에서 플러그 면 ~ 몸통 속면
+    a_ = np.array(a_, float); c0 = np.array([xs, 0, H]); r_ = cyl(c0+a_*b_, c0+a_*70, 9)-cyl(c0+a_*(b_-1), c0+a_*71, 5); ax_ = int(np.abs(a_).argmax()); sg = a_.sum()
+    g_ = (r_^pg).min_gap(r_^BP[0], 10); ok(f'플러그 나사 자리 틈 {n}', g_ < .3, f'{g_:.2f} mm'); sc = cyl(c0+a_*(b_), c0+a_*70, 3); ok(f'플러그 나사 길 {n}', (sc^BP[0]).volume() < 1e-3 and (cyl(c0+a_*b_, c0+a_*70, 3.8)^pg).volume() < 25, '')
+# 전선: 몸통 커넥터 구멍 -> 날개 뿌리 -> 붐 옆 나오는 구멍 / 서보 주머니 (구슬을 이어 붙인 관)
+def tube_(pts, d): 
+    sp_ = [m3.Manifold.sphere(d/2, 32).translate(list(q)) for q in pts]; return m3.Manifold.batch_boolean([m3.Manifold.batch_hull([a_, b_]) for a_, b_ in zip(sp_, sp_[1:])], m3.OpType.Add)
+WR = {'전원 (몸통~붐) Ø8': tube_([(213, 44, 48), (213, 44, 75.45), (213, 290, 75.45), (213, 299, 62), (213, 299, 52)], 8), '신호 (몸통~붐) Ø6': tube_([(235.5, 44, 48), (235.5, 44, 74.35), (235.5, 291, 74.35), (235.5, 299, 62), (235.5, 299, 52)], 6),
+      '서보 (몸통~서보 주머니) Ø6': tube_([(235.5, 44, 48), (235.5, 44, 74.35), (235.5, 418.5, 74.35), (250, 419, 73.5)], 6)}
+w2 = w-servo; hard = m3.Manifold.batch_boolean([tubes['안쪽 스파 Ø20'], tubes['바깥 스파 Ø12'], tubes['뒤 핀 Ø6'], bl, tubes['붐 Ø25']], m3.OpType.Add)
+for n, t in WR.items(): v_ = (t^(w2+BD)).volume(); ok('전선 길 '+n, v_ < .05 and (t^hard).volume() < 1e-3, f'겹침 {v_:.3f}, 스파·핀·블록·붐까지 {t.min_gap(hard, 60):.1f} mm')
+R['전선 길 살'] = {}
+for y in (80, 190, 280, 360, 410):
+    L = sec(wt, y); out = max(L, key=lambda q: q.area)
+    for n, c_ in (('전원', (213, 75.45)), ('신호', (235.5, 74.35))):
+        h = [q for q in L if q is not out and q.contains(Point(c_))]
+        if h: R['전선 길 살'][f'{n} y{y}'] = [round(h[0].distance(out.exterior), 2), round(min(h[0].distance(q) for q in L if q is not out and q is not h[0]), 2)]
+print('전선 길: 겉면까지 살 / 다른 구멍까지', R['전선 길 살']); ok('전선 길 살 3 mm 넘음', min(v[0] for v in R['전선 길 살'].values()) > 3 and min(v[1] for v in R['전선 길 살'].values()) > 2)
+bu = ld(one(V3, '21_*')); ok('부싱 크기', np.allclose(bu.extents, [17.7, 17.7, 100], atol=.05), np.round(bu.extents, 2))
 # 출력 자세에서 공중에 뜨는 아래면 (45도보다 누운 면, 바닥 빼고)
 for f in new:
     if '한덩어리' in f.name: continue

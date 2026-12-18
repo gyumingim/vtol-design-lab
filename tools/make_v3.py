@@ -28,7 +28,13 @@ BCUT = [-70, 152*0.75, 389*0.75, 620*0.75, 640]   # 예전 분할 (152, 389, 620
 SLV = 3.0          # 스파 통 벽
 PIN_BOSS = 3.0; PIN_IN = 41.0    # 뒤 핀 받침 벽 / 안쪽 끝 y
 X_SOLID = 73.6*7.5 # 여기서부터 뒤는 속이 참 (꼬리관 구멍만), 예전과 같음
-BUSH = (17.9, 10.1, 100.0)       # 스파 부싱 (페이지 글: OD 17.9 / ID 10.1 x 100)
+BUSH = (17.7, 10.3, 100.0)       # 스파 부싱: Ø18 속 / Ø10 봉과 틈 0.15 씩 (페이지 글 17.9 / 10.1 은 너무 빡빡)
+TAIL_D = 22.4      # 꼬리관 Ø22 길 (페이지 구멍과 같음)
+PAD_W = 14.0       # 코 플러그 나사 자리 받침 폭
+# ---- 날개 속 전선 길: (x, z, 지름). 자리 = 페이지 커넥터 (XT60, 6핀) 자리
+W_PWR = (213.0, 75.45, 10.0)     # 14 AWG 2가닥 (바깥 Ø3.5 가정)
+W_SIG = (235.5, 74.35, 9.0)      # 신호선 7가닥 (Ø1.7 이하 가정), 3핀 서보 커넥터 (7.6 x 2.5) 도 지나감
+W_OUT = (287.0, 309.0)           # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y
 
 def man(t):
     t = trimesh.Trimesh(t.vertices, t.faces, process=True)
@@ -89,6 +95,9 @@ def design(p):
     d['block'] = blk-add(*cut)
     d['pocket'] = prism_y(head(GAP, 30), Y-hw-GAP, Y+hw+GAP)        # 밑으로 뚫림 -> 블록을 밑에서 올려 넣음
     d['groove'] = cyl((0, Y, BZ), (500, Y, BZ), p['boomD']+2*GROOVE)
+    def out(x, z, w): return m3.Manifold.hull_points([(a, y, h) for a in (x-w/2, x+w/2) for y, h in ((W_OUT[0], 55), (W_OUT[1], 55), (W_OUT[1], 64), (W_OUT[1]-(z+1-64), z+1), (W_OUT[0], z+1))])   # 위쪽은 45도
+    (px, pz, pd), (sx, sz, sd) = W_PWR, W_SIG
+    d['wires'] = add(cyl((px, 60, pz), (px, 300, pz), pd), cyl((sx, 60, sz), (sx, 424, sz), sd), out(*W_PWR), out(*W_SIG), box(sx, 242, 413, 424, 69.9, 77.3))
     d['pocketY'] = (Y-hw-GAP, Y+hw+GAP)
     return d
 
@@ -141,12 +150,18 @@ def fuselage(p, src):
     bores += [cyl((xm+D, -60, H), (xm+D, 60, H), D_CLR), cyl((xm+D, 0, -10), (xm+D, 0, 110), D_CLR)]
     q = lambda v: v*0.75
     cool = both(add(box(q(5-85), q(20-85), q(6), q(16), q(30), q(62)), box(q(18), q(40), q(40), q(80), q(28), q(38))))
-    body = body-add(neg, *bores)-cool
-    plug = plug-add(cyl((xm, bb[1]-1, H), (xm, bb[1]+8, H), D_INS), cyl((xm, bb[4]-8, H), (xm, bb[4]+1, H), D_INS),
-                    cyl((xm, 0, bb[2]-1), (xm, 0, bb[2]+8), D_INS), cyl((xm, 0, bb[5]-8), (xm, 0, bb[5]+1), D_INS))
+    c3 = BCUT[3]; tz = (neg ^ box(600, 610, -20, 20, 0, 90)).bounding_box(); tz = (tz[2]+tz[5])/2; boss = cyl((c3-10, 0, tz), (c3+4, 0, tz), 28.6)
+    tail = cyl((c3-14, 0, tz), (700, 0, tz), TAIL_D)           # 꼬리관 길을 한 번에 (칸막이·천장·고리 모두)
+    body = body-add(neg, tail, *bores)-cool
+    # 플러그 나사 자리 4곳에 몸통 속면까지 (틈 0.15) 닿는 받침 -> 나사가 3 mm 벽을 안으로 당기지 않음
+    reach = loft(p, W+0.15, xm+D-7.5, xm+D+7.5).translate([-D, 0, 0]); rx = lambda y0, y1, z0, z1: reach ^ box(bb[0], bb[3], y0, y1, z0, z1)
+    h = PAD_W/2; cy, cz = (bb[1]+bb[4])/2, (bb[2]+bb[5])/2
+    plug = add(plug, rx(bb[4]-3, 60, H-h, H+h), rx(-60, bb[1]+3, H-h, H+h), rx(-h, h, bb[5]-3, 120), rx(-h, h, -20, bb[2]+3))
+    at = (reach ^ box(xm-.1, xm+.1, -60, 60, H-2, H+2)).bounding_box(); up = (reach ^ box(xm-.1, xm+.1, -2, 2, -20, 120)).bounding_box()
+    plug = plug-add(*[cyl((xm, s_*(at[4]-8), H), (xm, s_*(at[4]+3), H), D_INS) for s_ in (1, -1)], cyl((xm, 0, up[2]-3), (xm, 0, up[2]+8), D_INS), cyl((xm, 0, up[5]-8), (xm, 0, up[5]+3), D_INS))
+    seat = neg ^ box(190, 250, 52, 80, 60, 90)    # 날개 쪽 커넥터 자리 (05 에 있던 것)
     # 이음: 조각 2 -> 3 은 조각 2 에 붙은 입술, 1|2 와 3|4 는 둘 다 바닥 면이라 따로 뽑는 고리
     # 꼬리 칸막이를 조각 3 바닥까지 두껍게 (안 하면 4.5 mm 떠서 뽑힘), 고리 들어갈 홈은 남김
-    c3 = BCUT[3]; tz = (neg ^ box(600, 610, -20, 20, 0, 90)).bounding_box(); tz = (tz[2]+tz[5])/2; boss = cyl((c3-10, 0, tz), (c3+4, 0, tz), 28.6)
     body += loft(p, 5.3, c3-5, c3)-cyl((c3-9, 0, tz), (c3+9, 0, tz), 22.4)
     c2 = BCUT[2]; lid = box(200, 400, -45, 45, 52, 120)
     lip = (loft(p, W-0.3, c2-9, c2-0.05)+loft(p, 3.15, c2-2, c2+8))-loft(p, lambda x: W+min(2.15, max(-0.2, x-(c2-8))), c2-9.5, c2+9)
@@ -154,8 +169,8 @@ def fuselage(p, src):
     coll = lambda a, b: loft(p, 3.15, a, b)-loft(p, 5.15, a-1, b+1)
     P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
     P[1] = P[1]+lip
-    col1 = coll(BCUT[1]-8, BCUT[1]+8)-box(BCUT[1]-2, 130, -41.6, 41.6, -5, 13); col2 = coll(c3-4, c3+8)-boss
-    return [clean(m) for m in P], [clean(col1), clean(col2)], plug, outer
+    col1 = coll(BCUT[1]-8, BCUT[1]+8)-box(BCUT[1]-2, 130, -41.6, 41.6, -5, 13); col2 = coll(c3-4, c3+8)-boss-tail
+    return [clean(m) for m in P], [clean(col1), clean(col2)], plug, seat
 
 def main():
     src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else DESK/'출력_STL_075_v2'
@@ -165,8 +180,8 @@ def main():
     for f in sorted(src.glob('*.stl')):
         if f.name[:3] not in ('01_', '02_', '05_', '19_'): shutil.copy2(f, dst/f.name)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
-    FP, COL, plug, outer = fuselage(p, src)
-    wing = clean(raw-add(D['bores'], D['pocket'], D['groove'], loft(p, -ROOT_GAP, 100, 450)))
+    FP, COL, plug, seat = fuselage(p, src)
+    wing = clean(raw-add(D['bores'], D['pocket'], D['groove'], D['wires'], seat, loft(p, -ROOT_GAP, 100, 450)))
     save(wing, dst/'02_날개_오른쪽(+Y)_한덩어리_참고용_구멍있음_x0.75.stl')
     save(mir(wing), dst/'02_날개_왼쪽(-Y거울)_한덩어리_참고용_구멍있음_x0.75.stl')
     servo = man(trimesh.load(next(src.glob('04_*+Y*'))))
