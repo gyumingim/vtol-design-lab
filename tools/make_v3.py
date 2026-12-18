@@ -8,7 +8,7 @@ import v3_params
 DESK = pathlib.Path.home()/'Desktop'
 # ---- v3 에서 정한 값 (페이지에 없는 것)
 FIT = 0.4          # 관 구멍 = 관 지름 + 0.4 (Ø20.4 / Ø12.4, CG 시험 슬라이스와 같은 값)
-PIN_FIT = 0.3      # 뒤 핀
+PIN_FIT = 0.3      # 클램프 핀
 BOOM_FIT = 0.3     # 이음 블록 붐 구멍 Ø25.3 (예전 안장과 같음, 나사로 조임)
 RING = 2.1         # 스파 위쪽 고리 두께. 페이지 그림은 4 → 날개 윗면 밖으로 나와서 줄임
 GAP = 0.3          # 블록 <-> 날개 주머니 틈 (예전 안장과 같음)
@@ -26,7 +26,6 @@ ROOT_GAP = 0.2     # 날개 뿌리 <-> 몸통 겉면 틈
 # ---- 몸통
 BCUT = [-70, 152*0.75, 389*0.75, 620*0.75, 640]   # 예전 분할 (152, 389, 620) x 0.75
 SLV = 3.0          # 스파 통 벽
-PIN_BOSS = 3.0; PIN_IN = 41.0    # 뒤 핀 받침 벽 / 안쪽 끝 y
 X_SOLID = 73.6*7.5 # 여기서부터 뒤는 속이 참 (꼬리관 구멍만), 예전과 같음
 BUSH = (17.7, 10.3, 100.0)       # 스파 부싱: Ø18 속 / Ø10 봉과 틈 0.15 씩 (페이지 글 17.9 / 10.1 은 너무 빡빡)
 TAIL_D = 22.4      # 꼬리관 Ø22 길 (페이지 구멍과 같음)
@@ -36,6 +35,9 @@ W_PWR = (213.0, 75.45, 10.0)     # 14 AWG 2가닥 (바깥 Ø3.5 가정)
 W_SIG = (235.5, 74.35, 9.0)      # 신호선 7가닥 (Ø1.7 이하 가정), 3핀 서보 커넥터 (7.6 x 2.5) 도 지나감
 W_OUT = (287.0, 309.0)           # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y
 
+# ---- 날개-몸통 레버 클램프 (예전 1.0 클램프 방식: 홈 판 핀 + 턱 + 편심 레버). 실제 mm, 오른쪽 기준
+CP = dict(x=266.0, z=74.5, d=10.0, y0=39.2, L=81.0, gd=7.0, g0=41.5, g1=45.5,   # 핀 Ø10 x 81 (예전과 같음), 홈 Ø7 x 4 = y 41.5~45.5
+          drop=28.5, e=2.0, rc=5.9, ang=115.0, arm=40.0, wedge=6.0, lift=0.15)  # 레버 축은 핀 아래 28.5, 편심 2, 115도. 턱 쐐기 1:6, 핀을 위로 0.15 밀어 붙임
 def man(t):
     t = trimesh.Trimesh(t.vertices, t.faces, process=True)
     if t.volume < 0: t.invert()
@@ -79,7 +81,7 @@ def design(p):
     E = p['sparEnd']+0.5; k = 1/math.cos(math.pi/N); rI, rO = k*(p['sparD']+FIT)/2, k*(p['oSparD']+FIT)/2
     bore = man(trimesh.creation.revolve([(0, 30), (rI, 30), (rI, E), (rO, E+rI-rO), (rO, b[1]+1), (0, b[1]+1)], sections=N))   # 굵기 바뀌는 곳은 45도 (세워 뽑을 때 처짐 없음)
     d['bores'] = add(bore.rotate([-90, 0, 0]).translate([X, 0, Z]),
-                     cyl((p['pinX'], 30, p['pinZ']), (p['pinX'], p['pinY1']+1, p['pinZ']), p['pinD']+PIN_FIT))
+                     cyl((CP['x'], 30, CP['z']), (CP['x'], CP['y0']+CP['L']+.8, CP['z']), CP['d']+PIN_FIT))
     # 블록 머리 (옆모습 x-z): 스파 고리 + 45도 어깨 (붐 축을 세워 출력할 때 서포트 없이) + 몸통 폭 +-hl
     def head(g, zlow):
         r = rs+FIT/2+RING+g; s = r*math.sqrt(2)
@@ -100,6 +102,26 @@ def design(p):
     d['wires'] = add(cyl((px, 60, pz), (px, 300, pz), pd), cyl((sx, 60, sz), (sx, 424, sz), sd), out(*W_PWR), out(*W_SIG), box(sx, 242, 413, 424, 69.9, 77.3))
     d['pocketY'] = (Y-hw-GAP, Y+hw+GAP)
     return d
+
+def clamp():
+    """오른쪽 클램프 3부품 (닫힌 자리): 받침 (몸통 벽에 접착), 턱, 레버"""
+    X, Z, e, rc = CP['x'], CP['z'], CP['e'], CP['rc']; A = Z-CP['drop']; T = e*(1-math.cos(math.radians(CP['ang'])))
+    B = lambda u0, u1, y0, y1, v0, v1: box(X+u0, X+u1, y0, y1, Z+v0, Z+v1); Y = lambda u, v, r, y0, y1: cyl((X+u, y0, Z+v), (X+u, y1, Z+v), 2*r)
+    d = -CP['drop']; yj = CP['g1']-.1
+    hexa = m3.Manifold.hull_points([(X+5.7/2/math.cos(math.pi/6)*math.cos(a), y, A+5.7/2/math.cos(math.pi/6)*math.sin(a)) for a in np.linspace(0, 2*math.pi, 7)[:6] for y in (46.8, 50)])   # M3 너트 (5.5) 는 벽 쪽에서 넣고 접착 때 갇힘
+    body = add(prism_y([(X+u, Z+v) for u, v in ((-13, -36), (13, -36), (13, 1), (7, 6), (-7, 6.5), (-13, 6.5))], CP['g1'], 49.4), B(-9, -5.4, 38.9, CP['g1'], -16, -1), B(5.4, 9, 38.9, CP['g1'], -16, -1), B(-9, 9, 38.9, 40.95, -16, -7.5))
+    body -= add(Y(0, 0, CP['d']/2+PIN_FIT/2, 30, 60), Y(0, d, 1.65, 30, 60), hexa)
+    # 턱: 위는 핀 홈에 걸리는 포크, 아래는 편심이 도는 네모 고리 (닫힘 = 편심 위쪽)
+    vc = d+e; ro = rc+.2
+    fork = B(-5.1, 5.1, 41.1, yj, vc+ro+1, -1.2)
+    tp = lambda v: CP['g0']+(v+4.3)/CP['wedge']       # 핀 끝 쪽 면: 위로 갈수록 얇은 쐐기 -> 올라가며 날개를 안으로 당김
+    fork -= m3.Manifold.hull_points([(X+u, y, Z+v) for u in (-6, 6) for y, v in ((30, 0), (30, -8), (tp(-8), -8), (tp(0), 0))])
+    ring = B(-10.2, 10.2, 41.1, yj, vc-ro-2.6, vc+ro+3)-B(-ro-e-.1, ro+e+.1, 30, 60, vc-ro, vc+ro)
+    jaw = add(fork, ring)-add(Y(0, CP['lift'], CP['gd']/2+.05, 30, 60), Y(0, T, CP['d']/2+.25, 30, 60))
+    # 레버: 팔은 뚜껑 구멍 안쪽 (y 33~36.8), 닫으면 꼬리 쪽으로 눕고 위로 115도 들어 올리면 풀림
+    lev = add(Y(0, vc, rc, 40.5, yj-.1), Y(0, d, 7.6, 33, 40.95), B(0, CP['arm'], 33, 36.8, d-4, d+4), Y(CP['arm'], d, 4, 33, 36.8))
+    lev -= add(Y(0, d, 1.65, 20, 60), Y(0, d, 3.2, 20, 33.4))
+    return body, jaw, lev
 
 def loft(p, w, x0=-1e9, x1=1e9):
     """페이지 몸통 단면을 w mm 안으로 줄인 덩어리. w = 숫자 또는 x 의 함수."""
@@ -126,7 +148,7 @@ def clean(m, v=60):      # 부스러기 (60 mm3 아래) 버림
 
 def fuselage(p, src):
     """속 빈 몸통 4조각 + 이음 고리 2개 + 플러그. 음수 05 까지 뺀 것."""
-    X, Z, PX, PZ = p['sparX'], p['sparZ'], p['pinX'], p['pinZ']; W = p['wall']
+    X, Z = p['sparX'], p['sparZ']; W = p['wall']
     comps = sorted(trimesh.load(next(src.glob('01_*'))).split(only_watertight=False), key=lambda t: -abs(t.volume))
     outer = man(comps[0]); inside = add(*[man(c) for c in comps[1:] if abs(c.volume) > 1])
     neg = add(*[man(c) for c in trimesh.load(next(src.glob('05_*'))).split(only_watertight=False)])
@@ -137,14 +159,11 @@ def fuselage(p, src):
     r = p['sparD']/2+FIT/2+SLV; s = r*math.sqrt(2); top = 30
     arc = [(X+r*math.cos(t), Z+r*math.sin(t)) for t in np.linspace(0, 2*math.pi, 96, endpoint=False)]
     sleeve = prism_y(arc, -70, 70)+prism_y([(X-r/math.sqrt(2), Z-r/math.sqrt(2)), (X+r/math.sqrt(2), Z+r/math.sqrt(2)), (X-s-top, Z+top), (X, Z+top)], -70, 70)
-    rp = p['pinD']/2+PIN_FIT/2+PIN_BOSS; t = rp/math.sqrt(2); yw = 60
-    pb = m3.Manifold.hull_points([(PX+rp*math.cos(a), y, PZ+rp*math.sin(a)) for a in np.linspace(0, 2*math.pi, 48, endpoint=False) for y in (PIN_IN, yw)]
-                                 + [(PX+rp+(yw-PIN_IN), yw, PZ+q) for q in (-rp*.8, rp*.8)])       # 조각 3 은 꼬리 쪽이 바닥: +x 로 45도 받침
     liner = box(BCUT[1]-.5, 121, -41, 41, 0.4, 12)                                               # 바닥 홈 벽을 조각 2 바닥까지 늘림 (서포트 없이)
-    body = outer-(cav-add(inside, sleeve, both(pb), liner))
+    body = outer-(cav-add(inside, sleeve, liner))
     rb = (p['sparD']+FIT)/2; q2 = rb/math.sqrt(2); fl = rb+0.6     # 눕혀 뽑히는 구멍이라 꼬리 쪽을 45도 지붕 + 짧은 다리로 (서포트 없이)
     roof = prism_y([(X+q2, Z-q2), (X+q2, Z+q2), (X+fl, Z+rb*math.sqrt(2)-fl), (X+fl, Z-rb*math.sqrt(2)+fl), (X, Z-1), (X, Z+1)], -80, 80)
-    bores = [cyl((X, -80, Z), (X, 80, Z), p['sparD']+FIT), roof, both(cyl((PX, p['pinY0']-0.5, PZ), (PX, 80, PZ), p['pinD']+PIN_FIT))]
+    bores = [cyl((X, -80, Z), (X, 80, Z), p['sparD']+FIT), roof, cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+PIN_FIT)]
     # 코: 플러그 나사 (옆 2 + 위아래 2), 식힘 구멍 (예전 자리 x 0.75)
     plug = man(trimesh.load(next(src.glob('19_*')))); bb = plug.bounding_box(); xm = (bb[0]+bb[3])/2; H = p['trZ']; D = p['plugDX']
     bores += [cyl((xm+D, -60, H), (xm+D, 60, H), D_CLR), cyl((xm+D, 0, -10), (xm+D, 0, 110), D_CLR)]
@@ -199,6 +218,10 @@ def main():
     save(COL[0], dst/'01_몸통_이음고리_조각1-2_x0.75.stl', UP_X); save(COL[1], dst/'01_몸통_이음고리_조각3-4_x0.75.stl', UP_X)
     save(plug, dst/'19_코_모터받침플러그_PETG_인서트구멍추가_x0.75.stl', UP_X)
     bu = man(trimesh.creation.annulus(BUSH[1]/2, BUSH[0]/2, BUSH[2], sections=96)); save(bu, dst/'21_스파부싱_PETG_같은것2개_x0.75.stl', np.eye(3))
+    # 클램프 6개: 왼쪽은 거울. 출력 자세: 받침·턱은 벽 쪽(+y)이 바닥, 레버는 팔 안쪽 면이 바닥
+    for n, m, ax in zip(('받침', '턱', '레버'), clamp(), ([[1, 0, 0], [0, 0, 1], [0, -1, 0]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]])):
+        am = [[0, 0, 1], [1, 0, 0], [0, 1, 0]] if n != '레버' else [[1, 0, 0], [0, 0, 1], [0, -1, 0]]
+        save(m, dst/f'22_날개클램프_{n}_오른쪽_PETG100_x0.75.stl', ax); save(mir(m), dst/f'22_날개클램프_{n}_왼쪽_PETG100_x0.75.stl', am)
     p = {k: v for k, v in p.items() if k != 'rings'}
     q = dict(p, cuts=cuts, rod=ROD, pocketY=D['pocketY'], fit=FIT)
     json.dump(q, open(sys.argv[3], 'w'), indent=1) if len(sys.argv) > 3 else None
