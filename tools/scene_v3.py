@@ -3,7 +3,7 @@
 import sys, pathlib, json, numpy as np, trimesh
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v3 as M
 ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT/'v3_3d'; OUT.mkdir(exist_ok=True)
-V2 = M.DESK/'출력_STL_075_v2'; V3 = M.DESK/'출력_STL_075_v3'
+V2 = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else next(d for d in (M.DESK/'출력_STL_075_v3_src', M.DESK/'출력_STL_075_v2') if d.exists()); V3 = M.DESK/'출력_STL_075_v3'   # 몸통 원본: v3_src (코 한 곡선, 12-19) 가 있으면 그것
 p = v3_params.read(); D = M.design(p); FP, COL, plug, seat = M.fuselage(p, V2)
 sc = trimesh.Scene(); info = []
 def put(name, m, grp):

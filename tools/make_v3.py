@@ -1,11 +1,12 @@
 """출력_STL_075_v3 만들기: v2 STL + fuselage.html 치수 -> 날개 조각 (카본관 구멍) + 이음 블록 + 속 빈 몸통 조각 + 부싱.
-쓰는 법: python tools/make_v3.py [v2 폴더] [v3 폴더]     (v2 는 읽기만 함)
+쓰는 법: python tools/make_v3.py [입력 폴더 = 출력_STL_075_v3_src] [v3 폴더]     (입력은 읽기만 함)
 단위 mm, 좌표 = v2 STL 좌표 (x 뒤로, y 오른쪽, z 위). 관 크기·위치는 전부 v3_params.read() (페이지) 에서 온다."""
 import sys, json, shutil, pathlib, math
 import numpy as np, trimesh, manifold3d as m3
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import v3_params
 DESK = pathlib.Path.home()/'Desktop'
+SRC = next(d for d in (DESK/'출력_STL_075_v3_src', DESK/'출력_STL_075_v2') if d.exists())   # make_v3 입력 (v2 + 새 01·19)
 # ---- v3 에서 정한 값 (페이지에 없는 것)
 FIT = 0.4          # 관 구멍 = 관 지름 + 0.4 (Ø20.4 / Ø12.4, CG 시험 슬라이스와 같은 값)
 PIN_FIT = 0.3      # 클램프 핀
@@ -210,7 +211,7 @@ def fuselage(p, src):
     return [clean(m) for m in P], [clean(col1), clean(col2)], plug, seat
 
 def main():
-    src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else DESK/'출력_STL_075_v2'
+    src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else SRC     # 12-19: 몸통 원본은 v3_src (코 한 곡선). v2 를 쓰면 겉 (옛 코) 과 속 (지금 페이지) 이 어긋남
     dst = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else DESK/'출력_STL_075_v3'
     dst.mkdir(exist_ok=True)
     p = v3_params.read(); D = design(p)

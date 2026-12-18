@@ -299,6 +299,8 @@ const DEF = [
   ['batM','배터리 무게 (kg, 넘어지는 각의 무게중심 높이 계산에만 씀. 예전 2.6)',0.2,3,0.01,0.5],
   ['batDx','배터리 중심 ↔ 목표 무게중심 (cm, + = 뒤. 트랙터 + 카울 코 + ㅗ 꼬리 무게 맞춤 값. 폰 뺌·해치 없음·카울 17/17·GPS 껍질 안 57 + 매끈한 끝 L84 + 꼬리관 23.5 cm 꽂음 + D 단면 이면 9.4 (상자 단면 9.2, 10 cm 꽂음 9.8, 뭉툭한 끝 L76 9.9) / 폰 넣은 예전 10.6. ㅗ 꼬리 품질판 (날개꼴 로프트 + PLA 페어링 59 g + 혼·봉 11 g, 꼬리 +37 g) 뒤 7.9 (그 전 9.1). ㅗ 꼬리 일체형 (페어링 +7 g, 뾰족한 꼬리) 뒤 7.7 (tailInteg 0 이면 7.9). 직사각 수평 꼬리 (stabPlan rect, 2026-12-14): 꼬리 −0.07 g, 필요 7.70 → 그대로 7.7. 네모 끝 (stabTip square, 2026-12-14): 꼬리 −0.07 g, 필요 7.70 → 그대로 7.7. 직사각 수직 꼬리 (finPlan rect, 네모 끝, 등지느러미 없음, NACA 0012, 2026-12-14): 등지느러미가 없어 페어링 앞 덮개가 7 cm 뒤로 → 꼬리 −10.9 g, 필요 7.97 → 8.0 (finPlan swept 면 7.7). 꼬리 원뿔 없앰 + 꼬리관 11.5 cm 짧게 + 힌지 봉 양끝 받침 + 꼬리 실제 슬라이스 무게 262 g (2026-12-16): 필요 6.9. 앞코 8.5 cm 늘림 + 실제 출력 무게 전체로 다시 계산 (noseX, 2026-12-16): −12.8. 벽 2겹 + 날개·꼬리 속 5% 로 무거워져 앞 끝까지 (2026-12-16): −14.2)',-16,15,0.1,-14.2],
   ['noseX','앞코 늘림 (cm. 좌표 원점 = 예전 코끝. 코에서 9~14 cm 구간을 늘리고 그 앞은 통째로 앞으로. 배터리를 앞으로 보내 무게중심을 맞추려고, 2026-12-16)',0,12,0.5,8.5],
+  ['sel','noseCurve','카울 옆·위 윤곽 (트랙터 카울, 2026-12-19)',[['one','한 곡선: 입술 → 몸통을 실제 길이 (앞코 늘림 포함) 전체에 걸쳐 볼록한 곡선 하나 1-(1-u)^n 으로 (입술 뒤 턱 없음, 늘림 구간 꺾임 없음, 끝에서 기울기·굽음 0) (기본)'],['old','예전 (12-16): 입술 뒤 기울기 0 인 S자 (C2a) 를 설계 좌표에 그리고 앞코 늘림 (9~14 cm) 으로 늘임 → 입술 뒤 턱 + 늘림 구간에서 꺾여 곡선 2개로 보임']],'one'],
+  ['noseCvN','카울 한 곡선의 지수 n (한 곡선일 때. 클수록 입술 뒤가 빨리 부풀고 입술 각이 큼: 입술 기울기 = n × 높이차 / 길이. 3 = 굽음이 입술 → 끝으로 고르게 줄어듦)',2.2,5,0.1,3],
   ['sec','GPS (기본: 껍질 안, 윗면 바로 밑)'],
   ['sel','gpsMount','GPS 다는 법',[['inside','껍질 안: 구멍 없음, 윗면 밑 받침판 (뚜껑 구멍으로 넣어 뒤로 밀어 끼움, 기본)'],['flush','묻음: 윗면에 모듈 모양 구멍 + 안쪽 컵, 모듈 윗면 살짝 솟음'],['mast','마스트 위 (예전)']],'inside'],
   ['sel','gpsShape','GPS 모듈 모양 (재서 맞추기)',[['round','둥근 퍽 (M10 GPS+나침반 흔한 모양, 가정)'],['square','네모']],'round'],
@@ -399,7 +401,10 @@ function sectionBox(x,p){
   let hw, zb, zt;
   if (x <= Ln && p.propLoc==='tractor' && p.noseType==='cowl'){   // 앞코 (트랙터 카울): 입술 = 스피너 지름 원 (중심 = 추력축), 위·옆·밑을 따로 smoothstep (양 끝 기울기 0)
     const rc=p.spinD/20, z0=trZ(p), ss=u=>C2a(u,p.noseFull);
-    const gT=ss(x/Ln), gS=ss(x/Math.min(Ln,p.cwS)), gB=ss(x/Math.min(Ln,p.cwB));
+    let gT,gS,gB; if(p.noseCurve==='one'){ // 한 곡선 (2026-12-19): 실제 좌표 (앞코 늘림 뒤) 로 입술 0 → 끝 1, 볼록 1-(1-u)^n
+      const n0=+p.noseX||0, xr=NW(x,p)+n0, nn=Math.max(2,+p.noseCvN||3), cv=l=>1-Math.pow(1-Math.min(1,Math.max(0,xr/(NW(l,p)+n0))),nn);
+      gT=cv(Ln); gS=cv(Math.min(Ln,p.cwS)); gB=cv(Math.min(Ln,p.cwB)); }
+    else { gT=ss(x/Ln); gS=ss(x/Math.min(Ln,p.cwS)); gB=ss(x/Math.min(Ln,p.cwB)); }
     zt=z0+rc+(p.H-z0-rc)*gT; hw=rc+(p.W/2-rc)*gS; zb=Math.max(0,z0-rc)*(1-gB);
     const hh=Math.max(0,(zt-zb)/2); return {hw,zb,zt,hh,zc:(zb+zt)/2,r:Math.min(rc+(p.R-rc)*Math.min(gS,gB),hw,hh)};
   }
@@ -435,14 +440,14 @@ function secR(p,s,x){ if(p.secType!=='round') return s; if(x==null) x=p.lidX0+1;
   let T=p.rtL+(p.rtN-p.rtL)*C2s((za-x)/Math.max(1,za))+(p.rtO-p.rtL)*C2s((x-zb)/p.rtAB);
   const Bt=p.R+(p.rbO-p.R)*(C2s((zaB-x)/Math.max(1,zaB))+C2s((x-zbB)/p.rbAB));
   if(p._mg) T=mgShape(p).rt(x,T);   // 시위 안: 위 모서리 거의 직각 (날개 판과 한 면), 앞·뒤로 둥글게
-  const fl=p.flatB*C2s(x/Math.max(1,Math.min(p.Ln,p.L*0.6)))*(1-C2s((x-p.podX)/Math.max(1,xE-p.podX)));   // 바닥 평평 폭 최소: 코 입술·꼬리 입술 (원) 쪽으로 0
+  const fl=p.flatB*C2s((p.noseCurve==='one'&&+p.noseX&&p.propLoc==='tractor'?(NW(x,p)+(+p.noseX))/(NW(Math.min(p.Ln,p.L*0.6),p)+(+p.noseX)):x/Math.max(1,Math.min(p.Ln,p.L*0.6))))*(1-C2s((x-p.podX)/Math.max(1,xE-p.podX)));   // 바닥 평평 폭 최소: 코 입술·꼬리 입술 (원) 쪽으로 0
   const k=Math.min(0.4,0.15*Math.min(s.hw,s.hh)+0.01), capB=Math.min(s.hw-fl/2,s.hh); let rb=Math.max(0,smin(Bt,capB,k)), capT=Math.min(s.hw,2*s.hh-rb), rt=Math.max(0,smin(T,capT,k)); const qb0=rb/Math.max(1e-6,capB), qt0=rt/Math.max(1e-6,capT);
   // 한 번에 (mgNose one): 앞코 안에서 둥글기 (모서리 반지름 / 그 자리 최대) 를 입술 1 (원) → 앞코 끝의 몸통 둥글기 비율로 곡선 하나로 줄임.
   //   w = 1-(1-u)³: 입술에서 바로 각지기 시작 (둥근 관 구간 없음), 앞코 끝에서 기울기·굽음 0 → 몸통과 매끈
   //   mgNoseRnd (12-15): w 를 늦춤 (1 이면 u^1.7 로 천천히 시작) → 앞코 가운데가 원에 가까움. 앞코 끝 뒤로 mgNoseRndL 까지 이어서 풀림
   const Ln=Math.min(p.Ln,p.L*0.6), g=Math.min(1,Math.max(0,p.mgNoseRnd??0)), Lr=Ln+(g>0?Math.max(0,p.mgNoseRndL??0):0); if(p._mg1&&p.propLoc==='tractor'&&p.noseType==='cowl'&&x<Lr&&!p._rnd0){
     let q=RND1.get(p); if(!q){ const e=section(Ln,{...p,_rnd0:true}); q={b:e._qb0,t:e._qt0}; RND1.set(p,q); }
-    const Lb=g>0?Math.min(Lr,Math.max(4,p.mx-p.plL/20-0.2)):Ln, wf=l=>1-(1-Math.pow(Math.min(1,Math.max(0,x)/l),1+0.7*g))**(3-g), wb=wf(Lb), w=wf(Lr), qb=   // 아래 (wb) 는 바닥 홈 앞에서 끝남 (홈 자리 바닥은 평평해야 함), 위 (w) 는 날개 앞전 뒤까지
+    const Lb=g>0?Math.min(Lr,Math.max(4,p.mx-p.plL/20-0.2)):Ln, n0=p.noseCurve==='one'?+p.noseX||0:0, xr=n0?NW(x,p)+n0:x, wf=l=>1-(1-Math.pow(Math.min(1,Math.max(0,xr)/(n0?NW(l,p)+n0:l)),1+0.7*g))**(3-g), wb=wf(Lb), w=wf(Lr), qb=   // 아래 (wb) 는 바닥 홈 앞에서 끝남 (홈 자리 바닥은 평평해야 함), 위 (w) 는 날개 앞전 뒤까지
       x<Ln?q.b:qb0, qt=x<Ln?q.t:qt0;
     rb=capB*(1-wb*(1-qb)); capT=Math.min(s.hw,2*s.hh-rb); rt=capT*(1-w*(1-qt)); }
   return {...s,r:rb,rt,_capB:capB,_capT:capT,_qb0:qb0,_qt0:qt0}; }
@@ -2232,7 +2237,7 @@ function tractorMsgs(p,wp,ti,msgs){
   const T=ti.TR, Zt=trZ(p), rp=p.pushD/2, R=p.propD/2, f1=v=>v.toFixed(1);
   const fOK=T.faceIn&&MOTT.D<=Math.min(T.face.w,T.face.h)+0.01;
   if(T.isK){ const rc=p.spinD/20, shK=noseShell(p), shC=noseShell({...p,noseType:'cut'}), shP=noseShell({...p,propLoc:'pusher'}), gm=a=>a*p.wall*1.24;
-    msgs.push([T.motGap>=0.1?'ok':'bad', `코 트랙터 카울: 입술 = 스피너 Ø${P.spinD} mm 원 (가운데 = 추력축 ${Zt} cm), 스피너 뒤판은 입술 1.5 mm 앞 → 옆에서 턱 없음. 위는 앞코 ${p.Ln} cm, 옆은 ${p.cwS} cm, 밑은 ${p.cwB} cm 에 걸쳐 몸통 단면으로 (양 끝 기울기 0). 모터 Ø${(MOTT.D*SC)}×${(MOTT.H*SC)} cm 는 카울 안 (코에서 0.3~${f1(0.3+(MOTT.H*SC))} cm), 돌아가는 통 ↔ 카울 안벽 틈 최소 ${(T.motGap*10).toFixed(1)} mm${T.motGap>=0.1?'':' → 스피너 지름 키우기'}. 모터 받침 플러그 (PETG, 방화벽) 코에서 ${f1(T.xFW)}~${f1(T.xFW+1.5)} cm, 면 ${f1(T.face.w)}×${f1(T.face.h)} cm (5×5 이상), M3×4 인서트 (19/16 mm 십자 가정). 프롭 면 코에서 ${p.trX} cm (자동). 껍질 STL 앞 마개 원판 (Ø${P.spinD} mm)은 출력 뒤 Ø${((MOTT.D*SC)*10+6).toFixed(0)} mm 로 잘라 모터 통 자리`]);
+    msgs.push([T.motGap>=0.1?'ok':'bad', `코 트랙터 카울: 입술 = 스피너 Ø${P.spinD} mm 원 (가운데 = 추력축 ${Zt} cm), 스피너 뒤판은 입술 1.5 mm 앞 → 옆에서 턱 없음. 위는 앞코 ${p.Ln} cm, 옆은 ${p.cwS} cm, 밑은 ${p.cwB} cm 에 걸쳐 몸통 단면으로 ${p.noseCurve==='one'?`(한 곡선 1-(1-u)^${p.noseCvN}, 앞코 늘림 포함 실제 길이, 끝 기울기·굽음 0)`:'(양 끝 기울기 0)'}. 모터 Ø${(MOTT.D*SC)}×${(MOTT.H*SC)} cm 는 카울 안 (코에서 0.3~${f1(0.3+(MOTT.H*SC))} cm), 돌아가는 통 ↔ 카울 안벽 틈 최소 ${(T.motGap*10).toFixed(1)} mm${T.motGap>=0.1?'':' → 스피너 지름 키우기'}. 모터 받침 플러그 (PETG, 방화벽) 코에서 ${f1(T.xFW)}~${f1(T.xFW+1.5)} cm, 면 ${f1(T.face.w)}×${f1(T.face.h)} cm (5×5 이상), M3×4 인서트 (19/16 mm 십자 가정). 프롭 면 코에서 ${p.trX} cm (자동). 껍질 STL 앞 마개 원판 (Ø${P.spinD} mm)은 출력 뒤 Ø${((MOTT.D*SC)*10+6).toFixed(0)} mm 로 잘라 모터 통 자리`]);
     msgs.push(['ok', `코 껍질 (x 0~${p.Ln} cm, 벽 ${P.wall*10} mm PLA, 추정): 카울 ${shK.A.toFixed(0)} cm² ≈ ${gm(shK.A).toFixed(0)} g / 예전 잘린 코 ${shC.A.toFixed(0)} cm² ≈ ${gm(shC.A).toFixed(0)} g / 푸셔 KTX 코 ${shP.A.toFixed(0)} cm² ≈ ${gm(shP.A).toFixed(0)} g. 스피너 Ø38 → Ø${P.spinD} 약 +${((P.spinD-38)*0.6).toFixed(0)} g (가정)`]);
     const qc=0.5*1.225*(80/3.6)**2, qs=qc*1.39, fc=section(0.001,{...p,noseType:'cut'}), faceA=(fc.cap!=null||fc.rt!=null)?polyPA(fc).A:4*fc.hw*fc.hh-(4-Math.PI)*fc.r*fc.r, dCut=[0.3,0.7].map(cd=>qs*(cd*(faceA-Math.PI*(MOTT.D/2)**2)+0.3*(Math.PI*(MOTT.D/2)**2-Math.PI*0.19**2))/1e4);
     const cf=0.0045, dSk=qs*cf*(shK.A-shC.A)/1e4, mdot=0.0029, dCool=[0.4,1.0].map(k=>k*mdot*(80/3.6)*1.18);

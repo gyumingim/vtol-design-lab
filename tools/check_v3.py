@@ -7,7 +7,7 @@ from shapely.geometry import Polygon, Point
 from shapely.ops import unary_union
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v3; C = make_v3.CP     # 클램프 핀 자리·크기
 DESK = pathlib.Path.home()/'Desktop'
-A = sys.argv[1:]; V2 = pathlib.Path(A[0]) if A else DESK/'출력_STL_075_v2'; V3 = pathlib.Path(A[1]) if len(A) > 1 else DESK/'출력_STL_075_v3'
+A = sys.argv[1:]; V2 = pathlib.Path(A[0]) if A else next(d for d in (DESK/'출력_STL_075_v3_src', DESK/'출력_STL_075_v2') if d.exists()); V3 = pathlib.Path(A[1]) if len(A) > 1 else DESK/'출력_STL_075_v3'
 p = v3_params.read(); R = {}; bad = []
 def ok(n, c, v=''): print('OK  ' if c else 'FAIL', n, v); R[n] = [bool(c), str(v)]; c or bad.append(n)
 def ld(f): t = trimesh.load(f); return t
@@ -93,8 +93,15 @@ def place(f, down, x0, x1, zr):      # down=+1: 꼬리 쪽이 바닥
     t = trimesh.Trimesh(w_, t.faces, process=False); t.apply_translation([0, -t.bounds[:, 1].mean(), zr-t.bounds[0][2]]); return man(t)
 slab = lambda a, b: O ^ m3.Manifold.cube([b-a, 300, 300]).translate([a, -150, -100])
 BP = []
-for i in range(4):                   # 바닥 홈이 파인 조각은 가장 낮은 점이 0.019 높음 (둘 중 맞는 쪽)
-    zr = slab(CUT[i], CUT[i+1]).bounding_box()[2]; BP.append(min((place(one(V3, f'01_몸통조각_{i+1}of4*'), (1, -1, 1, -1)[i], CUT[i], CUT[i+1], zr+d) for d in (0, .0192433)), key=lambda q: (q-O).volume()))
+def zfit(q0):                        # 조각의 가장 낮은 점이 겉모양 바닥보다 조금 높을 수 있음 (바닥 홈 0.019, 코 곡선 끝 0.006 등) -> 0~0.03 에서 밖으로 나간 부피가 가장 작은 높이 (삼분 탐색)
+    f = lambda d: (q0.translate([0, 0, d])-O).volume(); a, b = 0.0, 0.03
+    for _ in range(30):
+        m1, m2 = a+(b-a)/3, b-(b-a)/3
+        if f(m1) <= f(m2): b = m2
+        else: a = m1
+    return min((q0.translate([0, 0, d]) for d in (0, .0192433, (a+b)/2)), key=lambda q: (q-O).volume())
+for i in range(4):
+    zr = slab(CUT[i], CUT[i+1]).bounding_box()[2]; BP.append(zfit(place(one(V3, f'01_몸통조각_{i+1}of4*'), (1, -1, 1, -1)[i], CUT[i], CUT[i+1], zr)))
 for i, q in enumerate(BP): ok(f'몸통 조각 {i+1} 이 v2 겉모양 안', (q-O).volume() < 1.0, f'{(q-O).volume():.3f} mm3')
 for i in range(3): ok(f'몸통 조각 {i+1}↔{i+2} 겹침 0', (BP[i]^BP[i+1]).volume() < 0.5, f'{(BP[i]^BP[i+1]).volume():.3f}')
 BD = BP[0]+BP[1]+BP[2]+BP[3]; R['몸통 부피'] = [q.volume() for q in BP]
