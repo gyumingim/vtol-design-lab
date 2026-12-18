@@ -1,4 +1,4 @@
-"""출력_STL_075_v3 만들기: v2 STL + fuselage.html 치수 -> 날개 카본관 구멍 + 붐-날개 이음 블록.
+"""출력_STL_075_v3 만들기: v2 STL + fuselage.html 치수 -> 날개 조각 (카본관 구멍) + 이음 블록 + 속 빈 몸통 조각 + 부싱.
 쓰는 법: python tools/make_v3.py [v2 폴더] [v3 폴더]     (v2 는 읽기만 함)
 단위 mm, 좌표 = v2 STL 좌표 (x 뒤로, y 오른쪽, z 위). 관 크기·위치는 전부 v3_params.read() (페이지) 에서 온다."""
 import sys, json, shutil, pathlib, math
@@ -21,6 +21,14 @@ D_CLR, D_INS = 3.4, 4.0     # M3 통과 / 인서트 구멍 (페이지 MOUNT.hole
 CUTS = [193.5, None, 461.25, 587.25]   # 조각 경계 = 예전 분할 (258, 446.5, 615, 783) x 0.75. None = 블록 주머니 바깥 면
 ROD = (365*0.75, 3.2, 15.0)            # 조각끼리 맞추는 Ø3 핀: x (예전 365 x 0.75), 구멍 지름, 깊이
 N = 128
+TIP_DOWN = (0, 4)  # 날개 끝 쪽을 바닥에 놓는 조각 번호 (0 부터)
+ROOT_GAP = 0.2     # 날개 뿌리 <-> 몸통 겉면 틈
+# ---- 몸통
+BCUT = [-70, 152*0.75, 389*0.75, 620*0.75, 640]   # 예전 분할 (152, 389, 620) x 0.75
+SLV = 3.0          # 스파 통 벽
+PIN_BOSS = 3.0; PIN_IN = 41.0    # 뒤 핀 받침 벽 / 안쪽 끝 y
+X_SOLID = 73.6*7.5 # 여기서부터 뒤는 속이 참 (꼬리관 구멍만), 예전과 같음
+BUSH = (17.9, 10.1, 100.0)       # 스파 부싱 (페이지 글: OD 17.9 / ID 10.1 x 100)
 
 def man(t):
     t = trimesh.Trimesh(t.vertices, t.faces, process=True)
@@ -29,12 +37,16 @@ def man(t):
     if m.status() != m3.Error.NoError: raise SystemExit(f'매니폴드 아님: {m.status()}')
     return m
 def tm(m):
+    for k in (0, 1e-3, 3e-3, 1e-2):     # 이음선의 0.01 mm 아래 잔 모서리 정리 (STL 반올림 뒤에도 닫히게)
+        t = _tm(m.simplify(k) if k else m)
+        if t.is_watertight and t.is_winding_consistent: break
+    return t
+def _tm(m):
     g = m.to_mesh(); t = trimesh.Trimesh(g.vert_properties[:, :3], g.tri_verts, process=False); t.merge_vertices(); return t
 def cyl(a, b, d):      # 구멍이 작아지지 않게 다각형이 원 밖에 오도록 (외접)
     return man(trimesh.creation.cylinder(radius=d/2/math.cos(math.pi/N), segment=[a, b], sections=N))
 def box(x0, x1, y0, y1, z0, z1): return m3.Manifold.cube([x1-x0, y1-y0, z1-z0]).translate([x0, y0, z0])
 def add(*a): return m3.Manifold.batch_boolean(list(a), m3.OpType.Add)
-def ext(a, u, d): a = np.asarray(a, float); u = np.asarray(u, float)-a; return tuple(a+u/np.linalg.norm(u)*d)
 def prism_y(pts, y0, y1):   # (x,z) 다각형을 y 로 늘임
     h = m3.Manifold.hull_points([(x, y, z) for x, z in pts for y in (y0, y1)]); return h
 def mir(m): return m.mirror([0, 1, 0])
@@ -49,14 +61,18 @@ UP_R = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]     # 오른쪽 날개 조각: y(바깥
 UP_L = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]    # 왼쪽: -y -> 출력 Z
 UP_X = [[0, 1, 0], [0, 0, 1], [1, 0, 0]]     # 블록: 붐 축 x -> 출력 Z
 
+DN_X = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]    # 꼬리 쪽(+x)이 베드
+
 def design(p):
     X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
     rs, rb, hl, hw = p['sparD']/2, p['boomD']/2, p['jointLen']/2, p['boomD']/2+p['jointWall']
     a, b = p['oA'], p['oB']
     d = {}
-    # 바깥 관 (비스듬한 축) 구멍은 안쪽 관 구멍 끝까지 이어서, 조각 안 나눈 날개에서도 뿌리 쪽에서 넣을 수 있음. Al Ø10 봉도 이 안을 지남
-    d['bores'] = add(cyl((X, 30, Z), (X, p['sparEnd']+0.5, Z), p['sparD']+FIT),
-                     cyl(ext(a, b, -(a[1]-p['sparEnd'])), ext(b, a, -1.0), p['oSparD']+FIT),
+    # 바깥 관: 페이지는 비틀림 때문에 0.2도 기울어 있어 곧은 Al 봉이 0.43 mm 어긋남 -> 안쪽 관과 한 줄로 폄 (상반각 0 일 때만)
+    assert p['dih'] == 0, '상반각이 있으면 꺾인 봉이 필요함'
+    E = p['sparEnd']+0.5; k = 1/math.cos(math.pi/N); rI, rO = k*(p['sparD']+FIT)/2, k*(p['oSparD']+FIT)/2
+    bore = man(trimesh.creation.revolve([(0, 30), (rI, 30), (rI, E), (rO, E+rI-rO), (rO, b[1]+1), (0, b[1]+1)], sections=N))   # 굵기 바뀌는 곳은 45도 (세워 뽑을 때 처짐 없음)
+    d['bores'] = add(bore.rotate([-90, 0, 0]).translate([X, 0, Z]),
                      cyl((p['pinX'], 30, p['pinZ']), (p['pinX'], p['pinY1']+1, p['pinZ']), p['pinD']+PIN_FIT))
     # 블록 머리 (옆모습 x-z): 스파 고리 + 45도 어깨 (붐 축을 세워 출력할 때 서포트 없이) + 몸통 폭 +-hl
     def head(g, zlow):
@@ -76,15 +92,81 @@ def design(p):
     d['pocketY'] = (Y-hw-GAP, Y+hw+GAP)
     return d
 
+def loft(p, w, x0=-1e9, x1=1e9):
+    """페이지 몸통 단면을 w mm 안으로 줄인 덩어리. w = 숫자 또는 x 의 함수."""
+    I = p['insets']; R = p['rings']; xs = np.array([r[0] for r in R]); A = np.array([r[1] for r in R])   # [x, w, 점, (y,z)]
+    f = w if callable(w) else (lambda x: w)
+    q = sorted({float(x) for x in xs if x0 < x < x1} | {max(x0, xs[0]), min(x1, xs[-1])})
+    if callable(w): q = sorted(set(q) | {float(v) for v in np.arange(max(x0, xs[0]), min(x1, xs[-1]), 0.5)})
+    V = []
+    for x in q:
+        i = min(max(int(np.searchsorted(xs, x)), 1), len(xs)-1); t = (x-xs[i-1])/(xs[i]-xs[i-1]); B = A[i-1]*(1-t)+A[i]*t
+        j = min(max(int(np.searchsorted(I, f(x))), 1), len(I)-1); u = (f(x)-I[j-1])/(I[j]-I[j-1]); c = B[j-1]*(1-u)+B[j]*u
+        V += [(x, y, z) for y, z in c]
+    n = A.shape[2]; m = len(q); F = [[a, b+0, c] for i in range(m-1) for k in range(n) for a, b, c in
+        [(i*n+k, i*n+(k+1) % n, i*n+n+k), (i*n+(k+1) % n, i*n+n+(k+1) % n, i*n+n+k)]]
+    for e, s in ((0, 1), (m-1, -1)):
+        c = len(V); V.append(tuple(np.mean(V[e*n:e*n+n], 0))); F += [[c, e*n+(k+1) % n, e*n+k][::s] for k in range(n)]
+    for FF in (np.array(F), np.array(F)[:, ::-1]):
+        g = m3.Manifold(m3.Mesh(np.array(V, np.float32), np.array(FF, np.uint32)))
+        if g.status() == m3.Error.NoError and g.volume() > 0: return g
+    raise SystemExit(f'단면 잇기 실패 {g.status()}')
+def both(m): return add(m, mir(m))
+def clean(m, v=60):      # 부스러기 (60 mm3 아래) 버림
+    return add(*[c for c in m.decompose() if c.volume() > v])
+
+def fuselage(p, src):
+    """속 빈 몸통 4조각 + 이음 고리 2개 + 플러그. 음수 05 까지 뺀 것."""
+    X, Z, PX, PZ = p['sparX'], p['sparZ'], p['pinX'], p['pinZ']; W = p['wall']
+    comps = sorted(trimesh.load(next(src.glob('01_*'))).split(only_watertight=False), key=lambda t: -abs(t.volume))
+    outer = man(comps[0]); inside = add(*[man(c) for c in comps[1:] if abs(c.volume) > 1])
+    neg = add(*[man(c) for c in trimesh.load(next(src.glob('05_*'))).split(only_watertight=False)])
+    x0 = p['rings'][0][0]; XS = X_SOLID
+    cav = loft(p, lambda x: min(9.0, W+max(0.0, x-(XS-6))), x0, XS)
+    cav += loft(p, W, x0, x0+1).translate([-0.9, 0, 0])              # 코 입술 쪽 열기 (스피너·모터)
+    # 스파 통 (양 옆벽을 이음) + 천장까지 45도 받침 (조각 2 는 코 쪽이 바닥)
+    r = p['sparD']/2+FIT/2+SLV; s = r*math.sqrt(2); top = 30
+    arc = [(X+r*math.cos(t), Z+r*math.sin(t)) for t in np.linspace(0, 2*math.pi, 96, endpoint=False)]
+    sleeve = prism_y(arc, -70, 70)+prism_y([(X-r/math.sqrt(2), Z-r/math.sqrt(2)), (X+r/math.sqrt(2), Z+r/math.sqrt(2)), (X-s-top, Z+top), (X, Z+top)], -70, 70)
+    rp = p['pinD']/2+PIN_FIT/2+PIN_BOSS; t = rp/math.sqrt(2); yw = 60
+    pb = m3.Manifold.hull_points([(PX+rp*math.cos(a), y, PZ+rp*math.sin(a)) for a in np.linspace(0, 2*math.pi, 48, endpoint=False) for y in (PIN_IN, yw)]
+                                 + [(PX+rp+(yw-PIN_IN), yw, PZ+q) for q in (-rp*.8, rp*.8)])       # 조각 3 은 꼬리 쪽이 바닥: +x 로 45도 받침
+    liner = box(BCUT[1]-.5, 121, -41, 41, 0.4, 12)                                               # 바닥 홈 벽을 조각 2 바닥까지 늘림 (서포트 없이)
+    body = outer-(cav-add(inside, sleeve, both(pb), liner))
+    rb = (p['sparD']+FIT)/2; q2 = rb/math.sqrt(2); fl = rb+0.6     # 눕혀 뽑히는 구멍이라 꼬리 쪽을 45도 지붕 + 짧은 다리로 (서포트 없이)
+    roof = prism_y([(X+q2, Z-q2), (X+q2, Z+q2), (X+fl, Z+rb*math.sqrt(2)-fl), (X+fl, Z-rb*math.sqrt(2)+fl), (X, Z-1), (X, Z+1)], -80, 80)
+    bores = [cyl((X, -80, Z), (X, 80, Z), p['sparD']+FIT), roof, both(cyl((PX, p['pinY0']-0.5, PZ), (PX, 80, PZ), p['pinD']+PIN_FIT))]
+    # 코: 플러그 나사 (옆 2 + 위아래 2), 식힘 구멍 (예전 자리 x 0.75)
+    plug = man(trimesh.load(next(src.glob('19_*')))); bb = plug.bounding_box(); xm = (bb[0]+bb[3])/2; H = p['trZ']; D = p['plugDX']
+    bores += [cyl((xm+D, -60, H), (xm+D, 60, H), D_CLR), cyl((xm+D, 0, -10), (xm+D, 0, 110), D_CLR)]
+    q = lambda v: v*0.75
+    cool = both(add(box(q(5-85), q(20-85), q(6), q(16), q(30), q(62)), box(q(18), q(40), q(40), q(80), q(28), q(38))))
+    body = body-add(neg, *bores)-cool
+    plug = plug-add(cyl((xm, bb[1]-1, H), (xm, bb[1]+8, H), D_INS), cyl((xm, bb[4]-8, H), (xm, bb[4]+1, H), D_INS),
+                    cyl((xm, 0, bb[2]-1), (xm, 0, bb[2]+8), D_INS), cyl((xm, 0, bb[5]-8), (xm, 0, bb[5]+1), D_INS))
+    # 이음: 조각 2 -> 3 은 조각 2 에 붙은 입술, 1|2 와 3|4 는 둘 다 바닥 면이라 따로 뽑는 고리
+    # 꼬리 칸막이를 조각 3 바닥까지 두껍게 (안 하면 4.5 mm 떠서 뽑힘), 고리 들어갈 홈은 남김
+    c3 = BCUT[3]; tz = (neg ^ box(600, 610, -20, 20, 0, 90)).bounding_box(); tz = (tz[2]+tz[5])/2; boss = cyl((c3-10, 0, tz), (c3+4, 0, tz), 28.6)
+    body += loft(p, 5.3, c3-5, c3)-cyl((c3-9, 0, tz), (c3+9, 0, tz), 22.4)
+    c2 = BCUT[2]; lid = box(200, 400, -45, 45, 52, 120)
+    lip = (loft(p, W-0.3, c2-9, c2-0.05)+loft(p, 3.15, c2-2, c2+8))-loft(p, lambda x: W+min(2.15, max(-0.2, x-(c2-8))), c2-9.5, c2+9)
+    lip = lip-neg-lid-box(c2-12, c2+12, -42, 42, -5, 14)
+    coll = lambda a, b: loft(p, 3.15, a, b)-loft(p, 5.15, a-1, b+1)
+    P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
+    P[1] = P[1]+lip
+    col1 = coll(BCUT[1]-8, BCUT[1]+8)-box(BCUT[1]-2, 130, -41.6, 41.6, -5, 13); col2 = coll(c3-4, c3+8)-boss
+    return [clean(m) for m in P], [clean(col1), clean(col2)], plug, outer
+
 def main():
     src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else DESK/'출력_STL_075_v2'
     dst = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else DESK/'출력_STL_075_v3'
     dst.mkdir(exist_ok=True)
     p = v3_params.read(); D = design(p)
     for f in sorted(src.glob('*.stl')):
-        if not f.name.startswith('02_'): shutil.copy2(f, dst/f.name)
+        if f.name[:3] not in ('01_', '02_', '05_', '19_'): shutil.copy2(f, dst/f.name)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
-    wing = raw-add(D['bores'], D['pocket'], D['groove'])
+    FP, COL, plug, outer = fuselage(p, src)
+    wing = clean(raw-add(D['bores'], D['pocket'], D['groove'], loft(p, -ROOT_GAP, 100, 450)))
     save(wing, dst/'02_날개_오른쪽(+Y)_한덩어리_참고용_구멍있음_x0.75.stl')
     save(mir(wing), dst/'02_날개_왼쪽(-Y거울)_한덩어리_참고용_구멍있음_x0.75.stl')
     servo = man(trimesh.load(next(src.glob('04_*+Y*'))))
@@ -93,9 +175,16 @@ def main():
     w2 = wing-servo-rods
     for i in range(5):
         c = w2 ^ box(0, 600, ys[i], ys[i+1], -50, 200)
-        save(c, dst/f'02_날개조각_오른쪽_{i+1}of5_세움_x0.75.stl', UP_R)
-        save(mir(c), dst/f'02_날개조각_왼쪽_{i+1}of5_세움_x0.75.stl', UP_L)
+        a, b = (UP_L, UP_R) if i in TIP_DOWN else (UP_R, UP_L)        # 조각 1·5 는 날개 끝 쪽이 바닥
+        save(c, dst/f'02_날개조각_오른쪽_{i+1}of5_세움_x0.75.stl', a)
+        save(mir(c), dst/f'02_날개조각_왼쪽_{i+1}of5_세움_x0.75.stl', b)
     save(D['block'], dst/'20_붐날개_이음블록_PETG_같은것2개_x0.75.stl', UP_X)
+    for i, (m, ax) in enumerate(zip(FP, (DN_X, UP_X, DN_X, UP_X))):
+        save(m, dst/f"01_몸통조각_{i+1}of4_{('앞코', '가운데', '뒤', '꼬리쪽')[i]}_세움_x0.75.stl", ax)
+    save(COL[0], dst/'01_몸통_이음고리_조각1-2_x0.75.stl', UP_X); save(COL[1], dst/'01_몸통_이음고리_조각3-4_x0.75.stl', UP_X)
+    save(plug, dst/'19_코_모터받침플러그_PETG_인서트구멍추가_x0.75.stl', UP_X)
+    bu = man(trimesh.creation.annulus(BUSH[1]/2, BUSH[0]/2, BUSH[2], sections=96)); save(bu, dst/'21_스파부싱_PETG_같은것2개_x0.75.stl', np.eye(3))
+    p = {k: v for k, v in p.items() if k != 'rings'}
     q = dict(p, cuts=cuts, rod=ROD, pocketY=D['pocketY'], fit=FIT)
     json.dump(q, open(sys.argv[3], 'w'), indent=1) if len(sys.argv) > 3 else None
 def _midz(raw, y):

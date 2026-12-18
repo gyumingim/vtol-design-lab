@@ -12,6 +12,7 @@ b = trimesh.Trimesh(b0.vertices[:, [2, 0, 1]], b0.faces, process=False); b.apply
 def cut(ax, m, ax_i, at, c, i, j):
     from matplotlib.path import Path; from matplotlib.patches import PathPatch
     n = [0, 0, 0]; n[ax_i] = 1; o = [0, 0, 0]; o[ax_i] = at; s = m.section(plane_origin=o, plane_normal=n); V = []; C = []
+    if s is None: return
     for l in s.discrete:
         q = l[:, [i, j]]; V += list(q); C += [Path.MOVETO]+[Path.LINETO]*(len(q)-2)+[Path.CLOSEPOLY]
     import shapely; from shapely.geometry import Polygon
@@ -25,7 +26,7 @@ W, B, K = '#cfe0f5', '#7ee0b5', '#444'
 fig, A = plt.subplots(2, 1, figsize=(13, 9)); a = A[0]
 cut(a, w, 1, Y, W, 0, 2); cut(a, b, 1, Y+10, B, 0, 2); a.add_patch(Circle((X, Z), 10, fc=K)); a.add_patch(Rectangle((100, BZ-12.5), 290, 25, fc='#888', alpha=.5)); a.set(xlim=(130, 365), ylim=(22, 100), title=f'붐 자리 옆 단면 (날개·스파는 y={Y}, 블록은 y={Y+10}): 파랑 날개, 초록 블록, 검정 스파, 회색 붐')
 a = A[1]; cut(a, w, 0, X, W, 1, 2); cut(a, b, 0, X, B, 1, 2); a.add_patch(Circle((Y, BZ), 12.5, fc='#888', alpha=.6)); a.add_patch(Rectangle((40, Z-10), 335, 20, fc=K, alpha=.45))
-oa, ob = p['oA'], p['oB']; a.fill([oa[1], ob[1], ob[1], oa[1]], [oa[2]-6, ob[2]-6, ob[2]+6, oa[2]+6], color='#222', alpha=.5)
+oa, ob = [X, p['oA'][1], Z], [X, p['oB'][1], Z]; a.fill([oa[1], ob[1], ob[1], oa[1]], [oa[2]-6, ob[2]-6, ob[2]+6, oa[2]+6], color='#222', alpha=.5)
 for c in (193.5, 339.3, 461.25, 587.25): a.axvline(c, color='r', ls='--', lw=.8)
 a.set(xlim=(30, 720), ylim=(20, 105), title='스파 따라 자른 단면 (앞에서 봄). 빨강 점선 = 조각 경계', aspect=2)
 A[0].set_aspect('equal'); plt.tight_layout(); plt.savefig(O/'v3_단면_전체.png', dpi=110); plt.close()
@@ -44,3 +45,32 @@ fig = plt.figure(figsize=(17, 6)); P2 = one('02_날개조각_오른쪽_2of5*')
 for k, (m, c, v, t) in enumerate([(b0, B, (20, -60), '이음 블록 (출력 자세)'), (b, B, (15, -35), '이음 블록 (비행기 자세)'), (P2, '#9fc0ea', (35, 160), '날개 조각 2 (출력 자세, 아래쪽이 보임)')]):
     a = fig.add_subplot(1, 3, k+1, projection='3d'); show(a, m, c, 1, v); lim(a, m); a.set_title(t)
 plt.tight_layout(); plt.savefig(O/'v3_모습.png', dpi=110)
+
+plt.close()
+# ---- 몸통: 조각을 비행기 자리로
+XC = [-63.75, 114, 291.75, 465, 630]; V2 = V3.parent/'출력_STL_075_v2' if (V3.parent/'출력_STL_075_v2').exists() else pathlib.Path.home()/'Desktop'/'출력_STL_075_v2'
+zmin = [0.2, 0.02, 0.08, 20.7]; BP = []
+for i, dn in enumerate((1, 0, 1, 0)):
+    t = one(f'01_몸통조각_{i+1}of4*'); v = t.vertices; q = np.c_[(XC[i+1]-v[:, 2]) if dn else (XC[i]+v[:, 2]), v[:, 1] if dn else v[:, 0], v[:, 0] if dn else v[:, 1]]
+    t = trimesh.Trimesh(q, t.faces, process=False); t.apply_translation([0, -t.bounds[:, 1].mean(), zmin[i]-t.bounds[0][2]]); BP.append(t)
+LID = trimesh.load(next(V2.glob('10_*'))); C4 = ['#f5d9b8', '#f0c08a', '#f5d9b8', '#f0c08a']
+L_, W_, H_ = p['bat']; wl = one('02_날개_왼쪽*')
+fig, A = plt.subplots(3, 1, figsize=(15, 15)); a = A[0]
+for t, c in zip(BP, C4): cut(a, t, 1, 0.3, c, 0, 2)
+a.add_patch(Circle((X, Z), 10, fc=K)); a.add_patch(Rectangle((p['batX0'], p['batZ0']), L_, H_, fc='#8bd', alpha=.6)); a.add_patch(Rectangle((453, 35.5), 280, 22, fc='#888', alpha=.5))
+a.set(xlim=(-75, 640), ylim=(-5, 110), title='몸통 가운데 단면 (옆에서 봄): 검정 스파, 파랑 배터리, 회색 꼬리관. 색 바뀌는 곳 = 조각 경계')
+a = A[1]
+for t, c in zip(BP, C4): cut(a, t, 1, 47, c, 0, 2)
+a.add_patch(Circle((X, Z), 10, fc=K)); a.add_patch(Circle((p['pinX'], p['pinZ']), 3, fc=K)); a.set(xlim=(60, 420), ylim=(-5, 110), title='y = 47 단면 (옆벽 근처): 스파 통, 뒤 핀 받침')
+a = A[2]
+for t, c in zip(BP, C4): cut(a, t, 2, p['pinZ'], c, 0, 1)
+for m in (w, wl): cut(a, m, 2, p['pinZ'], W, 0, 1)
+a.add_patch(Rectangle((X-7, -120), 14, 240, fc=K, alpha=.6))
+for s in (1, -1): a.add_patch(Rectangle((p['pinX']-3, min(s*p['pinY0'], s*p['pinY1'])), 6, 46.5, fc='r'))
+a.set(xlim=(90, 420), ylim=(-115, 115), title='위에서 본 단면 (뒤 핀 높이): 파랑 날개, 빨강 뒤 핀, 검정 스파')
+for a in A: a.set_aspect('equal'); a.grid(alpha=.3)
+plt.tight_layout(); plt.savefig(O/'v3_몸통_단면.png', dpi=100); plt.close()
+fig = plt.figure(figsize=(18, 11))
+for k, (g, v) in enumerate([('01_몸통조각_1of4*', (25, 130)), ('01_몸통조각_2of4*', (25, 200)), ('01_몸통조각_3of4*', (25, 60)), ('01_몸통조각_4of4*', (25, 60)), ('01_몸통_이음고리_조각1-2*', (35, -60)), ('01_몸통_이음고리_조각3-4*', (35, -60)), ('02_날개조각_오른쪽_1of5*', (15, 20)), ('02_날개조각_오른쪽_5of5*', (15, 110))]):
+    m = one(g); a = fig.add_subplot(2, 4, k+1, projection='3d'); show(a, m, '#e9b87c' if k < 6 else '#9fc0ea', 1, v); lim(a, m); a.set_title(g.strip('*')+' (출력 자세)', fontsize=10)
+plt.tight_layout(); plt.savefig(O/'v3_몸통_조각.png', dpi=90)

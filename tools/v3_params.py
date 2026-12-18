@@ -5,13 +5,16 @@ from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(__file__).resolve().parent.parent
 URL = 'http://v3.local/fuselage.html'
 JS = r'''
+const INS=[-0.2,0,3,3.15,5.15,9];   // 몸통 단면을 안쪽으로 줄인 선 (mm, 음수 = 바깥)
 window.__v3=()=>{ const p=effW(hwP(P)), k=10*SC, sp=sparPos(p,p.sparX/100), pn=sparPos(p,p.pinX/100), kY=kinkY(p),
   yO=kY+(p.b/2-kY)*p.oSparF/100, A=sparAt(p,kY+0.5,sp.x), B=sparAt(p,yO,sp.x), ti=lastTail.info, hwp=section(pn.x,p).hw;
  return { SC, sparD:p.sparD*k, sparX:sp.x*k, sparZ:sp.z*k, sparEnd:p.sparL/2*k, sparTh:sp.th*k,
   oSparD:p.oSparD*k, oA:[A.x*k,kY*k,A.z*k], oB:[B.x*k,yO*k,B.z*k], oThA:A.th*k, oThB:B.th*k,
   pinD:RZ(0.6)*k, pinX:pn.x*k, pinZ:pn.z*k, pinY0:(hwp-1.2)*k, pinY1:(hwp+5.0)*k, bodyHalfW:p.W/2*k,
   boomD:p.boomD*k, boomY:p.boomY*k, boomZ:ti.zb*k, boomX0:ti.xStart*k, boomX1:ti.xEnd*k, liftX:[ti.xF*k,ti.xR*k],
-  jointLen:6*k, jointWall:RZ(0.4)*k, dih:p.dih, wash:p.wash, b:p.b*k, cr:p.cr*k }; };
+  jointLen:6*k,
+  trZ:trZ(p)*k, plugDX:NW(0,p)*k, bat:[p.batL*k,p.batW*k,p.batH*k], batX0:window.__dbg.BAT.x0*k, batZ0:(window.__dbg.BAT.z0+p.wall)*k,
+  wall:p.wall*k, insets:INS, rings:stations(p).map(x=>{ const s=section(x,p); return [NW(x,p)*k, INS.map(w=>ring(insetSec(s,w/k)).map(q=>[+(q[0]*k).toFixed(5),+(q[1]*k).toFixed(5)]))]; }), jointWall:RZ(0.4)*k, dih:p.dih, wash:p.wash, b:p.b*k, cr:p.cr*k }; };
 '''
 def read():
     exe = sorted(pathlib.Path.home().glob('AppData/Local/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-win64/chrome-headless-shell.exe'))
