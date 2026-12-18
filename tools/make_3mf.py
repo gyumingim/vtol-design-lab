@@ -31,16 +31,32 @@ SUP = dict(enable_support='1'); SU2 = dict(SUP, support_threshold_angle='20', su
 SH = dict(top_shell_layers='6', bottom_shell_layers='4')      # PETG 힘받는 부품은 위 6 · 아래 4 겹 (블록 무게를 잰 설정)
 ROT = dict(tipdown=[[1, 0, 0], [0, 0, 1], [0, -1, 0]], side=[[0, 0, 1], [1, 0, 0], [0, 1, 0]], flip=[[1, 0, 0], [0, -1, 0], [0, 0, -1]], xdown=[[0, 1, 0], [0, 0, 1], [1, 0, 0]], xup=[[0, 0, 1], [0, 1, 0], [-1, 0, 0]])
 # (STL 이름 앞부분, 설정, 높이 범위 [(아래, 위, 설정)], 돌리기, 덩어리 고르기)
-def P(stl, cfg=None, rng=(), rot=None, pick=None): return dict(stl=stl, cfg=cfg or {}, rng=list(rng), rot=rot, pick=pick)
-def wing(s, i):
-    r = {1: [(70, 999, w(2, 15))], 2: [(109, 999, w(3, 25))], 3: [(0, 4, w(3, 25)), (25, 47, w(2, 15))]}.get(i, [])
-    return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, r)
+def P(stl, cfg=None, rng=(), rot=None, pick=None, mods=None): return dict(stl=stl, cfg=cfg or {}, rng=list(rng), rot=rot, pick=pick, mods=mods)
+# ---- 부분 보강 (수정자 볼륨). 비행기 좌표 (오른쪽), 왼쪽은 거울. 채움만 바꿈 -> 겉벽이 안 끊김.
+#   껍질 = 구멍 둘레 100 % 동심원 채움 (벽을 1줄 / 2줄 더한 것과 같은 두께), 채움 = 힘이 들어오는 자리의 속 채움
+SX, SZ, PX, PZ = 182.556, 77.707, M.CP['x'], M.CP['z']      # 스파, 클램프 핀
+W1, W2 = 1.1, 1.5                # 구멍 가장자리에서 껍질 바깥까지 (구멍 보정 0.1 + 벽 0.5 + 0.45 / 0.9)
+SHELL = dict(sparse_infill_density='100%', sparse_infill_pattern='concentric'); fill = lambda n: dict(sparse_infill_density=f'{n}%')
+def cy(x, z, d, e, y0, y1): return M.cyl((x, y0, z), (x, y1, z), d+2*e)
+def bx(x0, x1, y0, y1, z0=0, z1=150): return M.box(x0, x1, y0, y1, z0, z1)
+def wingmods(i):
+    if i == 1: return [('커넥터 자리 채움', bx(197, 248, 30, 60), fill(15)),
+                       ('뿌리 스파 채움', bx(SX-15, SX+15, 30, 82), fill(15)), ('핀 채움', bx(PX-11, PX+11, 30, 125), fill(15)),
+                       ('뿌리 스파 껍질', cy(SX, SZ, 20.4, W1, 30, 95), SHELL), ('핀 껍질', cy(PX, PZ, 10.3, W1, 30, 125), SHELL)]
+    if i == 2: return [('블록 주머니 채움', bx(SX-28, SX+28, 298, 345), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, 290, 306), SHELL), ('블록 주머니 껍질', 'pocket', SHELL)]
+    if i == 3: return [('주머니 옆 채움', bx(SX-28, SX+28, 335, 344), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, 364, 392), fill(15)), ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, 335, 345), SHELL),
+                       ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, 360, 381), SHELL), ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, 376, 400), SHELL)]
+    return []
+def bodymods():      # 몸통 조각 2: 벽 3 mm 속을 50 % 로 (벽 2줄과 비슷한 양)
+    return [('스파 통', cy(SX, SZ, 20.4, 3.6, -60, 60), fill(50)), ('스파 통 옆벽', bx(SX-22, SX+22, 48, 60, SZ-22, 100)+bx(SX-22, SX+22, -60, -48, SZ-22, 100), fill(50)),
+            ('클램프 옆벽', bx(250, 284, 48, 60, 34, 83)+bx(250, 284, -60, -48, 34, 83), fill(50))]
+def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 else None)
 CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
 clampset = lambda s: [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
 BLOCK = P('20_', dict(w(4, 15), **SH)); BUSH = P('21_', w(4, 100))
 JOBS = {
  'PLA_0_클램프시험대': ('PLA', [('시험대', [P('23_시험대_몸통벽', dict(w(2, 15), brim_width='5')), P('23_시험대_날개토막', dict(w(2, 15)))])]),
- 'PLA_1_몸통': ('PLA', [('몸통 1 앞코', [P('01_몸통조각_1of4')]), ('몸통 2 가운데 (서포트)', [P('01_몸통조각_2of4', SU2, [(50, 86, w(2, 15)), (138, 167, w(2, 15))])]),
+ 'PLA_1_몸통': ('PLA', [('몸통 1 앞코', [P('01_몸통조각_1of4')]), ('몸통 2 가운데 (서포트)', [P('01_몸통조각_2of4', SU2, mods=(bodymods, None, '오른쪽'))]),
                       ('몸통 3 뒤 (서포트)', [P('01_몸통조각_3of4', SU2)]), ('몸통 4 + 이음고리 2', [P('01_몸통조각_4of4'), P('01_몸통_이음고리_조각1-2', w(3)), P('01_몸통_이음고리_조각3-4', w(3))])]),
  'PLA_2_날개': ('PLA', [(f'날개 {i} 오른쪽+왼쪽'+(' (서포트)' if i == 1 else ''), [wing('오른쪽', i), wing('왼쪽', i)]) for i in range(1, 6)]),
  'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
@@ -71,6 +87,30 @@ def solid(src, part):
         t = best[1]
     t.vertices -= [*t.bounds.mean(0)[:2], t.bounds[0][2]]; assert t.is_watertight and t.volume > 0, part['stl']
     return f[0].stem+(f"_{part['pick']}" if part['pick'] else ''), t
+def modmesh(src, part, t):
+    """수정자 볼륨을 조각의 출력 자리로 옮김 (save() 와 같은 축 바꿈 + 같은 이동)."""
+    if not part['mods']: return []
+    fn, i, s = part['mods']; L = fn(i) if i else fn()
+    if i:
+        ref = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); D = M.design(params()); ys = [0, 193.5, D['pocketY'][1], 461.25]
+        ref = ref ^ bx(0, 600, ys[i-1], ys[i], -50, 200); tip = i-1 in M.TIP_DOWN; ax = (M.UP_L if tip else M.UP_R) if s == '오른쪽' else (M.UP_R if tip else M.UP_L)
+        shell = M.add(*[D['pocket'].translate([a, 0, c]) for a, c in [(W2*math.cos(q), W2*math.sin(q)) for q in np.linspace(0, 2*math.pi, 17)[:16]]])^bx(0, 600, 303, 339.3)
+        L = [(n, shell if isinstance(m, str) else m, c) for n, m, c in L]
+        if s == '왼쪽': ref = M.mir(ref); L = [(n, M.mir(m), c) for n, m, c in L]
+        r = M.tm(ref)
+    else: ax = M.UP_X; r = None
+    A = np.array(ax, float); out = []
+    if r is not None: q = r.vertices@A.T; off = -np.array([*(q.min(0)+q.max(0))[:2]/2, q[:, 2].min()])
+    else: off = np.array([0, -(t.extents[1]/2+.0), -114.0]); off[1] = -t.extents[1]/2-BODYZ
+    if r is not None: assert np.allclose(np.ptp(q, 0), t.extents, atol=.02), (np.ptp(q, 0), t.extents)
+    for n, m, c in L:
+        k = M.tm(m); k.vertices = k.vertices@A.T+off; h = M.man(k)^M.box(-200, 200, -200, 200, -1, t.extents[2]+1); k = M.tm(h); assert k.is_watertight; hit = (h^M.man(t)).volume(); assert hit > 5, n; out.append((n, k, c, hit))
+    return out
+BODYZ = 0.0192      # 몸통 조각 2 의 가장 낮은 점 (z)
+_P = []
+def params():
+    if not _P: import v3_params; _P.append(v3_params.read())
+    return _P[0]
 def layout(parts):     # 큰 것부터 줄 세우기. 앞왼쪽 18x28 (P1S 못 쓰는 자리) 은 피함
     gap = 8; it = []
     for i, (n, t, p) in enumerate(parts):
@@ -101,11 +141,12 @@ def build(src, out, plates, proj):
     for j, (pname, parts) in enumerate(plates):
         S = [(*solid(src, p), p) for p in parts]; pos = layout(S); ox, oy = (j % cols)*STRIDE, -(j//cols)*STRIDE; inst = []
         for i, (name, t, p) in enumerate(S):
-            k += 1; cx, cy, r = pos[i]; V, F = t.vertices, t.faces; mid, oid = 2*k-1, 2*k; H = float(t.extents[2]); p = dict(p, rng=[(a, min(b, math.ceil(H*5+1)/5), c) for a, b, c in p['rng']])
-            res.append(f'<object id="{mid}" type="model"><mesh><vertices>'+''.join(f'<vertex x="{a:.5f}" y="{b:.5f}" z="{c:.5f}"/>' for a, b, c in V)+'</vertices><triangles>'+''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in F)+f'</triangles></mesh></object><object id="{oid}" type="model"><components><component objectid="{mid}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/></components></object>')
-            items.append(f'<item objectid="{oid}" transform="{"0 1 0 -1 0 0" if r else "1 0 0 0 1 0"} 0 0 1 {cx+ox:.4f} {cy+oy:.4f} 0" printable="1"/>')
-            cfg.append(f'<object id="{oid}"><metadata key="name" value="{name}"/><metadata key="extruder" value="1"/>'+''.join(f'<metadata key="{a}" value="{b}"/>' for a, b in p['cfg'].items())+f'<part id="{mid}" subtype="normal_part"><metadata key="name" value="{name}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/></part></object>')
-            inst.append(f'<model_instance><metadata key="object_id" value="{oid}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="{100+k}"/></model_instance>'); rng.append((k, p)); info.append(dict(plate=j+1, id=k, name=name, H=H, cfg=p['cfg'], rng=p['rng']))
+            k += 1; cx, cyy, r = pos[i]; ML = modmesh(src, p, t); V, F = t.vertices, t.faces; mid, oid = 20*k-19, 20*k; H = float(t.extents[2]); p = dict(p, rng=[(a, min(b, math.ceil(H*5+1)/5), c) for a, b, c in p['rng']])
+            mesh = lambda q, V, F: f'<object id="{q}" type="model"><mesh><vertices>'+''.join(f'<vertex x="{a:.5f}" y="{b:.5f}" z="{c:.5f}"/>' for a, b, c in V)+'</vertices><triangles>'+''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in F)+'</triangles></mesh></object>'
+            res.append(mesh(mid, V, F)+''.join(mesh(mid+1+q, m.vertices, m.faces) for q, (_, m, _, _) in enumerate(ML))+f'<object id="{oid}" type="model"><components>'+''.join(f'<component objectid="{mid+q}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>' for q in range(len(ML)+1))+'</components></object>')
+            items.append(f'<item objectid="{oid}" transform="{"0 1 0 -1 0 0" if r else "1 0 0 0 1 0"} 0 0 1 {cx+ox:.4f} {cyy+oy:.4f} 0" printable="1"/>')
+            cfg.append(f'<object id="{oid}"><metadata key="name" value="{name}"/><metadata key="extruder" value="1"/>'+''.join(f'<metadata key="{a}" value="{b}"/>' for a, b in p['cfg'].items())+f'<part id="{mid}" subtype="normal_part"><metadata key="name" value="{name}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/></part>'+''.join(f'<part id="{mid+1+q}" subtype="modifier_part"><metadata key="name" value="{n}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>'+''.join(f'<metadata key="{a}" value="{b}"/>' for a, b in c.items())+'</part>' for q, (n, _, c, _) in enumerate(ML))+'</object>')
+            inst.append(f'<model_instance><metadata key="object_id" value="{oid}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="{100+k}"/></model_instance>'); rng.append((k, p)); info.append(dict(plate=j+1, id=k, name=name, H=H, cfg=p['cfg'], rng=p['rng'], mods=[dict(name=n, cfg=c, vol=round(v)) for n, _, c, v in ML]))
         pl.append(f'<plate><metadata key="plater_id" value="{j+1}"/><metadata key="plater_name" value="{pname}"/><metadata key="locked" value="false"/>'+''.join(inst)+'</plate>')
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
