@@ -17,12 +17,12 @@ def man(t):
     m = m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); return m
 def cyl(a, b, d): return man(trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=180))
 one = lambda d, g: next(iter(sorted(d.glob(g))))
-fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '19_', '20_', '21_', '22_')]
+fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '19_', '20_', '21_', '22_')]
 for f in new:
     t = ld(f); ok('닫힘+양의 부피 '+f.name, t.is_watertight and t.is_winding_consistent and t.volume > 0 and t.body_count == 1, f'{t.volume/1000:.2f} cm3, 덩어리 {t.body_count}')
     if '한덩어리' not in f.name: ok('240 안 '+f.name, max(t.extents) <= 240, np.round(t.extents, 1))
 for f in sorted(V2.glob('*.stl')):
-    if f.name[:3] not in ('01_', '02_', '05_', '19_'): ok('v2 와 같은 파일 '+f.name, hashlib.md5(f.read_bytes()).digest() == hashlib.md5((V3/f.name).read_bytes()).digest())
+    if f.name[:3] not in ('01_', '02_', '03_', '05_', '19_'): ok('v2 와 같은 파일 '+f.name, hashlib.md5(f.read_bytes()).digest() == hashlib.md5((V3/f.name).read_bytes()).digest())
 wt = ld(one(V3, '02_날개_오른쪽*')); lt = ld(one(V3, '02_날개_왼쪽*')); rt = ld(one(V2, '02_*+Y*')); w = man(wt); raw = man(rt)
 half = lambda m: m ^ m3.Manifold.cube([900, 900, 300]).translate([-100, 56, -50])      # 몸통 밖
 dB = np.abs(np.array(half(w).bounding_box())-half(raw).bounding_box()).max(); ok('몸통 밖 겉크기 = v2', dB < 2e-3, f'{dB:.4f}'); ok('새 날개가 v2 날개 안', (w-raw).volume() < .5, f'{(w-raw).volume():.3f} mm3'); print('뿌리 바뀐 크기', np.round(wt.bounds-rt.bounds, 2).tolist())
@@ -42,7 +42,7 @@ for n, t in tubes.items():
         ok(f'{n} 과 {m} 겹침 0', (t^s).volume() < 1e-3, f'{(t^s).volume():.4f} mm3, 틈 {t.min_gap(s, 30):.2f} mm')
 ok('블록 ↔ 날개 겹침 0', (bl^w).volume() < 1e-3, f'{(bl^w).volume():.4f} mm3, 최소 틈 {bl.min_gap(w, 5):.2f}')
 servo = man(ld(one(V3, '04_*+Y*'))); ok('블록 ↔ 서보 주머니', bl.min_gap(servo, 200) > 5, f'{bl.min_gap(servo, 200):.1f} mm'); ok('스파 구멍 ↔ 서보 주머니', min(t.min_gap(servo, 200) for t in tubes.values()) > 5, f'{min(t.min_gap(servo, 200) for k, t in tubes.items() if "붐" not in k):.1f} mm')
-ay = ld(one(V3, '03_*+Y*')).bounds[0][1]; ok('블록 ↔ 에일러론 (y 간격)', ay > Y+hw+5, f'{ay-Y-hw:.1f} mm')
+ay = ld(one(V2, '03_*+Y*')).bounds[0][1]; ok('블록 ↔ 에일러론 (y 간격)', ay > Y+hw+5, f'{ay-Y-hw:.1f} mm')
 # 조립: 블록을 밑에서 똑바로 올림 / 스파를 뿌리에서 밀어 넣음 / 붐을 앞에서 밀어 넣음 / 드라이버
 ok('블록 밑에서 끼우기 (40 mm 내림, 2 mm 씩)', max((bl.translate([0, 0, -d])^w).volume() for d in range(0, 42, 2)) < 1e-3)
 ok('안쪽 스파를 뿌리에서 밀기', (cyl((X, -400, Z), (X, E, Z), 20)^(w+bl)).volume() < 1e-3)
@@ -69,9 +69,23 @@ R['앞뒤 살'] = [float(X-p['jointLen']/2-.3-ro.bounds[0]), float(ro.bounds[2]-
 rv = raw.volume()-w.volume(); y0 = 39.4
 parts = {n: (raw^(t)).volume() for n, t in {'안쪽': cyl((X, 30, Z), (X, E+.5, Z), 20.4), '바깥': cyl(oa-u*3.25, ob+u, 12.4), '핀': cyl((C['x'], 30, C['z']), (C['x'], 121, C['z']), 10.3)}.items()}
 R['부피'] = dict(뺀=rv, **parts); print('뺀 부피', round(rv/1000, 2), {k: round(v/1000, 2) for k, v in parts.items()}, '주머니+홈(나머지 추정)', round((rv-sum(parts.values()))/1000, 2))
-ps = [ld(f) for f in fs if '조각_오른쪽' in f.name]; sv = (raw^servo).volume(); R['조각합'] = sum(t.volume for t in ps); print('조각 합', round(R['조각합']/1000, 2), '한덩어리', round(wt.volume/1000, 2), '서보', round(sv/1000, 2))
-for a_, b_ in zip([f for f in fs if '조각_오른쪽' in f.name], [f for f in fs if '조각_왼쪽' in f.name]):
+ps = [ld(f) for f in fs if '날개조각_오른쪽' in f.name]; sv = (raw^servo).volume(); R['조각합'] = sum(t.volume for t in ps); print('조각 합', round(R['조각합']/1000, 2), '한덩어리', round(wt.volume/1000, 2), '서보', round(sv/1000, 2))
+for a_, b_ in zip([f for f in fs if '날개조각_오른쪽' in f.name], [f for f in fs if '날개조각_왼쪽' in f.name]):
     q, r = ld(a_), ld(b_); ok('거울 '+a_.name[:16], abs(q.volume-r.volume) < 1 and np.allclose(sorted(q.extents), sorted(r.extents), atol=1e-3), f'{q.volume/1000:.2f}')
+# ---- 에일러론 조각: 저장된 출력 자세 -> 비행기 자리로 되돌려 v2 원본과 비교
+at = ld(one(V2, '03_*+Y*')); at.merge_vertices(); at.fix_normals(); ar = man(at); AY = make_v3.AIL['y']
+def ail(side, n):      # 오른쪽 안쪽·왼쪽 바깥쪽: z = -y / 나머지: 출력 (x,y,z) -> 비행기 (y,z,x)
+    t = ld(one(V3, f'03_에일러론조각_{side}_{n}*')); v = t.vertices; d = (side == '오른쪽') == (n == '안쪽'); v = np.c_[v[:, 0], -v[:, 2], v[:, 1]] if d else v[:, [1, 2, 0]]
+    t = trimesh.Trimesh(v, t.faces, process=False); s = 1 if side == '오른쪽' else -1; L, H = (at.bounds[0][1], AY) if n == '안쪽' else (AY, at.bounds[1][1])
+    ref = ar ^ m3.Manifold.cube([900, H-L, 300]).translate([0, L, -50]); rb = np.array(ref.bounding_box()); lo = np.array([rb[0], min(s*L, s*H), rb[2]]); t.apply_translation(lo-t.bounds[0]); return t, ref, s
+for side in ('오른쪽', '왼쪽'):
+    for n in ('안쪽', '바깥쪽'):
+        t, ref, s = ail(side, n); m = man(t).mirror([0, 1, 0]) if s < 0 else man(t); rods = [cyl((x, AY-15, z), (x, AY+15, z), 3) for x, z in make_v3.AIL['rods']]
+        ok(f'에일러론 {side} {n}: 원본 안, 봉 구멍만 다름', (m-ref).volume() < .5 and abs((ref-m).volume()-2*(math.pi*1.6**2*15+math.pi*1.6**3/3)) < 3, f'밖 {(m-ref).volume():.3f}, 뺀 {(ref-m).volume():.1f} mm3')
+        ok(f'에일러론 {side} {n}: Ø3 봉 2개 겹침 0', sum((r_^m).volume() for r_ in rods) < 1e-3)
+        g = ld(one(V3, f'03_에일러론조각_{side}_{n}*')); dn = (g.face_normals[:, 2] < -math.cos(math.radians(45))-1e-3) & (g.triangles_center[:, 2] > .05); oh = float(g.area_faces[dn].sum()); ok(f'에일러론 {side} {n}: 45도 넘게 뜬 면 0', oh < .5, f'{oh:.2f} mm2, 바닥 {g.area_faces[(g.face_normals[:, 2] < -.99) & (g.triangles_center[:, 2] < .05)].sum():.0f} mm2')
+        q = sec(t, s*AY-s*(1 if n == '안쪽' else -1)*3); out = max(q, key=lambda k: k.area); hs = [k for k in q if k is not out]; ok(f'에일러론 {side} {n}: 봉 구멍 2개, 살 1.5 넘음', len(hs) == 2 and min(h.distance(out.exterior) for h in hs) > 1.5, [round(h.distance(out.exterior), 2) for h in hs])
+ok('에일러론 ↔ 날개 겹침 0', (ar^w).volume() < 1, f'{(ar^w).volume():.2f} mm3, 틈 {ar.min_gap(w, 20):.2f}')
 # ---- 몸통: 출력 자세 -> 비행기 자리 (x 는 분할 자리, y 는 가운데, z 는 v2 겉모양 바닥에 맞춤)
 O = man(max(ld(one(V2, '01_*')).split(only_watertight=False), key=lambda t: abs(t.volume))); CUT = [-63.75, 114.0, 291.75, 465.0, 630.0]
 def place(f, down, x0, x1, zr):      # down=+1: 꼬리 쪽이 바닥

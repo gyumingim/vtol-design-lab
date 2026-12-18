@@ -35,6 +35,9 @@ W_PWR = (213.0, 75.45, 10.0)     # 14 AWG 2가닥 (바깥 Ø3.5 가정)
 W_SIG = (235.5, 74.35, 9.0)      # 신호선 7가닥 (Ø1.7 이하 가정), 3핀 서보 커넥터 (7.6 x 2.5) 도 지나감
 W_OUT = (287.0, 309.0)           # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y
 
+# ---- 에일러론: 가운데 (y) 를 잘라 두 조각, Ø3 봉 2개로 맞춤
+AIL = dict(y=541.5, rods=((306.0, 73.3), (320.0, 72.0)), d=3.2, deep=15.0)   # (x, z) = 자른 면에서 두께 가운데
+
 # ---- 날개-몸통 레버 클램프 (예전 1.0 클램프 방식: 홈 판 핀 + 턱 + 편심 레버). 실제 mm, 오른쪽 기준
 CP = dict(x=266.0, z=74.5, d=10.0, y0=39.2, L=81.0, gd=7.0, g0=41.5, g1=45.5,   # 핀 Ø10 x 81 (예전과 같음), 홈 Ø7 x 4 = y 41.5~45.5
           drop=28.5, e=2.0, rc=5.9, ang=115.0, arm=40.0, wedge=6.0, lift=0.15)  # 레버 축은 핀 아래 28.5, 편심 2, 115도. 턱 쐐기 1:6, 핀을 위로 0.15 밀어 붙임
@@ -123,6 +126,13 @@ def clamp():
     lev -= add(Y(0, d, 1.65, 20, 60), Y(0, d, 3.2, 20, 33.4))
     return body, jaw, lev
 
+def aileron(src):
+    """오른쪽 에일러론 (안쪽, 바깥쪽) 조각. v2 파일은 면 방향이 섞여 있어 먼저 바로잡음 (모양은 그대로)."""
+    t = trimesh.load(next(src.glob('03_*+Y*'))); t.merge_vertices(); t.fix_normals(); a = man(t); y, r, h = AIL['y'], AIL['d']/2/math.cos(math.pi/N), AIL['deep']
+    rod = man(trimesh.creation.revolve([(0, -h-r), (r, -h), (r, h), (0, h+r)], sections=N)).rotate([-90, 0, 0])    # 끝은 45도 원뿔 -> 세워 뽑을 때 뜬 천장 없음
+    a -= add(*[rod.translate([x, y, z]) for x, z in AIL['rods']])
+    return a ^ box(0, 600, 0, y, -50, 200), a ^ box(0, 600, y, 900, -50, 200)
+
 def loft(p, w, x0=-1e9, x1=1e9):
     """페이지 몸통 단면을 w mm 안으로 줄인 덩어리. w = 숫자 또는 x 의 함수."""
     I = p['insets']; R = p['rings']; xs = np.array([r[0] for r in R]); A = np.array([r[1] for r in R])   # [x, w, 점, (y,z)]
@@ -197,7 +207,7 @@ def main():
     dst.mkdir(exist_ok=True)
     p = v3_params.read(); D = design(p)
     for f in sorted(src.glob('*.stl')):
-        if f.name[:3] not in ('01_', '02_', '05_', '19_'): shutil.copy2(f, dst/f.name)
+        if f.name[:3] not in ('01_', '02_', '03_', '05_', '19_'): shutil.copy2(f, dst/f.name)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
     FP, COL, plug, seat = fuselage(p, src)
     wing = clean(raw-add(D['bores'], D['pocket'], D['groove'], D['wires'], seat, loft(p, -ROOT_GAP, 100, 450)))
@@ -212,6 +222,8 @@ def main():
         a, b = (UP_L, UP_R) if i in TIP_DOWN else (UP_R, UP_L)        # 조각 1·5 는 날개 끝 쪽이 바닥
         save(c, dst/f'02_날개조각_오른쪽_{i+1}of5_세움_x0.75.stl', a)
         save(mir(c), dst/f'02_날개조각_왼쪽_{i+1}of5_세움_x0.75.stl', b)
+    for m, n, a, b in zip(aileron(src), ('안쪽', '바깥쪽'), (UP_L, UP_R), (UP_R, UP_L)):      # 둘 다 자른 면이 바닥
+        save(m, dst/f'03_에일러론조각_오른쪽_{n}_세움_x0.75.stl', a); save(mir(m), dst/f'03_에일러론조각_왼쪽_{n}_세움_x0.75.stl', b)
     save(D['block'], dst/'20_붐날개_이음블록_PETG_같은것2개_x0.75.stl', UP_X)
     for i, (m, ax) in enumerate(zip(FP, (DN_X, UP_X, DN_X, UP_X))):
         save(m, dst/f"01_몸통조각_{i+1}of4_{('앞코', '가운데', '뒤', '꼬리쪽')[i]}_세움_x0.75.stl", ax)
