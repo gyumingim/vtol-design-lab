@@ -28,7 +28,7 @@ button{margin:5px 4px 0 0;padding:4px 8px;border:1px solid #bbb;background:#fff;
 <label><input type="checkbox" id="prop"> 프롭 보이기</label>
 <label><input type="checkbox" id="cgm" checked> 무게중심 · 스파 표시</label>
 <div><button data-v="side">옆</button><button data-v="top">위</button><button data-v="iso">비스듬히</button><button data-v="front">앞</button></div>
-<div style="margin-top:8px;line-height:1.5"><b>무게중심</b> <span style="color:#c0392b">약 269 mm</span> (계산 268 + GPS 원래 자리, 추정)<br>목표 <span style="color:#0b6e4f">261~272</span> · 뒤 한계 283<br><span class="note">숫자 = 진짜 코끝에서 mm. ①~⑤ 배치, 6S 배터리는 4S 칸 크기로 그림 (실물 미확인).</span></div>
+<div style="margin-top:8px;line-height:1.5"><b>무게중심</b> <span style="color:#c0392b"><span id="cgt"></span> mm</span> (계산 268 + GPS·ESC 자리, 추정)<br>목표 <span style="color:#0b6e4f">261~272</span> · 뒤 한계 283<br><span class="note">숫자 = 진짜 코끝에서 mm. ①~⑤ 배치, 6S 배터리는 4S 칸 크기로 그림 (실물 미확인).</span></div>
 <div style="margin-top:6px"><a href="index.html">← 전체 조립 보기</a></div></div>
 <div id="list" class="panel"><b>부품 (표 클릭 = 그 부품 강조)</b><table id="tb"></table></div>
 <div id="help">끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 옮기기</div>
@@ -62,6 +62,7 @@ D.boxes.forEach((b, i) => { const [l, w, h] = b.size; const m = new THREE.Mesh(n
   m.position.set(b.x, b.y, b.z0 + h/2); m.renderOrder = 3; root.add(m); boxes.push(m);
   const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({color:'#000', transparent:true, opacity:.5})); m.add(e);
   if (!/왼쪽/.test(b.name)) labs.add(tag(b.name.replace(/ 오른쪽$/, ''), new THREE.Vector3(b.x, b.y, b.z0 + h + 8))); });
+document.getElementById('cgt').textContent = '약 '+D.cgTxt.split(' ')[0];
 // 무게중심 · 스파 · 목표 띠
 const cgG = new THREE.Group(); root.add(cgG);
 const band = new THREE.Mesh(new THREE.BoxGeometry(D.cgBand[1]-D.cgBand[0], 140, 110), new THREE.MeshBasicMaterial({color:'#2ecc71', transparent:true, opacity:.13, depthWrite:false}));

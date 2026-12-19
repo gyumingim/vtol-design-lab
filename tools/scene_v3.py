@@ -40,6 +40,8 @@ put('수직꼬리 카본관 Ø10', tube((836.2, 0, 132), (836.2, 0, 250), 10), '
 put('엘리베이터 힌지 봉 Ø3', tube((879.3, -200, 66.85), (879.3, 200, 66.85), 3), 'motor')
 put('러더 힌지 봉 Ø3', tube((876.75, 0, 86), (876.75, 0, 263), 3), 'motor')
 pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]; put('앞 모터 AT3520', tube((nx-2-TR_L, 0, pz), (nx-2, 0, pz), TR_D), 'motor')
+import make_boom_mounts as BM
+for n_, m_, g_ in BM.placed(p): put(n_, m_, g_)
 sc.export(OUT/'scene.glb')
 json.dump(dict(parts=info, made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('ok', len(info), (OUT/'scene.glb').stat().st_size//1024, 'KB')

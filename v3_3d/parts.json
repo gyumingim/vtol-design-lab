@@ -175,6 +175,86 @@
   {
    "name": "앞 모터 AT3520",
    "grp": "motor"
+  },
+  {
+   "name": "리프트 ESC 받침 오른쪽 앞",
+   "grp": "petg"
+  },
+  {
+   "name": "리프트 ESC 오른쪽 앞",
+   "grp": "motor"
+  },
+  {
+   "name": "리프트 ESC 받침 오른쪽 뒤",
+   "grp": "petg"
+  },
+  {
+   "name": "리프트 ESC 오른쪽 뒤",
+   "grp": "motor"
+  },
+  {
+   "name": "붐 선 클립 오른쪽 1",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 오른쪽 2",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 오른쪽 3",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 오른쪽 4",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 오른쪽 5",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 오른쪽 6",
+   "grp": "petg"
+  },
+  {
+   "name": "리프트 ESC 받침 왼쪽 앞",
+   "grp": "petg"
+  },
+  {
+   "name": "리프트 ESC 왼쪽 앞",
+   "grp": "motor"
+  },
+  {
+   "name": "리프트 ESC 받침 왼쪽 뒤",
+   "grp": "petg"
+  },
+  {
+   "name": "리프트 ESC 왼쪽 뒤",
+   "grp": "motor"
+  },
+  {
+   "name": "붐 선 클립 왼쪽 1",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 왼쪽 2",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 왼쪽 3",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 왼쪽 4",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 왼쪽 5",
+   "grp": "petg"
+  },
+  {
+   "name": "붐 선 클립 왼쪽 6",
+   "grp": "petg"
   }
  ],
  "made": "scene_v3.py",
