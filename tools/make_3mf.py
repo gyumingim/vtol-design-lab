@@ -41,15 +41,17 @@ def cy(x, z, d, e, y0, y1): return M.cyl((x, y0, z), (x, y1, z), d+2*e)
 def bx(x0, x1, y0, y1, z0=0, z1=150): return M.box(x0, x1, y0, y1, z0, z1)
 def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), 'screws' = 커넥터 나사 구멍 둘레, 'pocket' = 블록 주머니 둘레 -> modmesh 에서 만듦
     full = lambda y0, y1, n: (bx(0, 600, y0, y1, -50, 200), fill(n))         # 단면 전체 띠
+    # 12-19: 붐 쪽 자리는 손값 대신 블록 주머니 (a ~ c = 조각 2|3 경계) 와 안쪽 스파 끝 E 에서 계산 (예전 a 305.7, c 339.3, E 375 -> 값은 그대로)
+    D = M.design(params()); a, c = D['pocketY']; E = params()['sparEnd']
     if i == 1: return [('뿌리 전체 채움', *full(41, 124, 15)), ('커넥터 자리 채움', bx(197, 248, 30, 60), fill(15)),
                        ('뿌리 스파 채움', bx(SX-15, SX+15, 30, 82), fill(15)), ('핀 채움', bx(PX-11, PX+11, 30, 125), fill(15)),
                        ('뿌리 스파 껍질', cy(SX, SZ, 20.4, W1, 30, 124), SHELL), ('핀 껍질', cy(PX, PZ, 10.3, W1, 30, 125), SHELL),
                        ('커넥터 나사 껍질', ('screws',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5), SHELL)]
-    if i == 2: return [('이음 띠 2-3', *full(329.3, 345, 20)), ('블록 주머니 채움', bx(SX-28, SX+28, 298, 345), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, 290, 306), SHELL),
-                       ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, 339.3), SHELL)]
-    if i == 3: return [('이음 띠 2-3', *full(334, 349.3, 20)), ('주머니 옆 채움', bx(SX-28, SX+28, 335, 344), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, 364, 392), fill(15)),
-                       ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, 335, 345), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, 360, 381), SHELL),
-                       ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, 376, 400), SHELL), ('맞춤 봉 껍질', ('rods', 339.3, 461.25), SHELL)]
+    if i == 2: return [('이음 띠 2-3', *full(c-10, c+5.7, 20)), ('블록 주머니 채움', bx(SX-28, SX+28, a-7.7, c+5.7), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, a-15.7, a+.3), SHELL),
+                       ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL)]
+    if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(SX-28, SX+28, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
+                       ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, c-4.3, c+5.7), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, E-15, E+6), SHELL),
+                       ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, 461.25), SHELL)]
     return []
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)
     return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]
@@ -97,7 +99,7 @@ def modmesh(src, part, t):
     if i:
         ref = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); D = M.design(params()); ys = [0, 193.5, D['pocketY'][1], 461.25]
         def special(k):
-            if k[0] == 'pocket': return M.add(*[D['pocket'].translate([a, 0, c]) for a, c in [(W2*math.cos(q), W2*math.sin(q)) for q in np.linspace(0, 2*math.pi, 17)[:16]]])^bx(0, 600, 303, 339.3)
+            if k[0] == 'pocket': return M.add(*[D['pocket'].translate([a, 0, c]) for a, c in [(W2*math.cos(q), W2*math.sin(q)) for q in np.linspace(0, 2*math.pi, 17)[:16]]])^bx(0, 600, D['pocketY'][0]-2.7, D['pocketY'][1])
             if k[0] == 'rods': return M.add(*[cy(M.ROD[0], M._midz(ref, c), M.ROD[1], W1, c-M.ROD[2]-2, c+M.ROD[2]+2) for c in k[1:]])
             if k[0] == 'screws':      # 뿌리 커넥터 자리의 작은 나사 구멍 (단면에서 찾음)
                 from shapely.geometry import Polygon

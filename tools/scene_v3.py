@@ -22,13 +22,15 @@ for n, m in zip(('받침', '턱', '레버'), M.clamp()):
 for f in sorted(V3.glob('*.stl')):
     if f.name[:3] in ('10_', '11_', '12_', '13_', '14_', '15_', '16_', '17_'): put(f.stem.split('_', 1)[1].replace('_x0.75', '').replace('_', ' '), trimesh.load(f), 'tail')
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
-put('카본 스파 Ø20 x 750', tube((X, -p['sparEnd'], Z), (X, p['sparEnd'], Z), 20), 'carbon')
+MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 도면 Ø55.6 x 33.9) + P18x6.1 (457 mm). 예전 Ø35 x 29.5 + 13 in (330)
+TR_D, TR_L = 43.0, 32.0                         # 트랙터 AT3520 Long Shaft KV550: Ø43 (제조사), 길이는 페이지 모터 칸 32 mm (실물 몸통 길이 재기, 축 포함 65 mm 라는 값은 확인 필요). 예전 AT2814 Ø35
+put(f"카본 스파 Ø20 x {2*p['sparEnd']:.0f}", tube((X, -p['sparEnd'], Z), (X, p['sparEnd'], Z), 20), 'carbon')
 for s in (1, -1):
     put(f'바깥 스파 Ø12 {"오른쪽" if s > 0 else "왼쪽"}', tube(p['oA'][:1]+[s*p['oA'][1]]+p['oA'][2:], p['oB'][:1]+[s*p['oB'][1]]+p['oB'][2:], 12), 'carbon')
     put(f'붐 Ø25 {"오른쪽" if s > 0 else "왼쪽"}', tube((p['boomX0'], s*Y, BZ), (p['boomX1'], s*Y, BZ), 25), 'carbon')
     for k, lx in enumerate(p['liftX']):
-        put(f'리프트 모터 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+12.5), (lx, s*Y, BZ+42), 35), 'motor')
-        put(f'리프트 프롭 13인치 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+46), (lx, s*Y, BZ+47), 330), 'prop')
+        put(f'리프트 모터 MN501-S {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+12.5), (lx, s*Y, BZ+12.5+MOT_H), MOT_D), 'motor')
+        put(f'리프트 프롭 18인치 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+16.5+MOT_H), (lx, s*Y, BZ+17.5+MOT_H), PROP_D), 'prop')
 fs = trimesh.load(next(V3.glob('15_*'))).section(plane_origin=[820, 0, 0], plane_normal=[1, 0, 0])   # 꼬리관 높이 = 페어링 관 구멍 가운데 (trZ 는 프롭 축이라 틀림)
 hz = min(fs.discrete, key=lambda l: np.ptp(l[:, 1]))[:, 2]; tz = (hz.min()+hz.max())/2; print('꼬리관 z', round(tz, 2))
 put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, tz), (880, 0, tz), 22), 'carbon')
@@ -37,7 +39,7 @@ put('수평꼬리 카본관 Ø8', tube((841.5, -187, 66.8), (841.5, 187, 66.8), 
 put('수직꼬리 카본관 Ø10', tube((836.2, 0, 132), (836.2, 0, 250), 10), 'carbon')
 put('엘리베이터 힌지 봉 Ø3', tube((879.3, -200, 66.85), (879.3, 200, 66.85), 3), 'motor')
 put('러더 힌지 봉 Ø3', tube((876.75, 0, 86), (876.75, 0, 263), 3), 'motor')
-pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]; put('앞 모터', tube((nx-32, 0, pz), (nx-2, 0, pz), 35), 'motor')
+pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]; put('앞 모터 AT3520', tube((nx-2-TR_L, 0, pz), (nx-2, 0, pz), TR_D), 'motor')
 sc.export(OUT/'scene.glb')
 json.dump(dict(parts=info, made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('ok', len(info), (OUT/'scene.glb').stat().st_size//1024, 'KB')

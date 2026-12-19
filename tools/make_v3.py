@@ -34,10 +34,19 @@ PAD_W = 14.0       # 코 플러그 나사 자리 받침 폭
 # ---- 날개 속 전선 길: (x, z, 지름). 자리 = 페이지 커넥터 (XT60, 6핀) 자리
 W_PWR = (213.0, 75.45, 10.0)     # 14 AWG 2가닥 (바깥 Ø3.5 가정)
 W_SIG = (235.5, 74.35, 9.0)      # 신호선 7가닥 (Ø1.7 이하 가정), 3핀 서보 커넥터 (7.6 x 2.5) 도 지나감
-W_OUT = (287.0, 309.0)           # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y
+W_OUT_D = (-35.5, -13.5)         # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y = boomY + 이 값 (12-19: 손값 (287, 309) 을 붐 따라가게. boomY 352.5 -> 317, 339)
+W_PWR_END = -22.5                # 전원 길 끝 y = boomY + 이 값 (예전 손값 300)
+SIG_END = (-1.88, 9.12)          # 신호 길 끝 (옆으로 트인 상자 y0~y1, 관 끝 = y1) = 서보 주머니 (04) 안쪽 끝 + 이 값 (예전 손값 413, 424)
 
 # ---- 에일러론: 가운데 (y) 를 잘라 두 조각, Ø3 봉 2개로 맞춤
-AIL = dict(y=541.5, rods=((306.0, 73.3), (320.0, 72.0)), d=3.2, deep=15.0)   # (x, z) = 자른 면에서 두께 가운데
+AIL_X = (306.0, 320.0); AIL_DZ = (-0.26, -0.05)    # 봉 x, 그리고 예전 손값 (73.3, 72.0) 과 이 함수 값 (v3_src 원본에서 73.56, 72.05) 의 차이 -> 예전 자리를 그대로 따라감
+def _ail(src):      # 12-19: 자를 y = 에일러론 원본 (03) y 가운데, 봉 z = 자른 면에서 x 마다 두께 가운데 (예전 손값 y 541.5, z 73.3 / 72.0)
+    t = trimesh.load(next(src.glob('03_*+Y*'))); y = float(t.bounds[:, 1].mean()); sec = t.section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0]); q = np.vstack(sec.discrete)
+    def mz(x):
+        from shapely.geometry import Polygon, LineString
+        g = max((Polygon(l[:, [0, 2]]).buffer(0) for l in sec.discrete), key=lambda k: k.area); c = g.intersection(LineString([(x, -100), (x, 300)])); b = c.bounds; return round((b[1]+b[3])/2, 2)
+    return dict(y=round(y, 2), rods=tuple((x, round(mz(x)+dz, 2)) for x, dz in zip(AIL_X, AIL_DZ)), d=3.2, deep=15.0)
+AIL = _ail(SRC)
 
 # ---- 날개-몸통 레버 클램프 (예전 1.0 클램프 방식: 홈 판 핀 + 턱 + 편심 레버). 실제 mm, 오른쪽 기준
 CP = dict(x=266.0, z=74.5, d=10.0, y0=39.2, L=81.0, gd=7.0, g0=41.5, g1=45.5,   # 핀 Ø10 x 81 (예전과 같음), 홈 Ø7 x 4 = y 41.5~45.5
@@ -80,8 +89,9 @@ UP_X = [[0, 1, 0], [0, 0, 1], [1, 0, 0]]     # 블록: 붐 축 x -> 출력 Z
 
 DN_X = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]    # 꼬리 쪽(+x)이 베드
 
-def design(p):
+def design(p, src=None):
     X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
+    W_OUT = (Y+W_OUT_D[0], Y+W_OUT_D[1]); sy0 = trimesh.load(next((src or SRC).glob('04_*+Y*'))).bounds[0][1]; s0, s1 = sy0+SIG_END[0], sy0+SIG_END[1]
     rs, rb, hl, hw = p['sparD']/2, p['boomD']/2, p['jointLen']/2, p['boomD']/2+p['jointWall']
     a, b = p['oA'], p['oB']
     d = {}
@@ -108,7 +118,8 @@ def design(p):
     d['groove'] = cyl((0, Y, BZ), (500, Y, BZ), p['boomD']+2*GROOVE)
     def out(x, z, w): return m3.Manifold.hull_points([(a, y, h) for a in (x-w/2, x+w/2) for y, h in ((W_OUT[0], 55), (W_OUT[1], 55), (W_OUT[1], 64), (W_OUT[1]-(z+1-64), z+1), (W_OUT[0], z+1))])   # 위쪽은 45도
     (px, pz, pd), (sx, sz, sd) = W_PWR, W_SIG
-    d['wires'] = add(cyl((px, 60, pz), (px, 300, pz), pd), cyl((sx, 60, sz), (sx, 424, sz), sd), out(*W_PWR), out(*W_SIG), box(sx, 242, 413, 424, 69.9, 77.3))
+    d['wires'] = add(cyl((px, 60, pz), (px, Y+W_PWR_END, pz), pd), cyl((sx, 60, sz), (sx, s1, sz), sd), out(*W_PWR), out(*W_SIG), box(sx, 242, s0, s1, 69.9, 77.3))
+    d['wireY'] = dict(out=W_OUT, pwr=Y+W_PWR_END, sig=(s0, s1))
     d['pocketY'] = (Y-hw-GAP, Y+hw+GAP)
     return d
 
@@ -214,7 +225,7 @@ def main():
     src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else SRC     # 12-19: 몸통 원본은 v3_src (코 한 곡선). v2 를 쓰면 겉 (옛 코) 과 속 (지금 페이지) 이 어긋남
     dst = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else DESK/'출력_STL_075_v3'
     dst.mkdir(exist_ok=True)
-    p = v3_params.read(); D = design(p)
+    p = v3_params.read(); D = design(p, src)
     for f in sorted(src.glob('*.stl')):
         if f.name[:3] not in ('01_', '02_', '03_', '05_', '19_'): shutil.copy2(f, dst/f.name)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))

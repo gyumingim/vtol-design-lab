@@ -7,7 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v
 plt.rcParams['font.family'] = 'Malgun Gothic'; plt.rcParams['axes.unicode_minus'] = False
 V3 = pathlib.Path(sys.argv[1]); O = pathlib.Path(sys.argv[2]); O.mkdir(exist_ok=True); p = v3_params.read()
 one = lambda g: trimesh.load(next(V3.glob(g)))
-w = one('02_날개_오른쪽*'); b0 = one('20_*'); X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
+w = one('02_날개_오른쪽*'); b0 = one('20_*'); X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']; E = p['sparEnd']; DD = make_v3.design(p); WY = DD['wireY']; SY0 = WY['sig'][0]-make_v3.SIG_END[0]   # 12-19: 붐·스파 끝·전선 자리는 계산
 b = trimesh.Trimesh(b0.vertices[:, [2, 0, 1]], b0.faces, process=False); b.apply_translation([X-22.5-b.bounds[0][0], Y-16.5-b.bounds[0][1], BZ-24-b.bounds[0][2]])
 def cut(ax, m, ax_i, at, c, i, j):
     from matplotlib.path import Path; from matplotlib.patches import PathPatch
@@ -24,16 +24,16 @@ def cut(ax, m, ax_i, at, c, i, j):
         ax.add_patch(PathPatch(Path(V, C), fc=c, ec='k', lw=.6))
 W, B, K = '#cfe0f5', '#7ee0b5', '#444'
 fig, A = plt.subplots(2, 1, figsize=(13, 9)); a = A[0]
-cut(a, w, 1, Y, W, 0, 2); cut(a, b, 1, Y+10, B, 0, 2); a.add_patch(Circle((X, Z), 10, fc=K)); a.add_patch(Rectangle((100, BZ-12.5), 290, 25, fc='#888', alpha=.5)); a.set(xlim=(130, 365), ylim=(22, 100), title=f'붐 자리 옆 단면 (날개·스파는 y={Y}, 블록은 y={Y+10}): 파랑 날개, 초록 블록, 검정 스파, 회색 붐')
-a = A[1]; cut(a, w, 0, X, W, 1, 2); cut(a, b, 0, X, B, 1, 2); a.add_patch(Circle((Y, BZ), 12.5, fc='#888', alpha=.6)); a.add_patch(Rectangle((40, Z-10), 335, 20, fc=K, alpha=.45))
+cut(a, w, 1, Y, W, 0, 2); cut(a, b, 1, Y+10, B, 0, 2); a.add_patch(Circle((X, Z), 10, fc=K)); a.add_patch(Rectangle((p['boomX0'], BZ-12.5), p['boomX1']-p['boomX0'], 25, fc='#888', alpha=.5)); a.set(xlim=(130, 365), ylim=(22, 100), title=f'붐 자리 옆 단면 (날개·스파는 y={Y}, 블록은 y={Y+10}): 파랑 날개, 초록 블록, 검정 스파, 회색 붐')
+a = A[1]; cut(a, w, 0, X, W, 1, 2); cut(a, b, 0, X, B, 1, 2); a.add_patch(Circle((Y, BZ), 12.5, fc='#888', alpha=.6)); a.add_patch(Rectangle((40, Z-10), E-40, 20, fc=K, alpha=.45))
 oa, ob = [X, p['oA'][1], Z], [X, p['oB'][1], Z]; a.fill([oa[1], ob[1], ob[1], oa[1]], [oa[2]-6, ob[2]-6, ob[2]+6, oa[2]+6], color='#222', alpha=.5)
-for c in (193.5, 339.3, 461.25, 587.25): a.axvline(c, color='r', ls='--', lw=.8)
+for c in [c_ or DD['pocketY'][1] for c_ in make_v3.CUTS]: a.axvline(c, color='r', ls='--', lw=.8)
 a.set(xlim=(30, 720), ylim=(20, 105), title='스파 따라 자른 단면 (앞에서 봄). 빨강 점선 = 조각 경계', aspect=2)
 A[0].set_aspect('equal'); plt.tight_layout(); plt.savefig(O/'v3_단면_전체.png', dpi=110); plt.close()
 fig, A = plt.subplots(1, 3, figsize=(17, 7)); a = A[0]
-cut(a, w, 0, X, W, 1, 2); cut(a, b, 0, X, B, 1, 2); a.add_patch(Circle((Y, BZ), 12.5, fc='#888', alpha=.6)); a.add_patch(Rectangle((270, Z-10), 105, 20, fc=K, alpha=.4)); a.set(xlim=(292, 353), ylim=(24, 96), title='앞에서 본 단면 (스파 축)')
+cut(a, w, 0, X, W, 1, 2); cut(a, b, 0, X, B, 1, 2); a.add_patch(Circle((Y, BZ), 12.5, fc='#888', alpha=.6)); a.add_patch(Rectangle((270, Z-10), E-270, 20, fc=K, alpha=.4)); a.set(xlim=(Y-30.5, Y+30.5), ylim=(24, 96), title='앞에서 본 단면 (스파 축)')
 a = A[1]; cut(a, w, 0, X+13, W, 1, 2); cut(a, b, 0, X+13, B, 1, 2); a.add_patch(Circle((Y, BZ), 12.5, fc='#888', alpha=.6))
-a.add_patch(Rectangle((Y-6, BZ-21.2), 12, 3, fc='#b8860b')); a.add_patch(Rectangle((Y+6, BZ-22.45), 3, 5.5, fc='#b8860b')); a.set(xlim=(292, 353), ylim=(24, 96), title='나사 자리 단면 (x +13): M3x12 + 인서트')
+a.add_patch(Rectangle((Y-6, BZ-21.2), 12, 3, fc='#b8860b')); a.add_patch(Rectangle((Y+6, BZ-22.45), 3, 5.5, fc='#b8860b')); a.set(xlim=(Y-30.5, Y+30.5), ylim=(24, 96), title='나사 자리 단면 (x +13): M3x12 + 인서트')
 a = A[2]; cut(a, w, 1, Y+10, W, 0, 2); cut(a, b, 1, Y+10, B, 0, 2); a.add_patch(Circle((X, Z), 10, fc=K)); a.set(xlim=(150, 215), ylim=(24, 96), title=f'옆에서 본 단면 y={Y+10}')
 for a in A: a.set_aspect('equal'); a.grid(alpha=.3)
 plt.tight_layout(); plt.savefig(O/'v3_이음블록_단면.png', dpi=110); plt.close()
@@ -79,9 +79,9 @@ plt.close()
 fig, A = plt.subplots(3, 1, figsize=(16, 13)); a = A[0]
 cut(a, w, 2, 75, W, 1, 0)
 for t, c in zip(BP, C4): cut(a, t, 2, 75, c, 1, 0)
-a.add_patch(Rectangle((0, X-9.6), 375, 19.2, fc=K, alpha=.5)); a.plot([44, 290], [213, 213], 'r', lw=3); a.plot([44, 419, 250+169], [235.5, 235.5, 245], 'b', lw=2)
+a.add_patch(Rectangle((0, X-9.6), E, 19.2, fc=K, alpha=.5)); a.plot([44, Y-32.5], [213, 213], 'r', lw=3); a.plot([44, SY0+3.62, SY0+4.12], [235.5, 235.5, 245], 'b', lw=2)
 a.set(xlim=(20, 480), ylim=(355, 140), title='위에서 본 단면 (z 75): 빨강 전원선, 파랑 신호선, 검정 스파. 왼쪽 주황 = 몸통')
-for a, xc, pts, c, t in ((A[1], 213, [(44, 48), (44, 75.45), (290, 75.45), (299, 62), (299, 52)], 'r', '전원 길 x 213'), (A[2], 235.5, [(44, 48), (44, 74.35), (291, 74.35), (299, 62), (299, 52)], 'b', '신호 길 x 235.5 (더 나가서 서보 주머니까지)')):
+for a, xc, pts, c, t in ((A[1], 213, [(44, 48), (44, 75.45), (Y-32.5, 75.45), (Y-23.5, 62), (Y-23.5, 52)], 'r', '전원 길 x 213'), (A[2], 235.5, [(44, 48), (44, 74.35), (Y-31.5, 74.35), (Y-23.5, 62), (Y-23.5, 52)], 'b', '신호 길 x 235.5 (더 나가서 서보 주머니까지)')):
     cut(a, w, 0, xc, W, 1, 2)
     for q, k in zip(BP, C4): cut(a, q, 0, xc, k, 1, 2)
     a.add_patch(Circle((Y, BZ), 12.5, fc='#888', alpha=.5)); a.plot(*zip(*pts), color=c, lw=2); a.set(xlim=(20, 480), ylim=(30, 110), title=t)
