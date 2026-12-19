@@ -28,7 +28,7 @@ button{margin:5px 4px 0 0;padding:4px 8px;border:1px solid #bbb;background:#fff;
 <label><input type="checkbox" id="prop"> 프롭 보이기</label>
 <label><input type="checkbox" id="cgm" checked> 무게중심 · 스파 표시</label>
 <div><button data-v="side">옆</button><button data-v="top">위</button><button data-v="iso">비스듬히</button><button data-v="front">앞</button></div>
-<div style="margin-top:8px;line-height:1.5"><b>무게중심</b> <span style="color:#c0392b">268 mm</span> (계산)<br>목표 <span style="color:#0b6e4f">261~272</span> · 뒤 한계 283<br><span class="note">숫자 = 진짜 코끝에서 mm. ①~⑤ 배치, 6S 배터리는 4S 칸 크기로 그림 (실물 미확인).</span></div>
+<div style="margin-top:8px;line-height:1.5"><b>무게중심</b> <span style="color:#c0392b">약 269 mm</span> (계산 268 + GPS 원래 자리, 추정)<br>목표 <span style="color:#0b6e4f">261~272</span> · 뒤 한계 283<br><span class="note">숫자 = 진짜 코끝에서 mm. ①~⑤ 배치, 6S 배터리는 4S 칸 크기로 그림 (실물 미확인).</span></div>
 <div style="margin-top:6px"><a href="index.html">← 전체 조립 보기</a></div></div>
 <div id="list" class="panel"><b>부품 (표 클릭 = 그 부품 강조)</b><table id="tb"></table></div>
 <div id="help">끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 옮기기</div>
@@ -67,7 +67,7 @@ const cgG = new THREE.Group(); root.add(cgG);
 const band = new THREE.Mesh(new THREE.BoxGeometry(D.cgBand[1]-D.cgBand[0], 140, 110), new THREE.MeshBasicMaterial({color:'#2ecc71', transparent:true, opacity:.13, depthWrite:false}));
 band.position.set((D.cgBand[0]+D.cgBand[1])/2, 0, 45); cgG.add(band);
 const vline = (x, c, z1=110) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 0, -15), new THREE.Vector3(x, 0, z1)]), new THREE.LineBasicMaterial({color:c, depthTest:false})); l.renderOrder = 9; cgG.add(l); };
-vline(D.cg, '#c0392b', 125); cgG.add(tag('무게중심 268', new THREE.Vector3(D.cg, 0, 132), 'lb cg'));
+vline(D.cg, '#c0392b', 125); cgG.add(tag('무게중심 '+D.cgTxt.split(' ')[0], new THREE.Vector3(D.cg, 0, 132), 'lb cg'));
 vline(D.aftLimit, '#c0392b55'); cgG.add(tag('뒤 한계 283', new THREE.Vector3(D.aftLimit+40, 0, -22), 'lb cg'));
 cgG.add(tag('목표 261~272', new THREE.Vector3(D.cgBand[0]-45, 0, -22), 'lb ok'));
 cgG.add(tag('스파 Ø20 (246)', new THREE.Vector3(D.spar, 0, 100), 'lb'));
