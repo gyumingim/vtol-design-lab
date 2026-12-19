@@ -9,6 +9,9 @@ html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',sy
 #ui .sw{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid #0003}
 #ui button{margin:6px 4px 0 0;padding:4px 8px;border:1px solid #bbb;background:#fff;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
 #tip{position:absolute;right:10px;top:10px;background:#222d;color:#fff;padding:6px 10px;border-radius:8px;font-size:14px;display:none}
+#ui .row{margin-top:4px}
+.dim{background:#fffd;color:#c0392b;font:600 12px 'Malgun Gothic';padding:1px 5px;border-radius:4px;border:1px solid #c0392b66;white-space:nowrap}
+.dim.m{color:#0b6e4f;border-color:#0b6e4f66}
 #help{position:absolute;left:10px;bottom:10px;color:#555;font-size:12px}
 </style>
 <script type="importmap">
@@ -17,21 +20,37 @@ html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',sy
 </script></head><body>
 <div id="ui"><h1>0.75배 v3 조립</h1><div id="groups"></div>
 <label><input type="checkbox" id="xray"> 몸통·날개 반투명</label>
+<label><input type="checkbox" id="dims" checked> 치수 · 바닥 눈금 (칸 100 mm)</label>
+<label><input type="checkbox" id="meas"> 자: 두 점 클릭해서 재기</label>
+<div class="row"><button id="clr">자 지우기</button></div>
 <div><button data-v="iso">비스듬히</button><button data-v="top">위</button><button data-v="side">옆</button><button data-v="front">앞</button></div></div>
 <div id="tip"></div>
-<div id="help">끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 옮기기 · 부품 클릭 = 이름. 카본·붐·모터·프롭은 모양만 (단순 원통).</div>
+<div id="help">끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 옮기기 · 부품 클릭 = 이름 · 자 켜면 두 점 클릭 = 거리 (mm). 카본·붐·모터·프롭은 모양만 (단순 원통).</div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 const G = {body:['몸통 (PLA)','#f2c48d'], wing:['날개 (PLA)','#9ec3ee'], tail:['꼬리·뚜껑 (PLA)','#c9b6e8'], petg:['이음 블록·고리·플러그 (PETG)','#35c08a'],
   clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff']};
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
 const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
 const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
 scene.add(new THREE.HemisphereLight('#ffffff', '#8890a0', 1.6)); const sun = new THREE.DirectionalLight('#fff', 1.8); sun.position.set(-600, 900, 500); scene.add(sun);
+const L2 = new CSS2DRenderer(); L2.setSize(innerWidth, innerHeight); Object.assign(L2.domElement.style, {position:'absolute', top:0, left:0, pointerEvents:'none'}); document.body.appendChild(L2.domElement);
 const ctl = new OrbitControls(cam, R.domElement); ctl.enableDamping = true;
 const root = new THREE.Group(); root.rotation.x = -Math.PI/2; scene.add(root);   // 설계 좌표 z 위 -> three y 위
+// ---- 치수 (설계 좌표 mm, root 안: x 앞뒤 (꼬리 +), y 오른쪽 +, z 위)
+const dimG = new THREE.Group(); root.add(dimG);
+function tag(txt, p, cls='dim') { const d = document.createElement('div'); d.className = cls; d.textContent = txt; const o = new CSS2DObject(d); o.position.copy(p); return o; }
+function dim(a, b, txt, grp=dimG, col='#c0392b', cls='dim') { a = new THREE.Vector3(...a); b = new THREE.Vector3(...b);
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({color:col, depthTest:false})); l.renderOrder = 9; grp.add(l);
+  for (const p of [a, b]) { const s = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 8), new THREE.MeshBasicMaterial({color:col, depthTest:false})); s.position.copy(p); s.renderOrder = 9; grp.add(s); }
+  grp.add(tag(txt, a.clone().add(b).multiplyScalar(.5), cls)); }
+const gz = -60;   // 바닥 눈금 높이 (몸통 바닥 z 0 아래)
+const grid = new THREE.GridHelper(2000, 20, '#8a94a6', '#c3cad6'); grid.rotation.x = Math.PI/2; grid.position.set(400, 0, gz); dimG.add(grid);
+for (let x = -600; x <= 1400; x += 500) dimG.add(tag(`${x} mm`, new THREE.Vector3(x, -1000, gz), 'dim m'));
+dim([1500/2+600, -1000, gz], [1500/2+600, -1000+1000, gz], '1 m', dimG, '#0b6e4f', 'dim m');
 const info = await (await fetch('parts.json')).json(); const grpOf = {}; const lab = {}; info.parts.forEach(p => { const k = THREE.PropertyBinding.sanitizeNodeName(p.name); grpOf[k] = p.grp; lab[k] = p.name; });
 const mats = {}; for (const k in G) mats[k] = new THREE.MeshStandardMaterial({color:G[k][1], roughness:.6, metalness:k==='motor'?.5:0, side:THREE.DoubleSide,
   transparent:k==='prop', opacity:k==='prop'?.25:1, depthWrite:k!=='prop'});
@@ -39,7 +58,15 @@ const byGrp = {}; const pick = [];
 new GLTFLoader().load('scene.glb', g => {
   g.scene.traverse(o => { if (!o.isMesh) return; let n = o.name, p = o; while (!(n in grpOf) && p.parent) { p = p.parent; n = p.name; }
     const k = grpOf[n] || grpOf[o.name] || 'body'; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); if (o.geometry.attributes.color) o.geometry.deleteAttribute('color'); o.material = mats[k]; o.userData.label = lab[n] || n; (byGrp[k] ||= []).push(o); pick.push(o); });
-  root.add(g.scene);
+  root.add(g.scene); root.updateMatrixWorld(true);
+  const bb = n => { const o = pick.find(m => m.userData.label === n); return o ? new THREE.Box3().setFromObject(o) : null; };
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(); const loc = b => b && b.clone().applyMatrix4(inv);
+  const wr = loc(bb('날개 오른쪽')), wl = loc(bb('날개 왼쪽')), pr = loc(bb('리프트 프롭 18인치 오른쪽 앞')), pr2 = loc(bb('리프트 프롭 18인치 오른쪽 뒤')), all = loc(new THREE.Box3().setFromObject(g.scene));
+  if (wr && wl) dim([wr.max.x+30, wl.min.y, 100], [wr.max.x+30, wr.max.y, 100], `날개 폭 ${Math.round(wr.max.y-wl.min.y)} mm`);
+  if (pr) { const c = pr.getCenter(new THREE.Vector3()), r = (pr.max.y-pr.min.y)/2; dim([c.x, c.y-r, c.z+5], [c.x, c.y+r, c.z+5], `프롭 Ø${Math.round(2*r)} mm (18")`); }
+  if (pr && pr2) { const a = pr.getCenter(new THREE.Vector3()), b = pr2.getCenter(new THREE.Vector3()); dim([a.x, a.y, a.z+15], [b.x, b.y, b.z+15], `모터 간격 ${Math.round(b.x-a.x)} mm`); }
+  const nb = loc(bb('몸통 조각 1')), tl = loc(bb('수직꼬리+러더'));
+  if (nb) { const x1 = tl ? tl.max.x : all.max.x; dim([nb.min.x, 0, -25], [x1, 0, -25], `몸통+꼬리 길이 ${Math.round(x1-nb.min.x)} mm`); }
   const box = new THREE.Box3().setFromObject(root); const c = box.getCenter(new THREE.Vector3()); ctl.target.copy(c); window.C = c; view('iso');
 });
 const gd = document.getElementById('groups');
@@ -48,12 +75,19 @@ gd.addEventListener('change', e => (byGrp[e.target.dataset.k] || []).forEach(o =
 document.getElementById('xray').addEventListener('change', e => { for (const k of ['body','wing','tail']) { const m = mats[k]; m.transparent = e.target.checked; m.opacity = e.target.checked ? .28 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; } });
 function view(v) { const c = window.C || new THREE.Vector3(); const d = 1500;
   const D = {iso:[-.75,.55,.9], top:[0,1,0.001], side:[0,0,1], front:[-1,0,0]}[v]; cam.position.set(c.x+D[0]*d, c.y+D[1]*d, c.z+D[2]*d); ctl.target.copy(c); ctl.update(); }
+document.getElementById('dims').addEventListener('change', e => dimG.visible = e.target.checked);
+const measG = new THREE.Group(); root.add(measG); let mA = null;
+document.getElementById('clr').onclick = () => { measG.clear(); mA = null; };
 document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
 const ray = new THREE.Raycaster(), tip = document.getElementById('tip'); let down;
 R.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
 R.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 4) return;
   ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1), cam);
+  if (document.getElementById('meas').checked) { const h = ray.intersectObjects(pick.filter(o => o.visible)); if (!h.length) return;
+    const p = root.worldToLocal(h[0].point.clone());
+    if (!mA) { mA = p; const s = new THREE.Mesh(new THREE.SphereGeometry(5, 10, 8), new THREE.MeshBasicMaterial({color:'#0b6e4f', depthTest:false})); s.position.copy(p); s.renderOrder = 9; measG.add(s); }
+    else { dim(mA.toArray(), p.toArray(), `${Math.round(mA.distanceTo(p))} mm`, measG, '#0b6e4f', 'dim m'); mA = null; } return; }
   const h = ray.intersectObjects(pick.filter(o => o.visible && o.material.opacity > .5)); tip.style.display = h.length ? 'block' : 'none'; if (h.length) tip.textContent = h[0].object.userData.label; });
-addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
-(function loop(){ requestAnimationFrame(loop); ctl.update(); R.render(scene, cam); })();
+addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); L2.setSize(innerWidth, innerHeight); });
+(function loop(){ requestAnimationFrame(loop); ctl.update(); R.render(scene, cam); L2.render(scene, cam); })();
 </script></body></html>
