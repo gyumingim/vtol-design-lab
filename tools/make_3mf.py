@@ -35,6 +35,7 @@ def P(stl, cfg=None, rng=(), rot=None, pick=None, mods=None): return dict(stl=st
 # ---- 부분 보강 (수정자 볼륨). 비행기 좌표 (오른쪽), 왼쪽은 거울. 채움만 바꿈 -> 겉벽이 안 끊김.
 #   껍질 = 구멍 둘레 100 % 동심원 채움 (벽을 1줄 / 2줄 더한 것과 같은 두께), 채움 = 힘이 들어오는 자리의 속 채움
 SX, SZ, PX, PZ = 182.556, 77.707, M.CP['x'], M.CP['z']      # 스파, 클램프 핀
+HX0, HX1 = M.hub_x()[2:]       # 허브 주머니 앞뒤 (12-19)
 W1, W2 = 1.1, 1.5                # 구멍 가장자리에서 껍질 바깥까지 (구멍 보정 0.1 + 벽 0.5 + 0.45 / 0.9)
 SHELL = dict(sparse_infill_density='100%', sparse_infill_pattern='concentric'); fill = lambda n: dict(sparse_infill_density=f'{n}%')
 def cy(x, z, d, e, y0, y1): return M.cyl((x, y0, z), (x, y1, z), d+2*e)
@@ -47,18 +48,19 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
                        ('뿌리 스파 채움', bx(SX-15, SX+15, 30, 82), fill(15)), ('핀 채움', bx(PX-11, PX+11, 30, 125), fill(15)),
                        ('뿌리 스파 껍질', cy(SX, SZ, 20.4, W1, 30, 124), SHELL), ('핀 껍질', cy(PX, PZ, 10.3, W1, 30, 125), SHELL),
                        ('커넥터 나사 껍질', ('screws',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5), SHELL)]
-    if i == 2: return [('이음 띠 2-3', *full(c-10, c+5.7, 20)), ('블록 주머니 채움', bx(SX-28, SX+28, a-7.7, c+5.7), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, a-15.7, a+.3), SHELL),
+    if i == 2: return [('이음 띠 2-3', *full(c-10, c+5.7, 20)), ('블록 주머니 채움', bx(HX0-6, HX1+6, a-7.7, c+5.7), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, a-15.7, a+.3), SHELL),
                        ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL)]
-    if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(SX-28, SX+28, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
+    if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(HX0-6, HX1+6, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
                        ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, c-4.3, c+5.7), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, E-15, E+6), SHELL),
                        ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, 461.25), SHELL)]
+    if i == 5: return [('피토 칸 둘레', bx(144, 182, 588, 672), fill(40))]      # 12-19 오른쪽만: 덮개 나사·꽂이 자리
     return []
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)
     return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]
-def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 else None)
+def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 or (i == 5 and s == '오른쪽') else None)
 CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
 clampset = lambda s: [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
-BLOCK = P('20_', dict(w(4, 15), **SH)); BUSH = P('21_', w(4, 100))
+HUB = lambda s: P(f'20_붐날개_허브_{s}', dict(w(4, 100), brim_width='5')); RINGS = [P('24_붐관_고리_'+n, dict(w(4, 100), brim_width='5')) for n in ('오른쪽_앞', '오른쪽_뒤', '왼쪽_앞', '왼쪽_뒤')]; BUSH = P('21_', w(4, 100))
 JOBS = {
  'PLA_0_클램프시험대': ('PLA', [('시험대', [P('23_시험대_몸통벽', dict(w(2, 15), brim_width='5')), P('23_시험대_날개토막', dict(w(2, 15)))])]),
  'PLA_1_몸통': ('PLA', [('몸통 1 앞코', [P('01_몸통조각_1of4')]), ('몸통 2 가운데 (서포트)', [P('01_몸통조각_2of4', SU2, mods=(bodymods, None, '오른쪽'))]),
@@ -69,9 +71,9 @@ JOBS = {
                              ('수직 꼬리 + 러더', [P('13_', None, (), 'flip', k) for k in ('고정', '움직임')]),
                              ('꼬리 페어링 + 덮개 (서포트)', [P('15_', SU3, (), 'fair'), P('14_', SU3, (), 'fair'), P('16_', SU3, (), 'lid'), P('17_', SU3, (), 'lid')])]),
  'PLA_4_뚜껑_타공판_다리': ('PLA', [('뒤 뚜껑 (서포트) + 타공판', [P('10_', SU2, (), 'side'), P('06_', w(3, 15))]), ('앞다리 (서포트)', [P('07_', dict(w(4, 100), **SUP))]), ('뒷다리 (서포트)', [P('08_', dict(w(4, 100), **SUP))])]),
- 'PETG_0_먼저_클램프오른쪽_블록1': ('PETG', [('클램프 오른쪽 + 이음 블록 1', clampset('오른쪽')+[BLOCK])]),
- 'PETG_1_나머지': ('PETG', [('클램프 왼쪽 + 이음 블록 2 + 부싱 2', clampset('왼쪽')+[BLOCK, BUSH, BUSH]), ('코 플러그 + 다리 레일 (서포트)', [P('19_', dict(w(5, 40), **SH)), P('09_', dict(w(5, 100), **SUP))])]),
- 'PETG_2_붐배선': ('PETG', [('ESC 받침 4 + 선 클립 4', [P('24_', dict(w(2, 15), brim_width='5'))]*4+[P('25_', dict(w(2, 15), brim_width='3'))]*4)]),      # 12-19
+ 'PETG_0_먼저_클램프오른쪽': ('PETG', [('클램프 오른쪽', clampset('오른쪽'))]),
+ 'PETG_1_나머지': ('PETG', [('클램프 왼쪽 + 부싱 2', clampset('왼쪽')+[BUSH, BUSH]), ('코 플러그 + 다리 레일 (서포트)', [P('19_', dict(w(5, 40), **SH)), P('09_', dict(w(5, 100), **SUP))])]),
+ 'PLA_5_붐허브_관고리': ('PLA', [('허브 오른쪽 + 왼쪽 + 관 고리 4', [HUB('오른쪽'), HUB('왼쪽')]+RINGS), ('피토 꽂이 2 + 칸 덮개', [P('26_피토_꽂이_위', w(4, 100)), P('26_피토_꽂이_아래', w(4, 100)), P('27_', w(4, 100))])]),      # 12-19 앞·뒤 붐을 잇는 허브 (이음 블록 20, 붐 배선 24·25 대신)
 }
 def overhang(t):
     n = t.face_normals[:, 2]; return float(t.area_faces[(n < -math.cos(math.radians(45))-1e-3) & (t.triangles_center[:, 2] > t.bounds[0][2]+.05)].sum())
@@ -98,7 +100,7 @@ def modmesh(src, part, t):
     if not part['mods']: return []
     fn, i, s = part['mods']; L = fn(i) if i else fn()
     if i:
-        ref = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); D = M.design(params()); ys = [0, 193.5, D['pocketY'][1], 461.25]
+        ref = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); D = M.design(params()); ys = [0, 193.5, D['pocketY'][1], 461.25, 587.25, 800]
         def special(k):
             if k[0] == 'pocket': return M.add(*[D['pocket'].translate([a, 0, c]) for a, c in [(W2*math.cos(q), W2*math.sin(q)) for q in np.linspace(0, 2*math.pi, 17)[:16]]])^bx(0, 600, D['pocketY'][0]-2.7, D['pocketY'][1])
             if k[0] == 'rods': return M.add(*[cy(M.ROD[0], M._midz(ref, c), M.ROD[1], W1, c-M.ROD[2]-2, c+M.ROD[2]+2) for c in k[1:]])
