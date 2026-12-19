@@ -71,7 +71,7 @@ JOBS = {
  'PLA_4_뚜껑_타공판_다리': ('PLA', [('뒤 뚜껑 (서포트) + 타공판', [P('10_', SU2, (), 'side'), P('06_', w(3, 15))]), ('앞다리 (서포트)', [P('07_', dict(w(4, 100), **SUP))]), ('뒷다리 (서포트)', [P('08_', dict(w(4, 100), **SUP))])]),
  'PETG_0_먼저_클램프오른쪽_블록1': ('PETG', [('클램프 오른쪽 + 이음 블록 1', clampset('오른쪽')+[BLOCK])]),
  'PETG_1_나머지': ('PETG', [('클램프 왼쪽 + 이음 블록 2 + 부싱 2', clampset('왼쪽')+[BLOCK, BUSH, BUSH]), ('코 플러그 + 다리 레일 (서포트)', [P('19_', dict(w(5, 40), **SH)), P('09_', dict(w(5, 100), **SUP))])]),
- 'PETG_2_붐배선': ('PETG', [('ESC 받침 4 + 선 클립 14', [P('24_', dict(w(2, 15), brim_width='5'))]*4+[P('25_', dict(w(2, 15), brim_width='3'))]*14)]),      # 12-19
+ 'PETG_2_붐배선': ('PETG', [('ESC 받침 4 + 선 클립 4', [P('24_', dict(w(2, 15), brim_width='5'))]*4+[P('25_', dict(w(2, 15), brim_width='3'))]*4)]),      # 12-19
 }
 def overhang(t):
     n = t.face_normals[:, 2]; return float(t.area_faces[(n < -math.cos(math.radians(45))-1e-3) & (t.triangles_center[:, 2] > t.bounds[0][2]+.05)].sum())

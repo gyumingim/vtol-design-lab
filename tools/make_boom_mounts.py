@@ -1,4 +1,4 @@
-"""붐 배선 부품 (12-19): 24 ESC 받침 (4개), 25 선 클립 (14개). python tools/make_boom_mounts.py [출력 폴더]
+"""붐 배선 부품 (12-19): 24 ESC 받침 (4개), 25 선 클립 (4개). python tools/make_boom_mounts.py [출력 폴더]
 단면 (y, z; 붐 중심 = 0) 을 붐 방향으로 늘인 모양 -> 세워서 뽑음 (서포트 없음). 붐 밑면에 붙고 카본은 안 뚫음.
 ESC = T-Motor Air 40A 55.6 x 25.2 x 11.3 (판매처 값. 다른 곳은 길이 68 로 적음 -> 앞뒤를 터서 둘 다 들어감)."""
 import sys, pathlib, math, numpy as np, manifold3d as m3
@@ -8,7 +8,7 @@ TIE = (5.4, 2.0)                 # 케이블타이 (폭 4.8 까지) 길
 FLOOR = -17.8                    # ESC·선이 닿는 면
 ESC = (55.6, 25.2, 11.3)
 ESC_X = (-125.0, 400.0)          # ESC 가운데 (페이지 x). 뒤는 날개 뒷전 (355) 뒤 = 타이가 붐을 감을 수 있는 자리
-CLIP_X = (120.0, 40.0, -40.0, 290.0, 460.0, 530.0)      # 290 은 날개 밑이라 타이 대신 에폭시
+CLIP_X = (20.0, 515.0)      # 한쪽에 2개 (12-19 사용자: 6개는 많음). 나머지는 타이나 테이프로 붐에 바로 묶음
 def part(L, inner, lip, ties, notch):
     """L 길이, inner 안쪽 폭, lip 옆턱 높이, ties 받침을 붐에 묶는 길 (x), notch 전체를 감는 타이 홈 (x)"""
     hw = inner/2+1.6; B = M.box
@@ -29,7 +29,7 @@ def placed(p):      # 비행기 자리: [(이름, 매니폴드, 종류)]
     return out
 def main():
     dst = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else M.DESK/'출력_STL_075_v3'
-    M.save(tray(), dst/'24_붐_ESC받침_PETG_같은것4개.stl', M.UP_X); M.save(clip(), dst/'25_붐_선클립_PETG_같은것14개.stl', M.UP_X)
+    M.save(tray(), dst/'24_붐_ESC받침_PETG_같은것4개.stl', M.UP_X); M.save(clip(), dst/'25_붐_선클립_PETG_같은것4개.stl', M.UP_X)
     import trimesh
     p = v3_params.read(); one = lambda g: M.man(trimesh.load(next(dst.glob(g)))); blk = M.design(p)['block']
     hard = M.add(one('02_날개_오른쪽*'), one('02_날개_왼쪽*'), blk, M.mir(blk), *[M.cyl((p['boomX0'], s*p['boomY'], p['boomZ']), (p['boomX1'], s*p['boomY'], p['boomZ']), 25) for s in (1, -1)])
