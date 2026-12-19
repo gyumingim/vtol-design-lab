@@ -37,11 +37,11 @@
    "grp": "wing"
   },
   {
-   "name": "붐-날개 이음 블록 오른쪽 (PETG)",
+   "name": "붐 허브 오른쪽 (PLA 100 %)",
    "grp": "petg"
   },
   {
-   "name": "붐-날개 이음 블록 왼쪽 (PETG)",
+   "name": "붐 허브 왼쪽 (PLA 100 %)",
    "grp": "petg"
   },
   {
@@ -109,48 +109,200 @@
    "grp": "carbon"
   },
   {
-   "name": "붐 Ø25 오른쪽",
+   "name": "붐 짧은 관 오른쪽 앞 (188 mm)",
    "grp": "carbon"
   },
   {
+   "name": "붐 바깥 관 오른쪽 앞 (226 mm)",
+   "grp": "carbon",
+   "fold": [
+    1,
+    0
+   ]
+  },
+  {
+   "name": "접이 관절 안쪽 오른쪽 앞",
+   "grp": "joint"
+  },
+  {
+   "name": "접이 관절 바깥쪽 오른쪽 앞",
+   "grp": "joint",
+   "fold": [
+    1,
+    0
+   ]
+  },
+  {
+   "name": "접이 관절 잠금 고리 오른쪽 앞",
+   "grp": "joint",
+   "fold": [
+    1,
+    0
+   ]
+  },
+  {
+   "name": "붐 짧은 관 오른쪽 뒤 (160 mm)",
+   "grp": "carbon"
+  },
+  {
+   "name": "붐 바깥 관 오른쪽 뒤 (228 mm)",
+   "grp": "carbon",
+   "fold": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "접이 관절 안쪽 오른쪽 뒤",
+   "grp": "joint"
+  },
+  {
+   "name": "접이 관절 바깥쪽 오른쪽 뒤",
+   "grp": "joint",
+   "fold": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "접이 관절 잠금 고리 오른쪽 뒤",
+   "grp": "joint",
+   "fold": [
+    1,
+    1
+   ]
+  },
+  {
    "name": "리프트 모터 MN501-S 오른쪽 앞",
-   "grp": "motor"
+   "grp": "motor",
+   "fold": [
+    1,
+    0
+   ]
   },
   {
    "name": "리프트 프롭 18인치 오른쪽 앞",
-   "grp": "prop"
+   "grp": "prop",
+   "fold": [
+    1,
+    0
+   ]
   },
   {
    "name": "리프트 모터 MN501-S 오른쪽 뒤",
-   "grp": "motor"
+   "grp": "motor",
+   "fold": [
+    1,
+    1
+   ]
   },
   {
    "name": "리프트 프롭 18인치 오른쪽 뒤",
-   "grp": "prop"
+   "grp": "prop",
+   "fold": [
+    1,
+    1
+   ]
   },
   {
    "name": "바깥 스파 Ø12 왼쪽",
    "grp": "carbon"
   },
   {
-   "name": "붐 Ø25 왼쪽",
+   "name": "붐 짧은 관 왼쪽 앞 (188 mm)",
    "grp": "carbon"
   },
   {
+   "name": "붐 바깥 관 왼쪽 앞 (226 mm)",
+   "grp": "carbon",
+   "fold": [
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "접이 관절 안쪽 왼쪽 앞",
+   "grp": "joint"
+  },
+  {
+   "name": "접이 관절 바깥쪽 왼쪽 앞",
+   "grp": "joint",
+   "fold": [
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "접이 관절 잠금 고리 왼쪽 앞",
+   "grp": "joint",
+   "fold": [
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "붐 짧은 관 왼쪽 뒤 (160 mm)",
+   "grp": "carbon"
+  },
+  {
+   "name": "붐 바깥 관 왼쪽 뒤 (228 mm)",
+   "grp": "carbon",
+   "fold": [
+    -1,
+    1
+   ]
+  },
+  {
+   "name": "접이 관절 안쪽 왼쪽 뒤",
+   "grp": "joint"
+  },
+  {
+   "name": "접이 관절 바깥쪽 왼쪽 뒤",
+   "grp": "joint",
+   "fold": [
+    -1,
+    1
+   ]
+  },
+  {
+   "name": "접이 관절 잠금 고리 왼쪽 뒤",
+   "grp": "joint",
+   "fold": [
+    -1,
+    1
+   ]
+  },
+  {
    "name": "리프트 모터 MN501-S 왼쪽 앞",
-   "grp": "motor"
+   "grp": "motor",
+   "fold": [
+    -1,
+    0
+   ]
   },
   {
    "name": "리프트 프롭 18인치 왼쪽 앞",
-   "grp": "prop"
+   "grp": "prop",
+   "fold": [
+    -1,
+    0
+   ]
   },
   {
    "name": "리프트 모터 MN501-S 왼쪽 뒤",
-   "grp": "motor"
+   "grp": "motor",
+   "fold": [
+    -1,
+    1
+   ]
   },
   {
    "name": "리프트 프롭 18인치 왼쪽 뒤",
-   "grp": "prop"
+   "grp": "prop",
+   "fold": [
+    -1,
+    1
+   ]
   },
   {
    "name": "꼬리관 Ø22",
@@ -177,31 +329,59 @@
    "grp": "motor"
   },
   {
-   "name": "리프트 ESC 받침 오른쪽 앞",
-   "grp": "petg"
-  },
-  {
    "name": "리프트 ESC 오른쪽 앞",
    "grp": "motor"
   },
   {
-   "name": "리프트 ESC 받침 오른쪽 뒤",
-   "grp": "petg"
+   "name": "모터선 3가닥 오른쪽 앞 (붐 관 속)",
+   "grp": "wire"
+  },
+  {
+   "name": "모터선 3가닥 오른쪽 앞 (붐 관 속) 바깥",
+   "grp": "wire",
+   "fold": [
+    1,
+    0
+   ]
+  },
+  {
+   "name": "전원선 오른쪽 앞 (12 AWG 2가닥)",
+   "grp": "wirep"
+  },
+  {
+   "name": "ESC 신호선 오른쪽 앞",
+   "grp": "wire"
   },
   {
    "name": "리프트 ESC 오른쪽 뒤",
    "grp": "motor"
   },
   {
-   "name": "붐 선 클립 오른쪽 1",
+   "name": "모터선 3가닥 오른쪽 뒤 (붐 관 속)",
+   "grp": "wire"
+  },
+  {
+   "name": "모터선 3가닥 오른쪽 뒤 (붐 관 속) 바깥",
+   "grp": "wire",
+   "fold": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "전원선 오른쪽 뒤 (12 AWG 2가닥)",
+   "grp": "wirep"
+  },
+  {
+   "name": "ESC 신호선 오른쪽 뒤",
+   "grp": "wire"
+  },
+  {
+   "name": "붐 관 고리 FR",
    "grp": "petg"
   },
   {
-   "name": "붐 선 클립 오른쪽 2",
-   "grp": "petg"
-  },
-  {
-   "name": "리프트 ESC 받침 왼쪽 앞",
+   "name": "붐 관 고리 RR",
    "grp": "petg"
   },
   {
@@ -209,21 +389,103 @@
    "grp": "motor"
   },
   {
-   "name": "리프트 ESC 받침 왼쪽 뒤",
-   "grp": "petg"
+   "name": "모터선 3가닥 왼쪽 앞 (붐 관 속)",
+   "grp": "wire"
+  },
+  {
+   "name": "모터선 3가닥 왼쪽 앞 (붐 관 속) 바깥",
+   "grp": "wire",
+   "fold": [
+    -1,
+    0
+   ]
+  },
+  {
+   "name": "전원선 왼쪽 앞 (12 AWG 2가닥)",
+   "grp": "wirep"
+  },
+  {
+   "name": "ESC 신호선 왼쪽 앞",
+   "grp": "wire"
   },
   {
    "name": "리프트 ESC 왼쪽 뒤",
    "grp": "motor"
   },
   {
-   "name": "붐 선 클립 왼쪽 1",
+   "name": "모터선 3가닥 왼쪽 뒤 (붐 관 속)",
+   "grp": "wire"
+  },
+  {
+   "name": "모터선 3가닥 왼쪽 뒤 (붐 관 속) 바깥",
+   "grp": "wire",
+   "fold": [
+    -1,
+    1
+   ]
+  },
+  {
+   "name": "전원선 왼쪽 뒤 (12 AWG 2가닥)",
+   "grp": "wirep"
+  },
+  {
+   "name": "ESC 신호선 왼쪽 뒤",
+   "grp": "wire"
+  },
+  {
+   "name": "붐 관 고리 FL",
    "grp": "petg"
   },
   {
-   "name": "붐 선 클립 왼쪽 2",
+   "name": "붐 관 고리 RL",
+   "grp": "petg"
+  },
+  {
+   "name": "꼬리 서보 선 엘리베이터 (꼬리관 속)",
+   "grp": "wire"
+  },
+  {
+   "name": "꼬리 서보 선 러더 (꼬리관 속)",
+   "grp": "wire"
+  },
+  {
+   "name": "피토관 (Matek ASPD-4525 키트)",
+   "grp": "motor"
+  },
+  {
+   "name": "대기속도 센서 보드 4525",
+   "grp": "motor"
+  },
+  {
+   "name": "피토 실리콘 튜브 2",
+   "grp": "wire"
+  },
+  {
+   "name": "대기속도 센서 선 4가닥 (I2C)",
+   "grp": "wire"
+  },
+  {
+   "name": "피토 꽂이 위 (PLA)",
+   "grp": "petg"
+  },
+  {
+   "name": "피토 꽂이 아래 (PLA)",
+   "grp": "petg"
+  },
+  {
+   "name": "피토 칸 덮개 (PLA)",
    "grp": "petg"
   }
+ ],
+ "pivot": [
+  [
+   10.0,
+   368.5
+  ],
+  [
+   408.0,
+   368.5
+  ]
  ],
  "made": "scene_v3.py",
  "src": [

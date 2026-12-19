@@ -28,7 +28,7 @@ button{margin:5px 4px 0 0;padding:4px 8px;border:1px solid #bbb;background:#fff;
 <label><input type="checkbox" id="prop"> 프롭 보이기</label>
 <label><input type="checkbox" id="cgm" checked> 무게중심 · 스파 표시</label>
 <div><button data-v="side">옆</button><button data-v="top">위</button><button data-v="iso">비스듬히</button><button data-v="front">앞</button></div>
-<div style="margin-top:8px;line-height:1.5"><b>무게중심</b> <span style="color:#c0392b"><span id="cgt"></span> mm</span> (계산 268 + GPS·ESC 자리, 추정)<br>목표 <span style="color:#0b6e4f">261~272</span> · 뒤 한계 283<br><span class="note">숫자 = 진짜 코끝에서 mm. ①~⑤ 배치, 6S 배터리는 4S 칸 크기로 그림 (실물 미확인).</span></div>
+<div style="margin-top:8px;line-height:1.5"><b>무게중심</b> <span style="color:#c0392b"><span id="cgt"></span> mm</span> (계산 268 + GPS·ESC·허브·피토, 추정)<br>목표 <span style="color:#0b6e4f">261~272</span> · 뒤 한계 283<br><span class="note">숫자 = 진짜 코끝에서 mm. ①~⑤ 배치, 6S 배터리는 4S 칸 크기로 그림 (실물 미확인).</span></div>
 <div style="margin-top:6px"><a href="index.html">← 전체 조립 보기</a></div></div>
 <div id="list" class="panel"><b>부품 (표 클릭 = 그 부품 강조)</b><table id="tb"></table></div>
 <div id="help">끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 옮기기</div>
@@ -51,6 +51,8 @@ const shell = c => new THREE.MeshStandardMaterial({color:c, transparent:true, op
 const M = {body:shell('#e8a45c'), tail:shell('#a98bd6'), wing:shell('#6f9fdc'), petg:new THREE.MeshStandardMaterial({color:'#35c08a', transparent:true, opacity:.2, depthWrite:false}),
   clamp:new THREE.MeshStandardMaterial({color:'#e2553f', transparent:true, opacity:.35, depthWrite:false}), carbon:new THREE.MeshStandardMaterial({color:'#444', transparent:true, opacity:.15, depthWrite:false}),
   motor:new THREE.MeshStandardMaterial({color:'#9aa', transparent:true, opacity:.2, depthWrite:false}), prop:new THREE.MeshBasicMaterial({color:'#7aa8ff', transparent:true, opacity:.12, depthWrite:false})};
+M.wire = new THREE.MeshBasicMaterial({color:'#f0a500'}); M.wirep = new THREE.MeshBasicMaterial({color:'#d0021b'});
+M.joint = M.motor;
 const G = {};
 new GLTFLoader().load('scene.glb', g => { g.scene.traverse(o => { if (!o.isMesh) return; let n = o.name, p = o; while (!(n in grp) && p.parent) { p = p.parent; n = p.name; }
   const k = grp[n] || 'body'; if (o.geometry.attributes.color) o.geometry.deleteAttribute('color'); if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
