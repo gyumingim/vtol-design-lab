@@ -1,0 +1,49 @@
+"""날개폭 2000 무게·무게중심. 먼저 예전 (1425, 12-20) 5.94 kg / 273.3 을 다시 만들어 보고 (검산), 거기서 날개·꼬리·스파만 바꿈.
+python tools/cg_2m.py [부품 무게 json (tools/weigh_2m.py 가 만듦)] [결과 json].  x = 진짜 코끝 0, 뒤로 + (페이지 x + 63.75)."""
+import sys, json, pathlib, copy, numpy as np
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import cg_v3 as C
+N = -C.NOSE
+def old():
+    """예전 12-20 부품표를 낱개로. cg_v3 ①~⑤ + 12-19 여유안 + inside_v3 의 12-20 더하기."""
+    a = C.table()
+    for pat, x in (('^배터리', 135), ('^폰', 288), ('^(STM32|분배판|BEC|수신기)', 170), ('^GPS', 300), (r'리프트 ESC.*\(뒤', 350)):
+        for q in C.find(a, pat): q['x'] = x
+    a.append(dict(n='전선: 뒤 ESC 를 앞으로 옮긴 모터선 연장', m=10, x=475, src='추정'))
+    D = {'날개 2 ×2': (34.1, -.3), '날개 3 ×2': (-28.2, 1.), '날개 1 ×2': (-.1, 0), '날개 5 ×2': (.2, 0), '에일러론 안 ×2': (-2.4, 0), '에일러론 밖 ×2': (-2.4, 0)}
+    xf, xr = -194.775+C.NOSE, 600.225+C.NOSE; a = C.newparts(a, {k: dict(dg=v[0], dx=v[1]) for k, v in D.items()}, xf, xr, 350); t19 = C.tot(a)
+    import fold as FO, make_v3 as M; p = lambda x: x-N
+    for pat, x in (('^(STM32|분배판|BEC|수신기)', p(M.ELEC['x0']+M.ELEC['L']/2)), ('^배터리', p(M.BAT['x0']+M.BAT['pack']/2)), ('^폰', p(M.BAT['x0']+M.BAT['pack']+3+73.5)), ('^GPS', 476), (r'리프트 ESC.*\(앞', p(M.HUB['esc'][0])), (r'리프트 ESC.*\(뒤', p(M.HUB['esc'][1]))):
+        for q in C.find(a, pat): q['x'] = x
+    a = [q for q in a if '이음 블록' not in q['n']]; add = lambda n, m, x, s='추정': a.append(dict(n=n, m=m, x=x, src=s))
+    add('출력 붐 허브 ×2', 2*156.9, p(222), '3mf 순무게'); add('출력 붐관 고리 ×4', 4*5.4, p(223), '3mf 순무게')
+    for q in C.find(a, '^붐 카본관'): q.update(m=q['m']-7.4-4*FO.J['mid']*np.pi/4*(25**2-23**2)*1.55e-3, n='붐 카본관 Ø25/23 (나눈 뒤)')
+    for x in FO.XH: add('접이 관절 ×2', 2*FO.J['g'], p(x), '판매 글 82 g')
+    add('피토·대기속도 센서·튜브·선 + 꽂이·덮개', 39, p(150)); add('모터선 연장 앞', 39.4, p(80)); add('모터선 연장 뒤', 34.6, p(345)); add('뿌리 커넥터 JX-9 2쌍 - 예전 XT60·6핀', 6, p(221)); add('커넥터 꽂이 ×4', 9.4, p(221), '3mf 순무게')
+    add('출력 날개 1~4 12-20 다시 슬라이스로 늘어난 몫', 45, 264, '3mf 순무게')
+    return a, t19
+def rep(a, pat, **k): C.find(a, pat)[0].update(k)
+def tube(D, d, L): return np.pi/4*(D*D-d*d)*L/1000*1.55
+def new(a, d, W, cfg):
+    """d = page_try 값 (꼬리 자리), W = 부품 무게·x (없으면 넓이로 어림), cfg = 스파·무게추."""
+    a = copy.deepcopy(a); I = d['in']; dTE = d['xTE']-915.
+    a = [q for q in a if not any(q['n'].startswith('출력 '+k) for k in ('날개 1', '날개 1~4', '날개 2', '날개 3', '날개 4', '날개 5', '에일러론', '수평 꼬리', '수직 꼬리', '꼬리 페어링', '꼬리 서보 덮개'))]
+    for n, (m, x) in W.items(): a.append(dict(n='출력 '+n, m=m, x=x, src='3mf 순무게' if not cfg.get('guess') else '어림 (넓이 비례)'))
+    a = [q for q in a if not q['n'].startswith(('날개 바깥 스파', '꼬리관 Ø22', '수평 꼬리 스파', '수직 꼬리 스파'))]; o = cfg['outer']
+    a.append(dict(n=f"날개 바깥 스파 Ø{o[0]}/{o[1]} × {o[2]:.0f} mm ×2", m=2*tube(*o), x=246.3, src='계산')); rep(a, '^날개 안쪽 스파', n=f"날개 안쪽 스파 Ø20/18 × {cfg['inner']:.0f} mm", m=tube(20, 18, cfg['inner']))
+    L = d['x1B']-d['x0B']; a.append(dict(n=f'꼬리관 Ø22/20 × {L:.0f} mm', m=tube(22, 20, L), x=(d['x1B']+d['x0B'])/2-N, src='계산'))
+    a.append(dict(n='수평 꼬리 스파 Ø8/6', m=tube(8, 6, I['hsB']*7.5-30), x=d['xSpH']-N, src='계산')); a.append(dict(n='수직 꼬리 스파 Ø10/8', m=tube(10, 8, cfg.get('vsp', d['zTop']-264+173+20)), x=d['xSpH']-5-N, src='계산'))
+    xs = d['hgH']-879.3; rep(a, '^힌지 봉', m=12*(I['hsB']+I['vfH'])/82, x=943+xs); rep(a, '^꼬리 서보 KST', x=920+xs+(0)); rep(a, '^꼬리 서보 선', m=8+dTE*.02, x=664+dTE/2)
+    rep(a, '^에일러론 서보', m=40+2*133*.012+4, n='에일러론 서보 ×2 + 막대·혼·경첩·선 (선 길어짐)', src='추정'); rep(a, '^조각 맞춤 봉', m=4.1*cfg.get('rods', 18)/12, n=f"조각 맞춤 봉 Ø3×30 ×{cfg.get('rods', 18)}"); rep(a, '^에폭시', m=32)
+    for pat, x in cfg.get('move', {}).items():
+        for q in C.find(a, pat): q['x'] = x
+    if cfg.get('nose'): a.append(dict(n='코 무게추', m=cfg['nose'], x=cfg.get('noseX', 60), src='계산'))
+    return a
+def guess(d):
+    """슬라이스 전 어림: 예전 3mf 순무게 x 넓이·길이 비. 날개 g/mm = 예전 조각 4·5 (61 g / 125.6 mm)."""
+    I = d['in']; half = I['b']*7.5/2; dTE = d['xTE']-915.; sh, sv = I['hsB']*I['hsC']/756, I['vfH']*I['vfC']/420
+    return {'날개 1 ×2': (229.4, 299), '날개 2 ×2': (259.8, 296.7), '날개 3 ×2': (124.5, 291), '날개 바깥 ×2': (2*.486*(half-461.25), 286), '에일러론 ×2': (54.4*(half*.42)/299, 384.5),
+            '수평 꼬리 ×2': (82.4*sh, 924+dTE-.4*(I['hsC']-14)*7.5), '수직 꼬리 + 러더': (40.2*sv, 925+dTE-.4*(I['vfC']-15)*7.5), '꼬리 페어링·덮개': (34.1*(1+.5*(max(I['hsC']/14, I['vfC']/15)-1)), 893+dTE-.5*(I['vfC']-15)*7.5)}
+def report(name, a, np_, xf=-131., xr=664.):
+    C.NP = np_; C.AFT = np_-16.32; d = C.report(name, a, xf, xr); d['뒤한계'] = round(C.AFT, 1); d['한계까지'] = round(C.AFT-d['CG'], 1); d['95%뒤에서_정적여유'] = round((np_-d['CG_5_50_95'][2])/204*100, 1); return d
+if __name__ == '__main__':
+    a, t = old(); print('12-19 다시 셈', np.round(t, 1), '(5180 / 268.1)'); print('12-20 다시 셈', np.round(C.tot(a), 1), '(5940 / 273.3)')
