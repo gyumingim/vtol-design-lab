@@ -17,7 +17,7 @@ def man(t):
     m = m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); return m
 def cyl(a, b, d): return man(trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=180))
 one = lambda d, g: next(iter(sorted(d.glob(g))))
-fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '19_', '20_', '21_', '22_', '23_', '24_', '15_', '26_', '27_')]
+fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '19_', '20_', '21_', '22_', '23_', '24_', '15_', '26_', '27_', '28_')]
 for f in new:
     t = ld(f); ok('닫힘+양의 부피 '+f.name, t.is_watertight and t.is_winding_consistent and t.volume > 0 and t.body_count == 1, f'{t.volume/1000:.2f} cm3, 덩어리 {t.body_count}')
     if '한덩어리' not in f.name: ok('240 안 '+f.name, max(t.extents) <= 240, np.round(t.extents, 1))
@@ -131,6 +131,7 @@ for i in range(4):
 for i, q in enumerate(BP): ok(f'몸통 조각 {i+1} 이 v2 겉모양 안', (q-O).volume() < 1.0, f'{(q-O).volume():.3f} mm3')
 for i in range(3): ok(f'몸통 조각 {i+1}↔{i+2} 겹침 0', (BP[i]^BP[i+1]).volume() < 0.5, f'{(BP[i]^BP[i+1]).volume():.3f}')
 BD = BP[0]+BP[1]+BP[2]+BP[3]; R['몸통 부피'] = [q.volume() for q in BP]
+import rootconn as RC; HBd, HWd, FE, MA = RC.holder_body(), RC.holder_wing(), RC.female(), RC.male(); BS = HBd+FE; WS = HWd+MA; RCB = BS+BS.mirror([0, 1, 0]); RCW = WS+WS.mirror([0, 1, 0])      # 12-20 뿌리 커넥터 (몸통 쪽 꽂이+암, 날개 쪽 꽂이+수), 좌우
 def fit(f, x0):                      # 고리: 겹치지 않는 높이가 있는가 (0.05 mm 씩)
     win = []; best = (9, None)
     for z in np.arange(0, 30, .02):
@@ -155,7 +156,7 @@ for y in (0, 25, 45):
 from collections import deque; import shapely; from shapely.affinity import rotate
 LB, WB, HB = p['bat']
 def way(L_, W_, H_, x0, z0, extra=None):      # 상자를 제자리 (앞 끝 x0, 밑면 z0) 에서 위로 빼는 길. 옆모습 격자 2 mm, 4도
-    ob = BD+SP if extra is None else BD+SP+extra; g = None
+    ob = BD+SP+RCB if extra is None else BD+SP+RCB+extra; g = None      # 12-20: 몸통 쪽 커넥터도 장애물
     pr = (ob ^ m3.Manifold.cube([530, W_+1, 130]).translate([-65, -(W_+1)/2, -10])).rotate([90, 0, 0]).project()
     for q in pr.to_polygons(): k = Polygon(q).buffer(0); g = k if g is None else g.symmetric_difference(k)
     if g.bounds[1] < -50: g = shapely.affinity.scale(g, 1, -1, origin=(0, 0))
@@ -186,7 +187,7 @@ phone('페이지 자리', 63.75, p['batZ0'], p['batZ0'])
 phone('A 보스 위, 배터리는 그 위', 129.0, BOS, BOS+PT_); phone('B 배터리 뒤, 보스 높이', round(p['batX0']+LB+3, 1), BOS, p['batZ0'])
 bt_ = m3.Manifold.cube([LB, WB, HB]).translate([p['batX0'], -WB/2, p['batZ0']+.2]); ok('배터리 제자리 ↔ 몸통·스파', (bt_^(BD+SP)).volume() < 1e-3, f'스파 통까지 {bt_.min_gap(SP, 60):.1f}-3.2 mm')
 lid = [man(c) for c in ld(one(V3, '10_*')).split(only_watertight=False)]; lv = sum((c^(BD+SP+w+wl)).volume() for c in lid); ok('뚜껑 ↔ 몸통·날개·스파 겹침', lv < 1, f'{lv:.3f} mm3')
-LD = sum(lid[1:], lid[0]); PV = (214.5, 0, 89.1); obs = BD+w+wl       # 앞 혀를 지붕 밑에 끼우는 뚜껑: 뒤를 들고 뒤로 뺌
+LD = sum(lid[1:], lid[0]); PV = (214.5, 0, 89.1); obs = BD+w+wl+RCB+RCW       # (12-20 커넥터 포함) 앞 혀를 지붕 밑에 끼우는 뚜껑: 뒤를 들고 뒤로 뺌
 def lidat(a_, dx, dz): return LD.translate([-v for v in PV]).rotate([0, -a_, 0]).translate([PV[0]+dx, 0, PV[2]+dz])
 v0 = (LD^obs).volume(); free = lambda k: (lidat(k[0], k[1]*.5, k[2]*.5)^obs).volume() < v0+.1
 seen = {(0, 0, 0)}; dq = [(0, 0, 0)]; hit = None; n_t = 0
@@ -217,8 +218,9 @@ for n, a_, b_ in (('오른쪽', (0, 1, 0), 30), ('왼쪽', (0, -1, 0), 30), ('�
 # 전선: 몸통 커넥터 구멍 -> 날개 뿌리 -> 붐 옆 나오는 구멍 / 서보 주머니 (구슬을 이어 붙인 관)
 def tube_(pts, d): 
     sp_ = [m3.Manifold.sphere(d/2, 32).translate(list(q)) for q in pts]; return m3.Manifold.batch_boolean([m3.Manifold.batch_hull([a_, b_]) for a_, b_ in zip(sp_, sp_[1:])], m3.OpType.Add)
-WR = {'전원 (몸통~붐) Ø9.5': tube_([(213, 44, 48), (213, 44, 75.45), (213, Yb-32.5, 75.45), (213, Yb-23.5, 62), (213, Yb-23.5, 52)], 9.5), '신호 (몸통~붐) Ø6': tube_([(235.5, 44, 48), (235.5, 44, 74.35), (235.5, Yb-31.5, 74.35), (235.5, Yb-23.5, 62), (235.5, Yb-23.5, 52)], 6),
-      '서보 (몸통~서보 주머니) Ø6': tube_([(235.5, 44, 48), (235.5, 44, 74.35), (235.5, SY0+3.62, 74.35), (250, SY0+4.12, 73.5)], 6)}
+import rootconn as RC; RY = RC.FB+RC.MAL['fl']+RC.MAL['tail']+.5     # 12-20: 선은 날개 쪽 커넥터 (수) 뒤에서 시작 (예전: 몸통 속 y 44 에서 옆벽 구멍으로)
+WR = {'전원 (커넥터 뒤~붐) Ø9.5': tube_([(RC.CX-7.5, RY, RC.CZ), (213, RY+4, 75.45), (213, Yb-32.5, 75.45), (213, Yb-23.5, 62), (213, Yb-23.5, 52)], 9.5), '신호 (커넥터 뒤~붐) Ø6': tube_([(RC.CX, RY, RC.CZ), (235.5, RY+5, 74.35), (235.5, Yb-31.5, 74.35), (235.5, Yb-23.5, 62), (235.5, Yb-23.5, 52)], 6),
+      '서보 (커넥터 뒤~서보 주머니) Ø6': tube_([(RC.CX, RY, RC.CZ), (235.5, RY+5, 74.35), (235.5, SY0+3.62, 74.35), (250, SY0+4.12, 73.5)], 6)}
 w2 = w-servo; hard = m3.Manifold.batch_boolean([tubes['안쪽 스파 Ø20'], tubes['바깥 스파 Ø12'], tubes['핀 Ø10'], bl, tubes['붐 Ø25']], m3.OpType.Add)
 for n, t in WR.items(): v_ = (t^(w2+BD)).volume(); ok('전선 길 '+n, v_ < .05 and (t^hard).volume() < 1e-3, f'겹침 {v_:.3f}, 스파·핀·블록·붐까지 {t.min_gap(hard, 60):.1f} mm')
 R['전선 길 살'] = {}
@@ -244,7 +246,7 @@ lv = lambda a: KR[2].translate([-v for v in AX]).rotate([0, -a, 0]).translate(AX
 bolt = cyl((AX[0], 32.8, AX[2]), (AX[0], 48.8, AX[2]), 3)+cyl((AX[0], 30.9, AX[2]), (AX[0], 32.8, AX[2]), 5.7); kl = lambda a: un([KR[0], jw(a), lv(a), bolt]); K2 = lambda a: kl(a)+sy(kl(a))
 ok('M3x16 축 ↔ 레버·턱·받침', max((bolt^(lv(a)+jw(a)+KR[0])).volume() for a in (0, 60, 115)) < .05, '')
 gpin = cyl((C['x'], C['y0'], C['z']), (C['x'], 120.2, C['z']), 10)-(cyl((C['x'], C['g0'], C['z']), (C['x'], C['g1'], C['z']), 12)-cyl((C['x'], 30, C['z']), (C['x'], 60, C['z']), 7)); gup = gpin.translate([0, 0, C['lift']])
-bat0 = cube(LB, WB, HB, p['batX0'], p['batZ0']+.05); ph0 = cube(PL_, PW_, PT_, 175.7, BOS); wires = un(list(WR.values())); wires = wires+sy(wires); fix = BD+SP
+bat0 = cube(LB, WB, HB, p['batX0'], p['batZ0']+.05); ph0 = cube(PL_, PW_, PT_, 175.7, BOS); wires = un(list(WR.values())); wires = wires+sy(wires); fix = BD+SP+RCB
 ST = C['stop']
 for a in (ST, 0, 10, 20, 40, 60, 80, 100, 115):
     k = kl(a); ok(f'클램프 {a}도: 몸통·스파·배터리·폰·전선과 겹침 0', max((k^x).volume() for x in (fix, bat0, ph0, wires)) < .01, f'몸통 {(k^fix).volume():.3f} 폰 {(k^ph0).volume():.3f} 전선 {(k^wires).volume():.3f}')
@@ -360,5 +362,29 @@ for x_ in (850, 858, 866, 868):      # 새로 판 자리와 겉면 사이
     gm_ = unary_union([Polygon(l_[:, 1:]).buffer(.3, join_style=2) for l_ in so_.discrete]).buffer(-.3, join_style=2); ex = max(getattr(gm_, 'geoms', [gm_]), key=lambda k: k.area).exterior      # 덮개 둘레 조립 틈 0.2 는 메우고 잼
     v_ = np.asarray(nw.to_mesh().vert_properties)[:, 1:3]; R['꼬리 선 길 살'][x_] = round(min(ex.distance(Point(q)) for q in v_), 2)
 print('꼬리 선 길 ↔ 겉면 살', R['꼬리 선 길 살']); ok('꼬리 선 길 살 1.2 mm 넘음', min(R['꼬리 선 길 살'].values()) > 1.2, R['꼬리 선 길 살'])
+# ---- 12-20 날개 뿌리 자동 커넥터 (JX-9 = VTOL MPX 9+2, 몸통 = 암, 날개 = 수 (±0.4~0.5 놂)). 치수 일부는 판매 그림에서 비율로 잰 가정 (rootconn.py)
+for g_, m_ in (('28_*몸통*', HBd), ('28_*날개*', HWd)): t_ = ld(one(V3, g_)); ok(f'커넥터 꽂이 {g_[4:6]} = 설계', abs(t_.volume-m_.volume()) < .5, f'{np.round(t_.extents, 1)} {t_.volume*.00124:.1f} g')
+for n_, a_, b_ in (('몸통 꽂이+암 ↔ 몸통', BS, BD), ('날개 꽂이+수 ↔ 날개', WS, w), ('암 ↔ 수 (다 끼운 자리)', FE, MA), ('몸통 쪽 ↔ 날개', BS, w), ('날개 쪽 ↔ 몸통', WS, BD), ('커넥터 ↔ 스파·핀', BS+WS, SP+gpin),
+                   ('몸통 쪽 ↔ 배터리·폰 제자리', RCB, bat0+ph0), ('커넥터 ↔ 닫힌 뚜껑', RCB+RCW, LDc), ('왼쪽 커넥터 ↔ 왼쪽 날개·몸통', sy(BS)+sy(WS), (wl^sy(BS))+(BD^sy(WS)))):
+    v_ = (a_^b_).volume(); ok(f'커넥터 겹침 0: {n_}', v_ < .01, f'{v_:.3f} mm3, 틈 {a_.min_gap(b_, 5):.2f}')
+ok('커넥터 ↔ 클램프 (모든 레버 각)', max((K2(a)^(RCB+RCW)).volume() for a in (ST, 0, 30, 60, 90, 115)) < .01, f'틈 {min(K2(a).min_gap(RCB, 30) for a in (ST, 60, 115)):.1f} mm')
+fl_ = [(dx, dz) for dx in (-.4, 0, .4) for dz in (-.45, 0, .45)]; ok('수 커넥터가 꽂이 안에서 ±0.4 (앞뒤) / ±0.45 (위아래) 놂 (날개·꽂이·몸통 벽에 안 닿음)', max((MA.translate([dx, 0, dz])^(HWd+w+BD)).volume() for dx, dz in fl_) < .01)
+WA_ = un([AR, WS]); dm_ = sorted(set(np.round(np.arange(0, 20, .5), 2).tolist()+dd)); q_ = [(WA_.translate([0, d, 0])^(st_+SPt+BS)).volume() for d in dm_]
+ok('날개 끼우는 길 (커넥터·핀·스파 포함, 0.5 mm 씩, 레버 열림)', max(q_) < .5, f'최대 {max(q_):.2f} mm3')
+d_pin = 52.5-C['y0']; d_sh = RC.F+RC.FEM['nose'][2]-RC.MY; d_ct = RC.CONTACT; R['커넥터 물리는 차례 (날개 틈 mm)'] = dict(핀=d_pin, 커넥터통=d_sh, 접점=d_ct, 다끼움틈=RC.GAPY)
+ok('끼울 때 차례: 스파 (처음부터) → 핀 → 커넥터 통 → 접점, 다 닫아도 커넥터 바닥 틈 0.3 (힘은 클램프가)', d_pin > d_sh+2 and d_sh > d_ct > 1 and RC.GAPY > .2, R['커넥터 물리는 차례 (날개 틈 mm)'])
+cw_ = M_cut = RC.wing_cut(); sk2 = []
+for y_ in np.arange(53.5, 78, 1.5):
+    so_ = max(sec(rt, y_), key=lambda k: k.area); cs_ = trimesh.Trimesh(*(lambda g_: (g_.vert_properties[:, :3].astype(float), g_.tri_verts))(M_cut.to_mesh()), process=False).section(plane_origin=[0, y_, 0], plane_normal=[0, 1, 0])
+    if cs_ is None: continue
+    for l_ in cs_.discrete:
+        c_ = Polygon(l_[:, [0, 2]]).buffer(0)
+        if so_.intersects(c_): sk2.append((round(float(y_), 1), round(float(so_.exterior.distance(c_)), 2)))
+R['커넥터 자리 날개 살'] = sk2; ok('커넥터 자리 날개 살 2 mm 넘음 (날개 겉면까지)', min(v_ for _, v_ in sk2) > 2, f'최소 {min(v_ for _, v_ in sk2):.2f} mm (y {min(sk2, key=lambda q: q[1])[0]})')
+sw_ = trimesh.Trimesh(*(lambda g_: (g_.vert_properties[:, :3].astype(float), g_.tri_verts))(BD.to_mesh()), process=False).section(plane_origin=[0, 51.0, 0], plane_normal=[0, 1, 0]); pw_ = [Polygon(l_[:, [0, 2]]).buffer(0) for l_ in sw_.discrete]
+hc_ = [q for q in pw_ if abs(q.centroid.x-RC.CX) < 25 and abs(q.centroid.y-RC.CZ) < 10 and q.area < 400]; ho_ = [q for q in pw_ if q not in hc_]; wall_ = max(ho_, key=lambda q: q.area)
+lig_ = min(min(a_.distance(b_) for b_ in ho_ if b_ is not wall_) if len(ho_) > 1 else 99 for a_ in hc_); edge_ = min(wall_.exterior.distance(a_) for a_ in hc_)
+R['몸통 벽 커넥터 구멍'] = dict(구멍수=len(hc_), 다른구멍까지=round(lig_, 2), 벽가장자리까지=round(edge_, 2)); ok('몸통 옆벽: 커넥터·나사 구멍 둘레 살 2 mm 넘음', len(hc_) == 3 and min(lig_, edge_) > 2, R['몸통 벽 커넥터 구멍'])
+bw_ = tube_([(RC.CX, RC.F-RC.FEM['fl']-RC.FEM['tail']-.5, RC.CZ), (RC.CX, 40, RC.CZ-4), (RC.CX, 40, 48)], 6); ok('몸통 쪽 선 Ø6: 암 뒤 → 옆벽 따라 아래로 (배터리·폰·클램프·뚜껑과 겹침 0)', (bw_^un([BD, bat0, ph0, K2(ST), LDc])).volume() < .05, f'{(bw_^un([BD, bat0, ph0, K2(ST), LDc])).volume():.3f}')
 print('실패', bad); R['실패'] = bad
 if len(A) > 2: json.dump(R, open(A[2], 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=float)

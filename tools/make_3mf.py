@@ -65,7 +65,7 @@ JOBS = {
  'PLA_0_클램프시험대': ('PLA', [('시험대', [P('23_시험대_몸통벽', dict(w(2, 15), brim_width='5')), P('23_시험대_날개토막', dict(w(2, 15)))])]),
  'PLA_1_몸통': ('PLA', [('몸통 1 앞코', [P('01_몸통조각_1of4')]), ('몸통 2 가운데 (서포트)', [P('01_몸통조각_2of4', SU2, mods=(bodymods, None, '오른쪽'))]),
                       ('몸통 3 뒤 (서포트)', [P('01_몸통조각_3of4', SU2)]), ('몸통 4 + 이음고리 2', [P('01_몸통조각_4of4'), P('01_몸통_이음고리_조각1-2', w(3)), P('01_몸통_이음고리_조각3-4', w(3))])]),
- 'PLA_2_날개': ('PLA', [(f'날개 {i} 오른쪽+왼쪽'+(' (서포트)' if i == 1 else ''), [wing('오른쪽', i), wing('왼쪽', i)]) for i in range(1, 6)]),
+ 'PLA_2_날개': ('PLA', [(f'날개 {i} 오른쪽+왼쪽'+(' (서포트)' if i == 1 else ''), [wing('오른쪽', i), wing('왼쪽', i)]) for i in range(1, 5)]+[('날개 5 오른쪽 (피토)', [wing('오른쪽', 5)]), ('날개 5 왼쪽', [wing('왼쪽', 5)])]),      # 12-20: 5 는 좌우 따로 (오른쪽은 피토 칸)
  'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
                              ('수평 꼬리 + 엘리베이터', [P(n, None, (), 'tipdown' if n == '11_' else 'side', k) for n in ('11_', '12_') for k in ('고정', '움직임')]),
                              ('수직 꼬리 + 러더', [P('13_', None, (), 'flip', k) for k in ('고정', '움직임')]),
@@ -73,7 +73,8 @@ JOBS = {
  'PLA_4_뚜껑_타공판_다리': ('PLA', [('뒤 뚜껑 (서포트) + 타공판', [P('10_', SU2, (), 'side'), P('06_', w(3, 15))]), ('앞다리 (서포트)', [P('07_', dict(w(4, 100), **SUP))]), ('뒷다리 (서포트)', [P('08_', dict(w(4, 100), **SUP))])]),
  'PETG_0_먼저_클램프오른쪽': ('PETG', [('클램프 오른쪽', clampset('오른쪽'))]),
  'PETG_1_나머지': ('PETG', [('클램프 왼쪽 + 부싱 2', clampset('왼쪽')+[BUSH, BUSH]), ('코 플러그 + 다리 레일 (서포트)', [P('19_', dict(w(5, 40), **SH)), P('09_', dict(w(5, 100), **SUP))])]),
- 'PLA_5_붐허브_관고리': ('PLA', [('허브 오른쪽 + 왼쪽 + 관 고리 4', [HUB('오른쪽'), HUB('왼쪽')]+RINGS), ('피토 꽂이 2 + 칸 덮개', [P('26_피토_꽂이_위', w(4, 100)), P('26_피토_꽂이_아래', w(4, 100)), P('27_', w(4, 100))])]),      # 12-19 앞·뒤 붐을 잇는 허브 (이음 블록 20, 붐 배선 24·25 대신)
+ 'PLA_5_붐허브_관고리': ('PLA', [('허브 오른쪽 + 관 고리 2', [HUB('오른쪽')]+RINGS[:2]), ('허브 왼쪽 + 관 고리 2', [HUB('왼쪽')]+RINGS[2:]),      # 12-20: 허브를 하나씩 따로 뽑게
+                             ('피토 꽂이 2 + 칸 덮개 + 커넥터 꽂이 4', [P('26_피토_꽂이_위', w(4, 100)), P('26_피토_꽂이_아래', w(4, 100)), P('27_', w(4, 100)), P('28_뿌리커넥터_꽂이_몸통', w(4, 100)), P('28_뿌리커넥터_꽂이_몸통', w(4, 100)), P('28_뿌리커넥터_꽂이_날개', w(4, 100)), P('28_뿌리커넥터_꽂이_날개', w(4, 100))])]),      # 12-19 앞·뒤 붐을 잇는 허브 (이음 블록 20, 붐 배선 24·25 대신)
 }
 def overhang(t):
     n = t.face_normals[:, 2]; return float(t.area_faces[(n < -math.cos(math.radians(45))-1e-3) & (t.triangles_center[:, 2] > t.bounds[0][2]+.05)].sum())
@@ -106,9 +107,9 @@ def modmesh(src, part, t):
             if k[0] == 'rods': return M.add(*[cy(M.ROD[0], M._midz(ref, c), M.ROD[1], W1, c-M.ROD[2]-2, c+M.ROD[2]+2) for c in k[1:]])
             if k[0] == 'screws':      # 뿌리 커넥터 자리의 작은 나사 구멍 (단면에서 찾음)
                 from shapely.geometry import Polygon
-                t0 = M.tm(ref ^ bx(0, 600, 30, 80, -50, 200)); y = 54.0; h = [Polygon(e[:, [0, 2]]) for e in t0.section([0, 1, 0], [0, y, 0]).discrete]
-                h = [(q.centroid.x, q.centroid.y, 2*math.sqrt(q.area/math.pi)) for q in h if q.area < 6]; assert len(h) == 4, h
-                return M.add(*[cy(x, z, d, W1, 48, 62) for x, z, d in h])
+                import rootconn as RC; t0 = M.tm(ref ^ bx(0, 600, 30, 80, -50, 200)); y = RC.FB+4; h = [Polygon(e[:, [0, 2]]) for e in t0.section([0, 1, 0], [0, y, 0]).discrete]      # 12-20: 꽂이 나사 2개 (예전 XT60·6핀 4개)
+                h = [(q.centroid.x, q.centroid.y, 2*math.sqrt(q.area/math.pi)) for q in h if q.area < 6]; assert len(h) == 2, h
+                return M.add(*[cy(x, z, d, W1, RC.FB-1, RC.FB+9) for x, z, d in h])
         L = [(n, special(m) if isinstance(m, tuple) else m, c) for n, m, c in L]
         ref = ref ^ bx(0, 600, ys[i-1], ys[i], -50, 200); tip = i-1 in M.TIP_DOWN; ax = (M.UP_L if tip else M.UP_R) if s == '오른쪽' else (M.UP_R if tip else M.UP_L)
         if s == '왼쪽': ref = M.mir(ref); L = [(n, M.mir(m), c) for n, m, c in L]
