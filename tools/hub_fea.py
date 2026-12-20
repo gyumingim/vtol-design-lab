@@ -6,6 +6,7 @@ from scipy.spatial import cKDTree
 from scipy.sparse.linalg import cg, LinearOperator
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, v3_params
 E_, NU, G = 3000.0, 0.35, 9.80665
+ONLY = None       # 12-20: 한 경우만 ('둘' 등) -> 넷째 인자
 T = 4.644*G       # N, T-Motor 표 P18x6.1 100 % (80 % 는 3.276 -> 응력 x 0.705)
 def Ke(h, nu=NU):
     g = [-1/math.sqrt(3), 1/math.sqrt(3)]; c = np.array([[i, j, k] for k in (0, 1) for j in (0, 1) for i in (0, 1)])*2-1
@@ -41,17 +42,17 @@ def run(p, h=1.2):
         c0, c1 = np.linalg.solve([[wl.sum(), (wl*al).sum()], [(wl*al).sum(), (wl*al*al).sum()]], [T, -Mm]); ql = c0+c1*al; q = ql[lv]; nz, ny = dz[i]/rb[i], dy[i]/rb[i]; act = np.clip(nz*np.sign(q), 0, None)
         g = act*np.abs(q)*wl[lv]/np.bincount(lv, act*np.abs(nz), minlength=nl)[lv]; f = np.zeros(3*nn); f[3*i+1] = g*ny; f[3*i+2] = g*nz; return f, dict(힘N=round(f[2::3].sum(), 1), 입구굽힘Nm=round(-(f[2::3]*a).sum()/1000, 2), 식=round(Mm/1000, 2), 최대선하중=round(float(np.abs(ql).max()), 1), 관누름MPa=round(float(np.abs(ql).max()/p['boomD']), 2))
     out = {}; keep = ~isc; near = np.hypot((ce[:, 0][:, None]-np.array(H['screws'])), (ce[:, 1]-H['sy'])[:, None]).min(1) < 4
-    for name, fr, gl in (('둘 다 100 %', (True, False), False), ('뒤만 100 %', (False,), True), ('앞만 100 %', (True,), True)):
+    for name, fr, gl in [c for c in (('둘 다 100 %', (True, False), False), ('뒤만 100 %', (False,), True), ('앞만 100 %', (True,), True)) if ONLY is None or c[0].startswith(ONLY)]:
         R = [load(k) for k in fr]; f = sum(r[0] for r in R); fd = np.repeat(~(spar | glue if gl else spar), 3); ii = np.where(fd)[0]; Aa = A[ii][:, ii]; d = Aa.diagonal(); t0 = time.time()
         sol, info = cg(Aa, f[ii], rtol=1e-6, maxiter=30000, M=LinearOperator(Aa.shape, lambda v: v/d)); assert info == 0; u = np.zeros(3*nn); u[ii] = sol
         s = np.einsum('ij,ej->ei', CB, u[dof])*mod[:, None]; m = s[:, [0, 5, 4, 5, 1, 3, 4, 3, 2]].reshape(-1, 3, 3); s1 = np.linalg.eigvalsh(m)[:, 2]; tau = np.hypot(s[:, 3], s[:, 5])
         far = keep & ~near; ks = np.where(keep)[0]; tr = cKDTree(ce[ks]); hot = ks[(s1[ks] > np.percentile(s1[ks], 98)) | (tau[ks] > np.percentile(tau[ks], 98)) | (s[ks, 1] > np.percentile(s[ks, 1], 98))]      # 반지름 2 mm 안 평균 (격자에 덜 흔들리는 값)
-        av = np.array([m[ks[q]].mean(0) for q in tr.query_ball_point(ce[hot], 2.0)]); fh = ~near[hot]; avg = dict(주응력=round(float(np.linalg.eigvalsh(av[fh])[:, 2].max()), 1), 층사이당김=round(float(av[fh][:, 1, 1].max()), 1), 층사이전단=round(float(np.hypot(av[fh][:, 0, 1], av[fh][:, 1, 2]).max()), 1))
-        pc = lambda a: [round(float(np.percentile(a[far], z)), 1) for z in (99, 99.9, 100)]; v = np.argsort(-np.where(far, s1, -1e9))
+        av = np.array([m[ks[q]].mean(0) for q in tr.query_ball_point(ce[hot], 2.0)]); fh = ~near[hot]; ev_ = np.linalg.eigvalsh(av[fh])[:, 2]; hf = hot[fh]; avl = dict(주응력=np.round(ce[hf[ev_.argmax()]]-[0, Y, BZ], 1).tolist(), 층사이당김=np.round(ce[hf[av[fh][:, 1, 1].argmax()]]-[0, Y, BZ], 1).tolist(), 층사이전단=np.round(ce[hf[np.hypot(av[fh][:, 0, 1], av[fh][:, 1, 2]).argmax()]]-[0, Y, BZ], 1).tolist()); avg = dict(주응력=round(float(np.linalg.eigvalsh(av[fh])[:, 2].max()), 1), 층사이당김=round(float(av[fh][:, 1, 1].max()), 1), 층사이전단=round(float(np.hypot(av[fh][:, 0, 1], av[fh][:, 1, 2]).max()), 1))
+        pc = lambda a: [round(float(np.percentile(a[far], z)), 1) for z in (99, 99.9, 100)]; v = np.argsort(-np.where(far, s1, -1e9)); j1 = int(np.argmax(np.where(far, s[:, 1], -1e9))); j2 = int(np.argmax(np.where(far, tau, -1e9)))
         Fs = [round(float(s[isc & (np.abs(ce[:, 0]-x) < 4) & (np.abs(ce[:, 2]-BZ) < .6*h), 2].sum()*h*h)) for x in H['screws']]
         out[name] = dict(평균2mm_최대=avg, 하중=[r[1] for r in R], 주응력_99_999_최대=pc(s1), 층사이당김_99_999_최대=pc(s[:, 1]), 층사이전단_99_999_최대=pc(tau), 나사N=Fs, 나사둘레주응력_99=round(float(np.percentile(s1[keep & near], 99)), 1), 처짐mm=round(float(np.abs(u[2::3]).max()), 3),
-            제일센곳=[[*np.round(ce[i]-[0, Y, BZ], 1).tolist(), round(float(s1[i]), 1)] for i in v[:200:40]]); print(name, json.dumps(out[name], ensure_ascii=False), f'{time.time()-t0:.0f}s', flush=True)
+            제일센곳=[[*np.round(ce[i]-[0, Y, BZ], 1).tolist(), round(float(s1[i]), 1)] for i in v[:200:40]], 층사이당김_최대자리=[*np.round(ce[j1]-[0, Y, BZ], 1).tolist(), round(float(s[j1, 1]), 1)], 층사이전단_최대자리=[*np.round(ce[j2]-[0, Y, BZ], 1).tolist(), round(float(tau[j2]), 1)], 평균2mm_자리=avl); print(name, json.dumps(out[name], ensure_ascii=False), f'{time.time()-t0:.0f}s', flush=True)
     return dict(격자=h, 요소=len(el), 무게g=round(hub.volume()*.00124, 1), E=E_, 경우=out)
 if __name__ == '__main__':
-    a = sys.argv[1:]; p = json.load(open(a[0])) if a else v3_params.read(); r = run(p, float(a[1]) if len(a) > 1 else 1.2)
+    a = sys.argv[1:]; p = json.load(open(a[0])) if a else v3_params.read(); ONLY = a[3] if len(a) > 3 else None; r = run(p, float(a[1]) if len(a) > 1 else 1.2)
     print(r['요소'], r['무게g'], 'g'); len(a) > 2 and json.dump(r, open(a[2], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

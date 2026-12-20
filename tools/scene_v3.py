@@ -19,6 +19,9 @@ put('날개 왼쪽', trimesh.load(next(V3.glob('02_날개_왼쪽*'))), 'wing')
 put('붐 허브 오른쪽 (PLA 100 %)', D['block'], 'petg'); put('붐 허브 왼쪽 (PLA 100 %)', M.mir(D['block']), 'petg')
 for n, m in zip(('받침', '턱', '레버'), M.clamp()):
     put(f'날개 클램프 {n} 오른쪽 (PETG)', m, 'clamp'); put(f'날개 클램프 {n} 왼쪽 (PETG)', M.mir(m), 'clamp')
+import rootconn as RC      # 12-20 날개 뿌리 자동 커넥터 (몸통 = 암 + 꽂이, 날개 = 수 + 꽂이), 좌우
+for s_, f_ in (('오른쪽', lambda m: m), ('왼쪽', M.mir)):
+    for n_, m_ in (('커넥터 꽂이 몸통', RC.holder_body()), ('커넥터 JX-9 암 (몸통)', RC.female()), ('커넥터 꽂이 날개', RC.holder_wing()), ('커넥터 JX-9 수 (날개)', RC.male())): put(f'{n_} {s_}', f_(m_), 'conn')
 for f in sorted(V3.glob('*.stl')):
     if f.name[:3] in ('10_', '11_', '12_', '13_', '14_', '15_', '16_', '17_'): put(f.stem.split('_', 1)[1].replace('_x0.75', '').replace('_', ' '), trimesh.load(f), 'tail')
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']

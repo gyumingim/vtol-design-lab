@@ -29,7 +29,8 @@ def body_cut():
 def wing_cut():
     k = [b(HW+.3, HH+.1, 40, FB), b(FLW/2+FLOAT+.3, FLH/2+FLOAT+.3, FB-1, 78)]
     k.append(M.box(CX+10, 240.5, 69.5, 82, 69.9, 78.8))        # 신호 길 (x 235.5) 쪽으로
-    return add(*k, *[cy(s*PS, FB-1, FB+9, 2.1) for s in (-1, 1)])
+    k += [cy(s*CS, FB-1, FB+MAL['fl']+3.2, 5.4) for s in (-1, 1)]      # 12-20: 수 판 뒤 M2 잠금너트 자리 (너트 4.6 대각 + 틈)
+    return add(*k, *[cy(s*PS, FB-1, FB+9, 2.1) for s in (-1, 1)])        # 꽂이 나사 M2.5x10 (Ø2.1 에 바로 틀어 넣음)
 def holder_body():       # 벽 안쪽. 접시머리 M2.5x8 을 겉에서 조임. 암 판을 벽과 사이에 가둠
     o = b(HW, HH, WIN-TB, WIN)-add(b(FLW/2+.15, FLH/2+.15, WIN-FEM['fl']-.1, WIN+1), b(11.5, 4.9, 30, 60))
     return o-add(*[cy(s*PS, 30, 60, 2.1) for s in (-1, 1)])

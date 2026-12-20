@@ -9,6 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v
 DESK = pathlib.Path.home()/'Desktop'
 A = sys.argv[1:]; V2 = pathlib.Path(A[0]) if A else next(d for d in (DESK/'출력_STL_075_v3_src', DESK/'출력_STL_075_v2') if d.exists()); V3 = pathlib.Path(A[1]) if len(A) > 1 else DESK/'출력_STL_075_v3'
 p = v3_params.read(); R = {}; bad = []
+BA_ = make_v3.BAT; p.update(bat=[BA_['L'], BA_['W'], BA_['H']], batX0=BA_['x0'], batZ0=BA_['z0'])      # 12-20: 배터리 칸 (임시) = 들어가는 가장 큰 상자. 페이지 값 153x45x34 는 755 g 6S 로 말이 안 됨
 def ok(n, c, v=''): print('OK  ' if c else 'FAIL', n, v); R[n] = [bool(c), str(v)]; c or bad.append(n)
 def ld(f): t = trimesh.load(f); return t
 def man(t):
@@ -174,7 +175,7 @@ def way(L_, W_, H_, x0, z0, extra=None):      # 상자를 제자리 (앞 끝 x0,
     path = []; s_ = hit
     while s_: path.append([float(gx[s_[0]]), float(gz[s_[1]]), float(ga[s_[2]])]); s_ = seen[s_]
     return path[::-1] or None
-pt_ = way(LB, WB, HB, p['batX0'], p['batZ0']); R['배터리 길'] = pt_; ok('배터리 (153x45x34) 를 뒤 뚜껑으로 넣고 앞으로 밀기 (폰·전장 빼고)', pt_, pt_ and pt_[::16])
+pt_ = way(LB, WB, HB, p['batX0'], p['batZ0']); R['배터리 길'] = pt_; ok(f'배터리 ({LB:.0f}x{WB:.0f}x{HB:.0f}) 를 뒤 뚜껑으로 넣고 앞으로 밀기 (폰·전장 빼고)', pt_, pt_ and pt_[::16])
 # 폰 (Galaxy S24 147 x 70.6 x 7.6): 세 자리 비교 (보고용)
 PL_, PW_, PT_ = 147.0, 70.6, 7.6; BOS = 17.63; cube = lambda L_, W_, H_, x0, z0: m3.Manifold.cube([L_, W_, H_]).translate([x0, -W_/2, z0]); tv = lambda a, b: round((a^b).volume(), 1)
 bot = (BD ^ m3.Manifold.cube([28, 40, 37]).translate([X-14, -20, 40])).bounding_box()[2]
@@ -285,7 +286,11 @@ q = [(AR.translate([0, d, 0])^(st_+SPt)).volume() for d in dd]; ok('오른쪽 �
 AL0 = sy(AR); q = [(AL0.translate([0, -d, 0])^(st_+SPt)).volume() for d in dd]; ok('왼쪽 날개만 빼기 (스파도 안 붙임, 12-19)', max(q) < .5, np.round(q, 2).tolist()); ok('스파가 옆으로 안 빠짐: 날개 구멍 턱 (양쪽 1 mm 밀면 걸림)', all((SP.translate([0, k*1.5, 0])^(w+sy(w))).volume() > 1 for k in (1, -1)) and (SP^(w+sy(w))).volume() < 1e-3)
 q = [(ALw.translate([0, -d, 0])^st_).volume() for d in dd+[480]]; ok('왼쪽 날개 + 스파 빼기', max(q) < .5, np.round(q, 2).tolist())
 # 배터리 / 폰 넣기: 레버 닫힘·열림
-for a in (0, 115): ok(f'배터리 길 (폰 B, 레버 {a}도)', way(LB, WB, HB, p['batX0'], p['batZ0'], ph0+K2(a)) is not None)
+for a in (0, 115):      # 12-20: 높이 50 배터리는 폰 (바닥, 배터리 뒤) 위로 못 지나감 (스파 통 밑 64.5 - 폰 위 25.2 = 39 mm 뿐) -> 폰을 먼저 빼야 함. 예전 검사 (폰 둔 채로 빼기) 는 결과만 적음 (보고서 7l)
+    r_ = way(LB, WB, HB, p['batX0'], p['batZ0'], ph0+K2(a)) is not None; R[f'배터리 빼기 폰 둔 채로 레버 {a}도'] = r_; print(f'INFO 배터리를 폰 둔 채로 빼기, 레버 {a}도:', r_)
+    ok(f'배터리 길 (폰 뺀 뒤, 레버 {a}도)', way(LB, WB, HB, p['batX0'], p['batZ0'], K2(a)) is not None)
+EC_ = make_v3.ELEC; EL_ = m3.Manifold.cube([EC_['L'], EC_['W'], EC_['H']]).translate([EC_['x0'], -EC_['W']/2, EC_['z0']]); ok('전장 상자 (임시 자리) ↔ 몸통·배터리·클램프·커넥터 겹침 0', (EL_^un([BD, bat0, K2(ST), RCB, SP])).volume() < 1e-3, f'몸통까지 {EL_.min_gap(BD, 10):.1f}, 배터리까지 {EL_.min_gap(bat0, 10):.1f} mm')
+ok('배터리 길 (전장 있음, 폰 뺀 뒤, 레버 닫힘)', way(LB, WB, HB, p['batX0'], p['batZ0'], K2(ST)+EL_) is not None)
 def rollway(ob, x0):      # 폰을 앞에서 본 (y-z-기울기) 길 : 바닥 자리 -> 위 (길이 방향은 그대로)
     pr = (ob^m3.Manifold.cube([PL_, 200, 200]).translate([x0, -100, -20])).transform(np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float)).project(); g = None
     for q in pr.to_polygons(): k = Polygon(q).buffer(0); g = k if g is None else g.symmetric_difference(k)
@@ -385,6 +390,8 @@ sw_ = trimesh.Trimesh(*(lambda g_: (g_.vert_properties[:, :3].astype(float), g_.
 hc_ = [q for q in pw_ if abs(q.centroid.x-RC.CX) < 25 and abs(q.centroid.y-RC.CZ) < 10 and q.area < 400]; ho_ = [q for q in pw_ if q not in hc_]; wall_ = max(ho_, key=lambda q: q.area)
 lig_ = min(min(a_.distance(b_) for b_ in ho_ if b_ is not wall_) if len(ho_) > 1 else 99 for a_ in hc_); edge_ = min(wall_.exterior.distance(a_) for a_ in hc_)
 R['몸통 벽 커넥터 구멍'] = dict(구멍수=len(hc_), 다른구멍까지=round(lig_, 2), 벽가장자리까지=round(edge_, 2)); ok('몸통 옆벽: 커넥터·나사 구멍 둘레 살 2 mm 넘음', len(hc_) == 3 and min(lig_, edge_) > 2, R['몸통 벽 커넥터 구멍'])
+sc_ = [cyl((RC.CX+s_*RC.PS, RC.FB+.5, RC.CZ), (RC.CX+s_*RC.PS, RC.FB+8.5, RC.CZ), 4.6)-cyl((RC.CX+s_*RC.PS, RC.FB, RC.CZ), (RC.CX+s_*RC.PS, RC.FB+9, RC.CZ), 2.1) for s_ in (-1, 1)]; vs_ = [round((q-w).volume(), 2) for q in sc_]
+ok('날개 쪽 꽂이 나사 M2.5 둘레 Ø4.6 x 8 이 모두 날개 살 (전선 길·빈곳으로 안 뚫림)', max(vs_) < .5, f'빈 곳 {vs_} mm3')
 bw_ = tube_([(RC.CX, RC.F-RC.FEM['fl']-RC.FEM['tail']-.5, RC.CZ), (RC.CX, 40, RC.CZ-4), (RC.CX, 40, 48)], 6); ok('몸통 쪽 선 Ø6: 암 뒤 → 옆벽 따라 아래로 (배터리·폰·클램프·뚜껑과 겹침 0)', (bw_^un([BD, bat0, ph0, K2(ST), LDc])).volume() < .05, f'{(bw_^un([BD, bat0, ph0, K2(ST), LDc])).volume():.3f}')
 print('실패', bad); R['실패'] = bad
 if len(A) > 2: json.dump(R, open(A[2], 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=float)

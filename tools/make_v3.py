@@ -23,6 +23,9 @@ HUB = dict(xa=207.0, xb=239.0, eng=76.0,      # 앞붐 뒤 끝 / 뒤붐 앞 끝 
            key=(7.0, 3.1, 2.5),                  # 관 고리의 쐐기 홈 (입구 밑면): 깊이 x, 입구 반폭, 안쪽 반폭 -> 관을 빼도 같은 각도·깊이로 돌아옴
            pad=22.0, tie=(18.0, 6.0), esc=(167.0, 281.0), escY=-4.0)         # ESC 받침 턱 바닥 / 타이 자리 +-x, 턱 끝 y / ESC 가운데 x, y
 TW = dict(a=(836.9, 46.1), b=(870.8, 77.6), d=9.0, w=5.0, win=(861.0, 870.5, -4.3, 4.3, 70.0, 78.0), slot=(864.5, 869.0, -4.3, 4.3, 98.0, 105.5))      # 꼬리 선 길 (18 음수의 Ø9 길과 같은 축)
+# ---- 12-20 배터리 칸·전장 자리 (임시, 실물을 사서 재면 다시). 페이지 x. tools/battery_env.py 로 찾은 가장 큰 상자 = 170 x 50 x 50 (175 길이·폭 55·높이 52 는 안 들어감)
+BAT = dict(L=170.0, W=50.0, H=50.0, x0=-3.75, z0=15.0, pack=160.0)     # 칸 (검사용) / pack = 무게중심 셈에 쓴 배터리 길이 (6S 5200 보통 155~165, 추정)
+ELEC = dict(x0=25.0, L=100.0, W=40.0, H=15.0, z0=66.5)               # 전장 4개 상자 (임시 100x40x15): 배터리 위 천장 (천장 z 83.2, 옆으로 갈수록 낮음). 예전 z 62 는 높이 50 배터리와 겹침, 폭 50 이면 47.5 까지 뒤로 가야 함
 def hub_x(): return HUB['xa'], HUB['xb'], HUB['xa']-HUB['eng'], HUB['xb']+HUB['eng']
 def hub_screws(): xa, xb, x0, x1 = hub_x(); return [x0+s for s in HUB['scr']]+[x1-s for s in HUB['scr']]
 D_CLR, D_INS = 3.4, 4.0     # M3 통과 / 인서트 구멍 (페이지 MOUNT.hole)
@@ -154,7 +157,7 @@ def design(p, src=None):
     d['groove'] = cyl((0, Y, BZ), (500, Y, BZ), p['boomD']+2*GROOVE)
     def out(x, z, w): return m3.Manifold.hull_points([(a, y, h) for a in (x-w/2, x+w/2) for y, h in ((W_OUT[0], 55), (W_OUT[1], 55), (W_OUT[1], 64), (W_OUT[1]-(z+1-64), z+1), (W_OUT[0], z+1))])   # 위쪽은 45도
     (px, pz, pd), (sx, sz, sd) = W_PWR, W_SIG
-    d['wires'] = add(cyl((px, 60, pz), (px, Y+W_PWR_END, pz), pd), cyl((sx, 60, sz), (sx, s1, sz), sd), out(*W_PWR), out(*W_SIG), box(sx, 242, s0, s1, 69.9, 77.3))
+    d['wires'] = add(cyl((px, 60, pz), (px, Y+W_PWR_END, pz), pd), cyl((sx, 70, sz), (sx, s1, sz), sd), out(*W_PWR), out(*W_SIG), box(sx, 242, s0, s1, 69.9, 77.3))      # 12-20: 신호 길은 y 70 부터 (그 앞은 커넥터 뒤 빈 곳). y 60 부터면 커넥터 꽂이 나사 (x 240, y 57~67) 가 길로 뚫림
     d['wireY'] = dict(out=W_OUT, pwr=Y+W_PWR_END, sig=(s0, s1))
     d['pocketY'] = (yin-GAP, Y+hw+GAP)
     return d
