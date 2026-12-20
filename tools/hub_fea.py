@@ -36,8 +36,10 @@ def run(p, h=1.2):
     dy, dz = xyz[:, 1]-Y, xyz[:, 2]-BZ; rb = np.hypot(dy, dz); wall = (rb < p['boomD']/2+.15+.75*h) & (rb > 9) & (np.abs(np.degrees(np.arctan2(dz, dy))) > 45) & surf
     def load(front):
         a = (xyz[:, 0]-H['x0']) if front else (H['x1']-xyz[:, 0]); Mm = T*((H['x0']-p['liftX'][0]) if front else (p['liftX'][1]-H['x1']))      # a = 입구에서 안쪽
-        i = np.where(wall & (a > -1e-6) & (a < L+1e-6))[0]; q = T/L+6*(Mm+T*L/2)/L**2*(1-2*a[i]/L); nz, ny = dz[i]/rb[i], dy[i]/rb[i]; act = np.clip(nz*np.sign(q), 0, None); lv = np.round((a[i]-a[i].min())/h).astype(int)
-        g = act*np.abs(q)*h*np.where((lv == 0) | (lv == lv.max()), .5, 1)/np.bincount(lv, act*np.abs(nz))[lv]; f = np.zeros(3*nn); f[3*i+1] = g*ny; f[3*i+2] = g*nz; return f, dict(힘N=round(f[2::3].sum(), 1), 입구굽힘Nm=round(-(f[2::3]*a).sum()/1000, 2), 식=round(Mm/1000, 2), 최대선하중=round(float(np.abs(q).max()), 1), 관누름MPa=round(float(np.abs(q).max()/p['boomD']), 2))
+        i = np.where(wall & (a > -1e-6) & (a < L+1e-6))[0]; lv = np.round((a[i]-a[i].min())/h).astype(int); nl = lv.max()+1
+        al = np.bincount(lv, a[i])/np.bincount(lv); wl = np.where((np.arange(nl) == 0) | (np.arange(nl) == nl-1), .5, 1)*h      # 12-20: 층 자리 al 에서 선하중 q = c0 + c1 a 를 풀어 합힘 = T, 입구 모멘트 = -Mm 이 정확히 맞게 (예전 식은 격자 자리 차이로 합힘이 +-15 % 틀림)
+        c0, c1 = np.linalg.solve([[wl.sum(), (wl*al).sum()], [(wl*al).sum(), (wl*al*al).sum()]], [T, -Mm]); ql = c0+c1*al; q = ql[lv]; nz, ny = dz[i]/rb[i], dy[i]/rb[i]; act = np.clip(nz*np.sign(q), 0, None)
+        g = act*np.abs(q)*wl[lv]/np.bincount(lv, act*np.abs(nz), minlength=nl)[lv]; f = np.zeros(3*nn); f[3*i+1] = g*ny; f[3*i+2] = g*nz; return f, dict(힘N=round(f[2::3].sum(), 1), 입구굽힘Nm=round(-(f[2::3]*a).sum()/1000, 2), 식=round(Mm/1000, 2), 최대선하중=round(float(np.abs(ql).max()), 1), 관누름MPa=round(float(np.abs(ql).max()/p['boomD']), 2))
     out = {}; keep = ~isc; near = np.hypot((ce[:, 0][:, None]-np.array(H['screws'])), (ce[:, 1]-H['sy'])[:, None]).min(1) < 4
     for name, fr, gl in (('둘 다 100 %', (True, False), False), ('뒤만 100 %', (False,), True), ('앞만 100 %', (True,), True)):
         R = [load(k) for k in fr]; f = sum(r[0] for r in R); fd = np.repeat(~(spar | glue if gl else spar), 3); ii = np.where(fd)[0]; Aa = A[ii][:, ii]; d = Aa.diagonal(); t0 = time.time()
