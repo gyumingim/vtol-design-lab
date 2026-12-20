@@ -16,6 +16,7 @@ for i, m in enumerate(COL): put(f'몸통 이음 고리 {i+1}', m, 'petg')
 put('코 모터받침 플러그 (PETG)', plug, 'petg')
 put('날개 오른쪽', trimesh.load(next(V3.glob('02_날개_오른쪽*'))), 'wing')
 put('날개 왼쪽', trimesh.load(next(V3.glob('02_날개_왼쪽*'))), 'wing')
+for s_, g_ in (('오른쪽', '03_에일러론_오른쪽*'), ('왼쪽', '03_에일러론_왼쪽*')): put(f'에일러론 {s_}', trimesh.load(next(V2.glob(g_))), 'wing')      # 12-20: 전에는 에일러론이 빠져 있었음
 put('붐 허브 오른쪽 (PLA 100 %)', D['block'], 'petg'); put('붐 허브 왼쪽 (PLA 100 %)', M.mir(D['block']), 'petg')
 for n, m in zip(('받침', '턱', '레버'), M.clamp()):
     put(f'날개 클램프 {n} 오른쪽 (PETG)', m, 'clamp'); put(f'날개 클램프 {n} 왼쪽 (PETG)', M.mir(m), 'clamp')

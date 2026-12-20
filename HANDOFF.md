@@ -46,6 +46,8 @@
 ## 6. 브랜치 `wip/span-2000` (12-20, 사용자 결정: 날개폭 2000 mm)
 작업 폴더 = `vtol-design-lab-2m` (git worktree). 입력 = Desktop\출력_STL_075_v4_2m_src (+ `inputs/`), 출력 = Desktop\출력_STL_075_v4_2m. 보고서 = `SPAN_2000_REPORT.md`
 - [x] 1 꼬리·스파·균형 고름: 꼬리 70×15 / 36×17.5 / 자리 133.5 (설계 cm), 스파 안쪽 그대로·바깥 497 mm. `fuselage.html` 기본값 바꿈
-- [ ] 2 입력 STL·부품 다시 만들기 (날개 5조각 그대로, 경계만 바꿈)
-- [ ] 3 check_v3 / check_fold / hub_fea, 슬라이스, 무게중심
-- [ ] 4 보고서, 3D 보기
+- [x] 2 입력 STL·부품 다시 만들기 (날개 5조각 그대로, 경계 193.5 / 369.3 / 560 / 780 / 1000)
+- [x] 3 check_v3 312 항목 실패 0, check_fold 실패 0, hub_fea 예전과 같은 값, 슬라이스 완료, 무게중심 284.2 mm (무게추 40 g) / 6.41 kg
+- [x] 4 보고서, 3D 보기 (scene.glb 는 git 에 없음)
+- 남은 일: 독립 검사 → 사용자 확인 → 관·출력. main 에는 아직 안 합침. 이 기계에서 `make_v3` 등의 기본 출력 폴더는 v4_2m (환경변수 `VTOL_OUT` 으로 바꿈)
+- 다른 PC 에서 이어 하기: `inputs/출력_STL_075_v4_2m_src` 를 바탕화면으로 복사 → `python tools/make_v3.py` → `python tools/check_v3.py` → `python tools/make_3mf.py <출력 폴더> <3mf 폴더>` → `python tools/weigh_2m.py <PLA_2·PLA_3 이 든 폴더> results_2m/weights_2m.json` → `python tools/cg_2m.py` → `python tools/inside_v3.py`, `python tools/scene_v3.py`

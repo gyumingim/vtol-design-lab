@@ -37,6 +37,14 @@
    "grp": "wing"
   },
   {
+   "name": "에일러론 오른쪽",
+   "grp": "wing"
+  },
+  {
+   "name": "에일러론 왼쪽",
+   "grp": "wing"
+  },
+  {
    "name": "붐 허브 오른쪽 (PLA 100 %)",
    "grp": "petg"
   },

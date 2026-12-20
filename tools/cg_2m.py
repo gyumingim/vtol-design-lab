@@ -36,7 +36,7 @@ def new(a, d, W, cfg):
     rep(a, '^에일러론 서보', m=40+2*133*.012+4, n='에일러론 서보 ×2 + 막대·혼·경첩·선 (선 길어짐)', src='추정'); rep(a, '^조각 맞춤 봉', m=4.1*cfg.get('rods', 18)/12, n=f"조각 맞춤 봉 Ø3×30 ×{cfg.get('rods', 18)}"); rep(a, '^에폭시', m=32)
     for pat, x in cfg.get('move', {}).items():
         for q in C.find(a, pat): q['x'] = x
-    if cfg.get('nose'): a.append(dict(n='코 무게추', m=cfg['nose'], x=cfg.get('noseX', 60), src='계산'))
+    if cfg.get('nose'): a.append(dict(n=cfg.get('noseN', '코 무게추'), m=cfg['nose'], x=cfg.get('noseX', 60), src='계산'))
     return a
 def guess(d):
     """슬라이스 전 어림: 예전 3mf 순무게 x 넓이·길이 비. 날개 g/mm = 예전 조각 4·5 (61 g / 125.6 mm)."""
@@ -46,4 +46,10 @@ def guess(d):
 def report(name, a, np_, xf=-131., xr=664.):
     C.NP = np_; C.AFT = np_-16.32; d = C.report(name, a, xf, xr); d['뒤한계'] = round(C.AFT, 1); d['한계까지'] = round(C.AFT-d['CG'], 1); d['95%뒤에서_정적여유'] = round((np_-d['CG_5_50_95'][2])/204*100, 1); return d
 if __name__ == '__main__':
+    d = json.loads((C.ROOT/'results_2m/page_2m.json').read_text(encoding='utf8'))[0]; W = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['parts']; NPA = 306.0      # 중립점 = AVL (np_chosen.json), 셋 가운데 가장 앞
     a, t = old(); print('12-19 다시 셈', np.round(t, 1), '(5180 / 268.1)'); print('12-20 다시 셈', np.round(C.tot(a), 1), '(5940 / 273.3)')
+    base = dict(outer=(12, 10, 496.6), inner=810, rods=12, vsp=236); R = dict(old=report('예전 1425', a, 293.3))
+    for g in (0, 20, 40): R[f'붐앞끝_{g}g'] = report(f'2000, 붐 앞 끝 무게추 {g} g', new(a, d, W, dict(base, nose=g, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA)
+    for g in (30, 60): R[f'코_{g}g'] = report(f'2000, 코 무게추 {g} g', new(a, d, W, dict(base, nose=g)), NPA)
+    R['chosen'] = dict(R['붐앞끝_40g'], 무게추g=40, 무게추x=-150); R['items'] = new(a, d, W, dict(base, nose=40, noseX=-150, noseN='붐 앞 끝 무게추 ×2'))
+    (C.ROOT/'results_2m/cg_2m.json').write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf8')
