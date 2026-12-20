@@ -240,8 +240,8 @@ const DEF = [
   ['hsC','수평 꼬리 시위 (2026-12-20: 14 → 15. 뒷전 = 꼬리 자리 기준 − 1.5. 직사각 날개면 14)',8,18,0.5,15],
   ['hsZ','수평 꼬리 높이 (바닥에서, 십자일 때만. ㅗ 는 꼬리관 바로 위로 자동)',12,34,0.1,25.3],
   ['hsI','수평 꼬리 붙임각 (°, VLM 값, 표시만)',-4,1,0.1,-1.1],
-  ['vfH','수직 꼬리 높이 (2026-12-20 날개폭 2 m: 28 → 36. 꼬리관 위 1 cm부터, 아래 지느러미 없음)',18,40,0.5,36],
-  ['vfC','수직 꼬리 시위 (2026-12-20: 15 → 17.5. 뒷전 = 수평 꼬리 뒷전)',10,22,0.5,17.5],
+  ['vfH','수직 꼬리 높이 (2026-12-20 날개폭 2 m: 28 → 37.5. 꼬리관 위 1 cm부터, 아래 지느러미 없음)',18,40,0.5,37.5],
+  ['vfC','수직 꼬리 시위 (2026-12-20: 15 → 19. 뒷전 = 수평 꼬리 뒷전)',10,22,0.5,19],
   ['cfF','조종면 시위 비율 (%, 엘리베이터·러더, ±25°. 2026-12-18 v2: 38 → 34, 0.75 에서 꼬리 서보 (실제 23.5 mm) 뒤 끝 ↔ 힌지 면 여유를 만들려고. 조종 효과 약 6 % 줄어듦, 추정)',25,45,1,34],
   ['sec','아래 장착 나사 4개 (M3 열압입 인서트)'],
   ['mx','나사 4개 중심 (코에서, cm)',15,70,0.5,27],
@@ -1982,7 +1982,7 @@ function convTail(p,wp,ctx,B){
   const hornRudGap=Math.abs(yHE)-0.08-Math.max(...ringV(zR0,'ctl').filter(([s])=>s<=xHE+0.2).map(([s,h])=>(s-xhv(zR0))*sR+Math.abs(h)*cR));
   // ── 수치 (넓이·팔 = 예전 직사각과 같음)
   const S=wp.S/1e4, cm=wp.mac/100, b=p.b/100, Sh=ShRef/1e4, Sv=SvRef/1e4, lt=(xqH-cg)/100, lv=(xqV-cg)/100;
-  const Vh=Sh*lt/(S*cm), Vv=Sv*lt/(S*b), ARh=p.hsB*p.hsB/(Sh*1e4), ARv=1.4*p.vfH*p.vfH/(Sv*1e4);
+  const Vh=Sh*lt/(S*cm), Vv=Sv*lv/(S*b), ARh=p.hsB*p.hsB/(Sh*1e4), ARv=1.4*p.vfH*p.vfH/(Sv*1e4);
   const np=npEstimate(p,wp,[{S:Sh,x:xqH,AR:ARh}],p.L);
   const Ap=Math.PI*(p.pushD/200)**2, xP=p.propLoc==='tractor'?p.trX-(+p.noseX||0):p.L+1.5, kP=[0.2,0.3,0.4];
   const dhP=kP.map(k=>-k*Ap*(cg-xP)/100/(S*cm*np.aw));
@@ -2101,7 +2101,7 @@ function crossTail(p,wp,ctx){
   const sv2=new THREE.Mesh(new THREE.BoxGeometry(SERVO.L,SERVO.H,SERVO.W),mSv); sv2.position.set(xV+1.5+SERVO.L/2,(isC?zB1:zF0)+SERVO.H/2+0.2,0); G.add(sv2);
   // ── 수치 ──
   const S=wp.S/1e4, cm=wp.mac/100, b=p.b/100, Sh=p.hsB*cH/1e4, Sv=p.vfH*cV/1e4, lt=(xH+0.25*cH-cg)/100, lv=(xV+0.25*cV-cg)/100;
-  const Vh=Sh*lt/(S*cm), Vv=Sv*lt/(S*b), ARh=p.hsB*p.hsB/(Sh*1e4), ARv=1.4*p.vfH*p.vfH/(Sv*1e4);          // 수직: 가운데 수평 꼬리의 끝판 효과 1.4배 (가정)
+  const Vh=Sh*lt/(S*cm), Vv=Sv*lv/(S*b), ARh=p.hsB*p.hsB/(Sh*1e4), ARv=1.4*p.vfH*p.vfH/(Sv*1e4);          // 수직: 가운데 수평 꼬리의 끝판 효과 1.4배 (가정)
   const np=npEstimate(p,wp,[{S:Sh,x:xH+0.25*cH,AR:ARh}],p.L);
   const Ap=Math.PI*(p.pushD/200)**2, xP=p.propLoc==='tractor'?p.trX-(+p.noseX||0):p.L+1.5, kP=[0.2,0.3,0.4];
   const dhP=kP.map(k=>-k*Ap*(cg-xP)/100/(S*cm*np.aw));                                                 // 프롭 법선력 (트랙터 = 불안정 쪽)

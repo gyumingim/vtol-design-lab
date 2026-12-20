@@ -45,6 +45,7 @@ BCUT = [-70, 152*0.75, 389*0.75, 620*0.75, 640]   # 예전 분할 (152, 389, 620
 SLV = 3.0          # 스파 통 벽
 X_SOLID = 73.6*7.5 # 여기서부터 뒤는 속이 참 (꼬리관 구멍만), 예전과 같음
 BUSH = (17.7, 10.3, 100.0)       # 스파 부싱: Ø18 속 / Ø10 봉과 틈 0.15 씩 (페이지 글 17.9 / 10.1 은 너무 빡빡)
+RING_O = (14.4, 15.0)      # 12-20 바깥 관 안쪽 끝 둘레 고리 (Al 관 Ø14/12 x 15 또는 실 감기) 자리: 지름, 길이. 관 끝이 쪼개지는 것을 막음
 TAIL_D = 22.4      # 꼬리관 Ø22 길 (페이지 구멍과 같음)
 PAD_W = 14.0       # 코 플러그 나사 자리 받침 폭
 # ---- 날개 속 전선 길: (x, z, 지름). 자리 = 페이지 커넥터 (XT60, 6핀) 자리
@@ -104,6 +105,20 @@ def save(m, path, ax=None):
         t.vertices -= t.bounds[0]
     if not t.is_watertight or t.volume <= 0 or np.linalg.det(np.array(ax) if ax is not None else np.eye(3)) < 0: raise SystemExit(f'나쁜 메시 {path}')
     t.export(path); print(f'{path.name:44s}', np.round(t.extents, 1), f'{t.volume/1000:8.2f} cm3')
+def one_solid(f):
+    """덩어리들을 합침. 모서리만 맞닿아 면 4장이 만나는 곳은 0.04 mm 굵기로 메움 (부피 0.01 mm3 쯤)."""
+    m = add(*[man(q) for q in trimesh.load(f).split(only_watertight=False) if abs(q.volume) > 1])
+    for _ in range(3):
+        t = _tm(m); e, n = np.unique(np.sort(t.edges, axis=1), axis=0, return_counts=True); e = e[n > 2]
+        if not len(e): break
+        m = add(m, *[m3.Manifold.hull_points([tuple(t.vertices[i]+np.array(d)*.02) for i in q for d in np.ndindex(3, 3, 3) for d in [np.array(d)-1]]) for q in e])
+    return m
+def clean_copy(f, g):
+    """06·10 = 겹치거나 모서리만 맞닿은 덩어리 -> 합침. 나머지 = 삼각형 그대로, 두께 0 덩어리만 버리고 면 방향만 바깥으로."""
+    if f.name[:3] in ('06_', '10_'): return save(one_solid(f), g)
+    c = [q for q in trimesh.load(f).split(only_watertight=False) if abs(q.volume) > 1]
+    for q in c: q.volume < 0 and q.invert()
+    t = trimesh.util.concatenate(c); assert t.is_watertight and t.is_winding_consistent and t.volume > 0, f.name; t.export(g); print(f.name, '정리')
 UP_R = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]     # 오른쪽 날개 조각: y(바깥) -> 출력 Z, 뿌리가 베드
 UP_L = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]    # 왼쪽: -y -> 출력 Z
 UP_X = [[0, 1, 0], [0, 0, 1], [1, 0, 0]]     # 블록: 붐 축 x -> 출력 Z
@@ -118,8 +133,8 @@ def design(p, src=None):
     d = {}
     # 바깥 관: 페이지는 비틀림 때문에 0.2도 기울어 있어 곧은 Al 봉이 0.43 mm 어긋남 -> 안쪽 관과 한 줄로 폄 (상반각 0 일 때만)
     assert p['dih'] == 0, '상반각이 있으면 꺾인 봉이 필요함'
-    E = p['sparEnd']+0.5; k = 1/math.cos(math.pi/N); rI, rO = k*(p['sparD']+FIT)/2, k*(p['oSparD']+FIT)/2
-    bore = man(trimesh.creation.revolve([(0, 30), (rI, 30), (rI, E), (rO, E+rI-rO), (rO, b[1]+1), (0, b[1]+1)], sections=N))   # 굵기 바뀌는 곳은 45도 (세워 뽑을 때 처짐 없음)
+    E = p['sparEnd']+0.5; k = 1/math.cos(math.pi/N); rI, rO, rC = k*(p['sparD']+FIT)/2, k*(p['oSparD']+FIT)/2, k*RING_O[0]/2; yC = a[1]+RING_O[1]+.3
+    bore = man(trimesh.creation.revolve([(0, 30), (rI, 30), (rI, E), (rC, E+rI-rC), (rC, yC), (rO, yC+rC-rO), (rO, b[1]+1), (0, b[1]+1)], sections=N))   # 굵기 바뀌는 곳은 45도 (세워 뽑을 때 처짐 없음)
     d['bores'] = add(bore.rotate([-90, 0, 0]).translate([X, 0, Z]),
                      cyl((CP['x'], 30, CP['z']), (CP['x'], CP['y0']+CP['L']+.8, CP['z']), CP['d']+PIN_FIT))
     # ---- 12-19 허브: 앞붐·뒤붐을 따로 잇는 덩어리. 옆으로 눕혀 (안쪽 면이 바닥) 뽑음 -> 층이 x-z 면 = 굽힘·고리 당김이 층을 안 가름
@@ -279,7 +294,8 @@ def main():
     dst.mkdir(exist_ok=True)
     p = v3_params.read(); D = design(p, src)
     for f in sorted(src.glob('*.stl')):
-        if f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): shutil.copy2(f, dst/f.name)
+        if f.name[:3] in ('04_', '18_'): shutil.copy2(f, dst/f.name)
+        elif f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): clean_copy(f, dst/f.name)      # 12-20 검사: 면 방향이 안쪽·두께 0 면·겹친 덩어리 -> 한 덩어리로 정리 (모양은 그대로)
     f15 = next(src.glob('15_*')); save(man(trimesh.load(f15))-tail_wire(p), dst/f15.name)      # 꼬리 선 길 넓힘 (자리·방향 그대로)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
     FP, COL, plug, seat = fuselage(p, src)
