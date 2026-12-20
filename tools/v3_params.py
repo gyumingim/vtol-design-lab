@@ -13,6 +13,7 @@ window.__v3=()=>{ const p=effW(hwP(P)), k=10*SC, sp=sparPos(p,p.sparX/100), pn=s
   pinD:RZ(0.6)*k, pinX:pn.x*k, pinZ:pn.z*k, pinY0:(hwp-1.2)*k, pinY1:(hwp+5.0)*k, bodyHalfW:p.W/2*k,
   boomD:p.boomD*k, boomY:p.boomY*k, boomZ:ti.zb*k, boomX0:ti.xStart*k, boomX1:ti.xEnd*k, liftX:[ti.xF*k,ti.xR*k],
   jointLen:6*k,
+  tail:{x1T:ti.X.x1B*k, spHx:ti.X.xSpH*k, zS:ti.X.zS*k, spVx:ti.X.xSpV*k, hgH:ti.X.hgH*k, hgV:ti.X.hgV*k, half:p.hsB/2*k, zTop:ti.X.zTop*k, xTE:ti.X.xTE*k, svE:ti.X.Q.xsE*k, svR:ti.X.Q.xsR*k, Vh:ti.X.Vh, Vv:ti.X.Vv},   // 12-20: 꼬리 구멍·봉·서보 자리 (검사·3D 보기가 손값 대신 씀)
   L:p.L*k, tbIn:p.tbIn*k, trZ:trZ(p)*k, plugDX:NW(0,p)*k, bat:[p.batL*k,p.batW*k,p.batH*k], batX0:window.__dbg.BAT.x0*k, batZ0:(window.__dbg.BAT.z0+p.wall)*k,
   wall:p.wall*k, insets:INS, rings:stations(p).map(x=>{ const s=section(x,p); return [NW(x,p)*k, INS.map(w=>ring(insetSec(s,w/k)).map(q=>[+(q[0]*k).toFixed(5),+(q[1]*k).toFixed(5)]))]; }), jointWall:RZ(0.4)*k, dih:p.dih, wash:p.wash, b:p.b*k, cr:p.cr*k }; };
 '''

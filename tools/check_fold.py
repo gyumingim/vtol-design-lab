@@ -2,10 +2,10 @@
 관절은 판매처 그림 치수의 겉모양 (실물 아님). 날개·허브·고리·꼬리는 저장된 STL."""
 import sys, json, pathlib, numpy as np, trimesh, manifold3d as m3
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, v3_params, fold as F, make_boom_mounts as BM, pitot as PI
-V3 = M.DESK/'출력_STL_075_v3'; p = v3_params.read(); D = M.design(p); bad = []; R = {}
+V3 = M.OUT; p = v3_params.read(); D = M.design(p); bad = []; R = {}
 def ok(n, c, v=''): print('OK  ' if c else 'FAIL', n, v); R[n] = [bool(c), str(v)]; c or bad.append(n)
 ld = lambda g: M.man(trimesh.load(next(iter(sorted(V3.glob(g)))))); Y, BZ = p['boomY'], p['boomZ']
-wing = ld('02_날개_오른쪽*'); kit = M.add(*[m for _, m, _ in PI.kit()], *PI.holder()); FP = M.fuselage(p, M.DESK/'출력_STL_075_v3_src')[0]; body = M.add(*FP)
+wing = ld('02_날개_오른쪽*'); kit = M.add(*[m for _, m, _ in PI.kit()], *PI.holder()); FP = M.fuselage(p, M.SRC)[0]; body = M.add(*FP)
 tail = M.add(*[ld(g) for g in ('11_*', '12_*', '13_*', '15_*')]); esc = M.add(BM.esc(p, 0, BM.ESC_LONG), BM.esc(p, 1, BM.ESC_LONG)); col = M.add(*D['collars'].values())
 fixed = {'날개': wing, '피토관': kit, '몸통': body, '꼬리': tail, '허브·ESC·관 고리': M.add(D['block'], esc, col)}
 st = M.add(*[F.still(p, k)+F.cx(p, *F.tubes(p, k)[0], 25) for k in (0, 1)])

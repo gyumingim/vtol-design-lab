@@ -1,4 +1,4 @@
-"""출력_STL_075_v3 의 STL -> Bambu Studio 프로젝트 3mf (P1S 0.4, Textured PEI). 쓰는 법: python tools/make_3mf.py <v3 폴더> <작업 폴더> [파일 이름 일부]
+"""출력 폴더 (make_v3.OUT) 의 STL -> Bambu Studio 프로젝트 3mf (P1S 0.4, Textured PEI). 쓰는 법: python tools/make_3mf.py <v3 폴더> <작업 폴더> [파일 이름 일부]
 사용자 프리셋 (비행기 위아래2, PLA 비행기 213) 은 읽기만 함. 슬라이스는 Bambu Studio CLI (창 없음), 프린터로는 아무것도 안 보냄."""
 import sys, os, json, zipfile, pathlib, subprocess, math, re, uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -52,12 +52,12 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
                        ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL)]
     if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(HX0-6, HX1+6, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
                        ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, c-4.3, c+5.7), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, E-15, E+6), SHELL),
-                       ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, 461.25), SHELL)]
-    if i == 5: return [('피토 칸 둘레', bx(144, 182, 588, 672), fill(40))]      # 12-19 오른쪽만: 덮개 나사·꽂이 자리
+                       ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, M.CUTS[2]), SHELL)]
+    if i == 4: return [('피토 칸 둘레', bx(144, 182, 588, 672), fill(40))]      # 12-19 오른쪽만: 덮개 나사·꽂이 자리
     return []
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)
     return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]
-def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 or (i == 5 and s == '오른쪽') else None)
+def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 or (i == 4 and s == '오른쪽') else None)
 CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
 clampset = lambda s: [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
 HUB = lambda s: P(f'20_붐날개_허브_{s}', dict(w(4, 100), brim_width='5')); RINGS = [P('24_붐관_고리_'+n, dict(w(4, 100), brim_width='5')) for n in ('오른쪽_앞', '오른쪽_뒤', '왼쪽_앞', '왼쪽_뒤')]; BUSH = P('21_', w(4, 100))
@@ -65,7 +65,7 @@ JOBS = {
  'PLA_0_클램프시험대': ('PLA', [('시험대', [P('23_시험대_몸통벽', dict(w(2, 15), brim_width='5')), P('23_시험대_날개토막', dict(w(2, 15)))])]),
  'PLA_1_몸통': ('PLA', [('몸통 1 앞코', [P('01_몸통조각_1of4')]), ('몸통 2 가운데 (서포트)', [P('01_몸통조각_2of4', SU2, mods=(bodymods, None, '오른쪽'))]),
                       ('몸통 3 뒤 (서포트)', [P('01_몸통조각_3of4', SU2)]), ('몸통 4 + 이음고리 2', [P('01_몸통조각_4of4'), P('01_몸통_이음고리_조각1-2', w(3)), P('01_몸통_이음고리_조각3-4', w(3))])]),
- 'PLA_2_날개': ('PLA', [(f'날개 {i} 오른쪽+왼쪽'+(' (서포트)' if i == 1 else ''), [wing('오른쪽', i), wing('왼쪽', i)]) for i in range(1, 5)]+[('날개 5 오른쪽 (피토)', [wing('오른쪽', 5)]), ('날개 5 왼쪽', [wing('왼쪽', 5)])]),      # 12-20: 5 는 좌우 따로 (오른쪽은 피토 칸)
+ 'PLA_2_날개': ('PLA', [(f'날개 {i} 오른쪽+왼쪽'+(' (서포트)' if i == 1 else ''), [wing('오른쪽', i), wing('왼쪽', i)]) for i in (1, 2, 3, 5)]+[('날개 4 오른쪽 (피토)', [wing('오른쪽', 4)]), ('날개 4 왼쪽', [wing('왼쪽', 4)])]),      # 12-20: 5 는 좌우 따로 (오른쪽은 피토 칸)
  'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
                              ('수평 꼬리 + 엘리베이터', [P(n, None, (), 'tipdown' if n == '11_' else 'side', k) for n in ('11_', '12_') for k in ('고정', '움직임')]),
                              ('수직 꼬리 + 러더', [P('13_', None, (), 'flip', k) for k in ('고정', '움직임')]),
@@ -101,7 +101,7 @@ def modmesh(src, part, t):
     if not part['mods']: return []
     fn, i, s = part['mods']; L = fn(i) if i else fn()
     if i:
-        ref = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); D = M.design(params()); ys = [0, 193.5, D['pocketY'][1], 461.25, 587.25, 800]
+        ref = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); D = M.design(params()); ys = [0]+[c or D['pocketY'][1] for c in M.CUTS]+[2000]
         def special(k):
             if k[0] == 'pocket': return M.add(*[D['pocket'].translate([a, 0, c]) for a, c in [(W2*math.cos(q), W2*math.sin(q)) for q in np.linspace(0, 2*math.pi, 17)[:16]]])^bx(0, 600, D['pocketY'][0]-2.7, D['pocketY'][1])
             if k[0] == 'rods': return M.add(*[cy(M.ROD[0], M._midz(ref, c), M.ROD[1], W1, c-M.ROD[2]-2, c+M.ROD[2]+2) for c in k[1:]])

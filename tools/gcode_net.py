@@ -3,12 +3,12 @@
 import sys, re, zipfile, json
 import numpy as np
 SKIP = ('Support', 'Brim', 'Skirt', 'Prime tower', 'Wipe', 'Custom')
-def plate(z, i, w):
+def plate(z, i, w, only=None):      # only = 판에 부품이 하나뿐이면 그 번호 (그때는 G-code 에 부품 표시가 없음)
     g = z.read(f'Metadata/plate_{i}.gcode').decode('utf8', 'replace').splitlines()
-    obj, feat, x, y, zz = None, '', 0., 0., 0.; E = {}; tot = 0.; M = {}
+    obj, feat, x, y, zz = only, '', 0., 0., 0.; E = {}; tot = 0.; M = {}
     for L in g:
         if L.startswith('; start printing object'): obj = int(L.rsplit(':', 1)[1]); continue
-        if L.startswith('; stop printing object'): obj = None; continue
+        if L.startswith('; stop printing object'): obj = only; continue
         if L.startswith('; FEATURE:'): feat = L[10:].strip(); continue
         if L.startswith('G1') or L.startswith('G0') or L.startswith('G2') or L.startswith('G3'):
             e = 0.
@@ -32,7 +32,7 @@ def run(f):
     for m in re.finditer(r'<plate>(.*?)</plate>', s, re.S):
         b = m.group(1); i = int(re.search(r'key="index" value="(\d+)"', b).group(1)); w = float(re.search(r'key="weight" value="([\d.]+)"', b).group(1))
         names = dict((int(a), n) for a, n in re.findall(r'<object identify_id="(\d+)" name="([^"]*)"', b))
-        per, tw = plate(z, i, w)
+        per, tw = plate(z, i, w, next(iter(names)) if len(names) == 1 else None)
         out.append(dict(plate=i, weight=w, net=round(sum(v['g'] for v in per.values()), 2), parts={names.get(o, str(o)): v for o, v in per.items()}))
     return out
 if __name__ == '__main__':

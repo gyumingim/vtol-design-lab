@@ -17,9 +17,9 @@ def power_path(p, k):      # 날개 전원 구멍 -> 허브 안쪽 옆 -> ESC �
 def signal_path(p, k): Y, BZ = p['boomY'], p['boomZ']; x, z, d = M.W_SIG; s = -1 if k == 0 else 1; return [(x, 44, 48), (x, 44, z), (x, Y-31.5, z), (x, Y-21.5, 62), (x, Y-21.5, 30), (ESC_X[k]-s*(ESC[0]/2+2), Y-8, 24)]
 TUBE_Z = 46.5
 def tail_path(p, n):       # 전장 -> 몸통 오른쪽 벽 쪽 -> GPS 받침판 밑 -> 꼬리관 앞 끝 -> 관 속 -> 페어링 선 길 -> 서보 (E 엘리베이터, R 러더)
-    a, b = np.array(M.TW['a']), np.array(M.TW['b']); u = (b-a)/np.linalg.norm(b-a); q = lambda s, off=0: (a[0]+u[0]*s+u[1]*off, 0, a[1]+u[1]*s-u[0]*off)
-    r = [(130, 30, 62), (145, 35, 52), (200, 36, 40), (240, 28.5, 33), (375, 24, 31), (430, 8, 30), (447, 2, 33), (452, 0, 42), (462, 0, TUBE_Z), (826, 0, TUBE_Z), q(6, 2.5), q(39, 1.0)]
-    return r+([(866.2, 0, 80)] if n == 'E' else [(866.5, 0, 80), (869.5, 0, 95), (869.5, 0, 107)])
+    T_ = M.tw(p['tail']); sx, sz = T_['b'][0]-870.8, T_['b'][1]-77.6; a, b = np.array(T_['a']), np.array(T_['b']); u = (b-a)/np.linalg.norm(b-a); q = lambda s, off=0: (a[0]+u[0]*s+u[1]*off, 0, a[1]+u[1]*s-u[0]*off)
+    r = [(130, 30, 62), (145, 35, 52), (200, 36, 40), (240, 28.5, 33), (375, 24, 31), (430, 8, 30), (447, 2, 33), (452, 0, 42), (462, 0, TUBE_Z), (T_['x0']-14, 0, TUBE_Z), q(6, 2.5), q(39, 1.0)]
+    return r+([(866.2+sx, 0, 80+sz)] if n == 'E' else [(866.5+sx, 0, 80+sz), (869.5+sx, 0, 95+sz), (869.5+sx, 0, 107+sz)])
 def placed(p):      # 비행기 자리: [(이름, 매니폴드, 종류)]
     out = []; D = M.design(p)
     for s in (1, -1):

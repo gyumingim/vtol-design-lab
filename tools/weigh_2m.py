@@ -1,0 +1,18 @@
+"""3mf 순무게 (gcode_net) + 비행기 자리 x -> 무게중심 셈에 쓸 json. python tools/weigh_2m.py <3mf 폴더> <결과 json>
+x = 바뀐 출력물의 겉면 무게중심 (얇은 벽 출력이라 부피보다 겉면이 가까움, 추정)."""
+import sys, json, pathlib, numpy as np, trimesh
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, gcode_net as G, v3_params
+def main():
+    d = pathlib.Path(sys.argv[1]); p = v3_params.read(); D = M.design(p); W = {}; H = {}
+    for f in sorted(d.glob('*.3mf')):
+        if '.in.' in f.name: continue
+        for q in G.run(f):
+            for n, v in q['parts'].items(): W[n] = W.get(n, 0)+float(v['g'])
+    s = lambda k: sum(v for n, v in W.items() if n.startswith(k)); cx = lambda t: float((t.triangles_center[:, 0]*t.area_faces).sum()/t.area)-v3n
+    v3n = p['plugDX']; ref = M.man(trimesh.load(next(M.OUT.glob('02_날개_오른쪽*참고용*')))); ys = [0]+[c or D['pocketY'][1] for c in M.CUTS]+[2000]; out = {}
+    for i in range(5): out[f'날개 {i+1} ×2'] = (s(f'02_날개조각_오른쪽_{i+1}')+s(f'02_날개조각_왼쪽_{i+1}'), cx(M.tm(ref ^ M.box(0, 600, ys[i], ys[i+1], -50, 200))))
+    t = lambda g, src=M.OUT: trimesh.load(next(src.glob(g))); out['에일러론 ×2'] = (s('03_'), cx(t('03_*+Y*', M.SRC)))
+    for n, k in (('수평 꼬리 반쪽 ×2 (+엘리베이터)', '11_'), ('수직 꼬리 + 러더', '13_'), ('꼬리 페어링 본체', '15_'), ('꼬리 페어링 앞 덮개', '14_'), ('꼬리 서보 덮개 E', '16_'), ('꼬리 서보 덮개 R', '17_')): out[n] = (s(k)+(s('12_') if k == '11_' else 0), cx(t(k+'*')))
+    assert all(v[0] > 0 for v in out.values()), out; out = {k: [round(a, 1), round(b, 1)] for k, (a, b) in out.items()}
+    json.dump(dict(parts=out, raw=W), open(sys.argv[2], 'w', encoding='utf8'), ensure_ascii=False, indent=1); print(json.dumps(out, ensure_ascii=False, indent=1))
+if __name__ == '__main__': main()

@@ -6,7 +6,9 @@ import numpy as np, trimesh, manifold3d as m3
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import v3_params
 DESK = pathlib.Path.home()/'Desktop'
-SRC = next(d for d in (DESK/'출력_STL_075_v3_src', DESK/'출력_STL_075_v2') if d.exists())   # make_v3 입력 (v2 + 새 01·19)
+import os
+OUT_NAME = os.environ.get('VTOL_OUT', '출력_STL_075_v4_2m')      # 12-20 날개폭 2000: 출력 폴더 (입력 = 그 이름 + _src). 예전 1425 는 브랜치 wip/hub-fix-rootconn 에서
+SRC, OUT = DESK/(OUT_NAME+'_src'), DESK/OUT_NAME; assert SRC.exists(), SRC   # make_v3 입력 (v2 + 새 01·19)
 # ---- v3 에서 정한 값 (페이지에 없는 것)
 FIT = 0.4          # 관 구멍 = 관 지름 + 0.4 (Ø20.4 / Ø12.4, CG 시험 슬라이스와 같은 값)
 PIN_FIT = 0.3      # 클램프 핀
@@ -22,14 +24,18 @@ HUB = dict(xa=207.0, xb=239.0, eng=76.0,      # 앞붐 뒤 끝 / 뒤붐 앞 끝 
            roof=14.5, cav=10.75, tent=(1.0, 10.75), fil=3.5, rel=2.5, stop=5.0,    # 관 구멍 45도 지붕을 자르는 y / 선 방 반폭 (관 벽이 턱에 닿음) / 조임 틈이 턱 앞에서 멈추는 거리. tent = 선 내려가는 구멍의 45도 천장 시작 y, 꼭대기 y / fil = 선 방 모서리 반지름 / rel = 조임 틈 끝 둥근 구멍 반지름 (12-19 검사 반영)
            key=(7.0, 3.1, 2.5),                  # 관 고리의 쐐기 홈 (입구 밑면): 깊이 x, 입구 반폭, 안쪽 반폭 -> 관을 빼도 같은 각도·깊이로 돌아옴
            pad=22.0, tie=(18.0, 6.0), esc=(167.0, 281.0), escY=-4.0)         # ESC 받침 턱 바닥 / 타이 자리 +-x, 턱 끝 y / ESC 가운데 x, y
-TW = dict(a=(836.9, 46.1), b=(870.8, 77.6), d=9.0, w=5.0, win=(861.0, 870.5, -4.3, 4.3, 70.0, 78.0), slot=(864.5, 869.0, -4.3, 4.3, 98.0, 105.5))      # 꼬리 선 길 (18 음수의 Ø9 길과 같은 축)
+TW0 = dict(a=(836.9, 46.1), b=(870.8, 77.6), d=9.0, w=5.0, win=(861.0, 870.5, -4.3, 4.3, 70.0, 78.0), slot=(864.5, 869.0, -4.3, 4.3, 98.0, 105.5))      # 꼬리 선 길 (18 음수의 Ø9 길과 같은 축)
+TW_SV = 844.45      # 예전 꼬리에서 엘리베이터 서보 앞 끝 x
+def tw(t):      # 12-20: 꼬리 크기·자리가 바뀌면 따라감. a 는 꼬리관 끝 (예전 840), 나머지는 서보 (예전 앞 끝 844.45, 판 높이 66.8) 기준
+    k, s, z = t['x1T']-840.0, t['svE']-TW_SV, t['zS']-66.8; q = TW0['win']; r = TW0['slot']
+    return dict(TW0, a=(TW0['a'][0]+k, TW0['a'][1]), b=(TW0['b'][0]+s, TW0['b'][1]+z), win=(q[0]+s, q[1]+s, *q[2:4], q[4]+z, q[5]+z), slot=(r[0]+s, r[1]+s, *r[2:4], r[4]+z, r[5]+z), x0=t['x1T'])
 # ---- 12-20 배터리 칸·전장 자리 (임시, 실물을 사서 재면 다시). 페이지 x. tools/battery_env.py 로 찾은 가장 큰 상자 = 170 x 50 x 50 (175 길이·폭 55·높이 52 는 안 들어감)
 BAT = dict(L=170.0, W=50.0, H=50.0, x0=-3.75, z0=15.0, pack=160.0)     # 칸 (검사용) / pack = 무게중심 셈에 쓴 배터리 길이 (6S 5200 보통 155~165, 추정)
 ELEC = dict(x0=25.0, L=100.0, W=40.0, H=15.0, z0=66.5)               # 전장 4개 상자 (임시 100x40x15): 배터리 위 천장 (천장 z 83.2, 옆으로 갈수록 낮음). 예전 z 62 는 높이 50 배터리와 겹침, 폭 50 이면 47.5 까지 뒤로 가야 함
 def hub_x(): return HUB['xa'], HUB['xb'], HUB['xa']-HUB['eng'], HUB['xb']+HUB['eng']
 def hub_screws(): xa, xb, x0, x1 = hub_x(); return [x0+s for s in HUB['scr']]+[x1-s for s in HUB['scr']]
 D_CLR, D_INS = 3.4, 4.0     # M3 통과 / 인서트 구멍 (페이지 MOUNT.hole)
-CUTS = [193.5, None, 461.25, 587.25]   # 조각 경계 = 예전 분할 (258, 446.5, 615, 783) x 0.75. None = 블록 주머니 바깥 면
+CUTS = [193.5, None, 560.0, 780.0]   # 조각 경계. None = 블록 주머니 바깥 면. 12-20 날개폭 2000: 461.25·587.25 -> 560·780 (조각 5개 그대로, 가장 긴 것 220. 560 = 서보 주머니 573 안쪽·피토 칸 592 안쪽)
 ROD = (365*0.75, 3.2, 15.0)            # 조각끼리 맞추는 Ø3 핀: x (예전 365 x 0.75), 구멍 지름, 깊이
 N = 128
 TIP_DOWN = (0, 4)  # 날개 끝 쪽을 바닥에 놓는 조각 번호 (0 부터)
@@ -51,7 +57,8 @@ SIG_END = (-1.88, 9.12)          # 신호 길 끝 (옆으로 트인 상자 y0~y1
 # ---- 에일러론: 가운데 (y) 를 잘라 두 조각, Ø3 봉 2개로 맞춤
 AIL_X = (306.0, 320.0); AIL_DZ = (-0.26, -0.05)    # 봉 x, 그리고 예전 손값 (73.3, 72.0) 과 이 함수 값 (v3_src 원본에서 73.56, 72.05) 의 차이 -> 예전 자리를 그대로 따라감
 def _ail(src):      # 12-19: 자를 y = 에일러론 원본 (03) y 가운데, 봉 z = 자른 면에서 x 마다 두께 가운데 (예전 손값 y 541.5, z 73.3 / 72.0)
-    t = trimesh.load(next(src.glob('03_*+Y*'))); y = float(t.bounds[:, 1].mean()); sec = t.section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0]); q = np.vstack(sec.discrete)
+    t = trimesh.load(next(src.glob('03_*+Y*'))); y = float(t.bounds[:, 1].mean())-0.5;      # 12-20: 원본 점 줄 (정확히 가운데) 을 비켜 자름 -> 메시가 안 깨짐
+    sec = t.section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0]); q = np.vstack(sec.discrete)
     def mz(x):
         from shapely.geometry import Polygon, LineString
         g = max((Polygon(l[:, [0, 2]]).buffer(0) for l in sec.discrete), key=lambda k: k.area); c = g.intersection(LineString([(x, -100), (x, 300)])); b = c.bounds; return round((b[1]+b[3])/2, 2)
@@ -190,7 +197,7 @@ def aileron(src):
     t = trimesh.load(next(src.glob('03_*+Y*'))); t.merge_vertices(); t.fix_normals(); a = man(t); y, r, h = AIL['y'], AIL['d']/2/math.cos(math.pi/N), AIL['deep']
     rod = man(trimesh.creation.revolve([(0, -h-r), (r, -h), (r, h), (0, h+r)], sections=N)).rotate([-90, 0, 0])    # 끝은 45도 원뿔 -> 세워 뽑을 때 뜬 천장 없음
     a -= add(*[rod.translate([x, y, z]) for x, z in AIL['rods']])
-    return a ^ box(0, 600, 0, y, -50, 200), a ^ box(0, 600, y, 900, -50, 200)
+    return a ^ box(0, 600, 0, y, -50, 200), a ^ box(0, 600, y, 2000, -50, 200)
 
 def loft(p, w, x0=-1e9, x1=1e9):
     """페이지 몸통 단면을 w mm 안으로 줄인 덩어리. w = 숫자 또는 x 의 함수."""
@@ -211,11 +218,11 @@ def loft(p, w, x0=-1e9, x1=1e9):
         g = m3.Manifold(m3.Mesh(np.array(V, np.float32), np.array(FF, np.uint32)))
         if g.status() == m3.Error.NoError and g.volume() > 0: return g
     raise SystemExit(f'단면 잇기 실패 {g.status()}')
-def tail_wire():
+def tail_wire(p):
     """꼬리 페어링 본체 (15) 에 더 파는 선 길. 페이지 것 = 관 뒤끝 (x 840) -> 45도 Ø9 -> 서보 뒤 8 x 7 홈. 플러그 하나 + 먼저 지나간 선이 같이 지나가게 아래로 5 mm, win = 길에서 아래 (엘리베이터) 서보 주머니로, slot = 두 서보 주머니 사이를 폭 8.6 으로 (플러그 폭 8 통과)."""
-    (x0, z0), (x1, z1), d, w = TW['a'], TW['b'], TW['d'], TW['w']; n = np.array([z1-z0, -(x1-x0)])/math.hypot(x1-x0, z1-z0)      # n = 길에 수직, 아래뒤쪽
+    TW = tw(p['tail']); (x0, z0), (x1, z1), d, w = TW['a'], TW['b'], TW['d'], TW['w']; n = np.array([z1-z0, -(x1-x0)])/math.hypot(x1-x0, z1-z0)      # n = 길에 수직, 아래뒤쪽
     c = [cyl((x0+n[0]*q, 0, z0+n[1]*q), (x1+n[0]*q, 0, z1+n[1]*q), d) for q in (0, w)]
-    return add(hull(*c) ^ box(840.0, 872.0, -10, 10, 30, 90), box(*TW['win']), box(*TW['slot']))
+    return add(hull(*c) ^ box(TW['x0'], x1+1.2, -10, 10, 30, 90), box(*TW['win']), box(*TW['slot']))
 def both(m): return add(m, mir(m))
 def clean(m, v=60):      # 부스러기 (60 mm3 아래) 버림
     return add(*[c for c in m.decompose() if c.volume() > v])
@@ -268,12 +275,12 @@ def fuselage(p, src):
 
 def main():
     src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else SRC     # 12-19: 몸통 원본은 v3_src (코 한 곡선). v2 를 쓰면 겉 (옛 코) 과 속 (지금 페이지) 이 어긋남
-    dst = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else DESK/'출력_STL_075_v3'
+    dst = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else OUT
     dst.mkdir(exist_ok=True)
     p = v3_params.read(); D = design(p, src)
     for f in sorted(src.glob('*.stl')):
         if f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): shutil.copy2(f, dst/f.name)
-    f15 = next(src.glob('15_*')); save(man(trimesh.load(f15))-tail_wire(), dst/f15.name)      # 꼬리 선 길 넓힘 (자리·방향 그대로)
+    f15 = next(src.glob('15_*')); save(man(trimesh.load(f15))-tail_wire(p), dst/f15.name)      # 꼬리 선 길 넓힘 (자리·방향 그대로)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
     FP, COL, plug, seat = fuselage(p, src)
     wing = clean(raw-add(D['bores'], D['pocket'], D['groove'], D['wires'], seat, loft(p, -ROOT_GAP, 100, 450)))
@@ -281,7 +288,7 @@ def main():
     save(wing-pc, dst/'02_날개_오른쪽(+Y)_한덩어리_참고용_구멍있음_x0.75.stl')
     save(mir(wing), dst/'02_날개_왼쪽(-Y거울)_한덩어리_참고용_구멍있음_x0.75.stl')
     servo = man(trimesh.load(next(src.glob('04_*+Y*'))))
-    cuts = [c or D['pocketY'][1] for c in CUTS]; ys = [0]+cuts+[800]
+    cuts = [c or D['pocketY'][1] for c in CUTS]; ys = [0]+cuts+[2000]
     rods = add(*[cyl((ROD[0], c-ROD[2], _midz(raw, c)), (ROD[0], c+ROD[2], _midz(raw, c)), ROD[1]) for c in cuts])
     w2 = wing-servo-rods
     for i in range(5):

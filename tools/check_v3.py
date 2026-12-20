@@ -7,7 +7,7 @@ from shapely.geometry import Polygon, Point
 from shapely.ops import unary_union
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v3; C = make_v3.CP     # 클램프 핀 자리·크기
 DESK = pathlib.Path.home()/'Desktop'
-A = sys.argv[1:]; V2 = pathlib.Path(A[0]) if A else next(d for d in (DESK/'출력_STL_075_v3_src', DESK/'출력_STL_075_v2') if d.exists()); V3 = pathlib.Path(A[1]) if len(A) > 1 else DESK/'출력_STL_075_v3'
+A = sys.argv[1:]; V2 = pathlib.Path(A[0]) if A else make_v3.SRC; V3 = pathlib.Path(A[1]) if len(A) > 1 else make_v3.OUT
 p = v3_params.read(); R = {}; bad = []
 BA_ = make_v3.BAT; p.update(bat=[BA_['L'], BA_['W'], BA_['H']], batX0=BA_['x0'], batZ0=BA_['z0'])      # 12-20: 배터리 칸 (임시) = 들어가는 가장 큰 상자. 페이지 값 153x45x34 는 755 g 6S 로 말이 안 됨
 def ok(n, c, v=''): print('OK  ' if c else 'FAIL', n, v); R[n] = [bool(c), str(v)]; c or bad.append(n)
@@ -25,7 +25,7 @@ for f in new:
 for f in sorted(V2.glob('*.stl')):
     if f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): ok('v2 와 같은 파일 '+f.name, hashlib.md5(f.read_bytes()).digest() == hashlib.md5((V3/f.name).read_bytes()).digest())
 wt = ld(one(V3, '02_날개_오른쪽*')); lt = ld(one(V3, '02_날개_왼쪽*')); rt = ld(one(V2, '02_*+Y*')); w = man(wt); raw = man(rt)
-half = lambda m: m ^ m3.Manifold.cube([900, 900, 300]).translate([-100, 56, -50])      # 몸통 밖
+half = lambda m: m ^ m3.Manifold.cube([900, 2000, 300]).translate([-100, 56, -50])      # 몸통 밖
 dB = np.abs(np.array(half(w).bounding_box())-half(raw).bounding_box()).max(); ok('몸통 밖 겉크기 = v2', dB < 2e-3, f'{dB:.4f}'); ok('새 날개가 v2 날개 안', (w-raw).volume() < .5, f'{(w-raw).volume():.3f} mm3'); print('뿌리 바뀐 크기', np.round(wt.bounds-rt.bounds, 2).tolist())
 mv = lambda t: np.array(sorted(map(tuple, np.round(t.vertices, 3))))
 a, b = mv(wt), mv(trimesh.Trimesh(lt.vertices*[1, -1, 1], lt.faces, process=False)); import pitot as PI; pc_ = PI.cuts(raw); lm_ = man(trimesh.Trimesh(lt.vertices*[1, -1, 1], lt.faces[:, ::-1], process=False)); q_ = lm_-pc_; ok('왼쪽 = 오른쪽 거울 (오른쪽은 피토 자리만 더 팜)', (q_-w).volume()+(w-q_).volume() < 2 and (w-lm_).volume() < .5, f'{(q_-w).volume()+(w-q_).volume():.3f} mm3')
@@ -80,7 +80,7 @@ def sec(t, y):
 def axis(y): return (np.array([X, Z]), p['sparD']) if y <= E else ((oa+(ob-oa)*(y-oa[1])/(ob[1]-oa[1]))[[0, 2]], p['oSparD'])
 R['stations'] = []; print('  y     구멍중심 오차  지름   날개두께  살(구멍~겉면 최소)')
 Yb = p['boomY']; SY0 = trimesh.load(next(V2.glob('04_*+Y*'))).bounds[0][1]     # 12-19: 붐·서보 주머니에 기대는 자리는 이 둘에서 계산 (예전 붐 322.5, 주머니 414.88, 스파 끝 375)
-for y in (60, 120, 200, 280, 300, int(Yb-22.5), int(Yb+22.5), int(E-5), int(E+10), 430, 500, 580, 640, 661):
+for y in (60, 120, 200, 280, 300, int(Yb-22.5), int(Yb+22.5), int(E-5), int(E+10), 430, 500, 580, 640, 661, 720, 776, 785, 850, int(ob[1]-5)):
     c, D = axis(y); L = sec(wt, y); out = max(L, key=lambda q: q.area); hs = [q for q in L if q is not out and q.centroid.distance(Point(c)) < 2]
     assert len(hs) == 1, (y, len(hs)); h = hs[0]; e = np.hypot(*(np.array(h.centroid.coords[0])-c)); skin = h.distance(out.exterior); dia = 2*np.sqrt(h.area/np.pi)
     R['stations'].append([y, round(float(e), 3), round(dia, 2), round(skin, 2)]); print(f'{y:5d}  {e:.3f}  {dia:.2f}  {skin:.2f}'); ok(f'구멍 중심 y={y}', e < 0.05, f'{e:.3f}')
@@ -98,7 +98,7 @@ R['부피'] = dict(뺀=rv, **parts); print('뺀 부피', round(rv/1000, 2), {k: 
 ps = [ld(f) for f in fs if '날개조각_오른쪽' in f.name]; sv = (raw^servo).volume(); R['조각합'] = sum(t.volume for t in ps); print('조각 합', round(R['조각합']/1000, 2), '한덩어리', round(wt.volume/1000, 2), '서보', round(sv/1000, 2))
 r_w = trimesh.Trimesh(lt.vertices*[1, -1, 1], lt.faces[:, ::-1], process=False)
 for a_, b_ in zip([f for f in fs if '날개조각_오른쪽' in f.name], [f for f in fs if '날개조각_왼쪽' in f.name]):
-    q, r = ld(a_), ld(b_); k_ = int(a_.name.split('of5')[0][-1])-1; yk = [0]+[c_ or make_v3.design(p)['pocketY'][1] for c_ in make_v3.CUTS]+[800]; dp = ((man(r_w)-servo)^pc_^m3.Manifold.cube([900, yk[k_+1]-yk[k_], 300]).translate([-100, yk[k_], -50])).volume() if k_ > 1 else 0; ok('거울 '+a_.name[:16]+(' (피토 자리 빼고)' if dp else ''), abs(q.volume+dp-r.volume) < 30 and np.allclose(sorted(q.extents), sorted(r.extents), atol=1e-3), f'{q.volume/1000:.2f}')
+    q, r = ld(a_), ld(b_); k_ = int(a_.name.split('of5')[0][-1])-1; yk = [0]+[c_ or make_v3.design(p)['pocketY'][1] for c_ in make_v3.CUTS]+[2000]; dp = ((man(r_w)-servo)^pc_^m3.Manifold.cube([900, yk[k_+1]-yk[k_], 300]).translate([-100, yk[k_], -50])).volume() if k_ > 1 else 0; ok('거울 '+a_.name[:16]+(' (피토 자리 빼고)' if dp else ''), abs(q.volume+dp-r.volume) < 30 and np.allclose(sorted(q.extents), sorted(r.extents), atol=1e-3), f'{q.volume/1000:.2f}')
 # ---- 에일러론 조각: 저장된 출력 자세 -> 비행기 자리로 되돌려 v2 원본과 비교
 at = ld(one(V2, '03_*+Y*')); at.merge_vertices(); at.fix_normals(); ar = man(at); AY = make_v3.AIL['y']
 def ail(side, n):      # 오른쪽 안쪽·왼쪽 바깥쪽: z = -y / 나머지: 출력 (x,y,z) -> 비행기 (y,z,x)
@@ -202,7 +202,7 @@ while dq and n_t < 4000:
         if free(q): dq.append(q)
 ok('뚜껑: 뒤를 들면서 뒤로 빼기 (날개 끼운 채)', hit is not None, hit and f'{hit[0]}도 들고 뒤로 {hit[1]*.5} 위로 {hit[2]*.5} mm')
 RG = fit(one(V3, '01_몸통_이음고리_조각3-4*'), 461)[0]; ZT = 46.5; T0 = p['L'] - p['tbIn']
-tt = lambda d, x0=T0: cyl((x0, 0, ZT), (900, 0, ZT), d)
+tt = lambda d, x0=T0: cyl((x0, 0, ZT), (p['tail']['x1T']+60, 0, ZT), d)
 ok('꼬리관 Ø22 끝까지 (몸통 + 고리)', (tt(22)^(BD+RG)).volume() < 1e-3, f'{(tt(22)^(BD+RG)).volume():.3f} mm3, 틈 {tt(22).min_gap(BD+RG, 3):.3f}')
 ok('꼬리관 굵게 Ø22.3 으로도', (tt(22.3)^(BD+RG)).volume() < .05, f'{(tt(22.3)^(BD+RG)).volume():.3f}')
 ok('꼬리관 뒤에서 밀기 (5 mm 씩)', max((cyl((T0+d, 0, ZT), (1100+d, 0, ZT), 22)^(BD+RG)).volume() for d in range(0, 190, 5)) < 1e-3)
@@ -329,8 +329,8 @@ for n_, g_, m_ in (('위', '26_*위*', up_), ('아래', '26_*아래*', dn_), ('�
 ok('피토 꽂이·덮개 ↔ 날개·스파·서로 겹침 0', max((a_^b_).volume() for a_, b_ in ((hold_, w), (cv_, w), (hold_, cv_), (hold_, sp_), (cv_, sp_))) < .05, f'꽂이 틈 {hold_.min_gap(w, 3):.2f} 덮개 틈 {cv_.min_gap(w, 3):.2f}')
 for n_, m_, _ in KT: ok(f'{n_} ↔ 날개·스파·꽂이·덮개 겹침 0', (m_^un([w2, sp_, hold_, cv_])).volume() < .5, f'{(m_^un([w2, sp_, hold_, cv_])).volume():.2f}')
 ok('피토 앞으로 빼기 (덮개·튜브 뺀 뒤, 2 mm 씩)', max(((hold_+KT[0][1]).translate([-d, 0, 0])^w).volume() for d in range(0, 70, 2)) < .05); ok('센서 보드 밑으로 빼기 (덮개·꽂이 뺀 뒤)', max((KT[1][1].translate([0, 0, -d])^w).volume() for d in range(0, 30, 2)) < .05)
-PY, tx = PI.PT['y'], PI.tip_x(); dsk = math.hypot(tx-p['liftX'][0], PY-Y)-457.2/2; ysp = p['b']/2; R['피토'] = dict(y=PY, 끝x=tx, 앞전앞=146.6-tx, 정압구멍앞=146.6-tx-PI.PT['hole'], 리프트원판까지=dsk, 날개끝까지=712.5-PY, 트랙터원판까지=PY-127, 조각경계=PY-587.25-PI.BAY['y1']*0, 선길이mm=PI.run_mm()); print('피토', {k: round(v, 1) for k, v in R['피토'].items()})
-ok('피토: 리프트 원판 100 mm 넘게 밖, 날개 끝 60 넘게 안, 정압 구멍이 앞전 앞 40 넘게', dsk > 100 and 712.5-PY > 60 and 146.6-tx-PI.PT['hole'] > 40); ok('피토 칸이 조각 경계에서 4 mm 넘게', PI.BAY['y0']-PI.LIPY-PI.COV-587.25 > 4, round(PI.BAY['y0']-PI.LIPY-PI.COV-587.25, 2))
+YC_ = make_v3.CUTS[2]; PY, tx = PI.PT['y'], PI.tip_x(); dsk = math.hypot(tx-p['liftX'][0], PY-Y)-457.2/2; ysp = p['b']/2; R['피토'] = dict(y=PY, 끝x=tx, 앞전앞=146.6-tx, 정압구멍앞=146.6-tx-PI.PT['hole'], 리프트원판까지=dsk, 날개끝까지=ysp-PY, 트랙터원판까지=PY-127, 조각경계=PY-YC_, 선길이mm=PI.run_mm()); print('피토', {k: round(v, 1) for k, v in R['피토'].items()})
+ok('피토: 리프트 원판 100 mm 넘게 밖, 날개 끝 60 넘게 안, 정압 구멍이 앞전 앞 40 넘게', dsk > 100 and ysp-PY > 60 and 146.6-tx-PI.PT['hole'] > 40); ok('피토 칸이 조각 경계에서 4 mm 넘게', PI.BAY['y0']-PI.LIPY-PI.COV-YC_ > 4 and make_v3.CUTS[3]-PI.BAY['y1']-PI.LIPY-PI.COV > 4, round(PI.BAY['y0']-PI.LIPY-PI.COV-YC_, 2))
 ok('피토 선 길 ↔ 스파·핀·서보 주머니', (PI.cuts(raw)^sp_).volume() < 1e-3, f"스파까지 {M_.min_gap(sp_, 20):.2f} mm" if (M_ := PI.cuts(raw)) else '')
 sk_ = []
 for q_ in np.vstack([np.linspace(PI.CH['a'], PI.CH['b'], 12)[1:], [[182.6, 602.5, 69]]]):      # 선 길 겉 ~ 날개 겉면
@@ -338,7 +338,7 @@ for q_ in np.vstack([np.linspace(PI.CH['a'], PI.CH['b'], 12)[1:], [[182.6, 602.5
 R['피토 선 길 살'] = [round(float(v_), 2) for v_ in sk_]; ok('피토 선 길 살 1.5 mm 넘음', min(sk_) > 1.5, R['피토 선 길 살'])
 # ---- 12-19 꼬리 선 길: 전장 -> 몸통 -> 꼬리관 속 (Ø20) -> 페어링 본체 (15) -> 서보 주머니 2개
 f15 = man(ld(one(V3, '15_*'))); o15 = man(ld(one(V2, '15_*'))); cutv = (o15-f15).volume(); ok('꼬리 페어링 본체: 원본 안, 선 길만 더 팜', (f15-o15).volume() < .5 and 500 < cutv < 4000, f'더 판 부피 {cutv:.0f} mm3')
-T0_ = p['L']-p['tbIn']; t22 = cyl((T0_, 0, ZT), (840, 0, ZT), 22)-cyl((T0_-1, 0, ZT), (841, 0, ZT), 20); rod8 = cyl((841.5, -187, 66.8), (841.5, 187, 66.8), 8); rod10 = cyl((836.2, 0, 73.5), (836.2, 0, 250), 10); rod3 = cyl((876.75, 0, 74.5), (876.75, 0, 264), 3)
+TL_ = p['tail']; T0_ = p['L']-p['tbIn']; t22 = cyl((T0_, 0, ZT), (TL_['x1T'], 0, ZT), 22)-cyl((T0_-1, 0, ZT), (TL_['x1T']+1, 0, ZT), 20); dzS = TL_['zS']-66.8; SX_ = make_v3.tw(TL_)['b'][0]-870.8; rod8 = cyl((TL_['spHx'], 15.5-TL_['half'], TL_['zS']), (TL_['spHx'], TL_['half']-15.5, TL_['zS']), 8); rod10 = cyl((TL_['spVx'], 0, 73.5+dzS), (TL_['spVx'], 0, TL_['zTop']-14), 10); rod3 = cyl((TL_['hgV'], 0, 74.5+dzS), (TL_['hgV'], 0, TL_['zTop']), 3)
 ok('꼬리관 끝 ↔ 페어링 겹침 0', (t22^(f15+man(ld(one(V3, '14_*'))))).volume() < 1e-3); hardT = un([f15, t22, rod8, rod10, rod3, man(ld(one(V3, '14_*')))]); hardF = un([BD, RG, K2(ST), bat0, ph0, SP])
 for n_ in 'ER':
     q_ = BM.tail_path(p, n_); a_ = BM.bead(q_[9:], 6); b_ = BM.bead(q_[:10], 6); ok(f'꼬리 선 Ø6 관 속 ~ 서보 {n_}', (a_^hardT).volume() < .05, f'{(a_^hardT).volume():.3f}'); ok(f'꼬리 선 Ø6 전장 ~ 관 앞 끝 {n_} (배터리·폰·클램프 있음)', (b_^un([hardF, t22])).volume() < .05, f'{(b_^un([hardF, t22])).volume():.3f}')
@@ -361,9 +361,9 @@ def plugway(start, goal):      # 서보 플러그 8 x 3 x 14 (가정, 폭 8 은 
             if n not in seen and free(n): seen.add(n); heappush(h_, (abs(n[0]-G2[0])+abs(n[1]-G2[1]), n))
     return False, len(seen)
 import shapely; from shapely.affinity import rotate, translate
-for n_, g_ in (('엘리베이터', (856, 88)), ('러더', (856, 115))): r_ = plugway((815, ZT), g_); ok(f'서보 플러그 8x3x14 가 관 속 → {n_} 서보 주머니', r_[0], r_[1])
+for n_, g_ in (('엘리베이터', (856+SX_, 88+dzS)), ('러더', (856+SX_, 115+dzS))): r_ = plugway((TL_['x1T']-25, ZT), g_); ok(f'서보 플러그 8x3x14 가 관 속 → {n_} 서보 주머니', r_[0], r_[1])
 R['꼬리 선 길 살'] = {}; fm_ = un([o15, sy(o15), man(ld(one(V3, '16_*'))), man(ld(one(V3, '17_*')))]); full_ = trimesh.Trimesh(*(lambda g_: (g_.vert_properties[:, :3].astype(float), g_.tri_verts))(fm_.to_mesh()), process=False)      # 겉모양 = 서보 창을 반대쪽 거울과 덮개로 메운 것
-for x_ in (850, 858, 866, 868):      # 새로 판 자리와 겉면 사이
+for x_ in [v_+SX_ for v_ in (850, 858, 866, 868)]:      # 새로 판 자리와 겉면 사이
     s_ = ld(one(V3, '15_*')).section(plane_origin=[x_, 0, 0], plane_normal=[1, 0, 0]); nw = (o15-f15)^m3.Manifold.cube([.4, 60, 120]).translate([x_-.2, -30, 25]); so_ = full_.section(plane_origin=[x_, 0, 0], plane_normal=[1, 0, 0])
     if nw.volume() < .01: continue
     gm_ = unary_union([Polygon(l_[:, 1:]).buffer(.3, join_style=2) for l_ in so_.discrete]).buffer(-.3, join_style=2); ex = max(getattr(gm_, 'geoms', [gm_]), key=lambda k: k.area).exterior      # 덮개 둘레 조립 틈 0.2 는 메우고 잼

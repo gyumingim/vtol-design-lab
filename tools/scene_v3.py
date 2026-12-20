@@ -3,7 +3,7 @@
 import sys, pathlib, json, numpy as np, trimesh
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v3 as M, fold as FO
 ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT/'v3_3d'; OUT.mkdir(exist_ok=True)
-V2 = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else next(d for d in (M.DESK/'출력_STL_075_v3_src', M.DESK/'출력_STL_075_v2') if d.exists()); V3 = M.DESK/'출력_STL_075_v3'   # 몸통 원본: v3_src (코 한 곡선, 12-19) 가 있으면 그것
+V2 = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else M.SRC; V3 = M.OUT   # 몸통 원본: v3_src (코 한 곡선, 12-19) 가 있으면 그것
 p = v3_params.read(); D = M.design(p); FP, COL, plug, seat = M.fuselage(p, V2)
 sc = trimesh.Scene(); info = []
 def put(name, m, grp, fold=None):
@@ -37,14 +37,14 @@ for s in (1, -1):
     for k, lx in enumerate(p['liftX']):
         put(f'리프트 모터 MN501-S {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+12.5), (lx, s*Y, BZ+12.5+MOT_H), MOT_D), 'motor', (s, k))
         put(f'리프트 프롭 18인치 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+16.5+MOT_H), (lx, s*Y, BZ+17.5+MOT_H), PROP_D), 'prop', (s, k))
-fs = trimesh.load(next(V3.glob('15_*'))).section(plane_origin=[820, 0, 0], plane_normal=[1, 0, 0])   # 꼬리관 높이 = 페어링 관 구멍 가운데 (trZ 는 프롭 축이라 틀림)
+fs = trimesh.load(next(V3.glob('15_*'))).section(plane_origin=[p['tail']['x1T']-20, 0, 0], plane_normal=[1, 0, 0])   # 꼬리관 높이 = 페어링 관 구멍 가운데 (trZ 는 프롭 축이라 틀림)
 hz = min(fs.discrete, key=lambda l: np.ptp(l[:, 1]))[:, 2]; tz = (hz.min()+hz.max())/2; print('꼬리관 z', round(tz, 2))
-put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, tz), (880, 0, tz), 22), 'carbon')
+put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, tz), (p['tail']['x1T'], 0, tz), 22), 'carbon')
 # 꼬리 관·힌지 봉 (11·13 STL 의 구멍을 잰 자리: 수평 Ø8.4 구멍 y ±25~187 + 페어링 관통, 수직 Ø10.4 구멍 z 132~250, 힌지 Ø3.3)
-put('수평꼬리 카본관 Ø8', tube((841.5, -187, 66.8), (841.5, 187, 66.8), 8), 'carbon')
-put('수직꼬리 카본관 Ø10', tube((836.2, 0, 132), (836.2, 0, 250), 10), 'carbon')
-put('엘리베이터 힌지 봉 Ø3', tube((879.3, -200, 66.85), (879.3, 200, 66.85), 3), 'motor')
-put('러더 힌지 봉 Ø3', tube((876.75, 0, 86), (876.75, 0, 263), 3), 'motor')
+TL = p['tail']; put('수평꼬리 카본관 Ø8', tube((TL['spHx'], -TL['half']+15.5, TL['zS']), (TL['spHx'], TL['half']-15.5, TL['zS']), 8), 'carbon')
+put('수직꼬리 카본관 Ø10', tube((TL['spVx'], 0, 132), (TL['spVx'], 0, TL['zTop']-14), 10), 'carbon')
+put('엘리베이터 힌지 봉 Ø3', tube((TL['hgH'], 2.5-TL['half'], TL['zS']+.05), (TL['hgH'], TL['half']-2.5, TL['zS']+.05), 3), 'motor')
+put('러더 힌지 봉 Ø3', tube((TL['hgV'], 0, 86), (TL['hgV'], 0, TL['zTop']-1), 3), 'motor')
 pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]; put('앞 모터 AT3520', tube((nx-2-TR_L, 0, pz), (nx-2, 0, pz), TR_D), 'motor')
 import make_boom_mounts as BM
 import pitot as PI

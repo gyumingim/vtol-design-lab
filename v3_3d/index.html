@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>v3 조립 3D</title>
+<title>날개폭 2000 조립 3D</title>
 <style>
 html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',system-ui,sans-serif;overflow:hidden}
 #ui{position:absolute;left:10px;top:10px;background:#fffe;border-radius:10px;padding:10px 12px;box-shadow:0 2px 10px #0002;font-size:14px;max-width:250px}
@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',sy
 {"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js",
 "three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}
 </script></head><body>
-<div id="ui"><h1>0.75배 v3 조립</h1><div id="groups"></div>
+<div id="ui"><h1>날개폭 2000 mm 조립</h1><div id="groups"></div>
 <label><input type="checkbox" id="xray"> 몸통·날개 반투명</label>
 <label><input type="checkbox" id="dims" checked> 치수 · 바닥 눈금 (칸 100 mm)</label>
 <label><input type="checkbox" id="meas"> 자: 두 점 클릭해서 재기</label>
@@ -49,7 +49,7 @@ function dim(a, b, txt, grp=dimG, col='#c0392b', cls='dim') { a = new THREE.Vect
   for (const p of [a, b]) { const s = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 8), new THREE.MeshBasicMaterial({color:col, depthTest:false})); s.position.copy(p); s.renderOrder = 9; grp.add(s); }
   grp.add(tag(txt, a.clone().add(b).multiplyScalar(.5), cls)); }
 const gz = -60;   // 바닥 눈금 높이 (몸통 바닥 z 0 아래)
-const grid = new THREE.GridHelper(2000, 20, '#8a94a6', '#c3cad6'); grid.rotation.x = Math.PI/2; grid.position.set(400, 0, gz); dimG.add(grid);
+const grid = new THREE.GridHelper(2400, 24, '#8a94a6', '#c3cad6'); grid.rotation.x = Math.PI/2; grid.position.set(400, 0, gz); dimG.add(grid);
 for (let x = -600; x <= 1400; x += 500) dimG.add(tag(`${x} mm`, new THREE.Vector3(x, -1000, gz), 'dim m'));
 dim([1500/2+600, -1000, gz], [1500/2+600, -1000+1000, gz], '1 m', dimG, '#0b6e4f', 'dim m');
 const info = await (await fetch('parts.json')).json(); const grpOf = {}; const lab = {}; const foldOf = {}; info.parts.forEach(p => { const k = THREE.PropertyBinding.sanitizeNodeName(p.name); grpOf[k] = p.grp; lab[k] = p.name; foldOf[p.name] = p.fold; });
@@ -83,7 +83,7 @@ const gd = document.getElementById('groups');
 for (const k in G) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" checked data-k="${k}"><span class="sw" style="background:${G[k][1]}"></span>${G[k][0]}`; gd.appendChild(l); }
 gd.addEventListener('change', e => (byGrp[e.target.dataset.k] || []).forEach(o => o.visible = e.target.checked));
 document.getElementById('xray').addEventListener('change', e => { for (const k of ['body','wing','tail']) { const m = mats[k]; m.transparent = e.target.checked; m.opacity = e.target.checked ? .28 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; } });
-function view(v) { const c = window.C || new THREE.Vector3(); const d = 1500;
+function view(v) { const c = window.C || new THREE.Vector3(); const d = 1900;
   const D = {iso:[-.75,.55,.9], top:[0,1,0.001], side:[0,0,1], front:[-1,0,0]}[v]; cam.position.set(c.x+D[0]*d, c.y+D[1]*d, c.z+D[2]*d); ctl.target.copy(c); ctl.update(); }
 document.getElementById('dims').addEventListener('change', e => dimG.visible = e.target.checked);
 const measG = new THREE.Group(); root.add(measG); let mA = null;
