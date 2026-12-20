@@ -29,6 +29,11 @@ TW_SV = 844.45      # 예전 꼬리에서 엘리베이터 서보 앞 끝 x
 def tw(t):      # 12-20: 꼬리 크기·자리가 바뀌면 따라감. a 는 꼬리관 끝 (예전 840), 나머지는 서보 (예전 앞 끝 844.45, 판 높이 66.8) 기준
     k, s, z = t['x1T']-840.0, t['svE']-TW_SV, t['zS']-66.8; q = TW0['win']; r = TW0['slot']
     return dict(TW0, a=(TW0['a'][0]+k, TW0['a'][1]), b=(TW0['b'][0]+s, TW0['b'][1]+z), win=(q[0]+s, q[1]+s, *q[2:4], q[4]+z, q[5]+z), slot=(r[0]+s, r[1]+s, *r[2:4], r[4]+z, r[5]+z), x0=t['x1T'])
+def rods(p):      # 12-20 검사: 관·봉을 자를 길이. {이름: (축, 축 위 한 점, 시작, 끝, 지름)}. 구멍은 check_v3 가 저장된 STL 에서 따로 잼
+    t = p['tail']; h = t['half']; c = lambda a, b, L: ((a+b-L)/2, (a+b+L)/2); k = lambda a, b: math.floor(b-a-1)      # 구멍보다 1 mm 넘게 짧게, 1 mm 단위
+    r = {'수평 꼬리 Ø8/6': ('y', (t['spHx'], 0, t['zS']), 15-h, h-15, 8), '수직 꼬리 Ø10/8': ('z', (t['spVx'], 0, 0), t['zS']+6.5, t['zTop']-12.75, 10), '엘리베이터 힌지 봉 Ø3': ('y', (t['hgH'], 0, t['zS']+.05), -h, h, 3), '러더 힌지 봉 Ø3': ('z', (t['hgV'], 0, 0), t['zS']+7.6, t['zTop'], 3),
+         '안쪽 스파 Ø20/18': ('y', (p['sparX'], 0, p['sparZ']), -p['sparEnd']-.5, p['sparEnd']+.5, 20), '바깥 스파 Ø12/10': ('y', (p['sparX'], 0, p['sparZ']), p['oA'][1], p['oB'][1]+1, 12)}
+    return {n: (a, q, *c(u, v, k(u, v)), d) for n, (a, q, u, v, d) in r.items()}
 # ---- 12-20 배터리 칸·전장 자리 (임시, 실물을 사서 재면 다시). 페이지 x. tools/battery_env.py 로 찾은 가장 큰 상자 = 170 x 50 x 50 (175 길이·폭 55·높이 52 는 안 들어감)
 BAT = dict(L=170.0, W=50.0, H=50.0, x0=-3.75, z0=15.0, pack=160.0)     # 칸 (검사용) / pack = 무게중심 셈에 쓴 배터리 길이 (6S 5200 보통 155~165, 추정)
 ELEC = dict(x0=25.0, L=100.0, W=40.0, H=15.0, z0=66.5)               # 전장 4개 상자 (임시 100x40x15): 배터리 위 천장 (천장 z 83.2, 옆으로 갈수록 낮음). 예전 z 62 는 높이 50 배터리와 겹침, 폭 50 이면 47.5 까지 뒤로 가야 함
@@ -114,8 +119,9 @@ def one_solid(f):
         m = add(m, *[m3.Manifold.hull_points([tuple(t.vertices[i]+np.array(d)*.02) for i in q for d in np.ndindex(3, 3, 3) for d in [np.array(d)-1]]) for q in e])
     return m
 def clean_copy(f, g):
-    """06·10 = 겹치거나 모서리만 맞닿은 덩어리 -> 합침. 나머지 = 삼각형 그대로, 두께 0 덩어리만 버리고 면 방향만 바깥으로."""
+    """07·08 = 한 줄로 납작한 삼각형 없앰. 06·10 = 겹치거나 모서리만 맞닿은 덩어리 -> 합침. 나머지 = 삼각형 그대로, 두께 0 덩어리만 버리고 면 방향만 바깥으로."""
     if f.name[:3] in ('06_', '10_'): return save(one_solid(f), g)
+    if f.name[:3] in ('07_', '08_'): return save(one_solid(f).simplify(1e-5), g)      # 넓이 0 인 삼각형이 있어 다시 엮음 (겉면 0.001 mm 안에서 같음)
     c = [q for q in trimesh.load(f).split(only_watertight=False) if abs(q.volume) > 1]
     for q in c: q.volume < 0 and q.invert()
     t = trimesh.util.concatenate(c); assert t.is_watertight and t.is_winding_consistent and t.volume > 0, f.name; t.export(g); print(f.name, '정리')

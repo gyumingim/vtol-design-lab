@@ -13,6 +13,7 @@ def main():
     for i in range(5): out[f'날개 {i+1} ×2'] = (s(f'02_날개조각_오른쪽_{i+1}')+s(f'02_날개조각_왼쪽_{i+1}'), cx(M.tm(ref ^ M.box(0, 600, ys[i], ys[i+1], -50, 200))))
     t = lambda g, src=M.OUT: trimesh.load(next(src.glob(g))); out['에일러론 ×2'] = (s('03_'), cx(t('03_*+Y*', M.SRC)))
     for n, k in (('수평 꼬리 반쪽 ×2 (+엘리베이터)', '11_'), ('수직 꼬리 + 러더', '13_'), ('꼬리 페어링 본체', '15_'), ('꼬리 페어링 앞 덮개', '14_'), ('꼬리 서보 덮개 E', '16_'), ('꼬리 서보 덮개 R', '17_')): out[n] = (s(k)+(s('12_') if k == '11_' else 0), cx(t(k+'*')))
+    out['몸통 3'], out['몸통 4 (꼬리 쪽)'] = (s('01_몸통조각_3of4'), 442.), (s('01_몸통조각_4of4'), 600.)      # 12-20 벽 2줄. x 는 CG 표 값
     assert all(v[0] > 0 for v in out.values()), out; out = {k: [round(a, 1), round(b, 1)] for k, (a, b) in out.items()}
     json.dump(dict(parts=out, raw=W), open(sys.argv[2], 'w', encoding='utf8'), ensure_ascii=False, indent=1); print(json.dumps(out, ensure_ascii=False, indent=1))
 if __name__ == '__main__': main()

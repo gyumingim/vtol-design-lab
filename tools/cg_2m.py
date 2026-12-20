@@ -1,5 +1,5 @@
 """날개폭 2000 무게·무게중심. 먼저 예전 (1425, 12-20) 5.94 kg / 273.3 을 다시 만들어 보고 (검산), 거기서 날개·꼬리·스파만 바꿈.
-python tools/cg_2m.py [부품 무게 json (tools/weigh_2m.py 가 만듦)] [결과 json].  x = 진짜 코끝 0, 뒤로 + (페이지 x + 63.75)."""
+python tools/cg_2m.py [붐 앞 끝 무게추 합 g].  x = 진짜 코끝 0, 뒤로 + (페이지 x + 63.75)."""
 import sys, json, pathlib, copy, numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import cg_v3 as C
 N = -C.NOSE
@@ -26,7 +26,7 @@ def tube(D, d, L): return np.pi/4*(D*D-d*d)*L/1000*1.55
 def new(a, d, W, cfg):
     """d = page_try 값 (꼬리 자리), W = 부품 무게·x (없으면 넓이로 어림), cfg = 스파·무게추."""
     a = copy.deepcopy(a); I = d['in']; dTE = d['xTE']-915.
-    a = [q for q in a if not any(q['n'].startswith('출력 '+k) for k in ('날개 1', '날개 1~4', '날개 2', '날개 3', '날개 4', '날개 5', '에일러론', '수평 꼬리', '수직 꼬리', '꼬리 페어링', '꼬리 서보 덮개'))]
+    a = [q for q in a if not any(q['n'].startswith('출력 '+k) for k in ('날개 1', '날개 1~4', '날개 2', '날개 3', '날개 4', '날개 5', '에일러론', '수평 꼬리', '수직 꼬리', '몸통 3', '몸통 4 ', '꼬리 페어링', '꼬리 서보 덮개'))]
     for n, (m, x) in W.items(): a.append(dict(n='출력 '+n, m=m, x=x, src='3mf 순무게' if not cfg.get('guess') else '어림 (넓이 비례)'))
     a = [q for q in a if not q['n'].startswith(('날개 바깥 스파', '꼬리관 Ø22', '수평 꼬리 스파', '수직 꼬리 스파'))]; o = cfg['outer']
     a.append(dict(n=f"날개 바깥 스파 Ø{o[0]}/{o[1]} × {o[2]:.0f} mm ×2", m=2*tube(*o), x=246.3, src='계산')); rep(a, '^날개 안쪽 스파', n=f"날개 안쪽 스파 Ø20/18 × {cfg['inner']:.0f} mm", m=tube(20, 18, cfg['inner']))
@@ -46,10 +46,13 @@ def guess(d):
 def report(name, a, np_, xf=-131., xr=664.):
     C.NP = np_; C.AFT = np_-16.32; d = C.report(name, a, xf, xr); d['뒤한계'] = round(C.AFT, 1); d['한계까지'] = round(C.AFT-d['CG'], 1); d['95%뒤에서_정적여유'] = round((np_-d['CG_5_50_95'][2])/204*100, 1); return d
 if __name__ == '__main__':
-    d = json.loads((C.ROOT/'results_2m/page_2m.json').read_text(encoding='utf8'))[0]; W = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['parts']; NPA = 306.0      # 중립점 = AVL (np_chosen.json), 셋 가운데 가장 앞
+    d = json.loads((C.ROOT/'results_2m/page_2m.json').read_text(encoding='utf8'))[0]; W = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['parts']; PICK = int(sys.argv[1]) if len(sys.argv) > 1 else 80; NPA = 306.0      # 중립점 = AVL (np_chosen.json), 셋 가운데 가장 앞
     a, t = old(); print('12-19 다시 셈', np.round(t, 1), '(5180 / 268.1)'); print('12-20 다시 셈', np.round(C.tot(a), 1), '(5940 / 273.3)')
-    base = dict(outer=(12, 10, 496.6), inner=810, rods=12, vsp=236); R = dict(old=report('예전 1425', a, 293.3))
-    for g in (0, 20, 40): R[f'붐앞끝_{g}g'] = report(f'2000, 붐 앞 끝 무게추 {g} g', new(a, d, W, dict(base, nose=g, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA)
-    for g in (30, 60): R[f'코_{g}g'] = report(f'2000, 코 무게추 {g} g', new(a, d, W, dict(base, nose=g)), NPA)
-    R['chosen'] = dict(R['붐앞끝_40g'], 무게추g=40, 무게추x=-150); R['items'] = new(a, d, W, dict(base, nose=40, noseX=-150, noseN='붐 앞 끝 무게추 ×2'))
+    import v3_params, make_v3 as M; RO = M.rods(v3_params.read()); ln = lambda k: next(v[3]-v[2] for n, v in RO.items() if n.startswith(k))
+    base = dict(outer=(12, 10, ln('바깥')), inner=ln('안쪽'), rods=12, vsp=ln('수직')); R = dict(old=report('예전 1425', a, 293.3))
+    for g in (0, 40, 60, 80, 100): R[f'붐앞끝_{g}g'] = report(f'2000, 붐 앞 끝 무게추 {g} g', new(a, d, W, dict(base, nose=g, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA)
+    for g in (60, 120): R[f'코_{g}g'] = report(f'2000, 코 무게추 {g} g', new(a, d, W, dict(base, nose=g)), NPA)
+    R['chosen'] = dict(R[f'붐앞끝_{PICK}g'], 무게추g=PICK, 무게추x=-150); R['items'] = new(a, d, W, dict(base, nose=PICK, noseX=-150, noseN='붐 앞 끝 무게추 ×2'))
+    for k in R:
+        if k.startswith(('붐앞끝', 'chosen')): q = R[k]; q['중립점305_한계까지_95'] = round(305-16.32-q['CG_5_50_95'][2], 1); q['한계까지_95'] = round(NPA-16.32-q['CG_5_50_95'][2], 1); q['중립점305_95정적여유'] = round((305-q['CG_5_50_95'][2])/2.04, 1); print(k, q['CG'], q['CG_5_50_95'], '95 % 에서 한계까지', q['한계까지_95'], '/ 중립점 305:', q['중립점305_한계까지_95'], q['95%뒤에서_정적여유'], q['중립점305_95정적여유'])
     (C.ROOT/'results_2m/cg_2m.json').write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf8')
