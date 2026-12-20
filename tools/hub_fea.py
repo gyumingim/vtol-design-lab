@@ -42,7 +42,7 @@ def run(p, h=1.2):
         c0, c1 = np.linalg.solve([[wl.sum(), (wl*al).sum()], [(wl*al).sum(), (wl*al*al).sum()]], [T, -Mm]); ql = c0+c1*al; q = ql[lv]; nz, ny = dz[i]/rb[i], dy[i]/rb[i]; act = np.clip(nz*np.sign(q), 0, None)
         g = act*np.abs(q)*wl[lv]/np.bincount(lv, act*np.abs(nz), minlength=nl)[lv]; f = np.zeros(3*nn); f[3*i+1] = g*ny; f[3*i+2] = g*nz; return f, dict(힘N=round(f[2::3].sum(), 1), 입구굽힘Nm=round(-(f[2::3]*a).sum()/1000, 2), 식=round(Mm/1000, 2), 최대선하중=round(float(np.abs(ql).max()), 1), 관누름MPa=round(float(np.abs(ql).max()/p['boomD']), 2))
     out = {}; keep = ~isc; near = np.hypot((ce[:, 0][:, None]-np.array(H['screws'])), (ce[:, 1]-H['sy'])[:, None]).min(1) < 4
-    for name, fr, gl in [c for c in (('둘 다 100 %', (True, False), False), ('뒤만 100 %', (False,), True), ('앞만 100 %', (True,), True)) if ONLY is None or c[0].startswith(ONLY)]:
+    for name, fr, gl in [c for c in (('둘 다 100 %', (True, False), False), ('뒤만 100 %', (False,), True), ('앞만 100 %', (True,), True), ('접착 둘 다 100 %', (True, False), True)) if ONLY is None or c[0].startswith(ONLY)]:
         R = [load(k) for k in fr]; f = sum(r[0] for r in R); fd = np.repeat(~(spar | glue if gl else spar), 3); ii = np.where(fd)[0]; Aa = A[ii][:, ii]; d = Aa.diagonal(); t0 = time.time()
         sol, info = cg(Aa, f[ii], rtol=1e-6, maxiter=30000, M=LinearOperator(Aa.shape, lambda v: v/d)); assert info == 0; u = np.zeros(3*nn); u[ii] = sol
         s = np.einsum('ij,ej->ei', CB, u[dof])*mod[:, None]; m = s[:, [0, 5, 4, 5, 1, 3, 4, 3, 2]].reshape(-1, 3, 3); s1 = np.linalg.eigvalsh(m)[:, 2]; tau = np.hypot(s[:, 3], s[:, 5])
