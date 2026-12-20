@@ -46,11 +46,11 @@ def guess(d):
 def report(name, a, np_, xf=-131., xr=664.):
     C.NP = np_; C.AFT = np_-16.32; d = C.report(name, a, xf, xr); d['뒤한계'] = round(C.AFT, 1); d['한계까지'] = round(C.AFT-d['CG'], 1); d['95%뒤에서_정적여유'] = round((np_-d['CG_5_50_95'][2])/204*100, 1); return d
 if __name__ == '__main__':
-    d = json.loads((C.ROOT/'results_2m/page_2m.json').read_text(encoding='utf8'))[0]; W = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['parts']; PICK = int(sys.argv[1]) if len(sys.argv) > 1 else 80; NPA = 306.0      # 중립점 = AVL (np_chosen.json), 셋 가운데 가장 앞
+    d = json.loads((C.ROOT/'results_2m/page_2m.json').read_text(encoding='utf8'))[0]; W = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['parts']; PICK = int(sys.argv[1]) if len(sys.argv) > 1 else 120; NPA = 306.0      # 중립점 = AVL (np_chosen.json), 셋 가운데 가장 앞
     a, t = old(); print('12-19 다시 셈', np.round(t, 1), '(5180 / 268.1)'); print('12-20 다시 셈', np.round(C.tot(a), 1), '(5940 / 273.3)')
     import v3_params, make_v3 as M; RO = M.rods(v3_params.read()); ln = lambda k: next(v[3]-v[2] for n, v in RO.items() if n.startswith(k))
     base = dict(outer=(12, 10, ln('바깥')), inner=ln('안쪽'), rods=12, vsp=ln('수직')); R = dict(old=report('예전 1425', a, 293.3))
-    for g in (0, 40, 60, 80, 100): R[f'붐앞끝_{g}g'] = report(f'2000, 붐 앞 끝 무게추 {g} g', new(a, d, W, dict(base, nose=g, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA)
+    for g in (0, 40, 80, 100, 120, 140): R[f'붐앞끝_{g}g'] = report(f'2000, 붐 앞 끝 무게추 {g} g', new(a, d, W, dict(base, nose=g, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA)
     for g in (60, 120): R[f'코_{g}g'] = report(f'2000, 코 무게추 {g} g', new(a, d, W, dict(base, nose=g)), NPA)
     R['chosen'] = dict(R[f'붐앞끝_{PICK}g'], 무게추g=PICK, 무게추x=-150); R['items'] = new(a, d, W, dict(base, nose=PICK, noseX=-150, noseN='붐 앞 끝 무게추 ×2'))
     for k in R:

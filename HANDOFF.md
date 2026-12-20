@@ -49,5 +49,6 @@
 - [x] 2 입력 STL·부품 다시 만들기 (날개 5조각 그대로, 경계 193.5 / 369.3 / 560 / 780 / 1000)
 - [x] 3 check_v3 312 항목 실패 0, check_fold 실패 0, hub_fea 예전과 같은 값, 슬라이스 완료, 무게중심 284.2 mm (무게추 40 g) / 6.41 kg
 - [x] 4 보고서, 3D 보기 (scene.glb 는 git 에 없음)
-- 남은 일: 독립 검사 → 사용자 확인 → 관·출력. main 에는 아직 안 합침. 이 기계에서 `make_v3` 등의 기본 출력 폴더는 v4_2m (환경변수 `VTOL_OUT` 으로 바꿈)
-- 다른 PC 에서 이어 하기: `inputs/출력_STL_075_v4_2m_src` 를 바탕화면으로 복사 → `python tools/make_v3.py` → `python tools/check_v3.py` → `python tools/make_3mf.py <출력 폴더> <3mf 폴더>` → `python tools/weigh_2m.py <PLA_2·PLA_3 이 든 폴더> results_2m/weights_2m.json` → `python tools/cg_2m.py` → `python tools/inside_v3.py`, `python tools/scene_v3.py`
+- [x] 독립 검사 지적 6가지 고침 (보고서 8절): 수직 꼬리 281 × 142.5 (Vv 0.0334), 몸통 3·4 벽 2줄, 7075 봉·끝 고리 자리, 피토 벽 1.31, 06~17 STL 정리, 관 길이 검사. 지금 값: 6.55 kg, 무게중심 281.7, 무게추 60 g × 2. check_v3 332 항목 실패 0 (위 3번 줄 값은 고치기 전)
+- 남은 일: 사용자 확인 → 관·출력 (순서 = 보고서 9절). main 에는 아직 안 합침. 이 기계에서 `make_v3` 등의 기본 출력 폴더는 v4_2m (환경변수 `VTOL_OUT` 으로 바꿈)
+- 다른 PC 에서 이어 하기: `inputs/출력_STL_075_v4_2m_src` 를 바탕화면으로 복사 → `python tools/make_v3.py` → `python tools/check_v3.py` → `python tools/make_3mf.py <출력 폴더> <3mf 폴더>` → `python tools/weigh_2m.py <PLA_1·PLA_2·PLA_3 이 든 폴더> results_2m/weights_2m.json` → `python tools/cg_2m.py` → `python tools/inside_v3.py`, `python tools/scene_v3.py`

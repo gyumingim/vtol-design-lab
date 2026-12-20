@@ -119,9 +119,8 @@ def one_solid(f):
         m = add(m, *[m3.Manifold.hull_points([tuple(t.vertices[i]+np.array(d)*.02) for i in q for d in np.ndindex(3, 3, 3) for d in [np.array(d)-1]]) for q in e])
     return m
 def clean_copy(f, g):
-    """07·08 = 한 줄로 납작한 삼각형 없앰. 06·10 = 겹치거나 모서리만 맞닿은 덩어리 -> 합침. 나머지 = 삼각형 그대로, 두께 0 덩어리만 버리고 면 방향만 바깥으로."""
+    """06·10 = 겹치거나 모서리만 맞닿은 덩어리 -> 합침. 나머지 = 삼각형 그대로, 두께 0 덩어리만 버리고 면 방향만 바깥으로."""
     if f.name[:3] in ('06_', '10_'): return save(one_solid(f), g)
-    if f.name[:3] in ('07_', '08_'): return save(one_solid(f).simplify(1e-5), g)      # 넓이 0 인 삼각형이 있어 다시 엮음 (겉면 0.001 mm 안에서 같음)
     c = [q for q in trimesh.load(f).split(only_watertight=False) if abs(q.volume) > 1]
     for q in c: q.volume < 0 and q.invert()
     t = trimesh.util.concatenate(c); assert t.is_watertight and t.is_winding_consistent and t.volume > 0, f.name; t.export(g); print(f.name, '정리')

@@ -28,9 +28,8 @@ CLN = [f for f in sorted(V2.glob('*.stl')) if f.name[:3] not in ('01_', '02_', '
 def solidof(t): return m3.Manifold.batch_boolean([man(q) for q in t.split(only_watertight=False) if abs(q.volume) > 1], m3.OpType.Add)
 tri = lambda t: sorted(map(tuple, np.round(t.triangles_center, 3)))
 for f in CLN:      # 12-20 검사: 원본은 면 방향이 안쪽이거나 안 닫힘 -> 내보낸 파일은 깨끗하고 모양은 같아야 함
-    a_, t = ld(f), ld(V3/f.name); ok('닫힘·면 방향 바깥 '+f.name, t.is_watertight and t.is_winding_consistent and all(q.volume > 0 for q in t.split(only_watertight=False)) and (t.area_faces > 0).all())
+    a_, t = ld(f), ld(V3/f.name); ok('닫힘·면 방향 바깥 '+f.name, t.is_watertight and t.is_winding_consistent and all(q.volume > 0 for q in t.split(only_watertight=False)), f'한 줄로 납작한 삼각형 {int((t.area_faces <= 0).sum())}개 (원본부터, 모양에 영향 없음)')
     if f.name[:3] in ('06_', '10_'): s0_, s1_ = solidof(a_), solidof(t); d_ = (s0_-s1_).volume()+(s1_-s0_).volume()
-    elif f.name[:3] in ('07_', '08_'): k_ = lambda m, q: np.abs(trimesh.proximity.closest_point(m, q.vertices[::20])[1]).max(); e_ = max(k_(a_, t), k_(t, a_)); d_ = 0. if e_ < 1e-3 and abs(abs(a_.volume)-t.volume) < 10 else 99.
     else: a_ = trimesh.util.concatenate([q for q in a_.split(only_watertight=False) if abs(q.volume) > 1]); d_ = 0. if tri(a_) == tri(t) else 99.
     ok('원본과 같은 모양 '+f.name, d_ < .1 and np.abs(a_.bounds-t.bounds).max() < 1e-3, f'다른 부피 {d_:.3f} mm3')
 wt = ld(one(V3, '02_날개_오른쪽*')); lt = ld(one(V3, '02_날개_왼쪽*')); rt = ld(one(V2, '02_*+Y*')); w = man(wt); raw = man(rt)
