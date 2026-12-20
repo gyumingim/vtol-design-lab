@@ -69,7 +69,10 @@ for k_ in (0, 1):      # 불릿 커넥터 하나 (수축튜브 포함 Ø6.5 x 18
     ok(f'불릿 커넥터 Ø6.5 x 18 이 선 방 → 관 속 {"앞뒤"[k_]}', hit_, f'{len(fr_)} 자리')
 hs_ = make_v3.hub_screws(); ys_, zh = Y+HB_['sy'], BZ-HB_['seat']
 for s in hs_: ok(f'육각 드라이버 Ø6 x 100 길 (밑에서, ESC 있음) x{s:.0f}', (cyl((s, ys_, zh-100), (s, ys_, zh-.05), 6)^(bl+w+tubes['붐 Ø25']+ESCs[1]+ESCs[3])).volume() < 1e-3)
-for s in hs_: q_ = cyl((s, ys_, zh), (s, ys_, zh+16), 3); ok(f'M3x16 나사 Ø3 ↔ 붐·날개·허브 x{s:.0f}', q_.min_gap(tubes['붐 Ø25'], 20) > 1 and (q_^(w+bl)).volume() < 1e-3, f"{q_.min_gap(tubes['붐 Ø25'], 20):.2f} mm")
+INS_L = 5.7      # 인서트 길이 (가정: M3x5.7). 자리 = 저장된 STL 에서 구멍이 Ø3.4 → Ø4.0 으로 바뀌는 높이부터 위로
+for s in hs_:
+    q_ = cyl((s, ys_, zh), (s, ys_, zh+20), 3); top_ = (bl^cyl((s, ys_, BZ), (s, ys_, BZ+30), 5.5)).bounding_box()[5]; sh_ = next(z_ for z_ in np.arange(BZ+1, BZ+9, .1) if (cyl((s, ys_, z_), (s, ys_, z_+.05), 3.9)^bl).volume() < 1e-4); en_ = min(zh+20, sh_+INS_L)-sh_
+    ok(f'M3x20 나사 ↔ 붐·날개·허브, 인서트에 5 mm 넘게 x{s:.0f}', q_.min_gap(tubes['붐 Ø25'], 20) > 1 and q_.min_gap(w, 20) > 1 and (q_^bl).volume() < 1e-3 and en_ >= 5 and sh_+INS_L <= top_+.3, f"관까지 {q_.min_gap(tubes['붐 Ø25'], 20):.2f}, 날개까지 {q_.min_gap(w, 20):.2f}, 물림 {en_:.1f}, 인서트 자리 깊이 {top_-sh_:.1f} mm")
 # 구멍 중심 / 살 두께 (날개 단면)
 def sec(t, y):
     s = t.section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0]); return [Polygon(l[:, [0, 2]]) for l in s.discrete]

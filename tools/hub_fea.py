@@ -2,6 +2,7 @@
 관 -> 허브 힘: 관이 단단하다고 보고 물린 길이에서 선형 분포, 둘레는 cos. 스파 구멍은 고정. 나사는 강철 막대. 날개 접착은 '둘 다' 경우에 안 씀 (나쁜 쪽)."""
 import sys, json, pathlib, math, time, numpy as np, scipy.sparse as sp, shapely
 from shapely.geometry import Polygon
+from scipy.spatial import cKDTree
 from scipy.sparse.linalg import cg, LinearOperator
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, v3_params
 E_, NU, G = 3000.0, 0.35, 9.80665
@@ -42,9 +43,11 @@ def run(p, h=1.2):
         R = [load(k) for k in fr]; f = sum(r[0] for r in R); fd = np.repeat(~(spar | glue if gl else spar), 3); ii = np.where(fd)[0]; Aa = A[ii][:, ii]; d = Aa.diagonal(); t0 = time.time()
         sol, info = cg(Aa, f[ii], rtol=1e-6, maxiter=30000, M=LinearOperator(Aa.shape, lambda v: v/d)); assert info == 0; u = np.zeros(3*nn); u[ii] = sol
         s = np.einsum('ij,ej->ei', CB, u[dof])*mod[:, None]; m = s[:, [0, 5, 4, 5, 1, 3, 4, 3, 2]].reshape(-1, 3, 3); s1 = np.linalg.eigvalsh(m)[:, 2]; tau = np.hypot(s[:, 3], s[:, 5])
-        far = keep & ~near; pc = lambda a: [round(float(np.percentile(a[far], z)), 1) for z in (99, 99.9, 100)]; v = np.argsort(-np.where(far, s1, -1e9))
+        far = keep & ~near; ks = np.where(keep)[0]; tr = cKDTree(ce[ks]); hot = ks[(s1[ks] > np.percentile(s1[ks], 98)) | (tau[ks] > np.percentile(tau[ks], 98)) | (s[ks, 1] > np.percentile(s[ks, 1], 98))]      # 반지름 2 mm 안 평균 (격자에 덜 흔들리는 값)
+        av = np.array([m[ks[q]].mean(0) for q in tr.query_ball_point(ce[hot], 2.0)]); fh = ~near[hot]; avg = dict(주응력=round(float(np.linalg.eigvalsh(av[fh])[:, 2].max()), 1), 층사이당김=round(float(av[fh][:, 1, 1].max()), 1), 층사이전단=round(float(np.hypot(av[fh][:, 0, 1], av[fh][:, 1, 2]).max()), 1))
+        pc = lambda a: [round(float(np.percentile(a[far], z)), 1) for z in (99, 99.9, 100)]; v = np.argsort(-np.where(far, s1, -1e9))
         Fs = [round(float(s[isc & (np.abs(ce[:, 0]-x) < 4) & (np.abs(ce[:, 2]-BZ) < .6*h), 2].sum()*h*h)) for x in H['screws']]
-        out[name] = dict(하중=[r[1] for r in R], 주응력_99_999_최대=pc(s1), 층사이당김_99_999_최대=pc(s[:, 1]), 층사이전단_99_999_최대=pc(tau), 나사N=Fs, 나사둘레주응력_99=round(float(np.percentile(s1[keep & near], 99)), 1), 처짐mm=round(float(np.abs(u[2::3]).max()), 3),
+        out[name] = dict(평균2mm_최대=avg, 하중=[r[1] for r in R], 주응력_99_999_최대=pc(s1), 층사이당김_99_999_최대=pc(s[:, 1]), 층사이전단_99_999_최대=pc(tau), 나사N=Fs, 나사둘레주응력_99=round(float(np.percentile(s1[keep & near], 99)), 1), 처짐mm=round(float(np.abs(u[2::3]).max()), 3),
             제일센곳=[[*np.round(ce[i]-[0, Y, BZ], 1).tolist(), round(float(s1[i]), 1)] for i in v[:200:40]]); print(name, json.dumps(out[name], ensure_ascii=False), f'{time.time()-t0:.0f}s', flush=True)
     return dict(격자=h, 요소=len(el), 무게g=round(hub.volume()*.00124, 1), E=E_, 경우=out)
 if __name__ == '__main__':
