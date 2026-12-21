@@ -55,3 +55,4 @@
 - 다른 PC 에서 이어 하기: `inputs/출력_STL_075_v4_2m_src` 를 바탕화면으로 복사 → `python tools/make_v3.py` → `python tools/check_v3.py` → `python tools/make_3mf.py <출력 폴더> <3mf 폴더>` → `python tools/weigh_2m.py <PLA_1·PLA_2·PLA_3 이 든 폴더> results_2m/weights_2m.json` → `python tools/cg_2m.py` → `python tools/inside_v3.py`, `python tools/scene_v3.py`
 
 - 12-21 사용자 결정: 대칭 코 (축 43.1 mm) 그대로 둠. 배터리·폰 자리 바꾸기 안 함 (무게중심 약 13 mm 뒤로, 무게추 약 200 g 더 필요해서, 추정).
+- 12-21 날개폭별 비교 1400~2200 (`tools/span_sweep.py` → `results_2m/span_sweep.json`, 그림 `tools/span_sweep_page.py` → `v3_3d/span_sweep.html`): 2000 그대로가 가장 좋음. 검산 예전 1425 (5.94 kg·59/77 km/h·7.4 분·T/W 3.13) 와 2000 (6.55 kg·53/69·6.4 분·무게추 120 g) 그대로 나옴. 고정익 L/D·시간은 추정
