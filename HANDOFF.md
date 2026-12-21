@@ -53,3 +53,5 @@
 - [x] 12-21 앞코 위아래 대칭 + 추력축 56.25 → 43.1 mm (보고서 11절): `fuselage.html` noseTop `sym` 기본, pushClr 4.1875 (다리 그대로). 몸통 1·2·이음고리 1-2·19 플러그, PLA_1·PETG_1 다시 슬라이스. check_v3 332 실패 0, check_fold 실패 0. 무게중심 높이 약 54 mm (`tools/cg_z_2m.py`, 추정) → 축이 약 10 mm 아래. 예전 '9 mm 위' 는 틀린 값 (실제 2 mm 위였음). 바뀌기 전 = 출력 폴더 `_전_추력선_12-21`
 - 남은 일: 사용자 확인 → 관·출력 (순서 = 보고서 9절). main 에는 아직 안 합침. 이 기계에서 `make_v3` 등의 기본 출력 폴더는 v4_2m (환경변수 `VTOL_OUT` 으로 바꿈)
 - 다른 PC 에서 이어 하기: `inputs/출력_STL_075_v4_2m_src` 를 바탕화면으로 복사 → `python tools/make_v3.py` → `python tools/check_v3.py` → `python tools/make_3mf.py <출력 폴더> <3mf 폴더>` → `python tools/weigh_2m.py <PLA_1·PLA_2·PLA_3 이 든 폴더> results_2m/weights_2m.json` → `python tools/cg_2m.py` → `python tools/inside_v3.py`, `python tools/scene_v3.py`
+
+- 12-21 사용자 결정: 대칭 코 (축 43.1 mm) 그대로 둠. 배터리·폰 자리 바꾸기 안 함 (무게중심 약 13 mm 뒤로, 무게추 약 200 g 더 필요해서, 추정).
