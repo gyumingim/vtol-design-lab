@@ -1,6 +1,6 @@
 """날개폭 2000 무게·무게중심. 먼저 예전 (1425, 12-20) 5.94 kg / 273.3 을 다시 만들어 보고 (검산), 거기서 날개·꼬리·스파만 바꿈.
 python tools/cg_2m.py [붐 앞 끝 무게추 합 g].  x = 진짜 코끝 0, 뒤로 + (페이지 x + 63.75)."""
-import sys, json, pathlib, copy, numpy as np
+import sys, re, json, pathlib, copy, numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import cg_v3 as C
 N = -C.NOSE
 def old():
@@ -12,7 +12,7 @@ def old():
     D = {'날개 2 ×2': (34.1, -.3), '날개 3 ×2': (-28.2, 1.), '날개 1 ×2': (-.1, 0), '날개 5 ×2': (.2, 0), '에일러론 안 ×2': (-2.4, 0), '에일러론 밖 ×2': (-2.4, 0)}
     xf, xr = -194.775+C.NOSE, 600.225+C.NOSE; a = C.newparts(a, {k: dict(dg=v[0], dx=v[1]) for k, v in D.items()}, xf, xr, 350); t19 = C.tot(a)
     import fold as FO, make_v3 as M; p = lambda x: x-N
-    for pat, x in (('^(STM32|분배판|BEC|수신기)', p(M.ELEC['x0']+M.ELEC['L']/2)), ('^배터리', p(M.BAT['x0']+M.BAT['pack']/2)), ('^폰', p(M.BAT['x0']+M.BAT['pack']+3+73.5)), ('^GPS', 476), (r'리프트 ESC.*\(앞', p(M.HUB['esc'][0])), (r'리프트 ESC.*\(뒤', p(M.HUB['esc'][1]))):
+    for pat, x in (('^(STM32|분배판|BEC|수신기)', p(75.0)), ('^배터리', p(M.BAT['x0']+M.BAT['pack']/2)), ('^폰', p(M.BAT['x0']+M.BAT['pack']+3+73.5)), ('^GPS', 476), (r'리프트 ESC.*\(앞', p(M.HUB['esc'][0])), (r'리프트 ESC.*\(뒤', p(M.HUB['esc'][1]))):      # 전장 = 12-20 자리 (ELEC x0 25 + 50). 12-21 에 옮긴 자리는 new() 에서
         for q in C.find(a, pat): q['x'] = x
     a = [q for q in a if '이음 블록' not in q['n']]; add = lambda n, m, x, s='추정': a.append(dict(n=n, m=m, x=x, src=s))
     add('출력 붐 허브 ×2', 2*156.9, p(222), '3mf 순무게'); add('출력 붐관 고리 ×4', 4*5.4, p(223), '3mf 순무게')
@@ -37,6 +37,12 @@ def new(a, d, W, cfg):
     for pat, x in cfg.get('move', {}).items():
         for q in C.find(a, pat): q['x'] = x
     if cfg.get('nose'): a.append(dict(n=cfg.get('noseN', '코 무게추'), m=cfg['nose'], x=cfg.get('noseX', 60), src='계산'))
+    nd = C.ROOT/'results_2m/nose_delta_1221.json'      # 12-21 추력선 내림 (대칭 코): 바뀐 출력물의 전/후 순무게·x 차이 (tools/nose_delta.py)
+    if nd.exists():
+        for k, v in json.loads(nd.read_text(encoding='utf8')).items():
+            for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
+        import make_v3 as M      # 12-21: 전장 상자를 코 천장 피해 뒤로 (make_v3.ELEC)
+        for q in C.find(a, '^(STM32|분배판|BEC|수신기)'): q['x'] = M.ELEC['x0']+M.ELEC['L']/2-N
     return a
 def guess(d):
     """슬라이스 전 어림: 예전 3mf 순무게 x 넓이·길이 비. 날개 g/mm = 예전 조각 4·5 (61 g / 125.6 mm)."""

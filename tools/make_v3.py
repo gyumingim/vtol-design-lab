@@ -36,7 +36,7 @@ def rods(p):      # 12-20 검사: 관·봉을 자를 길이. {이름: (축, 축 
     return {n: (a, q, *c(u, v, k(u, v)), d) for n, (a, q, u, v, d) in r.items()}
 # ---- 12-20 배터리 칸·전장 자리 (임시, 실물을 사서 재면 다시). 페이지 x. tools/battery_env.py 로 찾은 가장 큰 상자 = 170 x 50 x 50 (175 길이·폭 55·높이 52 는 안 들어감)
 BAT = dict(L=170.0, W=50.0, H=50.0, x0=-3.75, z0=15.0, pack=160.0)     # 칸 (검사용) / pack = 무게중심 셈에 쓴 배터리 길이 (6S 5200 보통 155~165, 추정)
-ELEC = dict(x0=25.0, L=100.0, W=40.0, H=15.0, z0=66.5)               # 전장 4개 상자 (임시 100x40x15): 배터리 위 천장 (천장 z 83.2, 옆으로 갈수록 낮음). 예전 z 62 는 높이 50 배터리와 겹침, 폭 50 이면 47.5 까지 뒤로 가야 함
+ELEC = dict(x0=50.0, L=100.0, W=40.0, H=15.0, z0=66.0)               # 전장 4개 상자 (임시 100x40x15): 배터리 위 천장 (천장 z 83.2, 옆으로 갈수록 낮음). 예전 z 62 는 높이 50 배터리와 겹침, 폭 50 이면 47.5 까지 뒤로 가야 함. 12-21 대칭 코: 코 윗면이 내려와 x 25 / z 66.5 는 천장과 겹침 -> x 50, z 66.0 (천장까지 0.45, 배터리까지 1.0 mm)
 def hub_x(): return HUB['xa'], HUB['xb'], HUB['xa']-HUB['eng'], HUB['xb']+HUB['eng']
 def hub_screws(): xa, xb, x0, x1 = hub_x(); return [x0+s for s in HUB['scr']]+[x1-s for s in HUB['scr']]
 D_CLR, D_INS = 3.4, 4.0     # M3 통과 / 인서트 구멍 (페이지 MOUNT.hole)
@@ -261,7 +261,7 @@ def fuselage(p, src):
     r = p['sparD']/2+FIT/2+SLV; s = r*math.sqrt(2); top = 30
     arc = [(X+r*math.cos(t), Z+r*math.sin(t)) for t in np.linspace(0, 2*math.pi, 96, endpoint=False)]
     sleeve = prism_y(arc, -70, 70)+prism_y([(X-r/math.sqrt(2), Z-r/math.sqrt(2)), (X+r/math.sqrt(2), Z+r/math.sqrt(2)), (X-s-top, Z+top), (X, Z+top)], -70, 70)
-    liner = box(BCUT[1]-.5, 121, -41, 41, 0.4, 12)                                               # 바닥 홈 벽을 조각 2 바닥까지 늘림 (서포트 없이)
+    liner = box(BCUT[1], 121, -41, 41, 0.4, 12)                                                  # 바닥 홈 벽을 조각 2 바닥까지 늘림 (서포트 없이). 12-21: 조각 1 쪽으로 0.5 mm 나와 있던 것 뺌 (대칭 코로 플러그 밑이 z 8.7 까지 내려와 뒤에서 밀어 넣을 때 걸림)
     body = outer-(cav-add(inside, sleeve, liner))
     rb = (p['sparD']+FIT)/2; q2 = rb/math.sqrt(2); fl = rb+0.6     # 눕혀 뽑히는 구멍이라 꼬리 쪽을 45도 지붕 + 짧은 다리로 (서포트 없이)
     roof = prism_y([(X+q2, Z-q2), (X+q2, Z+q2), (X+fl, Z+rb*math.sqrt(2)-fl), (X+fl, Z-rb*math.sqrt(2)+fl), (X, Z-1), (X, Z+1)], -80, 80)
