@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>보관통 3D (날개폭 2000)</title>
+<style>
+html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',system-ui,sans-serif;overflow:hidden}
+#ui{position:absolute;left:10px;top:10px;background:#fffe;border-radius:10px;padding:10px 12px;box-shadow:0 2px 10px #0002;font-size:14px;max-width:270px}
+#ui h1{font-size:16px;margin:0 0 6px}
+#ui label{display:flex;align-items:center;gap:6px;margin:3px 0;cursor:pointer}
+#ui button{margin:6px 4px 0 0;padding:4px 8px;border:1px solid #bbb;background:#fff;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+#st{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:#fffe;border-radius:10px;padding:8px 14px;box-shadow:0 2px 10px #0003;font-size:15px;text-align:center;min-width:460px;max-width:80vw}
+#st b{color:#d35400}#st button{margin:6px 4px 0;padding:5px 14px;border:1px solid #bbb;background:#fff;border-radius:6px;cursor:pointer;font:inherit}
+#help{position:absolute;left:10px;bottom:6px;color:#555;font-size:12px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js",
+"three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}
+</script></head><body>
+<div id="ui"><h1>보관통 (PLA 격자 벽)</h1><div id="sz"></div>
+<label><input type="checkbox" id="xray" checked> 통·뚜껑 반투명</label>
+<label><input type="checkbox" id="front"> 앞벽 쪽에서 보기</label>
+<div><button data-v="iso">비스듬히</button><button data-v="top">위</button><button data-v="side">옆</button></div>
+<div style="margin-top:6px"><a href="index.html">← 조립 3D</a></div></div>
+<div id="st"><div><b id="sn"></b> <span id="stx"></span></div><button id="prev">◀ 이전</button><button id="next">다음 ▶</button></div>
+<div id="help">끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 옮기기. 주황 = 이번 단계에 넣는 것 (계속 되풀이). 프롭·스파·렌치는 상자/원통 (모양만).</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const info = await (await fetch('storage.json')).json();
+const [L, W, H] = info.size; document.getElementById('sz').textContent = `바깥 ${L} × ${W} × ${H} mm (손잡이 빼고)`;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
+const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
+const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+scene.add(new THREE.HemisphereLight('#ffffff', '#8890a0', 1.7)); const sun = new THREE.DirectionalLight('#fff', 1.6); sun.position.set(-600, 900, 700); scene.add(sun);
+const ctl = new OrbitControls(cam, R.domElement); ctl.enableDamping = true;
+const root = new THREE.Group(); root.rotation.x = -Math.PI/2; scene.add(root);   // 설계 z 위 -> three y 위
+const C = {case:'#aab8c8', lid:'#b9c6d6', shelf:'#c7b89a', cradle:'#6fae6a', wbar:'#6fae6a', vbar:'#6fae6a', hw:'#4d5560', wing1:'#9ec3ee', wing2:'#86b0e0', body:'#f2c48d', vp1:'#c9b6e8', vp2:'#b9a3df',
+  legF:'#b0b4ba', legR:'#a0a4aa', props:'#7aa8ff', spar:'#333333', fprop:'#5577cc', wrench:'#222222'};
+const ORANGE = new THREE.Color('#ff8c1a');
+const gltf = await new GLTFLoader().loadAsync('storage.glb'); const N = {};
+gltf.scene.traverse(o => { if (o.isMesh) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); const k = o.name in C ? o.name : (o.parent && o.parent.name in C ? o.parent.name : o.name);
+  o.material = new THREE.MeshStandardMaterial({color:C[k] || '#999', roughness:.6, side:THREE.DoubleSide}); o.userData.base = o.material.color.clone(); N[k] = o; } });
+for (const k in N) { const o = N[k]; o.removeFromParent(); const g = new THREE.Group(); g.name = k; g.add(o); root.add(g); N[k] = g; }
+const fade = on => { for (const k of ['case', 'lid', 'shelf']) N[k].children[0].material.transparent = on, N[k].children[0].material.opacity = on ? .45 : 1, N[k].children[0].material.depthWrite = !on; };
+fade(true); document.getElementById('xray').onchange = e => fade(e.target.checked);
+// 뚜껑: 경첩 축 (x 방향, y = hinge.y, z = hinge.z) 둘레로 돌림
+const piv = new THREE.Group(); piv.position.set(0, info.hinge.y, info.hinge.z); root.add(piv); N.lid.position.set(0, -info.hinge.y, -info.hinge.z); piv.add(N.lid);
+const OPEN = -1.95;   // 약 112도 열림 (설계 좌표 x 축 둘레)
+// 단계
+const steps = info.steps; let si = 0, t0 = performance.now();
+const order = []; steps.forEach((s, i) => s.mv.forEach(k => { if (!(k in order)) order[k] = i; }));
+function color(k, on) { const m = N[k].children[0].material; m.color.copy(on ? ORANGE : m.userData?.base || N[k].children[0].userData.base); }
+for (const k in N) N[k].children[0].material.userData = {base: N[k].children[0].userData.base};
+function show() {
+  document.getElementById('sn').textContent = `${si+1} / ${steps.length}`; document.getElementById('stx').textContent = steps[si].n; t0 = performance.now();
+  for (const k in N) { if (k === 'lid' || ['case', 'cradle', 'hw'].includes(k)) { N[k].visible = true; color(k, false); continue; }
+    const first = order[k]; N[k].visible = first === undefined || first <= si; color(k, steps[si].mv.includes(k)); N[k].position.set(0, 0, 0); }
+  color('lid', steps[si].mv.includes('lid'));
+}
+document.getElementById('prev').onclick = () => { si = (si+steps.length-1) % steps.length; show(); };
+document.getElementById('next').onclick = () => { si = (si+1) % steps.length; show(); };
+show();
+function view(v) { const c = new THREE.Vector3(L/2, H/2, -W/2);
+  const p = {iso:[-800, 1100, 1300], top:[0, 1900, 1], side:[0, 250, 1800]}[v]; const f = document.getElementById('front').checked ? 1 : -1;
+  cam.position.set(c.x+p[0], c.y+p[1], c.z+f*p[2]*-1); ctl.target.copy(c); ctl.update(); }
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v)); document.getElementById('front').onchange = () => view('iso'); view('iso');
+const ease = x => x < .5 ? 2*x*x : 1-Math.pow(-2*x+2, 2)/2;
+function tick() {
+  const T = 2.4, t = ((performance.now()-t0)/1000) % T, a = ease(Math.min(t/1.6, 1)), s = steps[si];
+  // 뚜껑 각
+  let ang = OPEN;
+  if (s.how === 'lid_open') ang = OPEN*a; else if (s.how === 'lid_close') ang = OPEN*(1-a);
+  piv.rotation.x = -ang;
+  for (const k of s.mv) if (k !== 'lid') N[k].position.set(0, 0, 320*(1-a));
+  ctl.update(); R.render(scene, cam); requestAnimationFrame(tick);
+}
+tick();
+addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+window.__ready = true;
+</script></body></html>
