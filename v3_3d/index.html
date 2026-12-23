@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>날개폭 2000 조립 3D</title>
 <style>
 html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',system-ui,sans-serif;overflow:hidden}
@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',sy
 <label><input type="checkbox" id="xray"> 몸통·날개 반투명</label>
 <label><input type="checkbox" id="dims" checked> 치수 · 바닥 눈금 (칸 100 mm)</label>
 <label><input type="checkbox" id="meas"> 자: 두 점 클릭해서 재기</label>
-<div class="row"><button id="disb" style="background:#d35400;color:#fff;font-weight:600">날개 떼기</button></div>
+<div class="row"><button id="disb" style="background:#d35400;color:#fff;font-weight:600">날개·꼬리 떼기</button></div>
 <div class="row"><button id="fold" style="background:#4a6fa5;color:#fff;font-weight:600">붐 접기 (보관)</button></div>
 <div class="row"><button id="clr">자 지우기</button> <a href="inside.html">내부 배치 보기 →</a></div>
 <div><button data-v="iso">비스듬히</button><button data-v="top">위</button><button data-v="side">옆</button><button data-v="front">앞</button></div></div>
@@ -111,13 +111,14 @@ const ghost = new THREE.MeshStandardMaterial({color:'#9aa3b0', transparent:true,
 const ghost2 = ghost.clone(); ghost2.opacity = .03;      // 다 빼 둔 날개 (스파 단계에서 가리지 않게)
 const LIDP = {x:-7.7, z:81.36, ang:6, phi:17, d:9};      // 뚜껑 앞 위 모서리 (축), 들기 각, 미는 방향·거리 (check_v3 lidway 결과)
 const PIN = {x:266, z:74.5, y0:39.2, L:81, d:10}, LEV = {x:266, z:74.5-28.5, ang:115};   // make_v3.CP: 핀 Ø10 x 81, 레버 축 = M3x16 볼트 (핀 아래 28.5)
+const VTC = Math.cos(42*Math.PI/180), VTS = Math.sin(42*Math.PI/180), VTN = 1, VTPULL = 80;      // 12-23 V 꼬리 42° (tools/vtail.py VT G): 판 길이 방향 (0, ±cos, sin), 밑면 방향 (0, ±sin, -cos)
 const WPULL = 420, SPULL = 900;      // 날개: 스파 끝 y 405 - 날개 뿌리 y 41 = 364 mm 이상 당겨야 빠짐 / 스파 810 이 몸통 (반폭 52.5) 밖으로 다 나가게
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3-2*x), seg = (p, a, b) => ease((p-a)/(b-a));
 function grpAt(x, y, z) { const q = new THREE.Group(); q.position.set(x, y, z); root.add(q); q.updateMatrixWorld(true); return q; }
 function boxMesh(b, col) { const m = new THREE.Mesh(new THREE.BoxGeometry(...b.size), new THREE.MeshStandardMaterial({color:col, roughness:.5})); m.userData.label = b.name+' (그림: 상자)'; return m; }
 function setupDis() {
   const P = DIS.parts, find = f => pick.filter(o => f(o.userData.label));
-  const side = l => /클램프|몸통\)|꽂이 몸통|수평꼬리|센서 선/.test(l) ? 0 : (/오른쪽|FR$|RR$|피토|대기속도/.test(l) ? 1 : /왼쪽|FL$|RL$/.test(l) ? -1 : 0);
+  const side = l => /클램프|몸통\)|꽂이 몸통|수평꼬리|센서 선|V 판|러더베이터/.test(l) ? 0 : (/오른쪽|FR$|RR$|피토|대기속도/.test(l) ? 1 : /왼쪽|FL$|RL$/.test(l) ? -1 : 0);
   P.hatch = grpAt(290, 0, 75); find(l => l === '뚜껑').forEach(o => P.hatch.attach(o));
   P.lid = grpAt(LIDP.x, 0, LIDP.z); find(l => l === '배터리 윗뚜껑' || l === '윗뚜껑 자석 (뚜껑 쪽)').forEach(o => P.lid.attach(o));
   const bt = inside.boxes.find(b => /배터리/.test(b.name)), ph = inside.boxes.find(b => /폰/.test(b.name));
@@ -129,6 +130,9 @@ function setupDis() {
     pin.position.set(PIN.x, s*(PIN.y0+PIN.L/2), PIN.z); pin.userData.label = '맞춤 핀 Ø10 x 81 (날개에 접착, 그림)'; pin.visible = false; w.add(pin); pick.push(pin); P['pin'+s] = pin;
     const lv = P['lev'+s] = grpAt(LEV.x, 0, LEV.z); find(l => l.startsWith('날개 클램프 레버') && side(l.replace('클램프', '')) === s).forEach(o => lv.attach(o));
   }
+  for (const s of [1, -1]) { const sd = s > 0 ? '오른쪽' : '왼쪽';      // 12-23 V 꼬리: 판 (고정·러더베이터·관·봉) 과 나사
+    P['vt'+s] = grpAt(0, 0, 0); find(l => /^(V 판|러더베이터)/.test(l) && l.includes(sd) && !/나사/.test(l)).forEach(o => P['vt'+s].attach(o));
+    P['vs'+s] = grpAt(0, 0, 0); find(l => /^V 판 나사/.test(l) && l.includes(sd)).forEach(o => P['vs'+s].attach(o)); }
   P.sensorWire = find(l => /센서 선/.test(l));          // 몸통 안에서 날개 커넥터를 지나가는 선 -> 이 보기에서는 숨김
   P.spar = grpAt(0, 0, 0); find(l => /카본 스파 Ø20/.test(l)).forEach(o => P.spar.attach(o));
   P.all = []; root.traverse(o => { if (o.isMesh && (o.userData.label) && !dimG.getObjectById(o.id) && !measG.getObjectById(o.id)) P.all.push(o); });
@@ -146,6 +150,10 @@ const STEPS = [
   [`날개를 옆으로 ${WPULL} mm 당겨 뺀다 — 핀·커넥터 같이 빠짐 (스파는 364 mm 에서 풀림)`, '날개를 스파에 끼워 민다 — 남은 틈 13.3 핀 → 7.7 커넥터 통 → 6.5 접점', P => [P.w1, P['w-1']],
     (P, p) => { for (const s of [1, -1]) P['w'+s].position.y = s*WPULL*seg(p, 0, 1); }],
   ['안쪽 스파 Ø20 × 810 을 옆으로 빼낸다 (접착 안 함)', '안쪽 스파 Ø20 × 810 을 몸통에 통과시킨다', P => [P.spar], (P, p) => { P.spar.position.y = SPULL*seg(p, 0, 1); }],
+  ['V 꼬리: 판 밑면 접시머리 나사 M3×12 를 2 mm 육각렌치로 풀어 뺀다 (좌우 1개씩)', '나사를 넣어 조인다 — 판 구멍이 0.3 mm 바깥으로 비껴 있어 조이면 판이 블록 쪽으로 당겨져 틈이 없어진다', P => [P.vs1, P['vs-1']],
+    (P, p) => { for (const s of [1, -1]) P['vs'+s].position.set(0, s*VTS*VTN*30*seg(p, 0, 1), -VTC*VTN*30*seg(p, 0, 1)); }],
+  [`V 판을 판 길이 방향으로 곧게 ${VTPULL} mm 당겨 뺀다 — 서보 플러그 6.5 → 핀 13 → 혀 20 → 카본관 33 mm 순으로 풀림. 가운데 블록·꼬리관은 몸통에 꽂힌 채 보관`, 'V 판을 블록에 곧게 밀어 넣는다 — 카본관 33 → 혀 20 → 핀 13 → 서보 플러그 6.5 mm 차례로 맞물림 (플러그가 마지막)', P => [P.vt1, P['vt-1']],
+    (P, p) => { for (const s of [1, -1]) P['vt'+s].position.set(0, s*VTC*VTPULL*seg(p, 0, 1), VTS*VTPULL*seg(p, 0, 1)); }],
 ];
 const N = STEPS.length, el = id => document.getElementById(id), T_IN = .5, T_MV = 2.6, T_OUT = .9;
 function disState(p) { for (let j = 0; j < N; j++) STEPS[j][3](DIS.parts, p[j]); }
@@ -153,17 +161,18 @@ function disShow() {
   const P = DIS.parts, j = DIS.mode ? N-1-DIS.i : DIS.i, mv = new Set(meshesOf(...STEPS[j][2](P)));
   for (const o of P.all) { if (!DIS.orig.has(o)) DIS.orig.set(o, o.material);
     if (mv.has(o)) { if (!DIS.hi.has(o)) { const m = DIS.orig.get(o).clone(); m.color = new THREE.Color('#ffa055'); m.emissive = new THREE.Color('#ff5a00'); m.emissiveIntensity = .35; DIS.hi.set(o, m); } o.material = DIS.hi.get(o); }
-    else o.material = (j === N-1 && (meshesOf(P.w1, P['w-1']).includes(o))) ? ghost2 : ghost; }
+    else o.material = (j >= 5 && (meshesOf(P.w1, P['w-1']).includes(o))) ? ghost2 : ghost; }
   el('dn').textContent = `${DIS.mode ? '끼우기' : '떼기'} ${DIS.i+1}/${N}`; el('dt').textContent = STEPS[j][DIS.mode];
   el('dprev').disabled = DIS.i === 0; el('dnext').disabled = DIS.i === N-1; el('dm0').className = DIS.mode ? '' : 'on'; el('dm1').className = DIS.mode ? 'on' : ''; DIS.t0 = performance.now(); disCam(j);
 }
-function disCam(j) { if (j >= 4) return view('iso');       // 윗뚜껑·배터리 = 코 쪽, 뒤 뚜껑·레버 = 몸통 가운데 가까이
+function disCam(j) { if (j >= 6) { const c = new THREE.Vector3(900, 170, 0), d = 1250; cam.position.set(c.x+.6*d, c.y-.08*d, c.z+.8*d); ctl.target.copy(c); ctl.update(); return; }      // 꼬리 = 뒤 아래 왼쪽에서 (판 밑면 나사가 보이게)
+  if (j >= 4) return view('iso');       // 윗뚜껑·배터리 = 코 쪽, 뒤 뚜껑·레버 = 몸통 가운데 가까이
   const c = j < 2 ? new THREE.Vector3(80, 60, 0) : new THREE.Vector3(290, 60, 0), d = 720; cam.position.set(c.x-.75*d, c.y+.6*d, c.z+.9*d); ctl.target.copy(c); ctl.update(); }
 function disTick() { if (!DIS.on) return; const j = DIS.mode ? N-1-DIS.i : DIS.i;
   const tt = ((performance.now()-DIS.t0)/1000) % (T_IN+T_MV+T_OUT), u = Math.min(1, Math.max(0, (tt-T_IN)/T_MV));
   const p = []; for (let k = 0; k < N; k++) p.push(k < j ? 1 : k > j ? 0 : (DIS.mode ? 1-u : u)); disState(p); }
 function disSet(on) { const P = DIS.parts; if (!P.all) return; DIS.on = on; el('dis').style.display = on ? 'block' : 'none';
-  el('disb').textContent = on ? '날개 떼기 끝' : '날개 떼기'; fb.disabled = on;
+  el('disb').textContent = on ? '떼기 보기 끝' : '날개·꼬리 떼기'; fb.disabled = on;
   if (on) { fGoal = fT = 0; fb.textContent = '붐 접기 (보관)'; setFold(0); DIS.i = 0; dimG.visible = false; }
   for (const k of ['batt', 'phone']) P[k].visible = on; for (const s of [1, -1]) P['pin'+s].visible = on; P.sensorWire.forEach(o => o.visible = !on);
   if (on) disShow(); else { disState(new Array(N).fill(0)); for (const [o, m] of DIS.orig) o.material = m; dimG.visible = el('dims').checked; view('iso'); } }

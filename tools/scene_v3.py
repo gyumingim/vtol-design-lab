@@ -26,7 +26,13 @@ import rootconn as RC      # 12-20 날개 뿌리 자동 커넥터 (몸통 = 암 
 for s_, f_ in (('오른쪽', lambda m: m), ('왼쪽', M.mir)):
     for n_, m_ in (('커넥터 꽂이 몸통', RC.holder_body()), ('커넥터 JX-9 암 (몸통)', RC.female()), ('커넥터 꽂이 날개', RC.holder_wing()), ('커넥터 JX-9 수 (날개)', RC.male())): put(f'{n_} {s_}', f_(m_), 'conn')
 for f in sorted(V3.glob('*.stl')):
-    if f.name[:3] in ('10_', '11_', '12_', '13_', '14_', '15_', '16_', '17_'): put(f.stem.split('_', 1)[1].replace('_x0.75', '').replace('_', ' '), trimesh.load(f), 'tail')
+    if f.name[:3] == '10_': put(f.stem.split('_', 1)[1].replace('_x0.75', '').replace('_', ' '), trimesh.load(f), 'tail')
+import vtail as VTL      # 12-23 V 꼬리: 비행기 자리 그대로 (가운데 블록 + 판 고정·러더베이터 뿌리/끝 조각)
+for n_, m_ in VTL.parts().items(): put(n_, m_, 'tail')
+for s_, sd_ in ((1, '오른쪽'), (-1, '왼쪽')):
+    for n_, m_ in VTL.hard(s_).items(): put(f'{n_} {sd_}', m_, 'motor' if '힌지' in n_ else 'carbon')
+    V_ = VTL.VT; us_, ws_ = VTL.XL+V_['scr'][0], V_['sJ']+V_['scr'][1]; vs_ = VTL.half(us_)      # 접시머리 나사 (판 밑면 → 블록 혀 인서트)
+    put(f'V 판 나사 M3×12 {sd_} (그림)', tube(VTL.at(s_, us_, vs_, ws_), VTL.at(s_, us_, vs_-12, ws_), 3), 'motor')
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
 MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 도면 Ø55.6 x 33.9) + P18x6.1 (457 mm). 예전 Ø35 x 29.5 + 13 in (330)
 TR_D, TR_L = 43.0, 32.0                         # 트랙터 AT3520 Long Shaft KV550: Ø43 (제조사), 길이는 페이지 모터 칸 32 mm (실물 몸통 길이 재기, 축 포함 65 mm 라는 값은 확인 필요). 예전 AT2814 Ø35
@@ -40,14 +46,8 @@ for s in (1, -1):
     for k, lx in enumerate(p['liftX']):
         put(f'리프트 모터 MN501-S {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+12.5), (lx, s*Y, BZ+12.5+MOT_H), MOT_D), 'motor', (s, k))
         put(f'리프트 프롭 18인치 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+16.5+MOT_H), (lx, s*Y, BZ+17.5+MOT_H), PROP_D), 'prop', (s, k))
-fs = trimesh.load(next(V3.glob('15_*'))).section(plane_origin=[p['tail']['x1T']-20, 0, 0], plane_normal=[1, 0, 0])   # 꼬리관 높이 = 페어링 관 구멍 가운데 (trZ 는 프롭 축이라 틀림)
-hz = min(fs.discrete, key=lambda l: np.ptp(l[:, 1]))[:, 2]; tz = (hz.min()+hz.max())/2; print('꼬리관 z', round(tz, 2))
-put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, tz), (p['tail']['x1T'], 0, tz), 22), 'carbon')
-# 꼬리 관·힌지 봉 (11·13 STL 의 구멍을 잰 자리: 수평 Ø8.4 구멍 y ±25~187 + 페어링 관통, 수직 Ø10.4 구멍 z 132~250, 힌지 Ø3.3)
-TL = p['tail']; put('수평꼬리 카본관 Ø8', tube((TL['spHx'], M.rods(p)['수평 꼬리 Ø8/6'][2], TL['zS']), (TL['spHx'], M.rods(p)['수평 꼬리 Ø8/6'][3], TL['zS']), 8), 'carbon')
-put('수직꼬리 카본관 Ø10', tube((TL['spVx'], 0, M.rods(p)['수직 꼬리 Ø10/8'][2]), (TL['spVx'], 0, M.rods(p)['수직 꼬리 Ø10/8'][3]), 10), 'carbon')
-put('엘리베이터 힌지 봉 Ø3', tube((TL['hgH'], 2.5-TL['half'], TL['zS']+.05), (TL['hgH'], TL['half']-2.5, TL['zS']+.05), 3), 'motor')
-put('러더 힌지 봉 Ø3', tube((TL['hgV'], 0, 86), (TL['hgV'], 0, TL['zTop']-1), 3), 'motor')
+tz = VTL.VT['ZT']      # 꼬리관 축 높이 (vtail.VT ZT = 페어링 시절 잰 값 46.5 그대로)
+put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, tz), (VTL.VT['x1T'], 0, tz), 22), 'carbon')
 pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]; put('앞 모터 AT3520', tube((nx-2-TR_L, 0, pz), (nx-2, 0, pz), TR_D), 'motor')
 import make_boom_mounts as BM
 import pitot as PI

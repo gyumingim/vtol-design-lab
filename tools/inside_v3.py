@@ -22,7 +22,9 @@ for s in (1, -1):
     B.append(box(f'에일러론 서보 {sd}', '#16a085', 20, 316.65, [25, 14, 13], yc=s*SY, z0=64.4, note='날개 서보 주머니'))
 B.append(box('대기속도 센서 4525 (오른쪽만)', '#8e44ad', 4, 165.75-N, [17.5, 18, 10.5], yc=615.5, z0=69.3, note='날개 조각 4 밑 칸 (덮개 27_). 보드 크기는 사진 추정'))
 B.append(box('피토관', '#2c3e50', 10, 90-N, [60, 4, 4], yc=645, z0=72, note='앞전 앞으로 84 mm (추정). 꽂이 26_'))
-B.append(box('꼬리 서보 2개', '#16a085', 16, p['tail']['svE']+11.75-N, [24, 12, 30], z0=77, note='꼬리 페어링 안'))
+import vtail as VTL; V_ = VTL.VT; sw_ = V_['srv']; uc_ = VTL.XL+V_['srvP'][1]*V_['c']+sw_[2]/2; wc_ = V_['sJ']+V_['srvP'][0]+sw_[0]/2      # 12-23 V 꼬리: 판마다 서보 1개 (기울어진 서보를 감싼 상자)
+for s_, sd_ in ((1, '오른쪽'), (-1, '왼쪽')):
+    c_ = VTL.at(s_, uc_, 0, wc_); B.append(box(f'꼬리 서보 KST X08 {sd_} V 판', '#16a085', 8, c_[0]-N, [sw_[2], 23, 22], yc=float(c_[1]), z0=float(c_[2])-11, note='V 판 뿌리 조각 밑면 주머니 (테이프로 덮음). 러더베이터 = 승강+방향 섞음 (V 꼬리 믹싱)'))
 CGJ = json.loads((pathlib.Path(__file__).resolve().parent.parent/'results_2m'/'cg_2m.json').read_text(encoding='utf8'))['chosen']; MT, CG, AFT = CGJ['무게g'], CGJ['CG'], CGJ['뒤한계']      # 12-20 날개폭 2000: tools/cg_2m.py 결과 (실제 슬라이스 무게)
 for s_, sd_ in ((1, '오른쪽'), (-1, '왼쪽')): B.append(box(f'붐 앞 끝 무게추 {sd_}', '#7f8c8d', CGJ['무게추g']/2, CGJ['무게추x'], [12, 20, 20], yc=s_*p['boomY'], z0=p['boomZ']-10, note='앞 붐 관 끝 속에 접착 (모터 19 mm 앞). 조립 뒤 저울로 재서 맞춤'))
 print('무게', round(MT))
