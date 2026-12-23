@@ -29,10 +29,9 @@ TW_SV = 844.45      # 예전 꼬리에서 엘리베이터 서보 앞 끝 x
 def tw(t):      # 12-20: 꼬리 크기·자리가 바뀌면 따라감. a 는 꼬리관 끝 (예전 840), 나머지는 서보 (예전 앞 끝 844.45, 판 높이 66.8) 기준
     k, s, z = t['x1T']-840.0, t['svE']-TW_SV, t['zS']-66.8; q = TW0['win']; r = TW0['slot']
     return dict(TW0, a=(TW0['a'][0]+k, TW0['a'][1]), b=(TW0['b'][0]+s, TW0['b'][1]+z), win=(q[0]+s, q[1]+s, *q[2:4], q[4]+z, q[5]+z), slot=(r[0]+s, r[1]+s, *r[2:4], r[4]+z, r[5]+z), x0=t['x1T'])
-def rods(p):      # 12-20 검사: 관·봉을 자를 길이. {이름: (축, 축 위 한 점, 시작, 끝, 지름)}. 구멍은 check_v3 가 저장된 STL 에서 따로 잼
+def rods(p):      # 12-20 검사: 관·봉을 자를 길이. 12-23 V 꼬리: 꼬리 관·봉은 vtail.rods_local (판에 붙는 것) 로 옮김. {이름: (축, 축 위 한 점, 시작, 끝, 지름)}. 구멍은 check_v3 가 저장된 STL 에서 따로 잼
     t = p['tail']; h = t['half']; c = lambda a, b, L: ((a+b-L)/2, (a+b+L)/2); k = lambda a, b: math.floor(b-a-1)      # 구멍보다 1 mm 넘게 짧게, 1 mm 단위
-    r = {'수평 꼬리 Ø8/6': ('y', (t['spHx'], 0, t['zS']), 15-h, h-15, 8), '수직 꼬리 Ø10/8': ('z', (t['spVx'], 0, 0), t['zS']+6.5, t['zTop']-12.75, 10), '엘리베이터 힌지 봉 Ø3': ('y', (t['hgH'], 0, t['zS']+.05), -h, h, 3), '러더 힌지 봉 Ø3': ('z', (t['hgV'], 0, 0), t['zS']+7.6, t['zTop'], 3),
-         '안쪽 스파 Ø20/18': ('y', (p['sparX'], 0, p['sparZ']), -p['sparEnd']-.5, p['sparEnd']+.5, 20), '바깥 스파 Ø12/10': ('y', (p['sparX'], 0, p['sparZ']), p['oA'][1], p['oB'][1]+1, 12)}
+    r = {'안쪽 스파 Ø20/18': ('y', (p['sparX'], 0, p['sparZ']), -p['sparEnd']-.5, p['sparEnd']+.5, 20), '바깥 스파 Ø12/10': ('y', (p['sparX'], 0, p['sparZ']), p['oA'][1], p['oB'][1]+1, 12)}
     return {n: (a, q, *c(u, v, k(u, v)), d) for n, (a, q, u, v, d) in r.items()}
 # ---- 12-20 배터리 칸·전장 자리 (임시, 실물을 사서 재면 다시). 페이지 x. tools/battery_env.py 로 찾은 가장 큰 상자 = 170 x 50 x 50 (175 길이·폭 55·높이 52 는 안 들어감)
 BAT = dict(L=170.0, W=50.0, H=50.0, x0=-3.75, z0=15.0, pack=160.0)     # 칸 (검사용) / pack = 무게중심 셈에 쓴 배터리 길이 (6S 5200 보통 155~165, 추정)
@@ -101,6 +100,9 @@ def tm(m):
     for k in (0, 1e-3, 3e-3, 1e-2):     # 이음선의 0.01 mm 아래 잔 모서리 정리 (STL 반올림 뒤에도 닫히게)
         t = _tm(m.simplify(k) if k else m)
         if t.is_watertight and t.is_winding_consistent: break
+    else:      # 12-23: 점 합치기가 가까운 두 점을 붙여 망가뜨리면 합치지 않은 그대로 (매니폴드 출력은 닫혀 있음)
+        g = m.to_mesh(); q = trimesh.Trimesh(np.asarray(g.vert_properties[:, :3], float), g.tri_verts, process=False)
+        if q.is_watertight and q.is_winding_consistent: t = q
     return t
 def _tm(m):
     g = m.to_mesh(); t = trimesh.Trimesh(g.vert_properties[:, :3], g.tri_verts, process=False); t.merge_vertices(); return t
@@ -374,9 +376,9 @@ def main():
     dst.mkdir(exist_ok=True)
     p = v3_params.read(); D = design(p, src)
     for f in sorted(src.glob('*.stl')):
-        if f.name[:3] in ('04_', '18_'): shutil.copy2(f, dst/f.name)
-        elif f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): clean_copy(f, dst/f.name)      # 12-20 검사: 면 방향이 안쪽·두께 0 면·겹친 덩어리 -> 한 덩어리로 정리 (모양은 그대로)
-    f15 = next(src.glob('15_*')); save(man(trimesh.load(f15))-tail_wire(p), dst/f15.name)      # 꼬리 선 길 넓힘 (자리·방향 그대로)
+        if f.name[:3] in ('04_', ): shutil.copy2(f, dst/f.name)
+        elif f.name[:3] not in ('01_', '02_', '03_', '05_', '19_')+TAIL_OLD: clean_copy(f, dst/f.name)      # 12-20 검사: 면 방향이 안쪽·두께 0 면·겹친 덩어리 -> 한 덩어리로 정리 (모양은 그대로)
+    vtail_save(dst)      # 12-23 V 꼬리 (원본의 11~18 ㅗ 꼬리는 안 씀)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
     FP, COL, plug, seat = fuselage(p, src)
     wing = clean(raw-add(D['bores'], D['pocket'], D['groove'], D['wires'], seat, loft(p, -ROOT_GAP, 100, 450)))
@@ -417,6 +419,22 @@ def main():
     p = {k: v for k, v in p.items() if k != 'rings'}
     q = dict(p, cuts=cuts, rod=ROD, pocketY=D['pocketY'], fit=FIT)
     json.dump(q, open(sys.argv[3], 'w'), indent=1) if len(sys.argv) > 3 else None
+TAIL_OLD = ('11_', '12_', '13_', '14_', '15_', '16_', '17_', '18_')      # 12-23: 예전 ㅗ 꼬리 (원본 폴더에만 남김)
+VT_FILES = {'V 꼬리 가운데 블록': '11_V꼬리_가운데블록_PLA.stl'}
+for s_, n_ in (('오른쪽', '오른쪽'), ('왼쪽', '왼쪽')):
+    VT_FILES.update({f'V 판 {s_} 고정 뿌리': f'12_V판_{n_}_고정_1of2_뿌리_세움.stl', f'V 판 {s_} 고정 끝': f'12_V판_{n_}_고정_2of2_끝_세움.stl',
+                     f'러더베이터 {s_} 뿌리': f'13_러더베이터_{n_}_1of2_뿌리_세움.stl', f'러더베이터 {s_} 끝': f'13_러더베이터_{n_}_2of2_끝_세움.stl'})
+def vtail_local():      # 출력 자세: 판 조각은 판 자리 (u, v, w) 그대로 (w = 판 길이 = 출력 Z, 이음 쪽이 바닥). 왼쪽은 v 거울 (진짜 왼쪽 판과 같은 모양)
+    import vtail as VTL; out = {'V 꼬리 가운데 블록': (VTL.block(), DN_X)}
+    for side, n_ in ((1, '오른쪽'), (-1, '왼쪽')):
+        F, R = VTL.panel_fixed(side), VTL.rudder(side); f = (lambda m: m) if side > 0 else (lambda m: m.mirror([0, 1, 0]))
+        for k_, m_ in (('고정', F), ('러더베이터', R)):
+            a_, b_ = f(m_ ^ box(0, 2000, -100, 100, -10, VTL.SPLIT)), f(m_ ^ box(0, 2000, -100, 100, VTL.SPLIT, 1000))
+            if k_ == '고정': out[f'V 판 {n_} 고정 뿌리'], out[f'V 판 {n_} 고정 끝'] = (a_, np.eye(3)), (b_, np.eye(3))
+            else: out[f'러더베이터 {n_} 뿌리'], out[f'러더베이터 {n_} 끝'] = (a_, np.eye(3)), (b_, np.eye(3))
+    return out
+def vtail_save(dst):
+    for k, (m, ax) in vtail_local().items(): save(m, dst/VT_FILES[k], ax)
 def _midz(raw, y):
     s = raw ^ box(ROD[0]-.2, ROD[0]+.2, y-.2, y+.2, 0, 200); b = s.bounding_box(); return (b[2]+b[5])/2
 if __name__ == '__main__': main()

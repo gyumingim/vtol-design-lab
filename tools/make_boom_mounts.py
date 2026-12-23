@@ -16,10 +16,10 @@ def power_path(p, k):      # 날개 전원 구멍 -> 허브 안쪽 옆 -> ESC �
     return [(x, 44, 48), (x, 44, z), (x, Y-32.5, z), (x, yo, 62), (x, yo, zE), (xo, yo, zE), (xo, Y+M.HUB['escY'], zE)]
 def signal_path(p, k): Y, BZ = p['boomY'], p['boomZ']; x, z, d = M.W_SIG; s = -1 if k == 0 else 1; return [(x, 44, 48), (x, 44, z), (x, Y-31.5, z), (x, Y-21.5, 62), (x, Y-21.5, 30), (ESC_X[k]-s*(ESC[0]/2+2), Y-8, 24)]
 TUBE_Z = 46.5
-def tail_path(p, n):       # 전장 -> 몸통 오른쪽 벽 쪽 -> GPS 받침판 밑 -> 꼬리관 앞 끝 -> 관 속 -> 페어링 선 길 -> 서보 (E 엘리베이터, R 러더)
-    T_ = M.tw(p['tail']); sx, sz = T_['b'][0]-870.8, T_['b'][1]-77.6; a, b = np.array(T_['a']), np.array(T_['b']); u = (b-a)/np.linalg.norm(b-a); q = lambda s, off=0: (a[0]+u[0]*s+u[1]*off, 0, a[1]+u[1]*s-u[0]*off)
-    r = [(130, 30, 62), (145, 35, 52), (200, 36, 40), (240, 28.5, 33), (375, 24, 31), (430, 8, 30), (447, 2, 33), (452, 0, 42), (462, 0, TUBE_Z), (T_['x0']-14, 0, TUBE_Z), q(6, 2.5), q(np.linalg.norm(b-a)-7.31, 1.0)]      # 12-20: 끝점 = 길 끝 7.3 mm 앞 (예전 39 = 길이 46.31 - 7.31). 꼬리가 바뀌면 길 길이도 바뀜
-    return r+([(866.2+sx, 0, 80+sz)] if n == 'E' else [(866.5+sx, 0, 80+sz), (869.5+sx, 0, 95+sz), (869.5+sx, 0, 107+sz)])
+def tail_path(p, n):       # 전장 -> 몸통 오른쪽 벽 쪽 -> GPS 받침판 밑 -> 꼬리관 앞 끝 -> 관 속 -> (12-23 V 꼬리) 가운데 블록 선 길 -> 플러그 (R 오른쪽 판, L 왼쪽 판)
+    import vtail as VTL; x1 = VTL.VT['x1T']
+    r = [(130, 30, 62), (145, 35, 52), (200, 36, 40), (240, 28.5, 33), (375, 24, 31), (430, 8, 30), (447, 2, 33), (452, 0, 42), (462, 0, TUBE_Z), (x1-14, 0, TUBE_Z)]
+    return r+[tuple(float(v) for v in q) for q in VTL.wire_path(1 if n in 'RE' else -1)]
 def placed(p):      # 비행기 자리: [(이름, 매니폴드, 종류)]
     out = []; D = M.design(p)
     for s in (1, -1):
@@ -27,4 +27,4 @@ def placed(p):      # 비행기 자리: [(이름, 매니폴드, 종류)]
         for k, q in enumerate(('앞', '뒤')):
             out += [(f'리프트 ESC {n} {q}', t(esc(p, k)), 'motor'), (f'모터선 3가닥 {n} {q} (붐 관 속)', t(bead(motor_path(p, k), 8)), 'wire'), (f'전원선 {n} {q} (12 AWG 2가닥)', t(bead(power_path(p, k), 6)), 'wirep'), (f'ESC 신호선 {n} {q}', t(bead(signal_path(p, k), 2.5)), 'wire')]
         out += [(f'붐 관 고리 {m_}', m, 'petg') for m_, m in D['collars' if s > 0 else 'collars_L'].items()]
-    return out+[(f'꼬리 서보 선 {q} (꼬리관 속)', bead(tail_path(p, k), 3), 'wire') for k, q in (('E', '엘리베이터'), ('R', '러더'))]
+    return out+[(f'꼬리 서보 선 {q} (꼬리관 속)', bead(tail_path(p, k), 3), 'wire') for k, q in (('R', '오른쪽 V 판'), ('L', '왼쪽 V 판'))]

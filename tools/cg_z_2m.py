@@ -12,11 +12,12 @@ def main():
     it = json.loads((ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8'))['items']
     O, S = M.OUT, M.SRC; L = lambda d, g: trimesh.load(next(d.glob(g)))
     BZ, SZ, TZ = p['boomZ'], p['sparZ'], p['trZ']; T = p['tail']
-    fs = L(O, '15_*').section(plane_origin=[T['x1T']-20, 0, 0], plane_normal=[1, 0, 0]); hz = min(fs.discrete, key=lambda l: np.ptp(l[:, 1]))[:, 2]; TUBE = float((hz.min()+hz.max())/2)
+    import vtail as VTL; V = VTL.VT; TUBE = V['ZT']; VP = VTL.parts(); vz = lambda k: cz(M.add(*[v for n, v in VP.items() if n.startswith(k)]))      # 12-23 V 꼬리
+    rz = lambda k: float(np.mean([np.mean([VTL.at(1, *q)[2] for q in v[:2]]) for n, v in VTL.rods_local(1).items() if n.startswith(k)]))
+    sw = V['srv']; srvZ = VTL.at(1, VTL.XL+V['srvP'][1]*V['c']+sw[2]/2, 0, V['sJ']+V['srvP'][0]+sw[0]/2)[2]
     leg = lambda g: (lambda t: float(t.center_mass[2]-t.bounds[1][2]))(L(S, g))
     wing = L(O, '02_날개_오른쪽*참고용*'); ail = L(S, '03_*+Y*')
     esc_z = BZ+BM.FLOOR-BM.ESC[2]/2
-    rud = (T['zS']+7.6+T['zTop'])/2
     R = [  # (정규식, z, 근거)
         (r'^출력 몸통 1', cz(FP[0]), '메시'), (r'^출력 몸통 2', cz(FP[1]), '메시'), (r'^출력 몸통 3', cz(FP[2]), '메시'), (r'^출력 몸통 4', cz(FP[3]), '메시'),
         (r'^출력 몸통 이음고리 1-2', cz(COL[0]), '메시'), (r'^출력 몸통 이음고리 3-4', cz(COL[1]), '메시'), (r'^출력 코 모터 받침 플러그', cz(plug), '메시'),
@@ -27,7 +28,8 @@ def main():
         (r'^리프트 모터 MN501', BZ+12.5+33.9/2, '붐 위'), (r'^리프트 프롭', BZ+17.5+33.9, '붐 위'), (r'^리프트 모터 받침', BZ+4, '붐 클램프 (추정)'), (r'^리프트 ESC', esc_z, '허브 밑'),
         (r'^앞 모터|^앞 프롭|^스피너', TZ, '추력축'), (r'^앞 ESC', TZ, '추력축 높이 (inside_v3 자리, 추정)'),
         (r'^붐 카본관|^출력 붐|^접이 관절|^붐 앞 끝 무게추|^전선: 붐 속|^모터선 연장|^전선: 뒤 ESC', BZ, '붐 축'),
-        (r'^힌지 봉', (402*T['zS']+188*rud)/590, '엘리베이터·러더 봉 길이 가중'), (r'^꼬리 서보 KST', 77+15, '페어링 안'), (r'^꼬리 서보 선', TUBE, '꼬리관 속'), (r'^꼬리관', TUBE, '꼬리관 축'),
+        (r'^힌지 봉', rz('러더베이터 힌지'), 'V 판 힌지 봉 가운데'), (r'^꼬리 서보 KST', srvZ, 'V 판 서보 주머니'),
+        (r'^V 판 카본관', rz('V 판 카본관'), '관 가운데'), (r'^V 판 맞춤', rz('V 판 맞춤'), '봉 가운데'), (r'^V 판 접시|^V 꼬리 서보 플러그', TUBE+8, '블록 (추정)'), (r'^꼬리 서보 선', TUBE, '꼬리관 속'), (r'^꼬리관', TUBE, '꼬리관 축'),
         (r'^에일러론 서보', 64.4+6.5, '서보 주머니'), (r'^GPS', 41+7.5, '받침판 위'), (r'^폰 Galaxy', 17.63+3.8, '보스 위'), (r'^폰 받침', 15.0, '추정'),
         (r'^(STM32|분배판|BEC|수신기)', M.ELEC['z0']+M.ELEC['H']/2, '12-23 오른쪽 옆벽 (추정 상자)'),
         (r'^출력 배터리 윗뚜껑', cz(M.battery_lid(p)), '메시'), (r'^출력 배터리 끈 다리', float(np.mean([cz(m) for m in M.strap_legs(p)])), '메시'),
@@ -35,8 +37,7 @@ def main():
         (r'^전선: 전원선 분배판|^전선: 날개 속|^XT60', 70.0, '날개 뿌리 쪽 (추정)'), (r'^전선: 배터리|^전선: 분배판 → 앞', 60.0, '추정'), (r'^전선: 신호선', 55.0, '추정'),
         (r'^M3 나사|^에폭시', 45.0, '몸통 가운데 (추정)'), (r'^피토', 72.0, '날개 (추정)'),
         (r'^출력 날개 [1-5]', cz(wing), '날개 메시'), (r'^출력 에일러론', cz(ail), '메시'),
-        (r'^출력 수평 꼬리', cz(L(O, '11_*')), '메시'), (r'^출력 수직 꼬리', cz(L(O, '13_*')), '메시'), (r'^출력 꼬리 페어링 본체', cz(L(O, '15_*')), '메시'), (r'^출력 꼬리 페어링 앞', cz(L(O, '14_*')), '메시'),
-        (r'^출력 꼬리 서보 덮개', cz(L(O, '16_*')), '메시'), (r'^수평 꼬리 스파', T['zS'], '봉 축'), (r'^수직 꼬리 스파', (T['zS']+6.5+T['zTop']-12.75)/2, '봉 가운데')]
+        (r'^출력 V 꼬리 가운데', vz('V 꼬리 가운데'), '메시'), (r'^출력 V 꼬리 고정판', vz('V 판'), '메시'), (r'^출력 러더베이터', vz('러더베이터'), '메시')]
     rows = []
     for q in it:
         h = [r for r in R if re.search(r[0], q['n'])]; assert h, q['n']; rows.append(dict(n=q['n'], m=q['m'], x=q['x'], z=round(float(h[0][1]), 1), how=h[0][2]))

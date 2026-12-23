@@ -18,13 +18,13 @@ def man(t):
     m = m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); return m
 def cyl(a, b, d): return man(trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=180))
 one = lambda d, g: next(iter(sorted(d.glob(g))))
-fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '19_', '20_', '21_', '22_', '23_', '24_', '15_', '26_', '27_', '28_', '29_', '30_')]
+fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_')]
 for f in new:
     t = ld(f); ok('닫힘+양의 부피 '+f.name, t.is_watertight and t.is_winding_consistent and t.volume > 0 and t.body_count == 1, f'{t.volume/1000:.2f} cm3, 덩어리 {t.body_count}')
     if '한덩어리' not in f.name: ok('240 안 '+f.name, max(t.extents) <= 240, np.round(t.extents, 1))
 for f in sorted(V2.glob('*.stl')):
-    if f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): ok('v2 와 같은 파일 '+f.name, hashlib.md5(f.read_bytes()).digest() == hashlib.md5((V3/f.name).read_bytes()).digest()) if f.name[:3] in ('04_', '18_') else None
-CLN = [f for f in sorted(V2.glob('*.stl')) if f.name[:3] not in ('01_', '02_', '03_', '04_', '05_', '15_', '18_', '19_')]
+    if f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): ok('v2 와 같은 파일 '+f.name, hashlib.md5(f.read_bytes()).digest() == hashlib.md5((V3/f.name).read_bytes()).digest()) if f.name[:3] in ('04_', ) else None
+CLN = [f for f in sorted(V2.glob('*.stl')) if f.name[:3] not in ('01_', '02_', '03_', '04_', '05_', '19_')+make_v3.TAIL_OLD]
 def solidof(t): return m3.Manifold.batch_boolean([man(q) for q in t.split(only_watertight=False) if abs(q.volume) > 1], m3.OpType.Add)
 tri = lambda t: sorted(map(tuple, np.round(t.triangles_center, 3)))
 for f in CLN:      # 12-20 검사: 원본은 면 방향이 안쪽이거나 안 닫힘 -> 내보낸 파일은 깨끗하고 모양은 같아야 함
@@ -395,50 +395,22 @@ sk_ = []
 for q_ in np.vstack([np.linspace(PI.CH['a'], PI.CH['b'], 12)[1:], [[182.6, 602.5, 69]]]):      # 선 길 겉 ~ 날개 겉면
     s_ = rt.section(plane_origin=[0, q_[1], 0], plane_normal=[0, 1, 0]); o_ = max((Polygon(l_[:, [0, 2]]) for l_ in s_.discrete), key=lambda k: k.area); sk_.append(o_.exterior.distance(Point(q_[0], q_[2]))-(PI.CH['d']/2 if q_[0] > 190 else 2))
 R['피토 선 길 살'] = [round(float(v_), 2) for v_ in sk_]; ok('피토 선 길 살 1.5 mm 넘음', min(sk_) > 1.5, R['피토 선 길 살'])
-# ---- 12-19 꼬리 선 길: 전장 -> 몸통 -> 꼬리관 속 (Ø20) -> 페어링 본체 (15) -> 서보 주머니 2개
-f15 = man(ld(one(V3, '15_*'))); o15 = man(ld(one(V2, '15_*'))); cutv = (o15-f15).volume(); ok('꼬리 페어링 본체: 원본 안, 선 길만 더 팜', (f15-o15).volume() < .5 and 500 < cutv < 4000, f'더 판 부피 {cutv:.0f} mm3')
-TL_ = p['tail']; T0_ = p['L']-p['tbIn']; t22 = cyl((T0_, 0, ZT), (TL_['x1T'], 0, ZT), 22)-cyl((T0_-1, 0, ZT), (TL_['x1T']+1, 0, ZT), 20); dzS = TL_['zS']-66.8; SX_ = make_v3.tw(TL_)['b'][0]-870.8; RO_ = make_v3.rods(p); rodm = {n: cyl(*[tuple({'x': v_, 'y': v_, 'z': v_}[a] if a == ax_ else c_ for a, c_ in zip('xyz', q_)) for v_ in (u_, v2_)], d_) for n, (ax_, q_, u_, v2_, d_) in RO_.items()}; rod8, rod10, rod3 = rodm['수평 꼬리 Ø8/6'], rodm['수직 꼬리 Ø10/8'], rodm['러더 힌지 봉 Ø3']
-TP_ = un([solidof(ld(one(V3, g_))) for g_ in ('11_*', '12_*', '13_*', '14_*', '15_*', '16_*', '17_*')]); WW_ = un([w, sy(w), bl, sy(bl), BD])
+# ---- 12-23 V 꼬리: 꼬리관 (몸통 ~ 가운데 블록), 블록·판 검사는 check_vtail. 예전 ㅗ 꼬리 페어링·선 길 검사는 없앰 (부품이 없어짐)
+import vtail as VTL, check_vtail as CVT; T0_ = p['L']-p['tbIn']; XT1 = VTL.VT['x1T']; t22 = cyl((T0_, 0, ZT), (XT1, 0, ZT), 22)-cyl((T0_-1, 0, ZT), (XT1+1, 0, ZT), 20); VB_ = VTL.block(); WW_ = un([w, sy(w), bl, sy(bl), BD]); RO_ = make_v3.rods(p)
 def bore_(ax, q, u, v, d, P):      # 저장된 STL 에서 잰 빈 길이: 축을 따라 앞뒤로 60 mm 더 긴 얇은 통 (관 겉면 자리) 에서 부품을 빼고, 관 가운데가 든 덩어리의 길이
     e = 'xyz'.index(ax); a_, b_ = list(q), list(q); a_[e], b_[e] = u-60, v+60; mid = (u+v)/2; g = [k for k in (cyl(a_, b_, d+.1)-cyl(a_, b_, d-1)-P).decompose() if k.volume() > 5]; h = [k.bounding_box() for k in g]; h = [(k[e], k[e+3]) for k in h if k[e] < mid < k[e+3]]; return max(h, key=lambda k: k[1]-k[0])
-R['관 자를 길이'] = {}; RC_ = {**{n: (*r_, TP_ if '스파' not in n else WW_) for n, r_ in RO_.items()}, '꼬리관 Ø22/20': ('x', (0, 0, ZT), T0_, TL_['x1T'], 22, un([BD, RG, TP_]))}
+R['관 자를 길이'] = {}; RC_ = {**{n: (*r_, WW_) for n, r_ in RO_.items()}, '꼬리관 Ø22/20': ('x', (0, 0, ZT), T0_, XT1, 22, un([BD, RG, VB_]))}
 for n_, (ax_, q_, u_, v2_, d_, P_) in RC_.items():
     b_ = bore_(ax_, q_, u_, v2_, d_, P_); L_ = v2_-u_; R['관 자를 길이'][n_] = dict(관=round(L_, 2), 구멍=[round(v_, 2) for v_ in b_], 구멍길이=round(b_[1]-b_[0], 2)); print(n_, R['관 자를 길이'][n_])
     lim = [b_[0], b_[1]]
-    if '힌지' in n_: s_ = (-TL_['half'], TL_['half']) if '엘리' in n_ else (b_[0], TL_['zTop']); lim = [max(lim[0], s_[0]), min(lim[1], s_[1])]      # 끝까지 뚫린 구멍은 날개 끝까지만
     if '바깥' in n_: lim[0] = max(lim[0], E+3.75)      # 안쪽 스파 끝 + 3.75 = 바깥 관이 앉는 자리 (더 안쪽은 굵은 구멍)
     ok(f'{n_}: 관이 구멍보다 짧음 (0.5~5 mm), 겹침 0', u_ >= lim[0]+(.2 if '꼬리관' not in n_ else -.01) and v2_ <= lim[1]-(.2 if '꼬리관' not in n_ else -.01) and (n_ == '꼬리관 Ø22/20' or .5 <= lim[1]-lim[0]-L_ <= 5), f'관 {L_:.1f}, 구멍 {lim[1]-lim[0]:.2f}')
 YR_ = p['oA'][1]; rg_ = cyl((X, YR_+.1, Z), (X, YR_+.1+make_v3.RING_O[1], Z), 14); ok('바깥 관 끝 고리 Ø14 x 15 자리', (rg_^w).volume() < 1e-3 and rg_.min_gap(w, 3) > .05, f'틈 {rg_.min_gap(w, 3):.2f}')
-ok('꼬리관 끝 ↔ 페어링 겹침 0', (t22^(f15+man(ld(one(V3, '14_*'))))).volume() < 1e-3); hardT = un([f15, t22, rod8, rod10, rod3, man(ld(one(V3, '14_*')))]); hardF = un([BD, RG, K2(ST), bat0, ph0, SP])
-for n_ in 'ER':
-    q_ = BM.tail_path(p, n_); a_ = BM.bead(q_[9:], 6); b_ = BM.bead(q_[:10], 6); ok(f'꼬리 선 Ø6 관 속 ~ 서보 {n_}', (a_^hardT).volume() < .05, f'{(a_^hardT).volume():.3f}'); ok(f'꼬리 선 Ø6 전장 ~ 관 앞 끝 {n_} (배터리·폰·클램프 있음)', (b_^un([hardF, t22])).volume() < .05, f'{(b_^un([hardF, t22])).volume():.3f}')
-def plugway(start, goal):      # 서보 플러그 8 x 3 x 14 (가정, 폭 8 은 좌우) 가 x-z 면에서 돌며 지나가는 길
-    obs = []
-    for y_ in np.linspace(-3.99, 3.99, 9):
-        s_ = trimesh.Trimesh(*(lambda g_: (g_.vert_properties[:, :3].astype(float), g_.tri_verts))(hardT.to_mesh()), process=False).section(plane_origin=[0, y_, 0], plane_normal=[0, 1, 0]); g_ = None
-        for l_ in s_.discrete: k_ = Polygon(l_[:, [0, 2]]).buffer(0); g_ = k_ if g_ is None else g_.symmetric_difference(k_)
-        obs.append(g_)
-    obu = unary_union(obs); shapely.prepare(obu); memo = {}
-    def free(c):
-        if c not in memo: memo[c] = not obu.intersects(translate(rotate(shapely.box(-7, -1.5, 7, 1.5), c[2]*6), c[0]*.5, c[1]*.5))
-        return memo[c]
-    from heapq import heappush, heappop; s0 = (int(start[0]*2), int(start[1]*2), 0); assert free(s0), '시작'; h_ = [(0, s0)]; seen = {s0}; G2 = (goal[0]*2, goal[1]*2)
-    while h_ and len(seen) < 400000:
-        _, c = heappop(h_)
-        if abs(c[0]-G2[0]) < 5 and abs(c[1]-G2[1]) < 5: return True, len(seen)
-        for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-            n = (c[0]+d[0], c[1]+d[1], (c[2]+d[2]) % 30)
-            if n not in seen and free(n): seen.add(n); heappush(h_, (abs(n[0]-G2[0])+abs(n[1]-G2[1]), n))
-    return False, len(seen)
-import shapely; from shapely.affinity import rotate, translate
-for n_, g_ in (('엘리베이터', (856+SX_, 88+dzS)), ('러더', (856+SX_, 115+dzS))): r_ = plugway((TL_['x1T']-25, ZT), g_); ok(f'서보 플러그 8x3x14 가 관 속 → {n_} 서보 주머니', r_[0], r_[1])
-R['꼬리 선 길 살'] = {}; fm_ = un([o15, sy(o15), man(ld(one(V3, '16_*'))), man(ld(one(V3, '17_*')))]); full_ = trimesh.Trimesh(*(lambda g_: (g_.vert_properties[:, :3].astype(float), g_.tri_verts))(fm_.to_mesh()), process=False)      # 겉모양 = 서보 창을 반대쪽 거울과 덮개로 메운 것
-for x_ in [v_+SX_ for v_ in (850, 858, 866, 868)]:      # 새로 판 자리와 겉면 사이
-    s_ = ld(one(V3, '15_*')).section(plane_origin=[x_, 0, 0], plane_normal=[1, 0, 0]); nw = (o15-f15)^m3.Manifold.cube([.4, 60, 120]).translate([x_-.2, -30, 25]); so_ = full_.section(plane_origin=[x_, 0, 0], plane_normal=[1, 0, 0])
-    if nw.volume() < .01: continue
-    gm_ = unary_union([Polygon(l_[:, 1:]).buffer(.3, join_style=2) for l_ in so_.discrete]).buffer(-.3, join_style=2); ex = max(getattr(gm_, 'geoms', [gm_]), key=lambda k: k.area).exterior      # 덮개 둘레 조립 틈 0.2 는 메우고 잼
-    v_ = np.asarray(nw.to_mesh().vert_properties)[:, 1:3]; R['꼬리 선 길 살'][x_] = round(min(ex.distance(Point(q)) for q in v_), 2)
-print('꼬리 선 길 ↔ 겉면 살', R['꼬리 선 길 살']); ok('꼬리 선 길 살 1.2 mm 넘음', min(R['꼬리 선 길 살'].values()) > 1.2, R['꼬리 선 길 살'])
+hardF = un([BD, RG, K2(ST), bat0, ph0, SP])
+for n_ in 'RL':
+    q_ = BM.tail_path(p, n_); b_ = BM.bead(q_[:10], 6); ok(f'꼬리 선 Ø6 전장 ~ 관 앞 끝 {n_} (배터리·폰·클램프 있음)', (b_^un([hardF, t22])).volume() < .05, f'{(b_^un([hardF, t22])).volume():.3f}')
+    a_ = BM.bead(q_[9:], 6); ok(f'꼬리 선 Ø6 관 속 ~ 블록 플러그 {n_}', (a_^un([t22, VB_])).volume() < .05, f'{(a_^un([t22, VB_])).volume():.3f}')
+CVT.run(ok, R, V3, BD, p)
 # ---- 12-20 날개 뿌리 자동 커넥터 (JX-9 = VTOL MPX 9+2, 몸통 = 암, 날개 = 수 (±0.4~0.5 놂)). 치수 일부는 판매 그림에서 비율로 잰 가정 (rootconn.py)
 for g_, m_ in (('28_*몸통*', HBd), ('28_*날개*', HWd)): t_ = ld(one(V3, g_)); ok(f'커넥터 꽂이 {g_[4:6]} = 설계', abs(t_.volume-m_.volume()) < .5, f'{np.round(t_.extents, 1)} {t_.volume*.00124:.1f} g')
 for n_, a_, b_ in (('몸통 꽂이+암 ↔ 몸통', BS, BD), ('날개 꽂이+수 ↔ 날개', WS, w), ('암 ↔ 수 (다 끼운 자리)', FE, MA), ('몸통 쪽 ↔ 날개', BS, w), ('날개 쪽 ↔ 몸통', WS, BD), ('커넥터 ↔ 스파·핀', BS+WS, SP+gpin),
