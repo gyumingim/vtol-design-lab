@@ -43,6 +43,13 @@ def new(a, d, W, cfg):
             for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
         import make_v3 as M      # 12-21: 전장 상자를 코 천장 피해 뒤로 (make_v3.ELEC)
         for q in C.find(a, '^(STM32|분배판|BEC|수신기)'): q['x'] = M.ELEC['x0']+M.ELEC['L']/2-N
+    ld = C.ROOT/'results_2m/lid_delta_1223.json'      # 12-23 배터리 윗뚜껑: 몸통 1·2·고리 1-2 차이 + 새 부품 (tools/lid_delta.py). 전장은 위에서 새 make_v3.ELEC 자리 (오른쪽 옆벽)
+    if ld.exists():
+        J = json.loads(ld.read_text(encoding='utf8'))
+        for k, v in J['바뀐것'].items():
+            for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
+        for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src='3mf 순무게' if k.startswith('출력') else '계산'))
+        a.append(dict(n='배터리 벨크로 끈 20 mm ×2 + 당김 고리 + 바닥 폼 3 mm', m=12.0, x=M.BAT['x0']+M.BAT['pack']/2-N, src='추정'))
     return a
 def guess(d):
     """슬라이스 전 어림: 예전 3mf 순무게 x 넓이·길이 비. 날개 g/mm = 예전 조각 4·5 (61 g / 125.6 mm)."""

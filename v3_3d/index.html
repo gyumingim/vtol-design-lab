@@ -37,7 +37,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 const G = {body:['몸통 (PLA)','#f2c48d'], wing:['날개 (PLA)','#9ec3ee'], tail:['꼬리·뚜껑 (PLA)','#c9b6e8'], petg:['붐 허브·고리·플러그·피토 꽂이','#35c08a'], wire:['모터선·신호선 (겹쳐 보임)','#f0a500'], wirep:['전원선 12 AWG (겹쳐 보임)','#d0021b'],
-  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad']};
+  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b']};
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
 const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
 const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
@@ -86,7 +86,7 @@ fb.onclick = () => { fGoal = fGoal ? 0 : 1; fb.textContent = fGoal ? '붐 펴기
 const gd = document.getElementById('groups');
 for (const k in G) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" checked data-k="${k}"><span class="sw" style="background:${G[k][1]}"></span>${G[k][0]}`; gd.appendChild(l); }
 gd.addEventListener('change', e => (byGrp[e.target.dataset.k] || []).forEach(o => o.visible = e.target.checked));
-document.getElementById('xray').addEventListener('change', e => { for (const k of ['body','wing','tail']) { const m = mats[k]; m.transparent = e.target.checked; m.opacity = e.target.checked ? .28 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; } });
+document.getElementById('xray').addEventListener('change', e => { for (const k of ['body','wing','tail','lid']) { const m = mats[k]; m.transparent = e.target.checked; m.opacity = e.target.checked ? .28 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; } });
 function view(v) { const c = window.C || new THREE.Vector3(); const d = 1900;
   const D = {iso:[-.75,.55,.9], top:[0,1,0.001], side:[0,0,1], front:[-1,0,0]}[v]; cam.position.set(c.x+D[0]*d, c.y+D[1]*d, c.z+D[2]*d); ctl.target.copy(c); ctl.update(); }
 document.getElementById('dims').addEventListener('change', e => dimG.visible = e.target.checked);
@@ -105,9 +105,11 @@ R.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clie
 // ---- 날개 떼기 / 끼우기 단계 애니메이션 (12-23). 실제 차례: 출력 폴더 읽어보기.txt [날개 클램프]·[조립 순서] 8·10·[날개 뿌리 커넥터]
 // 단계마다 그 동작을 무한 반복. 다음/이전은 버튼으로만. 움직이는 부품 = 주황 강조, 나머지 = 반투명 회색.
 // 배터리·폰·핀 Ø10 은 scene.glb 에 없어서 상자/원통으로 그림 (자리 = inside.json, make_v3.CP).
+// 12-23 배터리 윗뚜껑: 배터리는 위로 곧게 뺌 (폰은 그대로 = 폰 단계 없앰). 뚜껑 여는 길 = check_v3 '윗뚜껑 빼기' (앞 위 모서리 축 6도 → 17도 방향 9 mm → 위로).
 const DIS = {on:false, mode:0, i:0, t0:0, parts:{}, orig:new Map(), hi:new Map()};
 const ghost = new THREE.MeshStandardMaterial({color:'#9aa3b0', transparent:true, opacity:.13, depthWrite:false, side:THREE.DoubleSide});
 const ghost2 = ghost.clone(); ghost2.opacity = .03;      // 다 빼 둔 날개 (스파 단계에서 가리지 않게)
+const LIDP = {x:-7.7, z:81.36, ang:6, phi:17, d:9};      // 뚜껑 앞 위 모서리 (축), 들기 각, 미는 방향·거리 (check_v3 lidway 결과)
 const PIN = {x:266, z:74.5, y0:39.2, L:81, d:10}, LEV = {x:266, z:74.5-28.5, ang:115};   // make_v3.CP: 핀 Ø10 x 81, 레버 축 = M3x16 볼트 (핀 아래 28.5)
 const WPULL = 420, SPULL = 900;      // 날개: 스파 끝 y 405 - 날개 뿌리 y 41 = 364 mm 이상 당겨야 빠짐 / 스파 810 이 몸통 (반폭 52.5) 밖으로 다 나가게
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x*x*(3-2*x), seg = (p, a, b) => ease((p-a)/(b-a));
@@ -117,6 +119,7 @@ function setupDis() {
   const P = DIS.parts, find = f => pick.filter(o => f(o.userData.label));
   const side = l => /클램프|몸통\)|꽂이 몸통|수평꼬리|센서 선/.test(l) ? 0 : (/오른쪽|FR$|RR$|피토|대기속도/.test(l) ? 1 : /왼쪽|FL$|RL$/.test(l) ? -1 : 0);
   P.hatch = grpAt(290, 0, 75); find(l => l === '뚜껑').forEach(o => P.hatch.attach(o));
+  P.lid = grpAt(LIDP.x, 0, LIDP.z); find(l => l === '배터리 윗뚜껑' || l === '윗뚜껑 자석 (뚜껑 쪽)').forEach(o => P.lid.attach(o));
   const bt = inside.boxes.find(b => /배터리/.test(b.name)), ph = inside.boxes.find(b => /폰/.test(b.name));
   for (const [k, b, col] of [['batt', bt, '#3d7bd9'], ['phone', ph, '#222']]) { const q = P[k] = grpAt(b.x, b.y, b.z0+b.size[2]/2); const m = boxMesh(b, col); q.add(m); pick.push(m); q.userData.home = q.position.clone(); q.visible = false; }
   for (const s of [1, -1]) {
@@ -133,11 +136,11 @@ function setupDis() {
 const meshesOf = (...gs) => gs.flatMap(g => { const a = []; g.traverse(o => o.isMesh && a.push(o)); return a; });
 // 단계: [떼기 글, 끼우기 글, 움직이는 것, 적용(p = 0 붙음 ~ 1 뗌)]
 const STEPS = [
+  ['배터리 윗뚜껑: 뒤 끝 손가락 홈을 들어 (자석 풀림) 6° 기울이고 → 뒤로 17° 비스듬히 9 mm (앞 혀가 빠짐) → 위로 뗀다', '뚜껑 앞 혀를 코 쪽 껍질 밑에 넣고 앞으로 민 뒤 → 뒤를 내리면 자석이 붙는다', P => [P.lid],
+    (P, p) => { const a = seg(p, 0, .3), d = LIDP.d*seg(p, .3, .55), u = 140*seg(p, .55, 1), r = LIDP.phi*Math.PI/180; P.lid.rotation.y = -LIDP.ang*Math.PI/180*a; P.lid.position.set(LIDP.x+d*Math.cos(r), 0, LIDP.z+d*Math.sin(r)+u); }],
+  ['끈 2개를 풀고 XT90 을 뺀 뒤 배터리를 곧게 위로 들어 뺀다 (폰은 그대로)', '배터리를 위에서 내려 놓고 끈 2개를 조인 뒤 XT90 을 꽂는다', P => [P.batt],
+    (P, p) => { const q = P.batt, h = q.userData.home; q.position.set(h.x, h.y, h.z+190*seg(p, 0, 1)); }],
   ['뒤 뚜껑을 위로 들어 뗀다', '뒤 뚜껑을 닫는다 (레버가 서 있으면 안 닫힘)', P => [P.hatch], (P, p) => { P.hatch.position.z = 75+140*seg(p, 0, .6); P.hatch.position.x = 290+60*seg(p, .5, 1); }],
-  ['폰을 뒤로 밀고 기울여 뒤 구멍으로 꺼낸다 (배터리가 높아 폰 먼저)', '폰을 기울여 넣고 앞으로 민다 (배터리 뒤 3 mm)', P => [P.phone],
-    (P, p) => { const q = P.phone, h = q.userData.home; q.position.set(h.x+45*seg(p, 0, .35), h.y, h.z+190*seg(p, .35, 1)); q.rotation.x = .45*seg(p, .3, .7); }],
-  ['배터리를 뒤로 밀고 세워서 뒤 구멍으로 꺼낸다', '배터리를 세워 넣고 눕혀 앞으로 민다 (스파 밑으로)', P => [P.batt],
-    (P, p) => { const q = P.batt, h = q.userData.home, a = seg(p, 0, .4), b = seg(p, .4, .75), c = seg(p, .75, 1); q.position.set(h.x+214*a, h.y, h.z+80*b+150*c); q.rotation.y = -Math.PI/2*b; }],
   ['클램프 레버를 위로 115° 든다 (좌우)', '레버를 꼬리 쪽으로 눕혀 잠근다 (멈춤 턱까지, 수평 아래 5°)', P => [P['lev1'], P['lev-1']],
     (P, p) => { for (const s of [1, -1]) P['lev'+s].rotation.y = -LEV.ang*Math.PI/180*seg(p, 0, 1); }],
   [`날개를 옆으로 ${WPULL} mm 당겨 뺀다 — 핀·커넥터 같이 빠짐 (스파는 364 mm 에서 풀림)`, '날개를 스파에 끼워 민다 — 남은 틈 13.3 핀 → 7.7 커넥터 통 → 6.5 접점', P => [P.w1, P['w-1']],
@@ -154,8 +157,8 @@ function disShow() {
   el('dn').textContent = `${DIS.mode ? '끼우기' : '떼기'} ${DIS.i+1}/${N}`; el('dt').textContent = STEPS[j][DIS.mode];
   el('dprev').disabled = DIS.i === 0; el('dnext').disabled = DIS.i === N-1; el('dm0').className = DIS.mode ? '' : 'on'; el('dm1').className = DIS.mode ? 'on' : ''; DIS.t0 = performance.now(); disCam(j);
 }
-function disCam(j) { if (j >= 4) return view('iso');       // 뚜껑·폰·배터리·레버 = 몸통 가까이
-  const c = new THREE.Vector3(290, 60, 0), d = 720; cam.position.set(c.x-.75*d, c.y+.6*d, c.z+.9*d); ctl.target.copy(c); ctl.update(); }
+function disCam(j) { if (j >= 4) return view('iso');       // 윗뚜껑·배터리 = 코 쪽, 뒤 뚜껑·레버 = 몸통 가운데 가까이
+  const c = j < 2 ? new THREE.Vector3(80, 60, 0) : new THREE.Vector3(290, 60, 0), d = 720; cam.position.set(c.x-.75*d, c.y+.6*d, c.z+.9*d); ctl.target.copy(c); ctl.update(); }
 function disTick() { if (!DIS.on) return; const j = DIS.mode ? N-1-DIS.i : DIS.i;
   const tt = ((performance.now()-DIS.t0)/1000) % (T_IN+T_MV+T_OUT), u = Math.min(1, Math.max(0, (tt-T_IN)/T_MV));
   const p = []; for (let k = 0; k < N; k++) p.push(k < j ? 1 : k > j ? 0 : (DIS.mode ? 1-u : u)); disState(p); }
