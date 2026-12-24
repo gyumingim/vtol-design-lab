@@ -5,7 +5,7 @@
 from aerolib import *; import functools, aerosandbox as asb
 CG = np.array([M0['xcg'], 0, M0['zcg']]); S_, C_, B_ = W['S'], W['c'], W['b']
 def frd(x, y, z): return np.array([-(x-CG[0]), y, -(z-CG[2])])
-AL2 = np.arange(-90., 90.5, .5)
+AL2 = np.arange(-180., 180.5, .5)      # 뒤바람까지
 @functools.lru_cache(None)
 def wing_table(surf, Re):      # surf 0 매끈 ~ 1 띠. (받음각, cl, cd, cm)
     def g(clean):
@@ -14,8 +14,9 @@ def wing_table(surf, Re):      # surf 0 매끈 ~ 1 띠. (받음각, cl, cd, cm)
             q = P[k]; q = q[:np.argmax(q[:, 1])+1] if clean else q; e = extend90(q[:, 0], q[:, 1], q[:, 2], 0, 1.8); T.append(np.array([np.interp(AL2, e[:, 0], e[:, j]) for j in (1, 2)]))
         r = np.clip(Re, 2e5, 4e5); return np.array([[np.interp(np.log(r), np.log(ks), [t[j][i] for t in T]) for i in range(len(AL2))] for j in (0, 1)])*np.array([[1.], [(min(Re, 2e5)/2e5)**-.4]])
     a, b = g(True), g(False); t = (1-surf)*a+surf*b
+    x = np.radians(AL2); sn = np.sin(x); c90 = float(np.interp(90., AL2, t[1])); cnr = c90/1.98*np.sign(sn)/(.222+.283/np.maximum(np.abs(sn), 1e-4)); rv = np.abs(AL2) > 90; cam = .25*np.cos(x)**2; cnr = cnr+cam; t = np.where(rv, np.array([cnr*np.cos(x), np.abs((cnr-cam)*sn)+.05]), t)      # 뒤에서 부는 바람: 평판 식 (Lindenburg 꼴) + 휜 날개 몫 0.25 와 항력 0.05 (RANS 180도 한 점에 맞춤)
     r = asb.Airfoil(name='sd', coordinates=FOIL).get_aero_from_neuralfoil(alpha=np.arange(-6, 14.1, .5), Re=Re, model_size='large'); cm = np.interp(AL2, np.arange(-6, 14.1, .5), r['CM'])-.008      # UIUC 가 잰 Cm (-0.096) 에 맞춤 (NeuralFoil -0.088)
-    cn = t[0]*np.cos(np.radians(AL2))+t[1]*np.sin(np.radians(AL2)); st = np.clip((np.abs(AL2-4)-9)/10, 0, 1); cm = cm*(1-st)-st*cn*.25*np.abs(AL2)/90      # 실속 뒤 압력 중심 1/4 -> 1/2 시위 (평판)
+    cn = t[0]*np.cos(np.radians(AL2))+t[1]*np.sin(np.radians(AL2)); st = np.clip((np.abs(AL2-4)-9)/10, 0, 1); cm = cm*(1-st)-st*(cn-np.where(rv, cam, 0.))*.25*np.abs(AL2)/90-np.where(rv, .05*cam, 0.)      # 실속 뒤 압력 중심 1/4 -> 1/2 시위 (평판)
     return t[0], t[1], cm
 def tail_table(Re, d):      # 2.5도 격자 사이를 이음 (반올림 계단 없애기)
     d = float(np.clip(d, -30, 30)); i = np.floor(d/2.5)*2.5; f = (d-i)/2.5; A = _tail(Re, float(i))
@@ -24,7 +25,7 @@ def tail_table(Re, d):      # 2.5도 격자 사이를 이음 (반올림 계단 �
 @functools.lru_cache(None)
 def _tail(Re, d):      # NACA0010, 뒷전 플랩 d 도 (30 %), 2D. 10 % 에서 난류로 (힌지 틈·층 자국): 매끈하면 Re 18만에서 0도 근처 기울기가 두 배였다가 2~6도에서 20 % 낮아짐 (XFOIL) -> 불확실성에 넣음
     al = np.arange(-14, 14.1, .5); cs = [asb.ControlSurface(symmetric=True, deflection=float(d), hinge_point=RV['h'])] if d else []; r = asb.Airfoil('naca0010').get_aero_from_neuralfoil(alpha=al, Re=Re, control_surfaces=cs, model_size='large', xtr_upper=.1, xtr_lower=.1); cl, cd, cm = (np.array(r[k]) for k in ('CL', 'CD', 'CM'))
-    i0, i1 = int(np.argmin(cl)), int(np.argmax(cl)); cm9 = 1.25      # 판 가로세로비 약 4.9 평판 90도
+    i0, i1 = int(np.argmin(cl)), int(np.argmax(cl)); cm9 = 1.17      # 판 한 장 (34 x 14 cm) 90도: 1.11+0.02(a/b+b/a) = 1.17, 잰 값과 7 % 안 (Ortiz 외 2015 Energies 8:2438)
     x = np.radians(AL2); st = np.minimum(1, np.maximum(0, np.where(AL2 > al[i1], (AL2-al[i1])/16, np.where(AL2 < al[i0], (al[i0]-AL2)/16, 0.)))); fp = np.radians(.35*d); sn = np.sin(x+fp); cnp = cm9/1.98*np.sign(sn)/(.222+.283/np.maximum(np.abs(sn), 1e-4))      # 평판 법선력 (DNV-RP-C205 / Lindenburg 꼴, 90도 값만 가로세로비로 줄임)
    
     c0 = np.interp(AL2, al, cl); d0 = np.interp(AL2, al, cd); m0 = np.interp(AL2, al, cm); cl2 = cnp*np.cos(x); cd2 = np.abs(cnp*np.sin(x))+.02
@@ -62,6 +63,7 @@ def tau(d, h, surf='sd'):      # 플랩 효과 (도 -> 받음각 도), NeuralFoi
     return float((q['CL']-q0['CL']).mean()/.1097), float((q['CD']-q0['CD']).mean()), float((q['CM']-q0['CM']).mean())
 AT = np.arange(-25., 25.1, 5.); ATT = np.array([tau(d, AIL['h']) if d else (0., 0., 0.) for d in AT])
 _L = {}
+PLATE = ((0, 10, 20, 28, 35, 42, 50, 60, 75, 90), (0, .42, .76, .95, 1.02, .95, 1.0, 1.07, 1.14, 1.17))      # 가로세로비 작은 평판 법선력 CN(바람과 판 사이 각). 90도 = Ortiz 2015, 20~42도 = 기체 RANS (psi 60·120·150) 에 맞춤. 낮은 가로세로비 판이 35도 근처에서 꼭대기인 것은 Torres-Mueller 와 같은 경향
 def total(alpha, beta=0., V=19.17, om=(0, 0, 0), ail=0., ele=0., rud=0., parts=False, cfg=None, warm=None):
     """한 상태 -> dict(CX CY CZ (몸축) Cl Cm Cn, CL CD (바람축), parts)."""
     k = {**BASE, **{q: CAL[q] for q in ('kt', 'kd', 'clb', 'ka', 'ks')}, **(cfg or {})}; a, b = np.radians(alpha), np.radians(beta); U = V*np.array([np.cos(a)*np.cos(b), np.sin(b), np.sin(a)*np.cos(b)]); om = np.array(om, float); q0 = .5*RHO*V*V; P = {}
@@ -80,14 +82,14 @@ def total(alpha, beta=0., V=19.17, om=(0, 0, 0), ail=0., ele=0., rud=0., parts=F
         c1 = (cl*np.sin(ph)-cd*np.cos(ph), -cl*np.cos(ph)-cd*np.sin(ph)); cir = s['g']
     else: cir = None
     if bl > 0:      # 깊은 실속: 양력선 없이 유한 날개 평판 (90도 Cd 1.29 = Viterna AR 9.8)
-        ae = av+da*.6; k9 = 1.29/1.8; w0 = np.clip((np.abs(ae)-15)/10, 0, 1); cl2, cd2, cm2 = f(0)(ae)*((1-w0)+w0*k9), f(1)(ae)*((1-w0)+w0*k9)+dcd, f(2)(ae)*((1-w0)+w0*k9); ph = np.radians(al); c2 = (cl2*np.sin(ph)-cd2*np.cos(ph), -cl2*np.cos(ph)-cd2*np.sin(ph))
+        ae = (av+da*.6+180)%360-180; k9 = 1.29/1.8; w0 = np.clip((np.abs(ae)-15)/10, 0, 1); cl2, cd2, cm2 = f(0)(ae)*((1-w0)+w0*k9), f(1)(ae)*((1-w0)+w0*k9)+dcd, f(2)(ae)*((1-w0)+w0*k9); ph = np.radians(al); c2 = (cl2*np.sin(ph)-cd2*np.cos(ph), -cl2*np.cos(ph)-cd2*np.sin(ph))
         if cl is None: cx, cz, cmm = *c2, cm2
         else: cx, cz, cmm = c1[0]*(1-bl)+c2[0]*bl, c1[1]*(1-bl)+c2[1]*bl, cm*(1-bl)+cm2*bl
     else: cx, cz, cmm = *c1, cm
-    dA = L.c*L.dy; qs = .5*RHO*us**2; F = np.stack([cx*qs*dA, 0*y, cz*qs*dA], 1); f6 = P.setdefault('날개', np.zeros(6)); f6[:3] += F.sum(0); f6[3:] += np.cross(r, F).sum(0); f6[4] += (cmm*qs*dA*L.c).sum()-np.pi/8*om[1]*W['c']/V*np.cos(a)**2*q0*S_*C_; f6[3] += k['clb']*np.sin(b)*np.cos(b)*np.cos(a)**2*q0*S_*B_
+    dA = L.c*L.dy; qs = .5*RHO*us**2; F = np.stack([cx*qs*dA, 0*y, cz*qs*dA], 1); f6 = P.setdefault('날개', np.zeros(6)); f6[:3] += F.sum(0); f6[3:] += np.cross(r, F).sum(0); f6[4] += (cmm*qs*dA*L.c).sum()-np.pi/8*om[1]*W['c']/V*np.cos(a)**2*q0*S_*C_; f6[3] += k['clb']*np.sin(b)*np.cos(b)*np.cos(a)*abs(np.cos(a))*q0*S_*B_
     CLw = -(f6[2]*np.cos(a)-f6[0]*np.sin(a))/(q0*S_)
     # 꼬리: 판마다 띠 8개
-    g = np.radians(T['G']); eps = k['kd']*CLw/(1+(max(0, abs(alpha)-8)/18)**2); ue = U.copy(); er = np.radians(eps)      # 내리흐름 (도), 실속 뒤 줄어듦
+    g = np.radians(T['G']); eps = (1. if abs(alpha) <= 60 else max(0., (90-abs(alpha))/30))*k['kd']*CLw/(1+(max(0, abs(alpha)-8)/18)**2); ue = U.copy(); er = np.radians(eps)      # 내리흐름 (도), 실속 뒤 줄어듦
     ue = np.array([U[0]*np.cos(er)+U[2]*np.sin(er), U[1], U[2]*np.cos(er)-U[0]*np.sin(er)]); ns = 8; sm = (np.arange(ns)+.5)/ns*T['s']; ds = T['s']/ns; Re = float(np.round(np.clip(V*T['c']/NU, 6e4, 5e5), -4)); ARt = 4.86
     lift = lambda x, t: np.interp(x, AL2, t[0]); t0 = tail_table(Re, 0.)
     for q in sm:
@@ -100,25 +102,28 @@ def total(alpha, beta=0., V=19.17, om=(0, 0, 0), ail=0., ele=0., rud=0., parts=F
             ai = mix(ms, ma*(k['ks']*(1-lin)+lin)); c0 = lift(ai, t0)
             if dl: d_ = lift(ai, t)-c0; fr = ((ele*k['kt']-sd*rud*k['ka'])/dl)*(1-lin)+lin; c0 = c0+d_*fr
             cd_ = np.interp(ai, AL2, t[1])+(1-lin)*c0**2/(np.pi*ARt*.9)+.002; cm_ = np.interp(ai, AL2, t[2]); Q = .5*RHO*vt**2*T['c']*ds*.97; ea = (np.array([vx, 0, 0])-vn*nu_)/max(vt, 1e-9); th = np.arctan2(vn, vx); el = np.cos(th)*nu_+np.sin(th)*np.array([1., 0, 0])
-            F = Q*(c0*el-cd_*ea); add('꼬리', F, rr, np.cross(nu_, np.array([1., 0, 0]))*(-cm_)*Q*T['c'])
+            F = Q*(c0*el-cd_*ea)
+            if lin > 0 and k.get('tail3d', 1):      # 떨어진 흐름: 판에 비스듬히 (날개 길이 방향 속도까지) 부는 바람. 법선력 = 전체 동압 x CN(바람과 판 사이 각). 옛 식은 수직 성분 제곱만 써서 옆바람 90도 (판과 42도) 에서 0.6배 (RANS 로 찾음)
+                Vt = np.linalg.norm(v); sn = np.sin(np.arcsin(np.clip(vn/Vt, -1, 1))+np.radians(.35*dl)); cn3 = k.get('tailCN', 1.17)/1.17*np.sign(sn)*np.interp(np.degrees(np.arcsin(min(abs(sn), 1.))), PLATE[0], PLATE[1]); F3 = .5*RHO*Vt**2*T['c']*ds*(cn3*nu_-.02*np.sign(vx)*np.array([1., 0, 0])); w3 = lin; F = F*(1-w3)+F3*w3
+            add('꼬리', F, rr, np.cross(nu_, np.array([1., 0, 0]))*(-cm_)*Q*T['c'])
     # 원통·몸통
     key = ('E',)+tuple(k[z] for z in ('legfair', 'legshade', 'motcd', 'joint'))
     if key not in _L: _L[key] = bluff(k)
     for e in _L[key]:
         v = U+np.cross(om, e['r']); s = np.linalg.norm(v)
         if 'box' in e: F = -.5*RHO*e['cd']*np.array([0, e['box'][1]*abs(v[1])*v[1], e['box'][0]*abs(v[2])*v[2]])*.75
-        else: vp = v@e['e']; vn = v-vp*e['e']; F = -.5*RHO*(e['A']*e['cd']*np.linalg.norm(vn)*vn+e['ax']*abs(vp)*vp*e['e'])
+        else: vp = v@e['e']; vn = v-vp*e['e']; F = -.5*RHO*(e['A']*e['cd']*np.linalg.norm(vn)*vn+e['ax']*(1.4 if v[0] < 0 else 1.)*abs(vp)*vp*e['e'])
         add(e['grp'], F, e['r'])
-    F = np.array([-q0*np.cos(a)*abs(np.cos(a))*fus_ax(V, k['fus']), 0, 0]); add('몸통·꼬리관', F, frd(.25, 0, .043))
-    cb, nb = CAL.get('cma_body', .2)*k['kb'], CAL.get('cnb_body', -.01)*k['kb']; add('몸통·꼬리관', np.zeros(3), np.zeros(3), np.array([0, cb*np.sin(a)*np.cos(a)*np.cos(b)**2*q0*S_*C_, nb*np.sin(b)*np.cos(b)*np.cos(a)**2*q0*S_*B_]))
+    F = np.array([-q0*np.cos(a)*abs(np.cos(a))*fus_ax(V, k['fus'])*(1.4 if np.cos(a) < 0 else 1.), 0, 0]); add('몸통·꼬리관', F, frd(.25, 0, .043))
+    cb, nb = CAL.get('cma_body', .2)*k['kb'], CAL.get('cnb_body', -.01)*k['kb']; add('몸통·꼬리관', np.zeros(3), np.zeros(3), np.array([0, cb*np.sin(a)*np.cos(a)*np.cos(b)**2*q0*S_*C_, nb*np.sin(b)*np.cos(b)*np.cos(a)*abs(np.cos(a))*q0*S_*B_]))
     for sd in (1, -1):      # 멈춘 리프트 프롭 (propang 0 = 날이 앞뒤로 나란히, 1 = 가로로)
         for x in (-.194775, .600225):
             rr = frd(x, sd*.3525, .102); v = U+np.cross(om, rr); s = np.linalg.norm(v); pa = k['propang']; Ax, Ay = k['propA']*pa+k['propA0']*(1-pa), k['propA']*(1-pa)+k['propA0']*pa; add('멈춘 프롭', -.5*RHO*s*np.array([Ax*v[0], Ay*v[1], k['propN']*v[2]]), rr)
     rr = frd(-.095, 0, .0431); v = U+np.cross(om, rr); add('앞 프롭 (옆힘만)', -.5*RHO*V*k['propCN']*.0507*np.array([0, v[1], v[2]]), rr)      # 프롭 원판 법선력 기울기 0.3/rad (Raymer/aero_np 와 같은 값, 추정)
-    add('기타 (피토·틈·혼·간섭)', np.array([-q0*k['misc']*np.cos(a), 0, 0]), frd(.25, 0, .07))
+    add('기타 (피토·틈·혼·간섭)', np.array([-q0*k['misc']*np.cos(a)*abs(np.cos(b)), 0, 0]), frd(.25, 0, .07))
     if k.get('extra'): k['extra'](add, U, om, V, k)
     t = sum(P.values()); nd = np.array([S_, S_, S_, S_*B_, S_*C_, S_*B_])*q0; c = t/nd; o = dict(zip(('CX', 'CY', 'CZ', 'Cl', 'Cm', 'Cn'), map(float, c))); wa = lambda c: (float(-c[2]*np.cos(a)+c[0]*np.sin(a)), float(-(c[0]*np.cos(a)*np.cos(b)+c[1]*np.sin(b)+c[2]*np.sin(a)*np.cos(b)))); o['CL'], o['CD'] = wa(c); o['eps'] = float(eps); o['g'] = cir
-    if parts: o['parts'] = {n: dict(zip(('CL', 'CD', 'Cm'), (*wa(v/nd), float(v[4]/nd[4])))) for n, v in P.items()}
+    if parts: o['mom'] = {n: (v[3:]/nd[3:]).tolist() for n, v in P.items()}; o['parts'] = {n: dict(zip(('CL', 'CD', 'Cm'), (*wa(v/nd), float(v[4]/nd[4])))) for n, v in P.items()}
     if cir is not None and parts: o['cl_strip'] = cl.tolist(); o['y'] = y.tolist()
     return o
 def fd(alpha, V=19.17, cfg=None, **base):      # 안정 미계수 (rad 당, 무차원 각속도 pb/2V, qc/2V, rb/2V)

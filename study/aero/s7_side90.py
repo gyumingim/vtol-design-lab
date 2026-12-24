@@ -23,13 +23,29 @@ def mesh(name, h):
         for q in pt: t = F[L == q]; h_.write(f'MARKER_TAG= {q}\nMARKER_ELEMS= {len(t)}\n'); W_(np.c_[np.full(len(t), 5), t])
         t = gid[i[n:]][BF]; h_.write(f'MARKER_TAG= far\nMARKER_ELEMS= {len(t)}\n'); W_(np.c_[np.full(len(t), 5), t])
     vol = (np.abs(v).sum()/6); J = dict(마디=len(X), 프리즘=len(pr), 사면체=len(T4), 층=nl, 부품=pt, 크기배율=h, 바깥부피_m3=float(vol)); (WORK/f'{name}S.json').write_text(json.dumps(J, ensure_ascii=False), encoding='utf8'); print(J)
-def run90(name, kmh, it):
-    J = json.loads((WORK/f'{name}S.json').read_text(encoding='utf8')); f = W3/f'side_{name}_v{kmh:g}'; f.mkdir(exist_ok=True); d = cfg3(name+'S', 0., 'SA', it, kmh/3.6, J['부품']); d.pop('MARKER_SYM'); d.update(INC_VELOCITY_INIT=f'( 0, {-kmh/3.6:.6f}, 0 )', REF_AREA=.408, CONV_CAUCHY_EPS='1E-7', INC_DENSITY_REF=RHO); r = run(f, d, max(2, J['마디']*7e-6)); (f/'done.json').write_text(json.dumps(dict(r, kmh=kmh, 마디=J['마디']))); print(r, flush=True)
-def post(names):
-    O = {}
-    for n in names:
-        f = W3/n; kmh = float(n.split('_v')[1]); h = hist(f); N = len(h['CMz'])//3; J = json.loads((WORK/(n.split('_')[1]+'S.json')).read_text(encoding='utf8')); c = .204/2.      # CM 은 q S c 기준 -> 몸축 Cn = -CMz c/b (z 아래), 힘은 CF 로
-        sgn = -1.; R = dict(kmh=kmh, 마디=J['마디'], 반복=len(h['CMz']), CY=float(h['CFy'][-N:].mean()), CY흔들림=float(np.ptp(h['CFy'][-N:])/2), Cn=float(sgn*h['CMz'][-N:].mean()*c), Cn흔들림=float(np.ptp(h['CMz'][-N:])/2*c), rms=float(h['rms[P]'][-1]), 부위Cn={k[4:-1]: float(sgn*v[-N:].mean()*c) for k, v in h.items() if k.startswith('CMz(')}, 부위CY={k[4:-1]: float(v[-N:].mean()) for k, v in h.items() if k.startswith('CFy(')}); O[n] = R; print(n, json.dumps(R, ensure_ascii=False))
-    save('s7_side90.json', dict(stamp(풀이='SU2 정상 SA, 옆미끄럼 +90도 받음각 0, 프롭 없음'), **O))
+def run_psi(name, psi, turb='SA', it=190, kmh=32., src=None):
+    """psi = 바람 방향 (0 맞바람, 90 오른쪽에서, 180 뒤바람), 받음각 0. 180 은 반쪽 격자 (name 그대로), 나머지는 온 기체 (nameS)."""
+    half = psi == 180; g = name if half else name+'S'; J = json.loads((WORK/f'{g}.json').read_text(encoding='utf8')); f = W3/f'psi{psi:g}_{name}_{turb}_v{kmh:g}'; f.mkdir(exist_ok=True)
+    if (f/'done.json').exists(): return
+    d = cfg3(g, 0., turb, it, kmh/3.6, J['부품'], start=bool(src)); q = np.radians(psi); V = kmh/3.6; d.update(INC_VELOCITY_INIT=f'( {V*np.cos(q):.6f}, {-V*np.sin(q) if not half else 0:.6f}, 0 )', REF_AREA=.204 if half else .408, CONV_CAUCHY_EPS='1E-7')
+    if not half: d.pop('MARKER_SYM')
+    if src: interp_start(W3/src/'restart.dat', g, f/'start.dat')
+    r = run(f, d, max(2, J['마디']*7e-6)); (f/'done.json').write_text(json.dumps(dict(r, kmh=kmh, psi=psi, 모델=turb, 마디=J['마디'])), encoding='utf8'); print(f.name, r, coef(f), flush=True)
+def coef(f, frac=.35):      # 몸축 계수: 힘 CX=-CFx CY=CFy CZ=-CFz, 모멘트 Cl=-CMx c/b, Cm=CMy, Cn=-CMz c/b
+    h = hist(f); half = f.name.startswith('psi180'); n = len(h['CD']); N = max(20, int(n*frac)); M = dict(CX=(-1, 'CFx', 1), CY=(1, 'CFy', 1), CZ=(-1, 'CFz', 1), Cl=(-1, 'CMx', .102), Cm=(1, 'CMy', 1), Cn=(-1, 'CMz', .102)); O = dict(반복=n, 평균구간=N, rms=[float(h['rms[P]'].max()), float(h['rms[P]'][-1])]); par = [k[4:-1] for k in h if k.startswith('CFx(')]
+    for k, (s, c, m) in M.items():
+        if half and k in ('CY', 'Cl', 'Cn'): continue
+        v = s*m*h[c][-N:]; O[k] = float(v.mean()); O[k+'_반폭'] = float(np.ptp(v)/2); O[k+'_부위'] = {p: float((s*m*h[f'{c}({p})'][-N:]).mean()) for p in par}
+    return O
+def post():
+    from aero_model import total
+    R = {}
+    for f in sorted(W3.glob('psi*')):
+        if not (f/'done.json').exists(): continue
+        J = json.loads((f/'done.json').read_text(encoding='utf8')); o = coef(f); p = J['psi']; a, b = (0., p) if p <= 90 else (180., 180.-p); w = lambda **c: total(a, float(b), J['kmh']/3.6, cfg=dict(propA=0., propA0=0., propN=0., propCN=0., misc=0., **c)); m = w(); old = w(tail3d=0); K = ('CX', 'CY', 'CZ', 'Cl', 'Cm', 'Cn'); o.update(psi=p, 풀이=J['모델'], 마디=J['마디'], 모델3판={k: m[k] for k in K}, 옛꼬리식={k: old[k] for k in K}); R[f.name] = o; print(f.name, o['반복'], {k: (round(o[k], 4), round(o[k+'_반폭'], 4), '모델', round(m[k], 4), '옛', round(old[k], 4)) for k in K if k in o}, 'rms', np.round(o['rms'], 1))
+    save('s7_side90.json', dict(stamp(풀이='SU2 정상 RANS, 받음각 0, 바람 방향 psi, 프롭 없음. 반폭 = 마지막 35 % 반복의 흔들림'), 점=R))
 if __name__ == '__main__':
-    a = sys.argv[1:]; {'mesh': lambda: mesh(a[1], float(a[2])), 'run': lambda: run90(a[1], float(a[2]), int(a[3])), 'post': lambda: post(a[1:])}[a[0]]()
+    a = sys.argv[1:]
+    if a[0] == 'mesh': mesh(a[1], float(a[2]))
+    if a[0] == 'run': run_psi(a[1], float(a[2]), *(a[3:4] or ['SA']), *([int(a[4])] if len(a) > 4 else []), src=a[5] if len(a) > 5 else None)
+    if a[0] == 'post': post()
