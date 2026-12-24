@@ -1,6 +1,6 @@
 """F7 착지 몬테카를로 (PREREG 4절). python landing.py [rough] -> landing_loads.json (구조 담당용), results/landing_samples.csv.gz (낱낱 값), results/F7.json"""
 import pin, sys, time, datetime, gzip, io, multiprocessing as mp; from sim import *; from tests import plant_, ctl0, wil, _B
-SEED = 2_500_000; FEETN = ['앞오른쪽', '앞왼쪽', '뒤오른쪽', '뒤왼쪽']
+import contextlib, gzip, io; SEED = 2_500_000; FEETN = ['앞오른쪽', '앞왼쪽', '뒤오른쪽', '뒤왼쪽']
 COL = 'i payload_kg wind6_mps wind_dir_deg yaw_deg weathervane slope_n_deg slope_e_deg mu dm_kg dcg_mm kt soc rho bias_roll_deg bias_pitch_deg bias_vn bias_ve bias_vd'.split()
 OUT = 'result touched v_down v_side tilt_deg v_fwd_body v_right_body pitch_rel_deg roll_rel_deg p_dps q_dps r_dps wind_at_touch pos_err_m Ftot_peak_N t_peak_s F_FR F_FL F_RR F_RL Fx_body Fy_body Fz_body foot_peak_N f1_FR f1_FL f1_RR f1_RL f1_Fx f1_Fy f1_Fz stroke_max_mm tilt_max_deg pk_FR pk_FL pk_RR pk_RL st_FR st_FL st_RR st_RL strike_mask rest_tilt_deg'.split()
 def draw(i, k=1.):
@@ -17,12 +17,13 @@ ALL = COL+OUT; ix = {n: i for i, n in enumerate(ALL)}
 def boot(x, q, B=400): r = np.random.default_rng(1); v = [np.percentile(x[r.integers(0, len(x), len(x))], q) for _ in range(B)]; return [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
 def dist(x): return dict(평균=float(x.mean()), 표준편차=float(x.std()), 백분위={str(q): float(np.percentile(x, q)) for q in (1, 5, 25, 50, 75, 90, 95, 99, 99.9)}, 최대=float(x.max()))
 def summ(D):
-    g = lambda n: D[:, ix[n]]; n = len(D); m = 6.938+g('dm_kg')+np.where(g('payload_kg') > 0, .354, 0); o = {}; R = dict(n=n)
+    N0 = len(D); D = D[D[:, ix['foot_peak_N']] > 0]; k0 = N0-len(D)      # 40 s 안에 땅에 안 닿은 것 (속도 추정이 위로 치우쳐 못 내려옴) 은 착지 통계에서 뺌
+    g = lambda n: D[:, ix[n]]; n = len(D); m = 6.938+g('dm_kg')+np.where(g('payload_kg') > 0, .354, 0); o = {}; R = dict(n=n, 돌린수=N0, 못내려옴=dict(수=k0, 비율=k0/N0, 구간95=wil(k0, N0)))
     for c in ('v_down', 'v_side', 'v_fwd_body', 'v_right_body', 'tilt_deg', 'pitch_rel_deg', 'roll_rel_deg', 'Ftot_peak_N', 'foot_peak_N', 'stroke_max_mm', 'tilt_max_deg'): R[c] = dist(g(c))
     R['최대 땅 반력 (무게의 배)'] = dist(g('Ftot_peak_N')/m/G); side = np.hypot(g('Fx_body'), g('Fy_body'))/np.maximum(-g('Fz_body'), 1); R['최대 힘 때 옆힘/수직힘'] = dist(side); R['발마다 최대 힘 N'] = {f: dist(g(c)) for f, c in zip(FEETN, ('pk_FR', 'pk_FL', 'pk_RR', 'pk_RL'))}
     ev = {'내려오는 속도 > 1.4 m/s': g('v_down') > 1.4, '내려오는 속도 > 1.0 m/s': g('v_down') > 1., '내려오는 속도 > 0.8 m/s': g('v_down') > .8, '옆 속도 > 0.5 m/s': g('v_side') > .5, '옆 속도 > 1 m/s': g('v_side') > 1., '기울기 (땅 기준) > 3도': g('tilt_deg') > 3, '기울기 > 5도': g('tilt_deg') > 5, '스프링 바닥 (25 mm)': g('stroke_max_mm') >= 25, '넘어짐 (60도) 또는 잃음': g('result') != 0, '착지 뒤 최대 기울기 > 15도': g('tilt_max_deg') > 15, '프롭·날개·꼬리 등 닿음': g('strike_mask') > 0}
     R['비율'] = {k: dict(비율=float(v.mean()), 수=int(v.sum()), 구간95=wil(int(v.sum()), n)) for k, v in ev.items()}; return R
-DEF = {'좌표계': '몸축 FRD: x 앞, y 오른쪽, z 아래 (구조 해석의 페이지 좌표 x 뒤로·z 위 와는 x, z 부호가 반대). 원점 = 무게중심', '발 순서': 'FR 앞오른쪽, FL 앞왼쪽, RR 뒤오른쪽, RL 뒤왼쪽. 발 자리 (페이지 mm): 앞 x 121 / 뒤 x 284, y ±121.5, 땅 z -125.75', 'v_down': '첫 발이 닿는 순간 무게중심 속도의 땅에 수직인 성분 (땅 쪽 +), m/s', 'v_side': '같은 순간 땅에 나란한 속도 크기 m/s. v_fwd_body / v_right_body = 그것의 몸축 앞 / 오른쪽 성분', 'tilt_deg': '닿는 순간 기체 아래축과 땅 수직 사이 각 (땅 기울기 포함). pitch_rel + = 앞 들림, roll_rel + = 오른쪽 내려감', 'Ftot_peak_N': '네 발 수직 힘 합의 최대 (N). F_FR.. = 그 순간 발마다 수직 힘, Fx/Fy/Fz_body = 그 순간 땅이 기체에 주는 힘 합 (몸축, 위로 밀면 Fz < 0)', 'foot_peak_N': '한 발 수직 힘의 최대. f1_* = 그 순간의 네 발 힘과 몸축 힘 합', 'pk_*': '발마다 전체 시간의 최대 수직 힘 (같은 순간이 아님)', 'st_*': '발마다 최대 눌림 mm (행정 25, 넘으면 400 N/mm 받침)', 'strike_mask': '닿은 자리 비트: 0·1 날개 끝, 2 앞 프롭, 3·4 V 꼬리 끝, 5·6 앞 리프트 프롭 앞끝, 7·8 뒤 리프트 프롭 뒤끝, 9·10 앞 리프트 프롭 바깥끝, 11 꼬리 블록, 12 코', 'result': '0 섬, 1 자세 잃음, 2 발보다 다른 곳 먼저 닿음, 3 넘어짐', '땅 힘 모형': '발 하나 = legs2 스프링 (3.61 N/mm, 미리 눌림 16 mm, O링 8 N, 관 마찰 0.2) + 쿨롱 마찰. 땅·기체는 단단함 (기체 휨 없음 = 힘이 크게 나오는 쪽)', '마찰': '낱낱 mu = 고르게 0.2~0.5'}
+DEF = {'좌표계': '몸축 FRD: x 앞, y 오른쪽, z 아래 (구조 해석의 페이지 좌표 x 뒤로·z 위 와는 x, z 부호가 반대). 원점 = 무게중심', '발 순서': 'FR 앞오른쪽, FL 앞왼쪽, RR 뒤오른쪽, RL 뒤왼쪽. 발 자리 (페이지 mm): 앞 x 121 / 뒤 x 284, y ±121.5, 땅 z -125.75', 'v_down': '첫 발이 닿는 순간 무게중심 속도의 땅에 수직인 성분 (땅 쪽 +), m/s', 'v_side': '같은 순간 땅에 나란한 속도 크기 m/s. v_fwd_body / v_right_body = 그것의 몸축 앞 / 오른쪽 성분', 'tilt_deg': '닿는 순간 기체 아래축과 땅 수직 사이 각 (땅 기울기 포함). pitch_rel + = 앞 들림, roll_rel + = 오른쪽 내려감', 'Ftot_peak_N': '네 발 수직 힘 합의 최대 (N). F_FR.. = 그 순간 발마다 수직 힘, Fx/Fy/Fz_body = 그 순간 땅이 기체에 주는 힘 합 (몸축, 위로 밀면 Fz < 0)', 'foot_peak_N': '한 발 수직 힘의 최대. f1_* = 그 순간의 네 발 힘과 몸축 힘 합', 'pk_*': '발마다 전체 시간의 최대 수직 힘 (같은 순간이 아님)', 'st_*': '발마다 최대 눌림 mm (행정 25, 넘으면 400 N/mm 받침)', 'strike_mask': '닿은 자리 비트: 0·1 날개 끝, 2 앞 프롭, 3·4 V 꼬리 끝, 5·6 앞 리프트 프롭 앞끝, 7·8 뒤 리프트 프롭 뒤끝, 9·10 앞 리프트 프롭 바깥끝, 11 꼬리 블록, 12 코', '못내려옴': '40 s 안에 땅에 안 닿은 줄 (foot_peak_N = 0). 아래 모든 통계·비율은 땅에 닿은 것만 (n). 낱낱 값을 뽑아 쓸 때 이 줄은 뺄 것', 'result': '0 섬, 1 자세 잃음, 2 발보다 다른 곳 먼저 닿음, 3 넘어짐', '땅 힘 모형': '발 하나 = legs2 스프링 (3.61 N/mm, 미리 눌림 16 mm, O링 8 N, 관 마찰 0.2) + 쿨롱 마찰. 땅·기체는 단단함 (기체 휨 없음 = 힘이 크게 나오는 쪽)', '마찰': '낱낱 mu = 고르게 0.2~0.5'}
 def drops():
     """바람·제어 없이 정해진 속도로 떨어뜨림."""
     Z = np.zeros; o = []
@@ -38,7 +39,10 @@ def drops():
 def p_(x): return x
 if __name__ == '__main__':
     t0 = time.time(); a = load_aero(); meta = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=dict(sha=a['sha'], 만든시각=a['made'], 판=a['ver']), 씨앗=SEED, 스크립트='study/flight/landing.py', 계획='study/flight/PREREG.md 4절', 성격='계산값 (실측 아님). 제어기 = ArduPilot 구조를 흉내 낸 단순 제어기')
-    with mp.Pool(2) as pool:
+    RS = 'resum' in sys.argv      # 낱낱 값 csv 로 집계만 다시
+    if RS: rd = lambda n: np.genfromtxt(io.StringIO(gzip.decompress((H/f'results/{n}.csv.gz').read_bytes()).decode()), delimiter=',', skip_header=1); D, rough = rd('landing_samples'), rd('landing_samples_rough'); meta.update(made=json.loads((H/'landing_loads.json').read_text(encoding='utf8'))['meta']['made'], 집계다시=meta['made'])
+    with (contextlib.nullcontext() if RS else mp.Pool(2)) as pool:
+      if not RS:
         D = np.zeros((0, len(ALL)))
         while len(D) < 20000:
             D = np.vstack([D, batch(range(len(D), len(D)+2000), pool=pool)]); k = int((D[:, ix['v_down']] > 1.4).sum()); w = wil(k, len(D)); f = D[:, ix['foot_peak_N']]; b = boot(f, 99); hw, hb = (w[1]-w[0])/2, (b[1]-b[0])/2/np.percentile(f, 99); print(len(D), 'P(>1.4)', w, '발힘99%', b, round(hb, 3), round(time.time()-t0), 's', flush=True)
