@@ -16,6 +16,7 @@ for i, m in enumerate(COL): put(f'몸통 이음 고리 {i+1}', m, 'petg')
 put('코 모터받침 플러그 (PETG)', plug, 'petg')
 put('배터리 윗뚜껑', M.battery_lid(p, V2), 'lid'); mg1_, mg2_ = M.magnets(p); put('윗뚜껑 자석 (뚜껑 쪽)', mg1_, 'lid'); put('윗뚜껑 자석 (몸통 쪽)', mg2_, 'motor')      # 12-23
 for n_, m_ in zip(('앞', '뒤'), M.strap_legs(p)): put(f'배터리 끈 다리 {n_}', m_, 'body')
+for n_, m_ in zip(('받침', '꽂는 판'), M.battery_stop(p)): put(f'배터리 뒤 멈춤 {n_}', m_, 'clamp')      # 12-24
 put('날개 오른쪽', trimesh.load(next(V3.glob('02_날개_오른쪽*'))), 'wing')
 put('날개 왼쪽', trimesh.load(next(V3.glob('02_날개_왼쪽*'))), 'wing')
 for s_, g_ in (('오른쪽', '03_에일러론_오른쪽*'), ('왼쪽', '03_에일러론_왼쪽*')): put(f'에일러론 {s_}', trimesh.load(next(V2.glob(g_))), 'wing')      # 12-20: 전에는 에일러론이 빠져 있었음

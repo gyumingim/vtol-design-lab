@@ -56,6 +56,12 @@ def new(a, d, W, cfg):
             for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
         for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src='3mf 순무게' if k.startswith('출력') else '계산'))
         a.append(dict(n='배터리 벨크로 끈 20 mm ×2 + 당김 고리 + 바닥 폼 3 mm', m=12.0, x=M.BAT['x0']+M.BAT['pack']/2-N, src='추정'))
+    j2 = C.ROOT/'results_2m/joint_delta_1224.json'      # 12-24 이음 1-2 보강 (고리 28 mm, 벽 띠) + 배터리 뒤 멈춤 (tools/lid_delta.py --1224)
+    if j2.exists():
+        J = json.loads(j2.read_text(encoding='utf8'))
+        for k, v in J['바뀐것'].items():
+            for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
+        for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src='3mf 순무게'))
     T = dict(M.TRIM, x=cfg.get('batx', M.TRIM['x'])); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} (157×44×43)", m=T['g'], x=T['x']+T['L']/2-N, src='판매처 값 710 g (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
     rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
     return a

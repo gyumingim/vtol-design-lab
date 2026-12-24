@@ -49,6 +49,14 @@
    "grp": "body"
   },
   {
+   "name": "배터리 뒤 멈춤 받침",
+   "grp": "clamp"
+  },
+  {
+   "name": "배터리 뒤 멈춤 꽂는 판",
+   "grp": "clamp"
+  },
+  {
    "name": "날개 오른쪽",
    "grp": "wing"
   },
