@@ -3,7 +3,7 @@
 방식 C = 틀 겸 격자 벽 (막힌 판 없이 마름모 격자 리브 8 mm) + 부품별 받침 (실제 도형 아래 면을 따라 깎음) + 찍찍이 끈 (격자 구멍으로 감음).
 비교: A 막힌 껍데기 (같은 격자 + 겉판 0.8 mm), B 틀만 (모서리 각관 12 개 + 받침, 벽·뚜껑 없음), C 격자 벽.
 출력: Desktop/출력_STL_보관통 (STL, 3mf, 읽어보기.txt), results_2m/storage_case.json, v3_3d/storage.glb + storage.json (3D 보기).
-좌표 = 통 바깥 모서리 (0,0,0), x 길이 1050 (날개 길이 방향), y 폭 735 (0 = 경첩 쪽 날개 칸, 735 = 걸쇠 쪽 몸통 칸), z 높이 251."""
+좌표 = 통 바깥 모서리 (0,0,0), x 길이 1080 (12-24: 몸통 묶음이 새 앞 모터로 1046.8 이 되어 1050 에서 늘림) (날개 길이 방향), y 폭 735 (0 = 경첩 쪽 날개 칸, 735 = 걸쇠 쪽 몸통 칸), z 높이 251."""
 import sys, os, json, math, pathlib, datetime, time, zipfile, re
 import numpy as np, trimesh, manifold3d as m3
 from shapely.geometry import Polygon, MultiPolygon, box as sbox, Point
@@ -13,7 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, sto
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DESK = pathlib.Path(os.path.expanduser('~'))/'Desktop'; OUTD = DESK/'출력_STL_보관통'
 RHO = 1.24e-3                      # PLA g/mm3
-L, W, H = 1050.0, 735.0, 251.0     # 바깥
+L, W, H = 1080.0, 735.0, 251.0     # 바깥
 DEP, RIB, CELL, BORD = 8.0, 1.0, 65.0, 1.6      # 판 두께 (격자 깊이), 리브 폭, 마름모 칸, 테두리
 ZB, ZL = DEP, H-DEP                # 바닥 윗면, 뚜껑 아랫면
 YD = 510.0                         # 칸막이 (날개 칸 | 몸통 칸) y 510~518
@@ -105,12 +105,11 @@ def build_items():
     it['wing1'] = w1.translate([DEP+17.5-b[0], DEP+6-b[1], ZB+8-b[2]])
     w2 = swap_xy(S['wingL']); b2 = w2.bounding_box()     # 왼쪽 날개: 그대로 옮김 (뿌리가 반대 끝) -> 앞전이 같은 y
     it['_w2base'] = w2.translate([L-DEP-17.5-b2[3], DEP+6-b[1], ZB+8-b[2]])
-    body = S['body']; bb = body.bounding_box(); it['body'] = body.translate([ZB+17.6-bb[0], 662-0.5*(bb[1]+bb[4]), ZB+4-bb[2]])
+    body = S['body']; bb = body.bounding_box(); it['body'] = body.translate([DEP+8.6-bb[0], 662-0.5*(bb[1]+bb[4]), ZB+4-bb[2]])
     vp = S['vpanel']; vb = vp.bounding_box()      # 판 자리 u (x), v (y 두께), w (z 길이) -> 통 x = w, y = u, z = v
     vp = vp.transform(np.array([[0, 0, 1., 0], [1., 0, 0, 0], [0, 1., 0, 0]])); vb = vp.bounding_box()
     it['_vp'] = vp.translate([-vb[0], -vb[1], -vb[2]])
-    for k, g in (('legF', '07_*'), ('legR', '08_*')):
-        it[k] = M.man(trimesh.load(next(M.OUT.glob(g))))
+    for k in ('legF', 'legR'): it[k] = S[k]      # 12-24 아치 다리 (발 스펀지 붙은 채, 눕힘)
     return it
 
 # ---------------- 받침 (실제 도형 아래 면 따라)
@@ -193,7 +192,7 @@ def main(no_slice=False):
     back = Panel('C_뒷벽', (L, 0, ZB), (-1, 0, 0), (0, 0, 1), L, ZL-ZB, 5, 1, '통')
     front = Panel('D_앞벽', (0, W, ZB), (1, 0, 0), (0, 0, 1), L, ZL-ZB, 5, 1, '통')
     endL = Panel('E_옆벽_x0', (0, DEP, ZB), (0, 1, 0), (0, 0, 1), W-2*DEP, ZL-ZB, 4, 1, '통')
-    endR = Panel('F_옆벽_x1050', (L, W-DEP, ZB), (0, -1, 0), (0, 0, 1), W-2*DEP, ZL-ZB, 4, 1, '통')
+    endR = Panel('F_옆벽_x1080', (L, W-DEP, ZB), (0, -1, 0), (0, 0, 1), W-2*DEP, ZL-ZB, 4, 1, '통')
     div = Panel('G_칸막이', (L-DEP, YD, ZB), (-1, 0, 0), (0, 0, 1), L-2*DEP, ZL-ZB, 5, 1, '통')
     walls = [back, front, endL, endR, div]; Hw = ZL-ZB
     for Pn in walls:      # 바닥 이음: 벽 밑 인서트 (타일마다 1/4, 3/4) -> 바닥은 머리 자리 있는 통과 구멍
@@ -208,14 +207,14 @@ def main(no_slice=False):
     for u in (0, div.Wp):
         for v in (Hw*.25, Hw*.75):
             p = div.world(u, v, DEP/2); div.add('ins_edge', p); (endL if p[0] < L/2 else endR).add('thru', p)
-    HX = (175.0, 525.0, 875.0)
+    HX = (175.0, 540.0, 905.0)
     for x in HX:      # 경첩 (뒤), 걸쇠 (앞)
         for dx in (-10, 10): back.add('ins_n', (x+dx, 0, H-DEP-17)); lid.add('ins_n', (x+dx, 17, H))
         front.add('ins_n', (x, W, H-DEP-20)); lid.add('pad', (x, W-5, H), w=18, h=10)
     hs, hlen = handle_shape()
     HD = [('뚜껑', lid, np.array([L/2, W/2, H]), np.array([0, 1., 0]), np.array([0, 0, 1.])),
           ('옆 x0', endL, np.array([0, W/2, ZB+Hw*.78]), np.array([0, 1., 0]), np.array([-1., 0, 0])),
-          ('옆 x1050', endR, np.array([L, W/2, ZB+Hw*.78]), np.array([0, -1., 0]), np.array([1., 0, 0]))]
+          ('옆 x1080', endR, np.array([L, W/2, ZB+Hw*.78]), np.array([0, -1., 0]), np.array([1., 0, 0]))]
     for nm, Pn, c, along, out in HD:
         for s in (-1, 1):
             for d in (-7, 7): Pn.add('ins_n', c+along*(s*(hlen/2-12.5)+d))
@@ -232,7 +231,7 @@ def main(no_slice=False):
     # ---- 부품 자리
     it = IT; w1 = it['wing1']
     # 날개 2 높이: 날개 1 과 6 mm 이상, 위 받침대가 날개 1 위로 5 mm 이상 (두 받침 자리에서)
-    SX = (180.0, 880.0)
+    SX = (180.0, 900.0)
     def w2_at(dz): return it['_w2base'].translate([0, 0, dz])
     dz = 60.0
     while True:
@@ -245,47 +244,49 @@ def main(no_slice=False):
         if ok: break
         dz += 1.0
     w2 = w2_at(dz); it['wing2'] = w2
-    vp1 = it['_vp'].translate([DEP+215.0, YD+DEP+20.0, ZS+DEP+6]); vz = 22.0
+    VX = 12.0; LX = DEP+372.0; FX = 720.0      # 12-24 선반 위 자리 앞 끝: V 판 / 다리 두 벌 (겹침) / 앞 프롭
+    vp1 = it['_vp'].translate([DEP+VX, YD+DEP+20.0, ZS+DEP+6]); vz = 22.0
     while True:
         vp2 = vp1.translate([0, 0, vz]); ok = vp1.min_gap(vp2, 30) >= 6
         if ok:
-            for x0 in (DEP+215+60, DEP+215+270):
+            for x0 in (DEP+VX+60, DEP+VX+270):
                 _, inf = arch('t', vp1, vp2, x0, ZS+DEP, YD+DEP+2, W-DEP-2)
                 if inf['띠_아래부품_틈'] < 4: ok = False
         if ok: break
         vz += 1.0
     it['vp1'], it['vp2'] = vp1, vp2
-    lb = it['legF'].bounding_box(); it['legF'] = it['legF'].translate([DEP+8-lb[0], YD+DEP+12-lb[1], ZS+DEP-lb[2]])
-    lb = it['legR'].bounding_box(); it['legR'] = it['legR'].translate([L-DEP-8-lb[3], YD+DEP+12-lb[1], ZS+DEP-lb[2]])
+    lb = it['legR'].bounding_box(); it['legR'] = it['legR'].translate([LX-lb[0], YD+DEP+50-lb[1], ZS+DEP+.5-lb[2]]); r_ = it['legR'].bounding_box()
+    lb = it['legF'].bounding_box(); it['legF'] = it['legF'].translate([(r_[0]+r_[3]-lb[0]-lb[3])/2, (r_[1]+r_[4]-lb[1]-lb[4])/2, r_[5]+1-lb[2]])      # 뒤 다리 위에 (사이 펠트 1 mm)
     # 상자 대신 (크기 = storage_parts.json, 폭·두께 추정)
     PX = ((DEP+32, DEP+32+457), (L-DEP-32-457, L-DEP-32))
     for i, (a, b) in enumerate(PX):
         it[f'prop{2*i+1}'] = M.box(a, b, 530, 550, ZB+4, ZB+54); it[f'prop{2*i+2}'] = M.box(a, b, 556, 576, ZB+4, ZB+54)
     it['spar'] = M.cyl((120, 591, ZB+16), (930, 591, ZB+16), 20)
-    it['fprop'] = M.box(600, 854, 560, 620, ZS+DEP+5, ZS+DEP+45); it['wrench'] = M.box(620, 700, 660, 680, ZS+DEP+5, ZS+DEP+9)
+    it['fprop'] = M.box(FX, FX+254, 560, 620, ZS+DEP+5, ZS+DEP+45); it['wrench'] = M.box(FX+20, FX+100, 660, 680, ZS+DEP+5, ZS+DEP+9)
     # ---- 받침
     cr = []; cinfo = {}
     for k, x0 in enumerate(SX):
         r, inf = arch(f'J_날개받침_{k+1}', w1, w2, x0, ZB, 14, YD-2); cr += [(n, p, x, T, '받침') for n, p, x, T in r]; cinfo[f'날개 받침 {k+1} (x {x0})'] = inf
-    for k, x0 in enumerate((DEP+215+60, DEP+215+270)):
+    for k, x0 in enumerate((DEP+VX+60, DEP+VX+270)):
         r, inf = arch(f'K_V판받침_{k+1}', vp1, vp2, x0, ZS+DEP, YD+DEP+2, W-DEP-2); cr += [(n, p, x, T, '받침') for n, p, x, T in r]; cinfo[f'V 판 받침 {k+1} (x {x0})'] = inf
-    for k, x0 in enumerate((125.0, 300.0, 700.0)):
+    for k, x0 in enumerate((173.0, 348.0, 748.0)):
         c, inf = saddle(f'L_몸통받침_{k+1}', it['body'], x0, ZB, 606, W-DEP-2, cheek=4, ch_h=20 if k < 2 else 12)
         cr.append((*c, '받침')); cinfo[f'몸통 받침 {k+1} (x {x0})'] = inf
     comb = unary_union([sbox(527, ZB, 603.5, ZB+4), sbox(527, ZB, 529, ZB+36), sbox(551, ZB, 555, ZB+36), sbox(577, ZB, 580.5, ZB+36), sbox(601.5, ZB, 603.5, ZB+22), sbox(580, ZB, 602, ZB+5)])
     for k, x0 in enumerate((PX[0][0]+120, PX[0][1]-130, PX[1][0]+130, PX[1][1]-120)): cr.append((f'M_프롭빗_{k+1}', comb, x0, 10.0, '받침'))
     ucr = lambda y0, y1, z0, h: unary_union([sbox(y0-6, z0, y1+6, z0+5), sbox(y0-6, z0, y0-1, z0+5+h), sbox(y1+1, z0, y1+6, z0+5+h)])
-    cr += [('N_앞프롭받침_1', ucr(560, 620, ZS+DEP, 15), 640.0, 10.0, '받침'), ('N_앞프롭받침_2', ucr(560, 620, ZS+DEP, 15), 800.0, 10.0, '받침'),
-           ('N_렌치집게', ucr(660, 680, ZS+DEP, 6), 640.0, 40.0, '받침')]
+    cr += [('N_앞프롭받침_1', ucr(560, 620, ZS+DEP, 15), FX+40, 10.0, '받침'), ('N_앞프롭받침_2', ucr(560, 620, ZS+DEP, 15), FX+200, 10.0, '받침'),
+           ('N_렌치집게', ucr(660, 680, ZS+DEP, 6), FX+40, 40.0, '받침')]
     for n, p, x0, T, g in cr:
         m, Tm = prof_to_x(p, x0, T); parts.append((n, m, Tm, dict(grp=g, size=[round(v, 1) for v in np.ptp(np.array(p.bounds).reshape(2, 2), 0)]+[T])))
-    for key in ('legF', 'legR'):      # 다리: 네 귀 ㄱ 턱
-        b = it[key].bounding_box(); x0, y0, x1, y1 = b[0]-1.5, b[1]-1.5, b[3]+1.5, b[4]+1.5
+    LTH = 78.0
+    for key in ('legR',):      # 다리: 네 귀 ㄱ 턱 (두 벌을 겹쳐 같이 잡음)
+        bF, bR = it['legF'].bounding_box(), it['legR'].bounding_box(); b = [min(bF[i], bR[i]) if i < 3 else max(bF[i], bR[i]) for i in range(6)]; x0, y0, x1, y1 = b[0]-1.5, b[1]-1.5, b[3]+1.5, b[4]+1.5
         Lsh = Polygon([(0, 0), (22, 0), (22, 4), (4, 4), (4, 22), (0, 22)])
         for q, (cx, cy, rot) in enumerate(((x0, y0, 0), (x1, y0, 90), (x1, y1, 180), (x0, y1, 270))):
             g = affinity.rotate(affinity.translate(Lsh, -4, -4), rot, origin=(0, 0))
-            m = ext(g, 14.0); c, s = math.cos(math.radians(0)), 0
-            parts.append((f'O_다리턱_{"앞뒤"[key == "legR"]}_{q+1}', m, np.c_[np.eye(3), [cx, cy, ZS+DEP]], dict(grp='받침', size=[22, 22, 14])))
+            m = ext(g, LTH); c, s = math.cos(math.radians(0)), 0
+            parts.append((f'O_다리턱_{q+1}', m, np.c_[np.eye(3), [cx, cy, ZS+DEP]], dict(grp='받침', size=[22, 22, LTH])))
     # 손잡이 · 경첩 · 걸쇠
     for nm, Pn, c, along, out in HD:
         a = along; up = out; side = np.cross(a, up)      # 출력 자세: x = 손잡이 길이, y = 높이 (바깥), z = 폭 22
@@ -433,7 +434,7 @@ def viewer(parts, WM, items_w):
              dict(n='몸통 묶음 (꼬리관·가운데 블록 붙은 채) 을 몸통 받침 3 개 위에. 가운데 블록은 공중 (닿는 곳 없음)', mv=['body']),
              dict(n='리프트 프롭 4 (세워서 빗에) + 안쪽 스파 (빗 홈)', mv=['props', 'spar']),
              dict(n='선반 5 장을 턱 위에 얹음', mv=['shelf']),
-             dict(n='다리 앞·뒤 한 벌을 선반 귀 턱 안에', mv=['legF', 'legR']),
+             dict(n='다리 뒤 한 벌, 그 위에 앞 한 벌을 선반 귀 턱 안에 (발 스펀지 붙은 채, 사이 펠트 1 mm, 끈)', mv=['legF', 'legR']),
              dict(n='V 판 1 을 V 받침 위에', mv=['vp1']),
              dict(n='V 위 받침대 2 개', mv=['vbar']),
              dict(n='V 판 2', mv=['vp2']),
@@ -456,8 +457,8 @@ def readme(res):
            '2. 벽 18 + 칸막이 5: 같은 방법으로 긴 판 5 장 (뒷벽·앞벽·옆벽 2·칸막이) 만들기.',
            '3. 모든 인서트 (M3 열 인서트) 를 인두로: 벽 밑 · 옆벽 가장자리 · 칸막이 끝 · 경첩·걸쇠·손잡이 자리 (뚜껑 위, 뒷벽, 앞벽, 옆벽 바깥).',
            '4. 벽 세우기: 바닥 밑에서 M3x12 (머리 자리 있음) 로 벽 밑 인서트에 조임. 세로 모서리는 긴 벽 바깥에서 M3x12 -> 옆벽 가장자리 인서트. 칸막이는 옆벽 바깥에서.',
-           '5. 받침 붙이기 (접착, 자리는 3D 보기·읽어보기 아래 표): 날개 받침 문 2 (x 180, 880), 몸통 받침 3 (x 125, 300, 700), 프롭 빗 4, 선반 턱 10 (z 99~107). 받침 위에 펠트 1 mm.',
-           '6. 선반 5 장은 붙이지 않음 (얹기). 선반 위에 V 판 받침 문 2, 다리 귀 턱 8, 앞 프롭 받침 2, 렌치 집게 접착.',
+           '5. 받침 붙이기 (접착, 자리는 3D 보기·읽어보기 아래 표): 날개 받침 문 2 (x 180, 900), 몸통 받침 3 (x 173, 348, 748), 프롭 빗 4, 선반 턱 10 (z 99~107). 받침 위에 펠트 1 mm.',
+           '6. 선반 5 장은 붙이지 않음 (얹기). 선반 위에 V 판 받침 문 2, 다리 귀 턱 4, 앞 프롭 받침 2, 렌치 집게 접착.',
            '7. 뚜껑 20 장 붙여 한 판으로. 경첩 3 (벽 쪽 M3x12 2, 뚜껑 쪽 M3x12 2, 축 M3x40 + 나일록 너트), 걸쇠 3 (M3x12 + 와셔, 돌려서 잠금), 손잡이 3 (뚜껑 1, 옆 2; 각 M3x12 4).',
            '8. 넣는 순서 = 3D 보기 단계 (날개 오른쪽 -> 위 받침대 -> 날개 왼쪽 -> 몸통 -> 프롭·스파 -> 선반 -> 다리 -> V 판 -> 앞 프롭·렌치 -> 뚜껑).', '',
            '[살 것]',
