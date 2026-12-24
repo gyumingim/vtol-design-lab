@@ -10,14 +10,14 @@ def gci(h, f):      # h·f: 촘촘 -> 거침. Celik 외 (2008), 안전 계수 1.
     pu = float(np.clip(p, .5, 2.)); ex = f[0]-e21/(r21**pu-1); return dict(차수=float(p), 쓴차수=pu, 단조=conv, 외삽=float(ex), GCI_pct=float(125*abs(e21/f[0])/(r21**pu-1)), 값=list(map(float, f)))
 def nh(ns): return [n**(-1/3) for n in ns]
 if __name__ == '__main__':
-    D = {n.name: get(n.name) for n in sorted(W3.iterdir()) if (n/'done.json').exists() and n.name.split('_')[0] in 'U25 U20 U16 A25 A20 A16 fair noleg pac pal cone blk combo'.split()}; O = {'풀이': D, 'GCI': {}}
+    D = {n.name: get(n.name) for n in sorted(W3.iterdir()) if (n/'done.json').exists() and n.name.split('_')[0] in 'U25 U20 U16 A25 A20 A16 fair fair2 noleg pac pal cone blk combo T20 V20'.split()}; O = {'풀이': D, 'GCI': {}}
     for g, k in (('U', '날개만'), ('A', '전 기체')):
         L = [f'{g}{i}_SA_a3' for i in (16, 20, 25)]
         if all(n in D for n in L):
             hh = nh([D[n]['마디'] for n in L]); O['GCI'][k] = {q: gci(hh, [D[n][q] for n in L]) for q in ('CL', 'CD', 'Cm')}
             if g == 'A': O['GCI'][k].update({f'CD({p})': gci(hh, [D[n]['부위CD'][p] for n in L]) for p in PARTS})
     b = D.get('A20_SA_a3'); m = total(3., cfg=dict(propA=0., propA0=0., propN=0., misc=0., surf=1.), parts=True); O['모델_a3_프롭없음'] = dict(CL=m['CL'], CD=m['CD'], Cm=m['Cm'], 부위={k: v['CD'] for k, v in m['parts'].items()})
-    if b: O['형상'] = {n.split('_')[0]: dict(dCD=D[n]['CD']-b['CD'], dN69=(D[n]['CD']-b['CD'])*Q69, dCL=D[n]['CL']-b['CL'], dCm=D[n]['Cm']-b['Cm'], 부위dCD={p: D[n]['부위CD'].get(p, 0.)-b['부위CD'].get(p, 0.) for p in set(D[n]['부위CD']) | set(b['부위CD'])}) for n in D if n.split('_')[0] in ('fair', 'noleg', 'pac', 'pal', 'cone', 'blk', 'combo') and n.endswith('a3')}
+    if b: O['형상'] = {n.split('_')[0]: dict(dCD=D[n]['CD']-b['CD'], dN69=(D[n]['CD']-b['CD'])*Q69, dCL=D[n]['CL']-b['CL'], dCm=D[n]['Cm']-b['Cm'], 부위dCD={p: D[n]['부위CD'].get(p, 0.)-b['부위CD'].get(p, 0.) for p in set(D[n]['부위CD']) | set(b['부위CD'])}) for n in D if n.split('_')[0] in ('fair', 'fair2', 'noleg', 'pac', 'pal', 'cone', 'blk', 'combo') and n.endswith('a3')}
     save('s5_rans.json', dict(stamp(풀이='SU2 8.5.0 INC_RANS, SA, FDS+MUSCL, Venkat K 2, Green-Gauss, 69 km/h, 받음각 3도 (몸 기준)'), **O))
     for n, r in D.items(): print(n, r['마디'], r['반복'], {k: round(r[k], 4) for k in ('CL', 'CD', 'Cm')}, '흔들림', round(r['CD흔들림'], 5), '기울기/100', round(r['CD기울기_100반복'], 5), 'rms', [round(x, 1) for x in r['rms압력']], {k: round(v, 4) for k, v in r['부위CD'].items()})
     print(json.dumps(O['GCI'], ensure_ascii=False)[:3000]); print({k: {a: (round(v, 4) if not isinstance(v, dict) else {x: round(y, 4) for x, y in v.items()}) for a, v in q.items()} for k, q in O.get('형상', {}).items()}); print(O['모델_a3_프롭없음'])
