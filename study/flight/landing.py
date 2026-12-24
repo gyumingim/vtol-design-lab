@@ -1,6 +1,6 @@
 """F7 착지 몬테카를로 (PREREG 4절). python landing.py [rough] -> landing_loads.json (구조 담당용), results/landing_samples.csv.gz (낱낱 값), results/F7.json"""
 import pin, sys, time, datetime, gzip, io, multiprocessing as mp; from sim import *; from tests import plant_, ctl0, wil, _B
-SEED = 50000; FEETN = ['앞오른쪽', '앞왼쪽', '뒤오른쪽', '뒤왼쪽']
+SEED = 2_500_000; FEETN = ['앞오른쪽', '앞왼쪽', '뒤오른쪽', '뒤왼쪽']
 COL = 'i payload_kg wind6_mps wind_dir_deg yaw_deg weathervane slope_n_deg slope_e_deg mu dm_kg dcg_mm kt soc rho bias_roll_deg bias_pitch_deg bias_vn bias_ve bias_vd'.split()
 OUT = 'result touched v_down v_side tilt_deg v_fwd_body v_right_body pitch_rel_deg roll_rel_deg p_dps q_dps r_dps wind_at_touch pos_err_m Ftot_peak_N t_peak_s F_FR F_FL F_RR F_RL Fx_body Fy_body Fz_body foot_peak_N f1_FR f1_FL f1_RR f1_RL f1_Fx f1_Fy f1_Fz stroke_max_mm tilt_max_deg pk_FR pk_FL pk_RR pk_RL st_FR st_FL st_RR st_RL strike_mask rest_tilt_deg'.split()
 def draw(i, k=1.):

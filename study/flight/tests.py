@@ -1,6 +1,6 @@
 """본 시험 F2~F6, F8, F9 (PREREG.md). python tests.py F2 F3 ... | all  -> results/<ID>.json (+ 낱낱 값 results/raw_<ID>.json).  일꾼 2개."""
 import pin, sys, time, datetime, itertools, multiprocessing as mp; from sim import *; import trim as TR
-G0 = gains(); SEED = 20000; PASS = dict(pos=2., tilt=30., yaw=10., sat=.05)
+G0 = gains(); SEED = 2_000_000; TUNE_SEED = 20000; PASS = dict(pos=2., tilt=30., yaw=10., sat=.05)
 _B = {}
 def plant_(**k):
     key = json.dumps(k, sort_keys=True); 
@@ -27,7 +27,7 @@ def okh(S): T = max(S[7], 1e-9); return S[0] == 0 and S[3] <= PASS['pos'] and S[
 def why(S):
     T = max(S[7], 1e-9); return [n for n, b in (('잃음', S[0] != 0), ('자리', S[3] > PASS['pos']), ('기울기', S[5] > PASS['tilt']), ('기수', S[6] > PASS['yaw']), ('포화', S[8]/T > PASS['sat'])) if b]
 def save(n, R, raw=None):
-    a = load_aero(); meta = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=dict(sha=a['sha'], 만든시각=a['made'], 판=a['ver']), 이득='gains.json', 씨앗='%d 부터' % SEED, 스크립트='tests.py '+n); (H/f'results/{n}.json').write_text(json.dumps(dict(meta=meta, **R), ensure_ascii=False, indent=1, default=float), encoding='utf8')
+    a = load_aero(); meta = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=dict(sha=a['sha'], 만든시각=a['made'], 판=a['ver']), 이득='gains.json', 씨앗='%d 부터 (고친 뒤 새 씨앗)' % SEED, 제어기고친횟수=1, 스크립트='tests.py '+n); (H/f'results/{n}.json').write_text(json.dumps(dict(meta=meta, **R), ensure_ascii=False, indent=1, default=float), encoding='utf8')
     if raw is not None: (H/f'results/raw_{n}.json').write_text(json.dumps(raw, ensure_ascii=False, default=float), encoding='utf8')
 KM = 3.6
 def F2():
@@ -85,6 +85,16 @@ def F5():
 def F6():
     J = [dict(tag=[p, nm], plant=dict(payload=p, soc=.35), fly=dict(start='cruise', h=60., T=120., prog=(2, -1, -1, 3, 1, 1), fl=(4, 2, 5., .5, 0), wind=w, seed=SEED)) for p in (0., .32) for nm, w in (('바람 0', (0, 0, 0, 0)), ('맞바람 5', (-5, 0, 5, 1)), ('뒤바람 5', (5, 0, 5, 1)), ('옆바람 5', (0, 5, 5, 1)))]; r = pmap(J, chunk=2); R = {f"짐 {int(x['tag'][0]*1000)} g, {x['tag'][1]}": dict(잃음=x['S'][0], 착지=bool(x['S'][29]), 활공중가장느린kmh=round(x['S'][18]*KM, 1), 받음각최대=round(x['S'][34], 1), 높이잃음_뒤로m=round(x['S'][31]-x['S'][20], 1) if not x['S'][29] else '착지함', 닿는속도=round(x['TD'][1], 2), 기울기=round(x['TD'][3], 1), 쓴전기몫_합=round(.35+x['y'][21]/5., 2), 모터최대몫=round(x['S'][14], 2)) for x in r}
     J = [dict(tag=[p, v], plant=dict(payload=p), fly=dict(start='cruise', h=40., T=60., prog=(2, -1, -1, 3, 0, 0), fl=(4, 2, 1., .1, 0), seed=SEED)) for p in (0., .32) for v in (0,)]; r2 = pmap(J); R['리프트도 못 쓸 때 활공 착지 (바람 0)'] = {f"짐 {int(x['tag'][0]*1000)}": dict(내려오는속도=round(max(x['TD'][1], x['S'][33]), 2), 앞으로kmh=round(x['S'][18]*KM, 1), 잃음코드=x['S'][0]) for x in r2}; save('F6', R, [dict(tag=x['tag'], S=x['S'], TD=x['TD'][:14]) for x in r+r2]); print(json.dumps(R, ensure_ascii=False, default=float))
+def F6R():
+    """고친 F6 을 새 조건에서: 무작위 200번 (PREREG 12-25 03:06)"""
+    rng = np.random.default_rng(SEED+7); J = []
+    for i in range(200):
+        j = mission(i, rng, (0., .32)[i % 2]); q = dict(높이=rng.uniform(40, 100), soc=rng.uniform(.2, .5), 알아챔=rng.uniform(.2, 1.), 때=rng.uniform(3, 8)); f = j['fly']; J.append(dict(tag=j['tag']+[q], plant=dict(j['plant'], soc=q['soc']), ctl=j['ctl'], fly=dict(start='cruise', h=q['높이'], T=180., prog=(2, -1, -1, 3, 1, 1), fl=(4, 2, q['때'], q['알아챔'], 0), wind=f['wind'], seed=SEED+7000+i)))
+    r = pmap(J); C = {k: [] for k in ('잃음 없음', '땅에 멈춤', '닿는 속도 2.13 이하', '기울기 15도 이하', '전기 80 % 이하')}; v = []
+    for x, j in zip(r, J):
+        S = x['S']; e = j['plant']['soc']+x['y'][21]/5.; v.append((x['TD'][1], x['TD'][3], e, S[14])); [C[k].append(bool(b)) for k, b in zip(C, (S[0] == 0, S[29], x['TD'][1] <= 2.13, x['TD'][3] <= 15, e <= .8))]
+    A = np.array(list(C.values())); n = len(r); k = int(A.all(0).sum()); v = np.array(v); R = dict(n=n, 전부합격=k, 전부합격_95구간=wil(k, n), 항목별={q: int(sum(b)) for q, b in C.items()}, 닿는속도=pct(v[:, 0], (5, 50, 95, 100)), 기울기=pct(v[:, 1], (5, 50, 95, 100)), 전기몫=pct(v[:, 2], (5, 50, 95, 100)), 불합격=[r[i]['tag'] for i in np.where(~A.all(0))[0]][:20])
+    save('F6R', R, [dict(tag=x['tag'], S=x['S'], TD=x['TD'][:14]) for x in r]); print(json.dumps(R, ensure_ascii=False, default=float))
 def F8():
     J = [dict(tag=[p, s, kt, u], plant=dict(payload=p, soc=s, kt=kt), ctl={}, fly=dict(h=10., T=25., score=10., wind=(0, u, 0, 0), seed=SEED)) for p in (0., .32) for s in (.2, .5, .8, .9) for kt in (1., .9) for u in (0, 5, 8)]; r = pmap(J); R = {}
     for x in r: p, s, kt, u = x['tag']; P = plant_(payload=p, soc=s, kt=kt); S = x['S']; T = S[7]; R[f"짐 {int(p*1000)} g, 쓴 몫 {s}, 추력 {int(kt*100)} %, 옆바람 {u} m/s"] = dict(합격=okh(S), 걸린것=why(S), 전압=round(S[26], 2), 모터평균몫=round(S[24]/T, 2), 추력무게비_80pct=round(4*tmax(P, S[26], .8)/P.m/G, 2), 추력무게비_100pct=round(4*tmax(P, S[26], 1.)/P.m/G, 2))
@@ -100,4 +110,4 @@ def F9():
     R['추가 (사후): 구름 10도에서 되돌아오기'] = X
     save('F9', R, [dict(tag=x['tag'], S=x['S']) for x in r]); [print(k, v) for k, v in R.items()]
 if __name__ == '__main__':
-    for n in (sys.argv[1:] if sys.argv[1] != 'all' else ['F2', 'F3', 'F4', 'F5', 'F6', 'F8', 'F9']): t = time.time(); print('=====', n, flush=True); globals()[n](); print(n, round(time.time()-t), 's', flush=True)
+    for n in (sys.argv[1:] if sys.argv[1] != 'all' else ['F2', 'F3', 'F4', 'F5', 'F6', 'F6R', 'F8', 'F9']): t = time.time(); print('=====', n, flush=True); globals()[n](); print(n, round(time.time()-t), 's', flush=True)
