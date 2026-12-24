@@ -43,7 +43,7 @@ def skin_sec(V, F, x, ax, walls):      # 도형을 잘라 벽 (walls x 0.5) 만 
     for l in sorted((Polygon(l[:, ix]).buffer(0) for l in s.discrete), key=lambda q: -q.area): g_ = g_.symmetric_difference(l)
     w = unary_union([q.difference(q.buffer(-.5*walls)) for q in getattr(g_, 'geoms', [g_]) if q.area > 2]); A, a, b, Ia, Ib, Iab = TS.prop(w)      # Ia = b 방향 (z) 휨, Ib = a 방향
     big = max(getattr(g_, 'geoms', [g_]), key=lambda q: q.area); O = Polygon(big.exterior); return dict(A=A, I=Ia, Iy=Ia, Iz=Ib, J=4*O.area**2*walls*.5/O.exterior.length, ca=a, cb=b, bounds=big.bounds, Am=O.area, per=O.exterior.length)
-def walls_body(x): return 3 if 96 <= x < 132 else 2 if 90 <= x < 96 or 132 <= x < 200 or 252 <= x < 281 else 1 if x < 291.75 else 2 if x < 465 else 3
+import make_v3 as _MV; walls_body = _MV.body_walls; J1, J2 = P['BCUT'][1:3]; XF = (121, 284)      # 다리 힘을 넣는 몸통 마디 (앞 / 뒤 틀 가로대)
 def model(skin=True, wing_geo=None):
     f = Frame(); O = g['geo']; S = {}
     # 날개: 스파와 껍질을 같은 자리 (스파 축) 에서 나란히. 껍질 굽힘은 자기 중심 둘레 값만 (어긋남 무시)
@@ -71,8 +71,8 @@ def model(skin=True, wing_geo=None):
             for a, b in zip(xm[:-1], xm[1:]): f.beam(bx(a), bx(b), pipe(25, 23), CF, '붐관 Ø25/23 바깥쪽')
             f.rigid(bx(xs[-1]), bx(xm[0]), (1e6,)*3+(JS['fold'],)*3)
     # 몸통
-    xb = [-63.75, -30, 20, 60, 90, 114, 132, 150, 164, 182.6, 200, 235, 266, 291.75, 311, 340, 379, 420, 453.75, 465, 510, 552, 590, 630]; sb = {}; bod = O['body_notube']
-    for x in xb: xx = min(max(x, -60), 626)+(.7 if x in (114, 291.75, 465) else 0); sb[x] = skin_sec(*bod, xx, 0, walls_body(x))
+    xb = [-63.75, -30, 20, 60, J1, 100, 121, 132, 150, 164, 182.6, 200, 235, 266, 284, J2, 340, 379, 420, 453.75, 465, 510, 552, 590, 630]; sb = {}; bod = O['body_notube']
+    for x in xb: xx = min(max(x, -60), 626)+(.7 if x in (J1, J2, 465) else 0); sb[x] = skin_sec(*bod, xx, 0, walls_body(x))
     S['body'] = sb; ZC = 43.
     for a, b in zip(xb[:-1], xb[1:]):
         f.n(('f', a), (a, 0, ZC)); f.n(('f', b), (b, 0, ZC)); q = dict(sb[b] if walls_body(b) <= walls_body(a) else sb[a]); m = (a+b)/2
@@ -178,20 +178,17 @@ def cases(f, M):
     Rz = 15.6*W; xl = (LEG[0][0], LEG[1][0]); wf = (xl[1]-xc[0])/(xl[1]-xl[0])
     def land(nz, ny):
         c = mk()
-        for i, k in ((0, 90), (1, 311)):
+        for i, k in enumerate(XF):
             for s in (1, -1): w = (wf, 1-wf)[i]/2; c.add(('f', k), (xl[i], s*LEG[i][1], ZG), (0, ny*W*w, nz*W*w))
         return c
     O['하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)'] = land(15.6, 2.)
     O['V 꼬리 피치 100 km/h + 3.8 g'] = nose(tail(mk().wing(n*W+2*Fp*math.cos(gm)), -Fp, -Fp))      # 꼬리를 아래로 누름 + 관성도 아래로 = 나쁜 쪽 (손 계산과 같음)
     O['V 꼬리 요 100 km/h (옆미끄럼)'] = tail(mk().wing(W), -Fp, Fp)
-    def foot(n, my, pay, one=True, mx=0.):
-        Mx = M+[(('f', 235), (202.5, 0, -22.), pay)] if pay else M; c = Case(f, Mx); Fz = n*(W+pay*G0)
-        for i, k in ((0, 90), (1, 311)):
-            for s in ((1,) if one else (1, -1)):
-                if one and i == 1: continue
-                c.add(('f', k), (LEG[i][0], s*121.5, -125.75), (mx*Fz, my*Fz, Fz))
+    def foot(q):      # C.LAND 한 줄: (g, 앞뒤 마찰, 옆 마찰, 발, 눌림, 짐)
+        ng, mx, my, ft, sl, pay = q; Mx = M+[(('f', 235), (202.5, 0, -22.), pay)] if pay else M; c = Case(f, Mx); ff = C.landfeet(q); Fz = ng*(W+pay*G0)/len(ff)
+        for i, s in ff: c.add(('f', XF[i]), (LEG[i][0], s*121.5, ZG+sl), (C.landmx(q, i)*Fz, my*Fz, Fz))
         return c
-    O['한 발 3 g + 옆 끌림 0.4'] = foot(3., .4, 0); O['한 발 3 g + 옆 끌림 0.4 + 짐 500 g'] = foot(3., .4, .5); O['네 발 15.6 g + 뒤로 끌림 0.4'] = foot(15.6/4, 0, 0, False, .4); O['네 발 15.6 g + 뒤로 끌림 0.4 + 짐 500 g'] = foot(15.6/4, 0, .5, False, .4); O['네 발 15.6 g + 앞으로 끌림 0.4 + 짐 500 g'] = foot(15.6/4, 0, .5, False, -.4)
+    for k, q in {**C.LAND, **C.REAL}.items(): O[k] = foot(q)
     return {k: v.run() for k, v in O.items() if v is not None}, dict(W=W, 판힘N=Fp)
 def hand_check(M):      # 손 계산과 같은 가정: 껍질 0, 붐 무게가 덜어 주지 않음, 몸통 반폭 52.5
     import spar_2m as SP; W = sum(q[2] for q in M); a = SP.calc(1000., W, 0., D=14., d=12., yo=905.4, n=3.8); f, _ = model(skin=False); m = [q for q in M if q[0][0] != 'b' and q[0][0] != 'w']; k = W/sum(q[2] for q in m); m = [(x, r, w*k) for x, r, w in m]; c = Case(f, m).wing(3.8*W*G0).run(); return a, c.stress(), c
@@ -200,7 +197,7 @@ def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=4e-5, zeta=.03, nm_=60):
     import scipy.linalg as sl; X, Fu, Fd, _ = cv; N = len(f.X); Mm = np.zeros((6*N, 6*N)); hs = []
     for k, r, m in M: i = f.key[k]; d = np.array(r)-f.X[i]; H = np.zeros((3, 6)); H[:, :3] = np.eye(3); H[:, 3:] = -np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]]); Mm[6*i:6*i+6, 6*i:6*i+6] += m*H.T@H
     Mm *= 1e-3; Mm += np.diag(np.tile([1e-7]*3+[1e-3]*3, N)); K = f.K.copy(); mt = sum(q[2] for q in M)
-    for i, k in ((0, 90), (1, 311)):
+    for i, k in enumerate(XF):
         for s in (1, -1): j = f.key[('f', k)]; d = np.array([LEG[i][0], s*LEG[i][1], ZG])-f.X[j]; h = np.zeros(6*N); h[6*j+2] = 1; h[6*j+3:6*j+6] = np.cross(d, [0, 0, 1.]); hs.append(h)
     j = f.key[('f', 182.6)]; K[range(6*j, 6*j+6), range(6*j, 6*j+6)] += [1, 1, 1e-3, 1e4, 1e4, 1e4]      # 떠다님 막기 (아주 약함)
     w2, V = sl.eigh(K, Mm, subset_by_index=[0, nm_-1]); w = np.sqrt(np.maximum(w2, 1e-6)); e = np.zeros(6*N); e[2::6] = 1; pe = V.T@Mm@e; qd = pe*(-v*1e3); q = np.zeros(nm_); Fg = pe*(-G0*1e3); P_ = np.array([V.T@h for h in hs])
@@ -226,7 +223,7 @@ def drop(f, M, v=2.0, stop=.030, zeta=.03, T=.16, n=1600):
     for k, r, m in M:
         i = f.key[k]; d = np.array(r)-f.X[i]; H = np.zeros((3, 6)); H[:, :3] = np.eye(3); H[:, 3:] = -np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]]); Mm[6*i:6*i+6, 6*i:6*i+6] += m*H.T@H
     Mm *= 1e-3; Mm += np.diag(np.tile([1e-7]*3+[1e-3]*3, N)); K = f.K.copy(); mt = sum(q[2] for q in M); kg = mt*v*v/stop**2/1e3; xc = sum(q[2]*q[1][0] for q in M)/mt; xl = (LEG[0][0], LEG[1][0]); wf = (xl[1]-xc)/(xl[1]-xl[0]); B = []      # 단위 N mm s, 무게 t (kg/1000)
-    for i, k in ((0, 90), (1, 311)):
+    for i, k in enumerate(XF):
         for s in (1, -1):
             j = f.key[('f', k)]; d = np.array([xl[i], s*LEG[i][1], ZG])-f.X[j]; h = np.zeros(6*N); h[6*j+2] = 1; h[6*j+3:6*j+6] = np.cross(d, [0, 0, 1.]); w = kg*(wf, 1-wf)[i]/2; K += w*np.outer(h, h); B.append((h, w))
     # 옆·앞뒤 미끄럼 막기용 아주 약한 스프링

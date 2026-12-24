@@ -1,15 +1,16 @@
 """구조 해석 2단계: 몸통 4조각 + 이음고리 + 꼬리관 (접착해 붙은 한 덩어리) 격자 유한요소. python tools/fea_body.py [칸 mm] -> results_2m/fea_body.json
 힘 = fea_global 의 경우마다: 부품 무게 x 가속도 (끈 다리·바닥·코 나사 자리), 날개 핀 힘, 꼬리관 끝 힘, 다리 자리 (배 밑 누름). 스파 통 구멍 = 스프링 받침 (양쪽 다 받는 선형 접촉)."""
 import fea_core as C, fea_grid as Q, numpy as np, pickle, json, datetime, sys, functools
-print = functools.partial(print, flush=True); G = pickle.load(open(C.WORK/'geom.pkl', 'rb')); D = pickle.load(open(C.WORK/'global.pkl', 'rb')); P = G['meta']; p = P['p']; X, Z = p['sparX'], p['sparZ']; H = p['trZ']; ZT = P['VT']['ZT']; J12 = P['BCUT'][1]
-def walls(q): x = q[:, 0]; return np.select([(x >= 96) & (x < 132), (x >= 90) & (x < 200), (x >= 252) & (x < 281), x < 291.75, x < 465], [3, 2, 2, 1, 2], 3).astype(float)
+print = functools.partial(print, flush=True); G = pickle.load(open(C.WORK/'geom.pkl', 'rb')); D = pickle.load(open(C.WORK/'global.pkl', 'rb')); P = G['meta']; p = P['p']; X, Z = p['sparX'], p['sparZ']; H = p['trZ']; ZT = P['VT']['ZT']; J12, J23 = P['BCUT'][1:3]; import make_v3 as MV; LAND = {**C.LAND, **C.REAL}
+def walls(q): x = q[:, 0]; c1, c2, c3 = P['BCUT'][1:4]; return np.select([(x >= c1-18) & (x < c1+20), (x >= c1-24) & (x < 200), (x >= 252) & (x < 281), x < c2, x < c3], [3, 2, 2, 1, 2], 3).astype(float)      # = make_v3.body_walls
+def legbox(q): return np.any([(q[:, 0] > a) & (q[:, 0] < b) & (q[:, 2] > c) & (q[:, 2] < d) for a, b, c, d in MV.LEGBOX], 0)
 WZ = __import__('make_v3').WALL3; _w0 = walls
 def walls(q):      # 12-24: 약한 곳만 벽 3줄 (make_3mf 수정 상자와 같은 자리)
     w = _w0(q); m = np.zeros(len(q), bool)
     for x0, x1, yh, z0, z1 in WZ: m |= (q[:, 0] >= x0) & (q[:, 0] < x1) & (q[:, 2] >= z0) & (q[:, 2] <= z1)
-    return np.where(m, 3., w) if 'oldwalls' not in VAR else w
-def rho(q): x = q[:, 0]; return np.where(((x > 164) & (x < 200)) | ((x > 252) & (x < 281)), .15, .05)
-def solid(q): x = q[:, 0]; return ((x > 100) & (x < 128)) | ((x > 283) & (x < 299.7)) | ((x > 461) & (x < 473))      # 고리·입술이 겹쳐 붙은 곳 = 거의 속이 참
+    return np.where(legbox(q), 4., np.where(m, 3., w)) if 'oldwalls' not in VAR else w
+def rho(q): x = q[:, 0]; return np.where(legbox(q), .4, np.where(((x > 164) & (x < 200)) | ((x > 252) & (x < 281)), .15, .05))
+def solid(q): x = q[:, 0]; return ((x > J12-MV.RING12['a']) & (x < J12+MV.RING12['b'])) | ((x > J23-9) & (x < J23+8)) | ((x > 461) & (x < 473))      # 고리·입술이 겹쳐 붙은 곳 = 거의 속이 참
 VAR = next((a[6:] for a in sys.argv if a.startswith('--var=')), '')      # 고침 견줌: walls = 뚜껑 자리 x 200~400 벽 3줄 / hatch = 뒤 뚜껑이 몸통에 붙어 같이 힘을 받음
 def walls_v(q): w = walls(q); x = q[:, 0]; return np.where((x > 200) & (x < 400), 3., w) if 'walls' in VAR else w
 def withhatch():
@@ -50,17 +51,8 @@ def loads(g, case, wt=None):
         k = inv[n]
         if k[0] in 'tv': tail_F += f; tail_M += np.cross(r-T0, f)+m
         elif k == ('f', -30): nose[0] += f; nose[1] += np.cross(r-o_n, f)+m
-        elif k[0] == 'f':      # 다리: 배 밑을 막대 윗면이 누름. 한 발로 닿는 경우는 다리 부품 해석의 누름·볼트 힘을 그대로
-            pay = .5 if '짐' in case else 0.; nm = 'front' if r[0] < 200 else 'rear'; Lg = P['LEG'][nm]; x0, x1 = Lg['pad']; four = '끌림' in case and not case.startswith('한 발')
-            if four and r[1] < 0: continue      # 두 발 힘은 y > 0 쪽에서 한꺼번에
-            if four or case.startswith('한 발'):
-                J = pickle.load(open(C.WORK/f'legforce{"4" if four else ""}{"f" if "앞으로" in case else ""}_{nm}_{pay}.pkl', 'rb')); cp = J['cp'][J['cf'] > 0]; cf = J['cf'][J['cf'] > 0]; F += g.fpoint(under(g, cp), np.stack([0*cf, 0*cf, cf], 1)); T = J['T']; fz = cf.sum(); f = f*(2 if four else 1)
-                for s in (1, -1):
-                    for bn, (bx, by, z0, z1, rr) in ((f'막대 볼트 {s}', (Lg['tb'], s*P['YB'], 5, 16, 3.4)), (f'귀 나사 {s}', (Lg['rows'][0], s*P['YS'], 9.4, 13.6, 2.4))):
-                        t = max(T[bn], 0); fz -= t; ear = '귀' in bn; k_ = (np.hypot(q[:, 0]-bx, q[:, 1]-by) < rr) & (q[:, 2] > z0) & (q[:, 2] < z1) & (np.abs(N[:, 2]) < .5) if ear else (np.hypot(q[:, 0]-bx, q[:, 1]-by) < rr) & (q[:, 2] > z0) & (q[:, 2] < z1) & (N[:, 2] > .3); k_ = k_ if k_.sum() > 6 else (np.hypot(q[:, 0]-bx, q[:, 1]-by) < rr+2) & (q[:, 2] > -.5) & (q[:, 2] < z1) & (np.abs(N[:, 2]) > .3); assert k_.sum() > 6, bn
-                        if t > 0: F += g.fpoint(q[k_], np.array([[0, 0, -t]])*g.W[k_][:, None]/g.W[k_].sum())
-                assert abs(fz-f[2]) < .15*f[2], (nm, fz, f[2]); F += g.patch((N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1), (f[0], f[1], f[2]-fz), (0, 0, 0), ((x0+x1)/2, 0, 0)); o['다리 볼트 '+nm] = {a: round(max(b, 0)) for a, b in T.items()}
-            else: x0, x1 = P['LEG']['front' if r[0] < 200 else 'rear']['pad']; F += g.patch((N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1), f, m, r)
+        elif k[0] == 'f' and case not in LAND: x0, x1 = P['LEG']['front' if r[0] < 200 else 'rear']['pad']; F += g.patch((N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1), f, m, r)
+    if case in LAND: F += legs(g, case)
     for k, r, m in c['extra']: f = m*a0(r); F += g.patch((N[:, 2] < -.9) & (np.abs(q[:, 0]-202) < 47) & (np.abs(q[:, 1]) < 33) & (q[:, 2] < 14), f, (0, 0, 0), r)      # 짐
     e = (q[:, 0] > 672) & (N[:, 0] < .5); F += g.patch(e, tail_F, tail_M, T0)
     for s_ in (22., 86.): w = (86-66)/64 if s_ == 22 else (66-22)/64; F += g.patch((N[:, 2] > .5) & (np.abs(q[:, 0]-s_) < 10) & (np.abs(q[:, 1]) < 26) & (q[:, 2] < 14), bat[0]*w, bat[1]*0, (s_, 0, 34.))
@@ -69,20 +61,38 @@ def loads(g, case, wt=None):
         fp, mp = c['link'][('f', 266), ('pin', s)]; pin = np.array([P['CP']['x'], s*49, P['CP']['z']]); r = np.hypot(q[:, 0]-P['CP']['x'], q[:, 2]-P['CP']['z']); k = (np.abs(r-5.15) < .4) & (s*q[:, 1] > 36); f, got = g.bore(1, (P['CP']['x'], P['CP']['z']), 5.15, *sorted((s*46.5, s*52.6)), (fp[0], 0, fp[2]), (0, 0, 0), tol=.4); F += f; o['핀힘N'] = max(o.get('핀힘N', 0), round(float(np.hypot(fp[0], fp[2])), 1)); assert abs(np.linalg.norm(got)-np.hypot(fp[0], fp[2])) < .1*np.hypot(fp[0], fp[2])+.5, (got, fp)
     o['꼬리관끝'] = [tail_F.round(1).tolist(), (tail_M/1e3).round(2).tolist()]; o['합힘N'] = F.sum(0).round(1).tolist(); o['코'] = [nose[0].round(1).tolist(), (nose[1]/1e3).round(2).tolist()]; return F
 o = {}
-REG = {'코 나사 자리': lambda x: x[..., 0] < 0, '배터리 뚜껑 구멍 둘레': lambda x: (x[..., 0] > 0) & (x[..., 0] < 100) | (x[..., 0] > 128) & (x[..., 0] < 160), '몸통 1-2 이음 (고리)': lambda x: (x[..., 0] > 100) & (x[..., 0] < 128), '스파 통': lambda x: (x[..., 0] > 160) & (x[..., 0] < 205), '클램프·핀 자리': lambda x: (x[..., 0] > 205) & (x[..., 0] < 285), '몸통 2-3 이음': lambda x: (x[..., 0] > 283) & (x[..., 0] < 300), '몸통 3': lambda x: (x[..., 0] > 300) & (x[..., 0] < 461), '몸통 4 (꼬리관)': lambda x: x[..., 0] > 461}
+REG = {'코 나사 자리': lambda x: x[..., 0] < 0, '배터리 뚜껑 구멍 둘레': lambda x: (x[..., 0] > 0) & (x[..., 0] < J12-14) | (x[..., 0] > J12+10) & (x[..., 0] < 160) & (x[..., 2] > 30), '몸통 1-2 이음 (고리)': lambda x: (x[..., 0] > J12-14) & (x[..., 0] < J12+10), '앞 다리 자리': lambda x: (x[..., 0] > 90) & (x[..., 0] < 160) & (x[..., 2] < 30), '뒤 다리 자리': lambda x: (x[..., 0] > 255) & (x[..., 0] < J23-9) & (x[..., 2] < 30), '스파 통': lambda x: (x[..., 0] > 160) & (x[..., 0] < 205), '클램프·핀 자리': lambda x: (x[..., 0] > 205) & (x[..., 0] < J23-9) & (x[..., 2] > 30), '몸통 2-3 이음': lambda x: (x[..., 0] > J23-9) & (x[..., 0] < J23+9), '몸통 3': lambda x: (x[..., 0] > J23+9) & (x[..., 0] < 461), '몸통 4 (꼬리관)': lambda x: x[..., 0] > 461}
 def excl(x):      # 힘을 넣은 자리 바로 옆 (스파·핀 구멍 둘레 1.5 mm, 다리 막대 자리 밑면)
-    return (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.7) | (np.hypot(x[:, 0]-P['CP']['x'], x[:, 2]-P['CP']['z']) < 6.5) | ((np.abs(x[:, 0]+21.25) < 6) & (np.minimum(np.hypot(x[:, 0]+21.25, x[:, 1]), np.hypot(x[:, 0]+21.25, x[:, 2]-H)) < 6)) | (x[:, 0] > 628) | (np.abs(x[:, 1]) < 42) & (x[:, 2] < 14) & ((np.abs(x[:, 0]-22) < 13) | (np.abs(x[:, 0]-86) < 13)) | (np.min([np.hypot(x[:, 0]-a, x[:, 1]-b) for a, b in SCR] or [np.full(len(x), 1e9)], 0) < 4.) & (x[:, 2] > 50)
-def joint(g, S):      # 이음 1-2 접착: 맞댄 면 (x 114) 과 고리 바깥 면에 걸리는 힘 / 넓이 (반지름 3 mm 평균)
-    q = g.pts(); m = g.cov > .6; r = {}; Pq, Sq = q[m], S[m]; near = np.abs(Pq[:, 0]-J12) < 20; Pq, Sq = Pq[near], Sq[near]; tr = C.cKDTree(Pq)
+    return (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.7) | (np.hypot(x[:, 0]-P['CP']['x'], x[:, 2]-P['CP']['z']) < 6.5) | ((np.abs(x[:, 0]+21.25) < 6) & (np.minimum(np.hypot(x[:, 0]+21.25, x[:, 1]), np.hypot(x[:, 0]+21.25, x[:, 2]-H)) < 6)) | (x[:, 0] > 628) | (np.abs(x[:, 1]) < 28) & (x[:, 2] < 14) & (x[:, 2] > 2.5) & ((np.abs(x[:, 0]-22) < 11) | (np.abs(x[:, 0]-86) < 11)) | (np.min([np.hypot(x[:, 0]-a, x[:, 1]-b) for a, b in SCR] or [np.full(len(x), 1e9)], 0) < 4.) & (x[:, 2] > 50)
+def joint(g, S, J, RG):      # 이음 접착 (1-2 = 고리, 2-3 = 조각 2 입술): 맞댄 면 (x = J) 과 고리·입술 바깥 면에 걸리는 힘 / 넓이 (반지름 3 mm 평균). RG = 고리 면 (점, 법선, 넓이)
+    q = g.pts(); m = g.cov > .6; r = {}; Pq, Sq = q[m], S[m]; near = np.abs(Pq[:, 0]-J) < 24; Pq, Sq = Pq[near], Sq[near]; tr = C.cKDTree(Pq)
     def tract(pt, n):
         i = tr.query_ball_point(pt, 3., workers=2); T = np.array([Sq[a].mean(0) if len(a) else np.zeros(6) for a in i]); M = np.empty((len(T), 3, 3))
         for k, (a, b) in enumerate(C.VOI): M[:, a, b] = M[:, b, a] = T[:, k]
         t = np.einsum('kij,kj->ki', M, n); sn = (t*n).sum(1); tau = np.linalg.norm(t-sn[:, None]*n, axis=1); return sn, tau, sn/2+np.hypot(sn/2, tau)
-    dR, _ = g.ringtree.query(Pq); b = (np.abs(Pq[:, 0]-J12) < .3) & (dR > 2.2); pt = Pq[b][::3]; sn, tau, e = tract(pt, np.tile([1., 0, 0], (len(pt), 1))); j = e.argmax(); r['맞댄 면'] = dict(MPa=round(float(e[j]), 2), 안전율=round(float(C.S_BOND/e[j]), 2), 자리=pt[j].round(1).tolist())
-    sn, tau, e = tract(g.ringP, g.ringN); j = e.argmax(); r['고리 면'] = dict(MPa=round(float(e[j]), 2), 안전율=round(float(C.S_BOND/e[j]), 2), 자리=g.ringP[j].round(1).tolist(), 평균전단=round(float(np.average(tau, weights=g.ringW)), 2)); return r
-def ringpts(g):      # 고리 바깥 면 (접착 면) 점
-    P_, N_, W_ = Q.surf_samples(*G['geo']['col1'], 1.5); yz = P_[:, 1:]-[0, 43.]; k = (np.abs(N_[:, 0]) < .3) & ((N_[:, 1:]*yz).sum(1) > 0); P_ = P_+N_*.07; g.ringtree = C.cKDTree(P_[k]); k &= np.random.default_rng(0).random(len(k)) < .3; g.ringP, g.ringN, g.ringW = P_[k], N_[k], W_[k]
-SUB = {'꼬리 쪽 윗면·꼬리관 받침': ((405, 480), (-60, 60), (38, 75)), '뒤 뚜껑 구멍 뒤 모서리': ((340, 405), (-60, 60), (25, 95)), '뒤 뚜껑 구멍 앞 모서리': ((186, 240), (-60, 60), (55, 95)), '몸통 2-3 이음·뒤 다리 자리': ((262, 335), (-60, 60), (-2, 30)), '배터리 구멍 앞 모서리·코 나사': ((-40, 20), (-60, 60), (40, 95)), '핀 구멍·클램프 벽': ((250, 283), (30, 60), (50, 95)), '앞다리 안쪽 받침': ((82, 135), (15, 60), (-2, 35))}
+    xs = np.unique(Pq[:, 0].round(3)); xj = xs[np.abs(xs-J).argmin()]; dR, iR = C.cKDTree(RG[3]).query(Pq); b = (np.abs(Pq[:, 0]-xj) < .01) & ((((Pq-RG[3][iR])*RG[4][iR]).sum(1) > .1) | (dR > 4)); pt = Pq[b][::3]; sn, tau, e = tract(pt, np.tile([1., 0, 0], (len(pt), 1))); j = e.argmax(); r['맞댄 면'] = dict(MPa=round(float(e[j]), 2), 안전율=round(float(C.S_BOND/e[j]), 2), 자리=pt[j].round(1).tolist())
+    sn, tau, e = tract(RG[0], RG[1]); j = e.argmax(); r['고리 면'] = dict(MPa=round(float(e[j]), 2), 안전율=round(float(C.S_BOND/e[j]), 2), 자리=RG[0][j].round(1).tolist(), 평균전단=round(float(np.average(tau, weights=RG[2])), 2)); return r
+def ringpts(n, xmin):      # 접착 면 점: 고리 / 입술의 바깥 면. [0~2] = 성긴 점·법선·넓이, [3~4] = 모든 점 (안팎 가르기)
+    P_, N_, W_ = Q.surf_samples(*G['geo'][n], 1.5); yz = P_[:, 1:]-[0, 43.]; k = (np.abs(N_[:, 0]) < .3) & ((N_[:, 1:]*yz).sum(1) > 0) & (P_[:, 0] > xmin); P_, N_, W_ = P_[k]+N_[k]*.07, N_[k], W_[k]; j = np.random.default_rng(0).random(len(P_)) < .3; return P_[j], N_[j], W_[j], P_, N_
+def gapcheck(g):      # 떨어져 있어야 할 두 곳이 한 칸에 같이 들어가면 (칸 안에서 이어짐) 안 됨: 이음고리 1-2 뒤 끝 ↔ 바깥 나사 덩이 앞면
+    a = J12+MV.RING12['b']; z = 4.4; b = MV.EARO['x'][0]-5.5-(MV.EARO['top']-2)+(z-2); i, j = [int(np.floor((v-g.lo[0])/g.h)) for v in (a-.2, b+.2)]; print(f'  틈 점검: 고리 끝 x {a:.1f} ↔ 덩이 x {b:.1f} (틈 {b-a:.1f} mm, z {z}), 칸 번호 {i} / {j}'); assert j > i
+def legs(g, case):
+    """착지 경우의 다리 힘: 틀 해석 (fea_local 다리) 의 누름·나사 힘을 몸통 자리에. 넣은 힘의 합·모멘트를 발 힘과 견줌 (어긋나면 멈춤)."""
+    c = LAND[case]; ng, mx, my, ft, sl, pay = c; LG = pickle.load(open(C.WORK/'legs.pkl', 'rb')); q, N = g.P, g.N; W0 = sum(m for *_, m in D['masses'])*C.G0; W = W0+pay*C.G0; ff = C.landfeet(c); Fz = ng*W/len(ff); F = np.zeros((g.nn, 3)); tot = np.zeros(3); mom = np.zeros(3); tm = np.zeros(3); tf = np.zeros(3)
+    def add(p_, f):
+        nonlocal tot, mom; p_ = np.atleast_2d(p_); f = np.broadcast_to(np.atleast_2d(f), p_.shape); tot = tot+f.sum(0); mom = mom+np.cross(p_, f).sum(0); return g.fpoint(p_, f)
+    for i, fr in enumerate(('front', 'rear')):
+        ss = [s for j, s in ff if j == i]
+        if not ss: continue
+        m_ = C.landmx(c, i); J = LG[fr, (m_, my, len(ss), sl)]; sc = Fz/W0; Lg = P['LEG'][fr]; x0, x1 = Lg['pad']; k = J['cf'] > 0; cf = J['cf'][k]*sc; F += add(under(g, J['cp'][k]), np.stack([0*cf, 0*cf, cf], 1)); fz = cf.sum()
+        for s in (1, -1):
+            for bn, bx, by, z0 in ((f'바깥 나사 {s}', Lg['tb'], s*P['YB'], MV.EARO['ins']), (f'안쪽 나사 {s}', Lg['rows'][0], s*P['YS'], MV.EAR['ins'])):
+                t = max(J['T'][bn], 0)*sc; fz -= t; k_ = (np.hypot(q[:, 0]-bx, q[:, 1]-by) < 2.4) & (q[:, 2] > z0-.1) & (q[:, 2] < z0+4.1) & (np.abs(N[:, 2]) < .5); assert k_.sum() > 6, bn
+                if t > 0: F += add(q[k_], np.array([[0, 0, -t]])*g.W[k_][:, None]/g.W[k_].sum())
+        f = np.array([m_*Fz, my*Fz, Fz])*len(ss); m_ = (N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); res = np.array([f[0], f[1], f[2]-fz]); assert abs(res[2]) < .1*f[2], (case, fr, res, f); F += add(q[m_], res[None]*g.W[m_][:, None]/g.W[m_].sum()); o['다리 나사 '+fr] = {a: round(max(b, 0)*sc) for a, b in J['T'].items()}
+        for s in ss: v = np.array([C.landmx(c, i)*Fz, my*Fz, Fz]); tf += v; tm += np.cross([Lg['foot'], s*P['FY'], -125.75+sl], v)
+    dm = np.linalg.norm(tm-mom); o['다리 힘 점검'] = dict(발힘=tf.round(1).tolist(), 넣은힘=tot.round(1).tolist(), 발모멘트Nm=(tm/1e3).round(1).tolist(), 넣은모멘트Nm=(mom/1e3).round(1).tolist()); assert np.linalg.norm(tot-tf) < .01*np.linalg.norm(tf) and dm < .06*np.linalg.norm(tm)+2e3, o['다리 힘 점검']; return F
+SUB = {'꼬리 쪽 윗면·꼬리관 받침': ((405, 480), (-60, 60), (38, 75)), '뒤 뚜껑 구멍 뒤 모서리': ((340, 405), (-60, 60), (25, 95)), '뒤 뚜껑 구멍 앞 모서리': ((186, 240), (-60, 60), (55, 95)), '몸통 2-3 이음·뒤 다리 자리': ((262, 335), (-2, 60), (-2, 30)), '배터리 구멍 앞 모서리·코 나사': ((-40, 20), (-60, 60), (40, 95)), '핀 구멍·클램프 벽': ((250, 283), (30, 60), (50, 95)), '앞 다리 자리': ((62, 150), (-2, 60), (-2, 30))}
 def cutgeo(box):
     import manifold3d as m3, trimesh; V, F = G['geo']['body_pads']; (a, b), (c, d), (e, f) = box; m = m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube([b-a, d-c, f-e]).translate([a, c, e]); q = m3.Manifold.batch_boolean([t for t in m.decompose() if t.volume() > 300], m3.OpType.Add).to_mesh(); return np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts)
 def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
@@ -110,15 +120,15 @@ def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
     return out
 if __name__ == '__main__':
     h = float(sys.argv[1]) if len(sys.argv) > 1 else 3.; import fea_global as FG; D['names'] = FG.names(); assert len(D['names']) == len(D['masses']), (len(D['names']), len(D['masses']))
-    g = grid(h); ringpts(g); sup = supports(g); g.solve_setup(); names = list(D['cases']); FF = []; OO = {}
+    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); sup = supports(g); g.solve_setup(); names = list(D['cases']); FF = []; OO = {}
     REC = {}
     for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec]), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     U = g.solve(np.array(FF)); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
     TF = getattr(g, 'tf', None); UL = getattr(g, 'Um', None)
     for ic, (k, u) in enumerate(zip(names, U)):
-        S = g.stress(u); r = dict(하중=OO[k], 부위={n: Q.hot(g, S, (1, 0, 0), excl, only=f) for n, f in REG.items()}, 이음12_접착=joint(g, S), 최대변위mm=round(float(np.linalg.norm(u, axis=1).max()), 2)); R[k] = r
+        S = g.stress(u); r = dict(하중=OO[k], 부위={n: Q.hot(g, S, (1, 0, 0), excl, only=f) for n, f in REG.items()}, 이음12_접착=joint(g, S, J12, RG12), 이음23_접착=joint(g, S, J23, RG23), 최대변위mm=round(float(np.linalg.norm(u, axis=1).max()), 2)); R[k] = r
         if TF is not None: t_ = TF[ic]; r['뚜껑 나사 힘 N'] = {f'{a[0]:.0f},{a[1]:.0f}': [round(float(np.hypot(b[0], b[1]))), round(float(b[2]))] for a, b in zip(SCR, t_)}; r['뚜껑'] = Q.hot(g.mate, g.mate.stress(UL[ic]), (1, 0, 0), lambda x: np.min([np.hypot(x[:, 0]-a, x[:, 1]-b) for a, b in SCR], 0) < 4.2); print('  나사 최대 [옆, 당김]', np.hypot(t_[:, 0], t_[:, 1]).max().round(), t_[:, 2].max().round(), t_[:, 2].min().round(), '뚜껑', {a: (b['MPa'], b['안전율'], b['자리']) for a, b in r['뚜껑'].items()})
-        print('\n'+k, r['최대변위mm']); [print('  ', n, {a: (b['MPa'], b['안전율'], b['자리'], b['한점꼭대기MPa']) for a, b in v.items()}) for n, v in r['부위'].items()]; print('  ', r['이음12_접착'])
+        print('\n'+k, r['최대변위mm']); [print('  ', n, {a: (b['MPa'], b['안전율'], b['자리'], b['한점꼭대기MPa']) for a, b in v.items()}) for n, v in r['부위'].items()]; print('  ', r['이음12_접착'], '\n  ', '2-3', r['이음23_접착'])
         a, b = C.measure(S, (1, 0, 0)); m = g.skin & (g.cov > .6); q = g.pts()[m]; sf = np.minimum(C.S_IN/np.maximum(a[m], .05), C.S_LAY/np.maximum(b[m], .05)); page[k] = (q.astype(np.float32), sf.astype(np.float32), u)
     # 자리마다 가장 나쁜 경우 2개 + 하드 랜딩만 잔 칸으로
     for k in names: R[k]['고를'] = []

@@ -38,7 +38,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 const G = {body:['몸통 (PLA)','#f2c48d'], wing:['날개 (PLA)','#9ec3ee'], tail:['꼬리·뚜껑 (PLA)','#c9b6e8'], petg:['붐 허브·고리·플러그·피토 꽂이','#35c08a'], wire:['모터선·신호선 (겹쳐 보임)','#f0a500'], wirep:['전원선 12 AWG (겹쳐 보임)','#d0021b'],
-  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리 받침·모서리·타공판 (12-24)','#b9bec6'], sus:['다리 스프링 (12-24)','#d35400'], rub:['고무 캡·O링','#26282b'], pay:['짐판 (카메라·집게, 12-24)','#e8903a'], free:['짐 자리 (빈 곳)','#2bb3ff']};
+  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리 받침·모서리·타공판 (12-24)','#b9bec6'], sus:['다리 스프링 (12-24)','#d35400'], rub:['O링','#26282b'], pay:['짐판 (카메라·집게, 12-24)','#e8903a'], free:['짐 자리 (빈 곳)','#2bb3ff']};
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
 const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
 const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
@@ -90,7 +90,7 @@ fb.onclick = () => { fGoal = fGoal ? 0 : 1; fb.textContent = fGoal ? '붐 펴기
 const sus = []; let susOn = false, susT0 = 0; const sb = document.getElementById('susb');
 function setupSus() { for (const q of info.sus || []) { const ax = new THREE.Vector3(...q.ax), o = new THREE.Vector3(...q.o), mv = grpAt(0, 0, 0), sp = grpAt(...o.clone().addScaledVector(ax, -q.uc).toArray());
     sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax); sp.updateMatrixWorld(true);
-    for (const m of [...pick]) { const l = m.userData.label || ''; if (!l.startsWith('다리 ') || !l.endsWith(q.end)) continue; if (/스프링/.test(l)) sp.attach(m); else if (/다리 관|마개|고무|멈춤/.test(l)) mv.attach(m); }
+    for (const m of [...pick]) { const l = m.userData.label || ''; if (!l.startsWith('다리 ') || !l.endsWith(q.end)) continue; if (/스프링/.test(l)) sp.attach(m); else if (/다리 관|마개|발캡|고무|멈춤/.test(l)) mv.attach(m); }
     sus.push({ax, mv, sp, L:q.L, st:q.st}); } }
 function setSus(s) { for (const q of sus) { q.mv.position.copy(q.ax).multiplyScalar(s*q.st); q.sp.scale.z = (q.L-s*q.st)/q.L; } }
 function seeThru(on) { for (const k of ['leg','carbon']) { const m = mats[k]; m.transparent = on; m.opacity = on ? .35 : 1; m.depthWrite = !on; m.needsUpdate = true; } }

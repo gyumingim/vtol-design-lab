@@ -129,3 +129,12 @@ def mesh(name, V=None, F=None, h=3.0, eps=.1, how='tetgen', iters=20, force=Fals
     _P.cpu_affinity(CORES); np.savez(f, v=v, t=t); M = Mesh(v, t); print(f'망 {name}: 사면체 {len(M.T)}, 마디 {M.nn}, 버린 조각 {M.dropped}, 부피 {M.vol.sum():.0f} mm3, {time.time()-t0:.0f}s', flush=True); return M
 if __name__ == '__main__':      # TetGen 한 번 (mesh 가 부름)
     import types; sys.modules.setdefault('pyvista', types.ModuleType('pyvista')); import tetgen; d = np.load(sys.argv[1]); a, b = remesh(d['V'], d['F'], float(d['h']), smooth=bool(d['sm'])); v, t = tetgen.TetGen(a, b).tetrahedralize(plc=True, quality=True, minratio=1.6, mindihedral=8, quiet=True)[:2]; np.savez(sys.argv[2], v=v, t=t)
+# ---- 12-24 밤 착지 경우 (fea_global, fea_local 다리, fea_body 가 같이 씀): 이름 -> (땅 반력 합 / 무게, 앞뒤 마찰, 옆 마찰, 발, 눌린 높이 mm, 짐 kg)
+#   앞뒤 마찰 + = 땅이 뒤로 끎. 발: 4 = 네 발, 1 = 앞 오른쪽 한 발, S = 앞발은 앞으로·뒷발은 뒤로 (벌어짐)
+PAY = .32+.034      # 짐 320 g + 짐판·나사 34 g
+LAND = {'네 발 15.6 g 곧게 + 짐': (15.6, 0., 0., '4', 25., PAY)}
+for _p, _n in ((0., ''), (PAY, ' + 짐')): LAND.update({'네 발 15.6 g + 뒤로 끌림 0.4'+_n: (15.6, .4, 0., '4', 25., _p), '네 발 15.6 g + 앞으로 끌림 0.4'+_n: (15.6, -.4, 0., '4', 25., _p), '네 발 15.6 g + 발 벌어짐 0.4'+_n: (15.6, .4, 0., 'S', 25., _p), '한 발 3 g + 옆 끌림 0.4'+_n: (3., 0., .4, '1', 25., _p)})
+LAND['네 발 15.6 g + 옆 끌림 0.4 + 짐'] = (15.6, 0., .4, '4', 25., PAY)
+REAL = {'참고 5 km/h 마찰 0.7 뒤로 (10.6 g) + 짐': (10.6, .7, 0., '4', 8., PAY), '참고 5 km/h 마찰 0.7 앞으로 (10.6 g) + 짐': (10.6, -.7, 0., '4', 8., PAY), '참고 5 km/h 마찰 0.7 옆으로 (10.6 g) + 짐': (10.6, 0., .7, '4', 8., PAY), '참고 한 발 먼저 3.1 g 마찰 0.7 앞으로 + 짐': (3.1, -.7, 0., '1', 8., PAY), '참고 한 발 먼저 3.1 g 마찰 0.7 옆 + 짐': (3.1, 0., .7, '1', 8., PAY)}      # 실제 떨어짐 계산 (drop_tilt: 5 km/h) 에서 온 힘. 마른 콘크리트에 고무처럼 붙잡힐 때. 목표 1.2 (기준 1.5 / 2 는 위 LAND)
+def landfeet(c): return [(i, s) for i in (0, 1) for s in (1, -1) if c[3] in '4S' or (i == 0 and s == 1)]
+def landmx(c, i): return -c[1] if c[3] == 'S' and i == 0 else c[1]

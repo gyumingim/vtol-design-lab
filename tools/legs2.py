@@ -1,9 +1,9 @@
 """다리 + 배 밑 짐 자리. python tools/legs2.py [결과 json] = 자리·강도·짐 계산
 12-24 밤 (사용자: "다리도 카본으로", "ㄷ 자 90도 돌린 모양으로", "서스펜션을 달아", "구조는 최대한 단순하게"): 앞에서 보면 ⊓ 인 틀 2개 (앞뒤 같은 부품).
 틀 하나 = 카본관 가로대 Ø20/18 (에폭시) + 받침 07 (배 밑, 나사 4개) + 모서리 이음 08 두 개 (에폭시) + 다리 관 Ø14/12 두 개 (모서리 속에서 미끄러짐).
-서스펜션 (넷 다 같음): 다리 관 속에 압축 스프링. 위 끝 = 모서리 지붕, 아래 끝 = 관에 붙인 마개 36. 지붕에서 스프링 가운데로 내려가 마개에 박히는 M3x80 하나가 빠짐 멈춤 (착지 때 볼트 머리가 위로 솟음). 모서리 밑 O링 P14 = 마찰 감쇠 + 흙 막이. 관 끝 = 고무 캡.
-다리 관은 옆으로 0도, 앞뒤로만 7도 벌어짐 (앞뒤 발 간격을 예전 207 로). 모서리 이음은 가로대에 붙일 때 7도 돌려 붙임 (맞춤 자 37).
-고정 (틀마다 나사 4개): 가운데 쪽 2개 M3x12 → 타공판 인서트, 바깥 2개 M3x16 → 몸통 바닥을 뚫고 안쪽 받침 (35, 너트 묻음, 에폭시).
+서스펜션 (넷 다 같음): 다리 관 속에 압축 스프링. 위 끝 = 모서리 지붕, 아래 끝 = 관에 붙인 마개 36. 지붕에서 스프링 가운데로 내려가 마개에 박히는 M3x80 하나가 빠짐 멈춤 (착지 때 볼트 머리가 위로 솟음). 모서리 밑 O링 P14 = 마찰 감쇠 + 흙 막이. 관 끝 = 발캡 38 (딱딱한 플라스틱: 땅에서 미끄러지게).
+다리 관은 곧게 (0도). 12-24 밤: 앞뒤로 7도 벌리던 것을 없앰 (눌리면 발이 벌어져 곧은 착지에서도 몸통 이음을 벌렸음, 독립 검사). 맞춤 자 37 도 없앰.
+고정 (틀마다 M3x20 4개, 모두 같은 나사): 몸통 조각 2 바닥 덩이의 인서트 (make_v3 EAR, EARO). 두 틀이 모두 조각 2 하나에만 앉음. 예전 안쪽 받침 35·너트·뚫기는 없앰.
 타공판 06: 장착 나사 머리를 접시 (M3x16) 로 묻어 배 밑이 평평. 34 = 짐판 (타공판에 M3x10 4개).
 좌표 = make_v3 (페이지 mm, x 뒤로, z 0 = 배 밑, 땅 -125.75). 모서리 좌표 u = 가로대 축에서 다리 관을 따라 아래로."""
 import sys, json, math, functools, pathlib, datetime, numpy as np, trimesh, manifold3d as m3
@@ -12,22 +12,22 @@ from shapely.ops import unary_union
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M
 ZG, FY = -125.75, 121.5
 BAR = dict(D=20., d=18., z=-14., gap=.2, L=224.)      # 가로대
-TUB = dict(D=14., d=12., L=108.); TILT = 7.      # 다리 관, 앞뒤 기울기 (도)
-RUB = dict(D=17., d2=17., h=16., t=4.)      # 고무 캡 (속지름 14): 바깥지름, 높이, 바닥 두께
+TUB = dict(D=14., d=12., L=108.); TILT = 0.      # 다리 관, 앞뒤 기울기 (도)
+RUB = dict(D=17., d2=17., h=16., t=4., gap=.15)      # 발캡 38 (12-24 밤: 고무 캡 대신 뽑는 딱딱한 PLA 캡, 에폭시. 고무는 마른 콘크리트에서 0.6~0.85 로 붙잡아 끌림 힘이 큼, 딱딱한 플라스틱은 약 0.3): 바깥지름, 높이, 바닥 두께
 SUS = dict(st=25., gap=.4, wall=3.2, roof=5., ub=56., uc=-26.5)      # 행정, 미끄럼 여유 (지름), 통 벽, 지붕 두께, 통 입구 u, 통 천장 u
 ORG = dict(u=51., w=3.2, D=18.1)      # O링 P14 (13.8 x 2.4) 홈: 가운데 u, 폭, 지름 (눌림 20 %)
 SPR = dict(D=11.6, wire=1.6, L0=85.5, k=3.61, L=69.5)      # 스프링 RS PRO 121-214: 바깥지름, 선 (추정), 자유 길이, 상수 N/mm / L = 끼운 길이 (펴졌을 때)
-CT = math.cos(math.radians(TILT)); UG = (BAR['z']-ZG)/CT-RUB['D']/2*math.tan(math.radians(TILT)); UT = UG-RUB['t']      # 고무 바닥 가운데 u (기운 캡의 낮은 모서리가 땅), 관 아래 끝 u
+CT = math.cos(math.radians(TILT)); UG = (BAR['z']-ZG)/CT-RUB['D']/2*math.tan(math.radians(TILT)); UT = UG-RUB['t']      # 발캡 바닥 u, 관 아래 끝 u
 PLG = dict(D=11.7, u0=SUS['uc']+SPR['L'], ins=9.)      # 마개 36: 관 속에 붙임, 윗면 u = 스프링 아래 끝
-NCH = dict(u=19., R=8.0)      # 먼저 부러지는 자리: 통 둘레 V 홈 (가운데 u, 남는 반지름) -> 남는 벽 0.8 (칸 1.5 mm 해석: 15.6 g + 끌림 0.4 에서 1.79. 몸통 1.85 보다 조금 먼저)
+NCH = None      # 먼저 부러지게 판 V 홈은 없앰 (남는 벽 0.8 mm 는 뽑기도 셈하기도 못 믿음, 독립 검사). dict(u=, R=) 로 다시 켤 수 있음
 SOK = dict(L=26., wall=2.8, end=2.)      # 모서리 이음의 가로대 자리: 길이, 벽, 가로대 끝 막음
-GR = {'06': 63.6, '07': 31.8, '08': 24.9, '36': 5.9, '37': 2.7, '34': 29.5, '35F': 11.5, '35R': 15.8, 'bolt': 12.}      # 3mf 순무게 g (한 개)
+GR = {'06': 63.6, '07': 31.8, '08': 24.9, '36': 5.9, '38': 3.2, '34': 29.5, 'bolt': 13.}      # 3mf 순무게 g (한 개)
 _dx = -(ZG-BAR['z'])*math.tan(math.radians(TILT))
-BX, RX, PXL = 114., 137.5, 90.5; REAR = lambda x: 405.-x      # 앞 틀: 가로대 x, 가운데 나사 줄 x, 받침 앞 끝. 뒤 틀 = 같은 것을 타공판 가운데 (x 202.5) 둘레로 180도 돌림 -> 나사 줄이 267.5 (타공판 격자)
-LEG = dict(front=dict(bar=BX, pad=(PXL, 143.5), foot=BX-_dx, rows=(RX,), tb=98.5, sg=1), rear=dict(bar=REAR(BX), pad=(261.5, REAR(PXL)), foot=REAR(BX-_dx), rows=(REAR(RX),), tb=REAR(98.5), sg=-1))      # sg = -1 : 앞 틀을 z 둘레로 돌림
-TOP = -.1; ZF = ZG+RUB['h']                       # 받침 윗면 z, 고무 캡 윗면 z
+BX, RX, TB, PXL = 121., 137.5, 104.5, 96.5; REAR = lambda x: 405.-x      # 앞 틀: 가로대 x (두 나사 줄 한가운데), 안쪽 / 바깥 나사 줄 x, 받침 앞 끝. 뒤 틀 = 같은 것을 타공판 가운데 (x 202.5) 둘레로 180도 돌림 -> 나사 줄이 267.5 (타공판 격자)
+LEG = dict(front=dict(bar=BX, pad=(PXL, 143.5), foot=BX-_dx, rows=(RX,), tb=TB, sg=1), rear=dict(bar=REAR(BX), pad=(261.5, REAR(PXL)), foot=REAR(BX-_dx), rows=(REAR(RX),), tb=REAR(TB), sg=-1))      # sg = -1 : 앞 틀을 z 둘레로 돌림
+TOP = -.1; ZF = ZG+RUB['h']                       # 받침 윗면 z, 발캡 윗면 z
 YS, HB, D, CB = 30.0, 44.0, 3.4, 6.5                  # 나사 y, 받침 반폭, 나사 구멍, 머리 자리
-YB, BR = 37.0, dict(front=(89., 113.5), rear=(292.5, 322.), y=25.5, z=18.5, w=12.3, nut=5.7)      # 바깥 볼트 y / 안쪽 받침 35: x 범위, 안쪽 y, 꼭대기 z, 바닥 두께 (몸통 겉에서), 옆 두께, 너트 자리
+YB = 37.0      # 바깥 나사 y (make_v3.EARO)
 SEAT = 6.5                                            # 머리 밑 두께: 귀 나사 M3x20 = 받침 6.5 + 타공판 6 + 몸통 덩이 (make_v3.EAR, 인서트 z 9.5~13.5)
 MOUNT = [(157.5, 30.), (157.5, -30.), (247.5, 30.), (247.5, -30.)]
 FREE = dict(x=(143.5, 261.5), y=37.5)                   # 빈 자리 (받침 사이)
@@ -56,18 +56,19 @@ def corner():
     m = mesh_of(f, (-Rs-3, ye-SOK['L']-4, -S['ub']-4), (Rs+3, R+4, z1+4)); up = (1., 0, 0); xb = Rs-.5
     m = (m+hbore((0, 0, -S['ub']), (0, 0, z1), 2*R, (-1., 0, 0), xb-R)+hbore((0, ye-SOK['L'], 0), (0, 0, 0), 2*Rs, (-1., 0, 0), xb-Rs)) ^ M.box(-xb, 50, -200, 200, -200, 200)      # 바닥 (-x) 을 평평하게, 둥근 밑은 45도로 (서포트 없이)
     m -= hbore((0, 0, -S['ub']-5), (0, 0, -S['uc']), 2*rb, up)+hbore((0, ye-SOK['L']-5, 0), (0, ye, 0), 2*ro, up)+M.cyl((0, 0, 0), (0, 0, z1+5), 3.5)+M.cyl((0, 0, -ORG['u']-ORG['w']/2), (0, 0, -ORG['u']+ORG['w']/2), ORG['D'])
-    r, k, h = NCH['R'], 12., 0.3; m -= m3.Manifold.revolve(m3.CrossSection([[(r, -h), (r+k, -h-k*.7), (r+k, h+k*.7), (r, h)]]), 96).translate([0, 0, -NCH['u']]) ^ M.box(-40, 40, -40, 40, -NCH['u']-4, -NCH['u']+4)
+    if NCH: r, k, h = NCH['R'], 12., 0.3; m -= m3.Manifold.revolve(m3.CrossSection([[(r, -h), (r+k, -h-k*.7), (r+k, h+k*.7), (r, h)]]), 96).translate([0, 0, -NCH['u']]) ^ M.box(-40, 40, -40, 40, -NCH['u']-4, -NCH['u']+4)
     return max(m.decompose(), key=lambda t: t.volume())
 def plug():      # 36 마개 (자기 좌표: 아래 면 z 0): 관 아래 끝에 에폭시. 윗면 가운데 M3 인서트
     L = UT-PLG['u0']; return m3.Manifold.cylinder(L-1, PLG['D']/2, PLG['D']/2, 64)+m3.Manifold.cylinder(1, PLG['D']/2, PLG['D']/2-.6, 64).translate([0, 0, L-1])-M.cyl((0, 0, L-PLG['ins']), (0, 0, L+1), M.D_INS)
-def jig():      # 37 맞춤 자: 받침 07 과 모서리 08 을 붙일 때 7도. 가로대에 끼우는 쐐기 (받침 윗면을 책상에 놓고, 다리 관 옆에 세움)
-    h = 70.; w = 25.; k = h*math.tan(math.radians(TILT)); return m3.Manifold.extrude(m3.CrossSection([[(0, 0), (w, 0), (w-k, h), (0, h)]]), 6.)
+def foot():      # 38 발캡 (자기 좌표: 바닥 z 0): 다리 관 아래 끝에 씌워 에폭시. 밑 모서리를 깎아 걸리지 않게
+    r, h, t = RUB['D']/2, RUB['h'], RUB['t']; return m3.Manifold.cylinder(1.5, r-1.5, r, 64)+m3.Manifold.cylinder(h-1.5, r, r, 64).translate([0, 0, 1.5])-M.cyl((0, 0, t), (0, 0, h+1), TUB['D']+RUB['gap'])
 def put(m, k, s, sl=0.):      # 모서리 좌표 -> 비행기 자리. sl = 눌린 길이 (관 쪽 부품)
     q = LEG[k]; m = m.translate([0, 0, sl]); m = m if s > 0 else m.rotate([0, 0, 180]); return m.rotate([0, q['sg']*TILT, 0]).translate([q['bar'], s*FY, BAR['z']])
 def around(m, k): c = 202.5; return m if k == 'front' else m.rotate([0, 0, 180]).translate([2*c, 0, 0])
 def bar(k): x = LEG[k]['bar']; L = BAR['L']/2; return M.cyl((x, -L, BAR['z']), (x, L, BAR['z']), BAR['D'])-M.cyl((x, -L-1, BAR['z']), (x, L+1, BAR['z']), BAR['d'])
 def tube(k, s, sl=0.): z0 = -UT; return put(M.cyl((0, 0, z0), (0, 0, z0+TUB['L']), TUB['D'])-M.cyl((0, 0, z0-1), (0, 0, z0+TUB['L']+1), TUB['d']), k, s, sl)
-def rubber(k, s, sl=0.): z = -UG; return put(M.cyl((0, 0, z), (0, 0, z+RUB['h']), RUB['D'])-M.cyl((0, 0, z+RUB['t']), (0, 0, z+RUB['h']+1), TUB['D']), k, s, sl)
+def rubber(k, s, sl=0.): return put(foot().translate([0, 0, -UG]), k, s, sl)      # 발캡 38
+def screws(k, s): q = LEG[k]; z = TOP-SEAT; return M.add(*[M.cyl((x, s*y, z), (x, s*y, z+20), 3)+M.cyl((x, s*y, z-3), (x, s*y, z), 5.5) for x, y in ((q['tb'], YB), (q['rows'][0], YS))])      # 틀 고정 나사 M3x20 (한쪽 2개)
 def stopbolt(k, s, sl=0.): z = -SUS['uc']+SUS['roof']; return put(M.cyl((0, 0, z-80), (0, 0, z), 3)+M.cyl((0, 0, z), (0, 0, z+3), 5.5), k, s, sl)
 def oring(k, s): r = (ORG['D']-1.95)/2; return put(m3.Manifold.revolve(m3.CrossSection.circle(.97, 16).translate([r, 0]), 48).translate([0, 0, -ORG['u']]), k, s)
 def spring(k, s, sl=0., n=20):      # 그림용 나선
@@ -75,15 +76,6 @@ def spring(k, s, sl=0., n=20):      # 그림용 나선
 def frame(k):      # 틀 한 벌의 고정된 부분 (받침 + 가로대 + 모서리 둘)
     c = corner(); return dict(saddle=around(saddle(), k), bar=bar(k), **{f'corner_{s}': put(c, k, s) for s in (1, -1)})
 def legtube(k, s, sl=0.): return M.add(tube(k, s, sl), put(plug().translate([0, 0, -UT]), k, s, sl))
-def inner(p, k, s, body, ring):
-    """35 안쪽 받침: 몸통 바닥 모서리 안쪽에 맞춘 ㄴ 조각 (옆벽으로 꺾여 올라감), 너트 M3 을 위에서 묻음. body, ring = 몸통, 이음고리 1-2."""
-    a, b = BR[k]; big = M.loft(p, 2.6, a, b); reg = M.box(a, b, BR['y'], 70, -5, BR['z']); r = big ^ reg; r -= M.loft(p, BR['w'], a-1, b+1) ^ M.box(a-1, b+1, -80, 80, -5, 60); r = r if s > 0 else M.mir(r)
-    out = body+ring; r -= M.add(*[out.translate([0, dy, dz]) for dy, dz in ((0, 0), (0, .15), (-s*.15, 0), (-s*.1, .1))], *[ring.translate([0, dy, dz]) for dy, dz in ((0, -.3), (s*.3, 0), (s*.2, -.2), (s*.3, -.3))]); r -= M.box(80, 97, -28.5, 28.5, -10, 60) if k == 'front' else m3.Manifold()
-    if k == 'rear': r -= M.add(*[out.translate([0, s*d, -d]) for d in np.arange(.25, 3.1, .25)])      # 45도로 밀어 넣는 길: 2-3 이음 입술 끝 (x 299.7) 을 비킴
-    r = max(r.decompose(), key=lambda t: t.volume()); x = LEG[k]['tb']      # 앞: 배터리 끈 (x 76~96, y 27.2 까지) 비킴
-    nut = m3.Manifold.cylinder(30, BR['nut']/math.sqrt(3), BR['nut']/math.sqrt(3), 6).rotate([0, 0, 30]).translate([x, s*YB, NZ]); return r-M.cyl((x, s*YB, -20), (x, s*YB, 60), D)-nut
-NZ = TOP-SEAT+16-2.4-.3      # 너트 앉는 z: M3x16 끝이 너트를 0.3 넘게
-def bolt(k, s): x = LEG[k]['tb']; z = TOP-SEAT; return M.cyl((x, s*YB, z), (x, s*YB, z+16), 3)+M.cyl((x, s*YB, z-3), (x, s*YB, z), 5.5)
 def plate_mod(pl):      # 타공판: 장착 구멍 접시 자리 (머리 Ø6 + 여유)
     z0 = pl.bounding_box()[2]
     for x, y in MOUNT: pl -= m3.Manifold.cylinder(2.0, 3.35, 1.7, 48).translate([x, y, z0-.01])+m3.Manifold.cylinder(1, 3.35, 3.35, 48).translate([x, y, z0-1])
@@ -103,19 +95,12 @@ LAYC = np.array([[0, -1., 0], [0, 0, -1.], [1., 0, 0]])      # 08 출력 자세 
 def unlay(t, R, ref): t = t.copy(); t.vertices = t.vertices@R; t.apply_translation(np.array(ref.bounding_box()[:3])-t.bounds[0]); return M.man(t)
 def lay(m, R): t = M.tm(m); t.vertices = t.vertices@R.T; t.vertices -= t.bounds[0]; return t
 FLIP = np.array([[1., 0, 0], [0, -1., 0], [0, 0, -1.]])      # 07: 윗면을 바닥에
-def placein(p, k, s, t):
-    t = t.copy(); t.vertices = t.vertices@np.array(M.UP_X, float); q = inner_ref(p, k, s); t.apply_translation(np.array(q[:3])-t.bounds[0]); return t
-_REF = {}
-def inner_ref(p, k, s):
-    if not _REF:
-        FP, COL = M.fuselage(p, M.SRC)[:2]; b = M.add(*FP); _REF.update({(i, j): inner(p, i, j, b, COL[0]).bounding_box() for i in ('front', 'rear') for j in (1, -1)})
-    return _REF[k, s]
 def placed(dst=None):
-    """저장된 STL 06·07·08·34·35·36 을 비행기 자리로 + 사는 관: [(이름, 메시)]."""
+    """저장된 STL 06·07·08·34·36 을 비행기 자리로 + 사는 관: [(이름, 메시)]."""
     import legs_place as LP, v3_params; p = v3_params.read(); d = LP.page(); T, _ = LP.kabsch(*d['plate']); L = lambda n: trimesh.load(pathlib.Path(dst or M.OUT)/n); a = L(F06); a.apply_transform(T); c = L(F34); c.apply_translation([PP['x'][0], -PP['hy'], PP['z']-PP['t']]); sd = unlay(L(F07), FLIP, saddle()); co = unlay(L(F08), LAYC, corner()); pg = M.man(L(F36)); pg = pg.translate([-(pg.bounding_box()[0]+pg.bounding_box()[3])/2, -(pg.bounding_box()[1]+pg.bounding_box()[4])/2, -pg.bounding_box()[2]-UT]); o = [('타공판', a), ('짐판', c)]
     for k in ('front', 'rear'):
         o += [(f'다리 받침 {KO[k]}', M.tm(around(sd, k))), (f'다리 가로대 {KO[k]}', M.tm(bar(k)))]
-        for s in (1, -1): o += [(f'다리 모서리 {KO[k]} {KO[s]}', M.tm(put(co, k, s))), (f'다리 관 {KO[k]} {KO[s]}', M.tm(tube(k, s))), (f'다리 마개 {KO[k]} {KO[s]}', M.tm(put(pg, k, s))), (f'다리 안쪽 받침 {KO[k]} {KO[s]}', placein(p, k, s, L(F35.format(KO[k], KO[s]))))]
+        for s in (1, -1): o += [(f'다리 모서리 {KO[k]} {KO[s]}', M.tm(put(co, k, s))), (f'다리 관 {KO[k]} {KO[s]}', M.tm(tube(k, s))), (f'다리 마개 {KO[k]} {KO[s]}', M.tm(put(pg, k, s)))]
     return o
 def items():
     """무게 셈 항목 [(이름, g, 페이지 x, z)]. 카본 1.55 g/cm3, 스프링 = 선 1.6 x 20감기, 고무·에폭시 추정. PLA = 3mf 순무게 (GR)."""
@@ -123,25 +108,23 @@ def items():
     for k in ('front', 'rear'):
         q = LEG[k]; at = lambda u: (q['bar']-q['sg']*u*math.sin(math.radians(TILT)), BAR['z']-u*CT); xs, zs = (q['pad'][0]+q['pad'][1])/2, -10.; n = f'다리 {KO[k]} 틀: '
         def mix(*L_): g = sum(a for a, _, _ in L_); return g, sum(a*b for a, b, _ in L_)/g, sum(a*c for a, _, c in L_)/g
-        o += [(n+'받침 07 + 모서리 08 ×2 + 마개 36 ×2 (PLA)', *mix((GR['07'], xs, zs), (2*GR['08'], *at(18.)), (2*GR['36'], *at((PLG['u0']+UT)/2)))),
+        o += [(n+'받침 07 + 모서리 08 ×2 + 마개 36 ×2 + 발캡 38 ×2 (PLA)', *mix((GR['07'], xs, zs), (2*GR['08'], *at(18.)), (2*GR['36'], *at((PLG['u0']+UT)/2)), (2*GR['38'], *at(UG-6)))),
               (n+'카본관 가로대 Ø20/18 + 다리 Ø14/12 ×2', *mix((cf(BAR, BAR['L']), *at(0.)), (2*cf(TUB, TUB['L']), *at(UT-TUB['L']/2)))),
-              (n+'스프링 ×2 · M3x80 ×2 · O링 · 고무 캡 ×2 · 에폭시 · 고정 나사', *mix((2*spr, *at(8.)), (2*4.8, *at(8.)), (2*2.6+.4, *at(UG-6)), (4., *at(0.)), (GR['bolt']/2+1.2, xs, 0.)))]
+              (n+'스프링 ×2 · M3x80 ×2 · O링 · 에폭시 · 고정 나사', *mix((2*spr, *at(8.)), (2*4.8, *at(8.)), (.4, *at(ORG['u'])), (4., *at(0.)), (GR['bolt']/2+1.2, xs, 0.)))]
     return o
-ENV = dict(top=(147., 258., PP['z']-PP['t'], -29.), low=(130., 275., -29., -95.), y=100.)      # 짐이 들어갈 자리: 받침 사이 (위) / 다리 사이 (아래). 바닥 95 = 땅에서 30 mm
+ENV = dict(top=(147., 258., PP['z']-PP['t'], -29.), low=(135., 270., -29., -95.), y=100.)      # 짐이 들어갈 자리: 받침 사이 (위) / 다리 사이 (아래). 바닥 95 = 땅에서 30 mm
 def free(): (a, b, z1, z0), (c, d, w1, w0) = ENV['top'], ENV['low']; y = ENV['y']; return M.add(M.box(a, b, -y, y, z0-.01, z1), M.box(c, d, -y, y, w0, w1))
-def layin(m): t = M.tm(m); t.vertices = t.vertices@np.array(M.UP_X, float).T; t.vertices -= t.bounds[0]; return t      # 앞 면이 바닥
-F06, F07, F08, F34, F35, F36, F37 = '06_타공판_x0.75.stl', '07_다리받침_같은것2개_PLA.stl', '08_다리모서리이음_같은것4개_PLA.stl', '34_짐판_PLA.stl', '35_다리안쪽받침_{}_{}_PLA.stl', '36_다리관마개_같은것4개_PLA.stl', '37_다리맞춤자_7도_PLA.stl'
+F06, F07, F08, F34, F36, F38 = '06_타공판_x0.75.stl', '07_다리받침_같은것2개_PLA.stl', '08_다리모서리이음_같은것4개_PLA.stl', '34_짐판_PLA.stl', '36_다리관마개_같은것4개_PLA.stl', '38_다리발캡_같은것4개_PLA.stl'
 KO = {'front': '앞', 'rear': '뒤', 1: '오른쪽', -1: '왼쪽'}
 def bodyof(p):
     FP = M.fuselage(p, M.SRC)[0]; return M.add(*FP)
 def make(p, body=None, ring=None):
-    """비행기 자리: {'plate','saddle','corner','plug','payload', 'in_front_1' ...}."""
-    if ring is None: ring = M.fuselage(p, M.SRC)[1][0]
-    import legs_place as LP; d = LP.page(); body = body or bodyof(p); T, _ = LP.kabsch(*d['plate']); t = trimesh.load(next(M.SRC.glob('06_*'))); t = M.tm(M.add(*[M.man(c) for c in t.split(only_watertight=False) if abs(c.volume) > 1])); t.apply_transform(T)
-    return dict(plate=plate_mod(M.man(t)), saddle=saddle(), corner=corner(), plug=plug(), jig=jig(), payload=payload_plate()[0], **{f'in_{k}_{s}': inner(p, k, s, body, ring) for k in ('front', 'rear') for s in (1, -1)}), T
+    """비행기 자리: {'plate','saddle','corner','plug','payload'}."""
+    import legs_place as LP; d = LP.page(); T, _ = LP.kabsch(*d['plate']); t = trimesh.load(next(M.SRC.glob('06_*'))); t = M.tm(M.add(*[M.man(c) for c in t.split(only_watertight=False) if abs(c.volume) > 1])); t.apply_transform(T)
+    return dict(plate=plate_mod(M.man(t)), saddle=saddle(), corner=corner(), plug=plug(), foot=foot(), payload=payload_plate()[0]), T
 def save_all(dst, p, body=None, ring=None):
     q, T = make(p, body, ring); dst = pathlib.Path(dst); t = M.tm(q['plate']); t.apply_transform(np.linalg.inv(T)); pp = M.tm(q['payload']); pp.vertices -= pp.bounds[0]
-    for n, g in ((F06, t), (F07, lay(q['saddle'], FLIP)), (F08, lay(q['corner'], LAYC)), (F36, M.tm(q['plug'])), (F37, M.tm(q['jig'])), (F34, pp), *[(F35.format(KO[k], KO[s]), layin(q[f'in_{k}_{s}'])) for k in ('front', 'rear') for s in (1, -1)]):
+    for n, g in ((F06, t), (F07, lay(q['saddle'], FLIP)), (F08, lay(q['corner'], LAYC)), (F36, M.tm(q['plug'])), (F38, M.tm(q['foot'])), (F34, pp)):
         for k in (0, 1e-3, 3e-3, 1e-2, 2e-2):      # 저장했다 다시 읽어도 닫혀 있게 (STL 반올림)
             h = M._tm(M.man(g).simplify(k)) if k else g; h.export(dst/n); q_ = trimesh.load(dst/n)
             if q_.is_watertight and q_.is_winding_consistent and q_.body_count == 1 and q_.volume > 0: break
@@ -150,7 +133,7 @@ def save_all(dst, p, body=None, ring=None):
     return q
 # ---- 강도 (손 계산: 카본관. PLA 이음·받침은 fea_local 다리)
 WALL, INFILL = 2.2, .15      # 07·08 벽 5줄 = 2.2 mm, 채움
-MUG = .4      # 땅 마찰 (고무 캡, 추정)
+MUG = .4      # 땅 마찰 (딱딱한 플라스틱 ↔ 마른 콘크리트 표 값 0.3 에 여유를 둔 값, 추정)
 def strength(m=6.6, ng=15.6):
     """관마다 가장 큰 응력 (MPa). 허용 = 굽힘 200, 비틀림 전단 50 (추정)."""
     W = m*9.80665; o = {}; I = lambda D, d: math.pi/64*(D**4-d**4); yb = HB; ys = FY-SUS['wall']-7.2-SOK['end']-SOK['L']

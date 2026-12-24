@@ -1,9 +1,9 @@
 """구조 해석 4단계: 보기 자료. python tools/fea_page.py -> v3_3d/fea_data.json (fea.html 이 읽음). 색 = 안전율, 움직임 = 뼈대 모델 처짐."""
 import fea_core as C, fea_global as FG, numpy as np, pickle, json, base64, datetime, math, trimesh
 G = pickle.load(open(C.WORK/'geom.pkl', 'rb')); D = pickle.load(open(C.WORK/'global.pkl', 'rb')); P = G['meta']; p = P['p']; GE = G['geo']; key = D['key']; XN = np.array(D['X']); VT = P['VT']; ZT = VT['ZT']
-CASES = [('당김 3.8 g + 앞 모터', '당김 3.8 g'), ('호버 100 % (4개 모두)', '호버 100 %'), ('호버 한 모터만 100 % (나머지 55 % 호버)', '한 모터만 100 %'), ('하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)', '하드 랜딩 15.6 g'), ('V 꼬리 피치 100 km/h + 3.8 g', '꼬리 피치 100 km/h'), ('V 꼬리 요 100 km/h (옆미끄럼)', '꼬리 요 100 km/h'), ('네 발 15.6 g + 뒤로 끌림 0.4', '하드 랜딩 + 끌림'), ('한 발 3 g + 옆 끌림 0.4', '한 발 착지 + 미끄럼')]
+CASES = [('당김 3.8 g + 앞 모터', '당김 3.8 g'), ('호버 100 % (4개 모두)', '호버 100 %'), ('호버 한 모터만 100 % (나머지 55 % 호버)', '한 모터만 100 %'), ('하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)', '하드 랜딩 15.6 g'), ('V 꼬리 피치 100 km/h + 3.8 g', '꼬리 피치 100 km/h'), ('V 꼬리 요 100 km/h (옆미끄럼)', '꼬리 요 100 km/h'), ('네 발 15.6 g + 앞으로 끌림 0.4 + 짐', '하드 랜딩 + 끌림'), ('한 발 3 g + 옆 끌림 0.4', '한 발 착지 + 미끄럼')]
 HARD = '하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)'; sub_ = lambda c: HARD if c.startswith('네 발') else c      # 허브·꼬리 블록은 끌림 경우를 따로 안 풀어 하드 랜딩 값
-LEGK = {'네 발 15.6 g + 뒤로 끌림 0.4': '네 발 15.6 g + 앞뒤 끌림 0.4 (끌림 뒤로)', '하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)': '네 발 15.6 g', '한 발 3 g + 옆 끌림 0.4': '한 발 3 g + 옆 끌림 0.4'}
+LEGK = {'네 발 15.6 g + 앞으로 끌림 0.4 + 짐': '네 발 15.6 g + 앞으로 끌림 0.4 + 짐', '하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)': '네 발 15.6 g 곧게 + 짐', '한 발 3 g + 옆 끌림 0.4': '한 발 3 g + 옆 끌림 0.4'}
 load = lambda n: pickle.load(open(C.WORK/f'local_{n}.pkl', 'rb')) if (C.WORK/f'local_{n}.pkl').exists() else None
 def deci(V, F, size, tol=.12):
     import manifold3d as m3; m = m3.Manifold(m3.Mesh(np.asarray(V, np.float32), np.asarray(F, np.uint32))); m = m.simplify(tol) if m.status() == m3.Error.NoError else None

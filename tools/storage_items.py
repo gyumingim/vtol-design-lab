@@ -6,9 +6,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, v3_
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = ROOT/'results_2m/_storage_cache'
 # 12-24 출력 부품마다 어느 묶음에 들어 있나 (STL 앞 두 자리). 새 부품이 생기면 여기에 안 적힌 채로는 못 지나감 (전에 06 타공판이 빠져 받침 2 와 겹쳤음)
-WHERE = {'01': '몸통', '06': '몸통', '10': '몸통', '11': '몸통', '19': '몸통', '22': '몸통', '28몸통': '몸통', '29': '몸통', '30': '몸통', '31': '몸통', '32': '몸통', '33': '몸통', '35': '몸통',
-         '02': '날개', '03': '날개', '20': '날개', '24': '날개', '26': '날개', '27': '날개', '28날개': '날개', '07': '다리', '08': '다리', '36': '다리', '12': 'V판', '13': 'V판',
-         '21': '스파 속에 붙음 (관 끝 밖으로 안 나옴)', '04': '빼기용 (출력 안 함)', '23': '시험대', '40': '시험 조각', '37': '맞춤 자 (공구)', '34': '짐판: 짐 달 때만, 떼어 따로 둠 (통에 자리 없음)'}
+WHERE = {'01': '몸통', '06': '몸통', '10': '몸통', '11': '몸통', '19': '몸통', '22': '몸통', '28몸통': '몸통', '29': '몸통', '30': '몸통', '31': '몸통', '32': '몸통', '33': '몸통',
+         '02': '날개', '03': '날개', '20': '날개', '24': '날개', '26': '날개', '27': '날개', '28날개': '날개', '07': '다리', '08': '다리', '36': '다리', '38': '다리', '12': 'V판', '13': 'V판',
+         '21': '스파 속에 붙음 (관 끝 밖으로 안 나옴)', '04': '빼기용 (출력 안 함)', '23': '시험대', '40': '시험 조각', '34': '짐판: 짐 달 때만, 떼어 따로 둠 (통에 자리 없음)'}
 def key_of(name): k = name[:2]; return k if k != '28' else '28몸통' if '몸통' in name else '28날개'
 def coverage(used):
     """출력 STL 이 모두 묶음 표에 있고, 표에 적은 묶음에 실제로 넣었나. used = {묶음: 넣은 번호}"""
@@ -31,13 +31,13 @@ def build():
     FP, COL, plug, _ = M.fuselage(p, M.SRC); V = VTL.VT
     import nose_mount as NM; mot = M.add(*NM.motor(p['trZ']).values(), NM.adapter(p['trZ']), NM.ring(p['trZ'], p['plugDX']))      # 12-24 AT3520 실물 크기 + 어댑터 + 코 고리 (프롭 뗌)
     tube = M.cyl((p['L']-p['tbIn'], 0, V['ZT']), (V['x1T'], 0, V['ZT']), 22)
-    import legs2 as L2; lg, _ = L2.make(p, M.add(*FP), COL[0]); plate = next(M.man(t) for n, t in L2.placed() if n == '타공판'); PADS = [m for n, m in lg.items() if n.startswith('in_')]      # 12-24 다리 안쪽 받침은 몸통에 붙어 있음
+    import legs2 as L2; plate = next(M.man(t) for n, t in L2.placed() if n == '타공판')
     flat = np.array([[0, 1., 0, 0], [0, 0, 1., 0], [1., 0, 0, 0]])      # 눕힘: 통 x = 비행기 y, y = z, z = x
-    for k, n in (('legF', 'front'), ('legR', 'rear')): out[k] = M.add(*L2.frame(n).values(), *[f(n, s) for f in (L2.legtube, L2.rubber, L2.stopbolt) for s in (1, -1)]).transform(flat)      # ⊓ 틀 한 벌 (고무 캡까지)
+    for k, n in (('legF', 'front'), ('legR', 'rear')): out[k] = M.add(*L2.frame(n).values(), *[f(n, s) for f in (L2.legtube, L2.rubber, L2.stopbolt) for s in (1, -1)]).transform(flat)      # ⊓ 틀 한 벌 (발캡까지)
     cr = M.add(*M.clamp()); rc = RC.holder_body()+RC.female(); B = {'01': M.add(*FP, *COL), '06': plate, '10': M.rear_lid(p, M.SRC), '11': VTL.block(), '19': plug, '22': cr+M.mir(cr), '28몸통': rc+M.mir(rc), '29': M.battery_lid(p),
-         '30': M.add(*M.strap_legs(p)), '31': M.add(*M.battery_stop(p)), '32': mot, '33': mot, '35': M.add(*PADS), '관': tube}
+         '30': M.add(*M.strap_legs(p)), '31': M.add(*M.battery_stop(p)), '32': mot, '33': mot, '관': tube}
     out['body'] = M.add(*B.values())
-    bad = coverage({'몸통': set(B), '날개': {'02', '03', '20', '24', '26', '27', '28날개'}, '다리': {'07', '08', '36'}, 'V판': {'12', '13'}}); assert not bad, bad
+    bad = coverage({'몸통': set(B), '날개': {'02', '03', '20', '24', '26', '27', '28날개'}, '다리': {'07', '08', '36', '38'}, 'V판': {'12', '13'}}); assert not bad, bad
     VP = VTL.parts(); s = 1; Ti = np.linalg.inv(np.r_[VTL.T(1), [[0, 0, 0, 1]]])[:3]
     out['vpanel'] = M.add(VP['V 판 오른쪽 고정 뿌리'], VP['V 판 오른쪽 고정 끝'], VP['러더베이터 오른쪽 뿌리'], VP['러더베이터 오른쪽 끝'], *VTL.hard(1).values()).transform(Ti)
     CACHE.mkdir(exist_ok=True)

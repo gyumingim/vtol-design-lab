@@ -40,7 +40,7 @@ import legs2 as L2
 for k_, d_ in L2.KO.items():
     if k_ not in L2.LEG: continue
     for s_ in (1, -1):
-        e_ = f'{d_} {L2.KO[s_]}'; put('다리 막대 볼트 M3×16 '+e_, L2.bolt(k_, s_), 'motor'); put('다리 고무 캡 '+e_, L2.rubber(k_, s_), 'rub'); put('다리 스프링 '+e_, L2.spring(k_, s_), 'sus'); put('다리 멈춤 볼트 M3×80 '+e_, L2.stopbolt(k_, s_), 'motor'); put('다리 O링 '+e_, L2.oring(k_, s_), 'rub')
+        e_ = f'{d_} {L2.KO[s_]}'; put('다리 고정 나사 M3×20 ×2 '+e_, L2.screws(k_, s_), 'motor'); put('다리 발캡 38 '+e_, L2.rubber(k_, s_), 'leg'); put('다리 스프링 '+e_, L2.spring(k_, s_), 'sus'); put('다리 멈춤 볼트 M3×80 '+e_, L2.stopbolt(k_, s_), 'motor'); put('다리 O링 '+e_, L2.oring(k_, s_), 'rub')
 put('짐 자리 (빈 곳, 바닥에서 30 mm 위까지)', L2.free(), 'free')
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
 MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 도면 Ø55.6 x 33.9) + P18x6.1 (457 mm). 예전 Ø35 x 29.5 + 13 in (330)
