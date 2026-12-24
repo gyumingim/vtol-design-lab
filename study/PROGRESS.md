@@ -4,3 +4,4 @@
 - 12-25 02:07 [A] 단면 검증: XFOIL·NeuralFoil ↔ UIUC 풍동 SD7062 (우리 날개꼴) (`s2_foil.py`)
 - 12-25 02:20 [A] 기준선 첫 판 + **계수표 첫 판 `study/aero/aero_db.json`, 설명 `AERO_DB.md`** (비행 시뮬 써도 됨, RANS 보정 전). 다음: 2D RANS 검증, 3D RANS 격자
 - 12-25 02:20 [F] 비행 모델 (무게·관성·모터·프롭·다리·공력표) 만들고 검증 합격 (JSBSim·scipy·drop_tilt 와 비교). 시험 계획 study/flight/PREREG.md. 다음: 제어기
+- 12-25 02:33 [F] 제어기 틀·이득 고정 (gains.json), 시험 스크립트 커밋 (본 시험 전). 시간 칸 절반 0.4 % 안
