@@ -121,7 +121,7 @@ function boxMesh(b, col) { const m = new THREE.Mesh(new THREE.BoxGeometry(...b.s
 function setupDis() {
   const P = DIS.parts, find = f => pick.filter(o => f(o.userData.label));
   const side = l => /클램프|몸통\)|꽂이 몸통|수평꼬리|센서 선|V 판|러더베이터/.test(l) ? 0 : (/오른쪽|FR$|RR$|피토|대기속도/.test(l) ? 1 : /왼쪽|FL$|RL$/.test(l) ? -1 : 0);
-  P.hatch = grpAt(290, 0, 75); find(l => l === '뚜껑').forEach(o => P.hatch.attach(o));
+  P.hatch = grpAt(290, 0, 75); find(l => l === '뚜껑' || l.startsWith('뒤 뚜껑 나사')).forEach(o => P.hatch.attach(o));
   P.lid = grpAt(LIDP.x, 0, LIDP.z); find(l => l === '배터리 윗뚜껑' || l === '윗뚜껑 자석 (뚜껑 쪽)').forEach(o => P.lid.attach(o));
   P.bstop = grpAt(0, 0, 0); find(l => l === '배터리 뒤 멈춤 꽂는 판').forEach(o => P.bstop.attach(o));
   const bt = inside.boxes.find(b => /배터리/.test(b.name)), ph = inside.boxes.find(b => /폰/.test(b.name));
@@ -137,7 +137,7 @@ function setupDis() {
     P['vt'+s] = grpAt(0, 0, 0); find(l => /^(V 판|러더베이터)/.test(l) && l.includes(sd) && !/나사/.test(l)).forEach(o => P['vt'+s].attach(o));
     P['vs'+s] = grpAt(0, 0, 0); find(l => /^V 판 나사/.test(l) && l.includes(sd)).forEach(o => P['vs'+s].attach(o)); }
   P.sensorWire = find(l => /센서 선/.test(l));          // 몸통 안에서 날개 커넥터를 지나가는 선 -> 이 보기에서는 숨김
-  P.spar = grpAt(0, 0, 0); find(l => /카본 스파 Ø20/.test(l)).forEach(o => P.spar.attach(o));
+  P.spar = grpAt(0, 0, 0); find(l => /카본 스파 Ø20|스파 속 보강관/.test(l)).forEach(o => P.spar.attach(o));
   P.all = []; root.traverse(o => { if (o.isMesh && (o.userData.label) && !dimG.getObjectById(o.id) && !measG.getObjectById(o.id)) P.all.push(o); });
 }
 const meshesOf = (...gs) => gs.flatMap(g => { const a = []; g.traverse(o => o.isMesh && a.push(o)); return a; });
@@ -147,7 +147,7 @@ const STEPS = [
     (P, p) => { const a = seg(p, 0, .3), d = LIDP.d*seg(p, .3, .55), u = 140*seg(p, .55, 1), r = LIDP.phi*Math.PI/180; P.lid.rotation.y = -LIDP.ang*Math.PI/180*a; P.lid.position.set(LIDP.x+d*Math.cos(r), 0, LIDP.z+d*Math.sin(r)+u); }],
   ['XT90 을 빼고 끈 2개를 푼 뒤 뒤 멈춤 판을 위로 뽑고 → 배터리를 약 9 mm 뒤로 당기고 → 곧게 위로 든다 (폰은 그대로)', '배터리를 위에서 내려 놓고 → 앞으로 밀어 무게중심을 맞춘 뒤 (3칸, 4 mm 씩) 뒤 멈춤 판을 배터리 뒤 홈에 꽂고 → 끈 2개를 조이고 XT90 을 꽂는다', P => [P.batt, P.bstop],
     (P, p) => { const q = P.batt, h = q.userData.home; P.bstop.position.set(0, 0, 230*seg(p, 0, .35)); q.position.set(h.x+8.75*seg(p, .3, .5), h.y, h.z+190*seg(p, .5, 1)); }],
-  ['뒤 뚜껑을 위로 들어 뗀다', '뒤 뚜껑을 닫는다 (레버가 서 있으면 안 닫힘)', P => [P.hatch], (P, p) => { P.hatch.position.z = 75+140*seg(p, 0, .6); P.hatch.position.x = 290+60*seg(p, .5, 1); }],
+  ['뒤 뚜껑 나사 10개를 풀고 위로 들어 뗀다', '뒤 뚜껑을 닫고 나사 10개를 다 조인다 (레버가 서 있으면 안 닫힘)', P => [P.hatch], (P, p) => { P.hatch.position.z = 75+140*seg(p, 0, .6); P.hatch.position.x = 290+60*seg(p, .5, 1); }],
   ['클램프 레버를 위로 115° 든다 (좌우)', '레버를 꼬리 쪽으로 눕혀 잠근다 (멈춤 턱까지, 수평 아래 5°)', P => [P['lev1'], P['lev-1']],
     (P, p) => { for (const s of [1, -1]) P['lev'+s].rotation.y = -LEV.ang*Math.PI/180*seg(p, 0, 1); }],
   [`날개를 옆으로 ${WPULL} mm 당겨 뺀다 — 핀·커넥터 같이 빠짐 (스파는 364 mm 에서 풀림)`, '날개를 스파에 끼워 민다 — 남은 틈 13.3 핀 → 7.7 커넥터 통 → 6.5 접점', P => [P.w1, P['w-1']],

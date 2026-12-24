@@ -54,6 +54,15 @@ LID = dict(xf=-8.0, xb=170.0, hy=30.5, r=6.0,        # 자르는 자리: 앞 (�
            mag=(6.0, 3.0, 165.5, 14.0, 2.0, 0.2),     # 뒤 자석 (네오디뮴 원판, [확인 필요]) 지름, 두께, x, +-y, 뚜껑에 묻히는 깊이, 자석 사이 틈
            rec=(9.0, 8.0, 3.0), zin=66.0)             # 손가락 홈 (뚜껑 뒤 몸통): 반폭, 길이, 깊이 / 뚫린 자리 안쪽을 비우는 가장 낮은 z (배터리 위 65)
 STRAP = dict(x=(22.0, 86.0), w=20.0, top=12.0, t=2.5, hy=24.0, leg=2.0)   # 배터리 끈 다리 2개 (따로 뽑아 바닥에 접착, 코 플러그를 넣은 뒤): 가운데 x, 끈 폭, 윗면 z (= 바닥 홈 덩어리 윗면, 배터리 밑 3 mm 띄움 = 스펀지), 판 두께, 반폭, 다리 두께
+# ---- 12-24 뒤 뚜껑 (HATCH): 구조 해석에서 뚜껑 자리가 열린 단면이라 약했음 → 나사로 몸통에 묶어 같이 힘을 받음. 겉모양은 몸통 겉면 그대로.
+#   seam = 자르는 자리 반폭 (x, y): 나사가 클램프 레버 길 (y 32.8~36.8) 밖에 오게 넓힘, 클램프 받침 (x 253~279) 자리만 좁음. clear = 뚫린 자리 (폰·레버·배터리 길, 예전과 같음)
+HATCH = dict(seam=((205.0, 47.0), (249.5, 47.0), (254.5, 40.2), (278.5, 40.2), (283.0, 47.0), (320.0, 47.0), (337.0, 45.6), (356.0, 40.5), (368.0, 38.4), (380.5, 31.0)), r=8.0, gap=0.3,
+             clear=(214.7, 368.6, 37.1, 8.0), ft=3.2, band=7.0, clampx=(252.0, 280.0, 41.2),       # 테두리 두께 / 자른 자리 밖으로 나가는 폭 / 클램프 받침 자리에서 테두리 바깥 끝
+             scr=((209.8, 35.0), (246.5, 43.0), (286.7, 43.0), (330.5, 42.6), (374.3, 26.0)),      # 접시머리 M3x8 (좌우 대칭)
+             head=(6.2, 1.8), hole=3.4, ins=4.0, boss=(9.0, 5.7), lip=(0.3, 1.5, 6.0, 217.5, 365.0))      # 머리 지름·깊이 / 뚜껑 구멍 / 인서트 구멍 / 받침 지름·속면에서 깊이 / 뚜껑 옆 턱 (틈, 두께, 깊이, x 범위: 레버를 잠금)
+SPAR_IN = dict(D=18.0, d=14.0, L=500.0)      # 12-24 안쪽 스파 Ø20/18 속 가운데에 붙이는 카본관 (착지 때 뿌리 굽힘). 끝 y 250, 부싱은 y 305 부터
+# 12-24 몸통 벽 3줄 (껍질 3 mm 가 거의 속이 참) 자리: 구조 해석에서 약한 곳만. (x0, x1, y 반폭 안 (0 = 모두), z0, z1). make_3mf 의 수정 상자와 fea_body 가 같이 씀
+WALL3 = ((-15.0, 25.0, 0, 52.0, 130.0), (196.0, 291.75, 0, 70.0, 130.0), (291.75, 345.0, 0, 52.0, 130.0), (345.0, 400.0, 0, 42.0, 130.0), (400.0, 465.0, 0, 45.0, 130.0), (268.0, 305.0, 0, -5.0, 14.0))
 XT90 = dict(x0=104.0, L=46.0, W=22.0, H=16.0, z0=65.3)   # 배터리 커넥터 한 쌍 (끼운 채, 크기 추정): 배터리 윗면 위, 뚜껑 밑. 배터리 쪽 = 뒤, 기체 쪽 = 앞
 def hub_x(): return HUB['xa'], HUB['xb'], HUB['xa']-HUB['eng'], HUB['xb']+HUB['eng']
 def hub_screws(): xa, xb, x0, x1 = hub_x(); return [x0+s for s in HUB['scr']]+[x1-s for s in HUB['scr']]
@@ -132,6 +141,11 @@ def save(m, path, ax=None):
         t.vertices -= t.bounds[0]
     if not t.is_watertight or t.volume <= 0 or np.linalg.det(np.array(ax) if ax is not None else np.eye(3)) < 0: raise SystemExit(f'나쁜 메시 {path}')
     t.export(path); print(f'{path.name:44s}', np.round(t.extents, 1), f'{t.volume/1000:8.2f} cm3')
+def save_safe(m, path):      # 저장했다 다시 읽어도 닫혀 있게 (STL 반올림)
+    for k in (0, 1e-3, 3e-3, 1e-2, 2e-2):
+        _tm(m.simplify(k) if k else m).export(path); q = trimesh.load(path)
+        if q.is_watertight and q.is_winding_consistent and q.body_count == 1 and q.volume > 0: print(path.name, q.extents.round(1), round(q.volume/1000, 2), 'cm3'); return
+    raise SystemExit(f'나쁜 메시 {path}')
 def one_solid(f):
     """덩어리들을 합침. 모서리만 맞닿아 면 4장이 만나는 곳은 0.04 mm 굵기로 메움 (부피 0.01 mm3 쯤)."""
     m = add(*[man(q) for q in trimesh.load(f).split(only_watertight=False) if abs(q.volume) > 1])
@@ -314,6 +328,30 @@ def battery_lid(p, src=None, outer=None):
     tongue = add((loft(p, W+tg, x0-1, x1+1)-loft(p, W+tg+tt, x0-1, x1+1)) ^ box(tx, xl+1, -tw, tw, L['zin']-20, 160), (top-loft(p, W+tg+tt+.2, x0-1, x1+1)) ^ box(xl, L['cf']+.5, -tw, tw, L['zin']-20, 160) ^ _pr(Lp.buffer(-L['gap'], join_style=1, quad_segs=12), L['zin']-20))
     d, h, mx, my, mi, mg = L['mag']; pk = add(*[cyl((x, y, z-1), (x, y, z+mi), d+.2) for x, y, z in lid_mag(p)])      # 자석 Ø6 x 3: 뚜껑에 2 mm, 1 mm 나옴 (몸통 구멍에 끼어 자리도 잡음)
     return clean(add(skin, lip, tongue)-pk, 5)
+def hatch_shapes():
+    """뒤 뚜껑: Lp = 자르는 자리, C = 뚫린 자리, band = 몸통 테두리."""
+    from shapely.geometry import box as sb, Polygon
+    H = HATCH; q = H['seam']; Lp = Polygon(list(q)+[(x, -y) for x, y in q[::-1]]).buffer(-H['r'], quad_segs=16).buffer(2*H['r'], quad_segs=16).buffer(-H['r'], quad_segs=16)
+    a, b, h, r = H['clear']; C = _rr(a, b, h, r); c0, c1, cy_ = H['clampx']; band = Lp.buffer(H['band'], join_style=1, quad_segs=12)-C-sb(c0, cy_, c1, 200)-sb(c0, -200, c1, -cy_); return Lp, C, band
+def hatch_body(p):
+    """몸통에서 뺄 것, 더할 것 (테두리 + 나사 받침)."""
+    H = HATCH; W = p['wall']; Lp, C, band = hatch_shapes(); a, b = H['seam'][0][0]-12, H['seam'][-1][0]+12; f0, f1 = H['seam'][0][0]-H['band'], H['seam'][-1][0]+H['band']
+    ramp = lambda k: (lambda x: W+max(0.01, min(k, x-f0, f1-x)))      # 앞뒤 끝은 45도 (세워 뽑을 때 처짐 없음)
+    cut = add(_pr(Lp, 40)-loft(p, W+.01, a, b), _pr(C, 40)-loft(p, W+25, a, b)); top = loft(p, W-.5, a, b)
+    low = lambda k: top-top.translate([0, 0, -k-.5]); d, dep = H['boss']      # 천장에서 아래로 k mm 만 (옆벽을 타고 내려가지 않게)
+    frame = (low(H['ft']+3)-loft(p, ramp(H['ft']), a-1, b+1)) ^ _pr(band, 30)
+    bos = low(dep) ^ add(*[both(cyl((x, y, 30), (x, y, 120), d)) for x, y in H['scr']])
+    gain = add(frame, bos)-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
+    return add(cut, *[both(cyl((x, y, 30), (x, y, 120), H['ins'])) for x, y in H['scr']]), gain
+def rear_lid(p, src=None, outer=None):
+    """뒤 뚜껑 (비행기 자리). 겉 = 몸통 겉모양 그대로 (틈 0.3), 접시머리 M3x8 로 몸통 테두리 인서트에. 옆 턱이 닫힌 클램프 레버를 막음."""
+    from shapely.geometry import box as sb
+    H = HATCH; W = p['wall']; Lp, C, band = hatch_shapes(); a, b = H['seam'][0][0]-12, H['seam'][-1][0]+12; outer = outer or _outer(src); g, t, dep, x0, x1 = H['lip']
+    skin = (outer ^ _pr(Lp.buffer(-H['gap'], join_style=1, quad_segs=12), 30))-loft(p, W, a, b); lg = (C.buffer(-g, join_style=1, quad_segs=12)-C.buffer(-g-t, join_style=1, quad_segs=12)).intersection(sb(x0, -200, x1, 200))
+    top = loft(p, W-.5, a, b); lip = (top-top.translate([0, 0, -dep-.5])) ^ _pr(lg, 30); D, h = H['head']; o = []
+    for x, y in H['scr']:
+        z = _ztop(outer, x, y); s = _ztop(outer, x+3, y)-_ztop(outer, x-3, y); an = -math.degrees(math.atan(s/6)); m = m3.Manifold.revolve(m3.CrossSection([[(0, -30), (H['hole']/2/math.cos(math.pi/64), -30), (H['hole']/2/math.cos(math.pi/64), -h), (D/2, 0), (D/2, 6), (0, 6)]]), 64).rotate([0, an, 0]).translate([x, y, z]); o.append(both(m))      # 겉면 기울기에 맞춘 접시 자리
+    return clean(add(skin, lip)-add(*o), 5)
 def strap_legs(p):
     """배터리 끈 다리 (끈이 지나는 굴): x-z 단면 = 위 판 + 45도 다리 2개, y 로 +-24. 밑면 = 몸통 속면에서 0.1 (접착)."""
     S = STRAP; out = []; tw = S['w']/2+1; a = tw+S['leg']; H = S['top']+10; zt, zb = S['top'], S['top']-S['t']
@@ -342,8 +380,9 @@ def fuselage(p, src):
     """속 빈 몸통 4조각 + 이음 고리 2개 + 플러그. 음수 05 까지 뺀 것."""
     X, Z = p['sparX'], p['sparZ']; W = p['wall']
     comps = sorted(trimesh.load(next(src.glob('01_*'))).split(only_watertight=False), key=lambda t: -abs(t.volume))
-    outer = man(comps[0]); inside = add(*[man(c) for c in comps[1:] if abs(c.volume) > 1])
-    neg = add(*[man(c) for c in trimesh.load(next(src.glob('05_*'))).split(only_watertight=False)])
+    old = lambda c: c.bounds[0][2] > 50 and c.bounds[0][0] > 214 and c.bounds[1][0] < 383      # 12-24: 예전 뒤 뚜껑 자리 (턱·받침·자른 자리) 는 HATCH 가 대신
+    outer = man(comps[0]); inside = add(*[man(c) for c in comps[1:] if abs(c.volume) > 1 and not old(c)])
+    neg = add(*[man(c) for c in trimesh.load(next(src.glob('05_*'))).split(only_watertight=False) if not old(c)])
     import rootconn as RC; neg = neg-both(RC.old_holes())      # 예전 XT60·6핀 구멍 대신 12-19 자동 커넥터 자리
     x0 = p['rings'][0][0]; XS = X_SOLID
     cav = loft(p, lambda x: min(9.0, W+max(0.0, x-(XS-6))), x0, XS)
@@ -371,14 +410,14 @@ def fuselage(p, src):
     plug = add(plug, rx(bb[4]-3, 60, H-h, H+h), rx(-60, bb[1]+3, H-h, H+h), rx(-h, h, bb[5]-3, 120), rx(-h, h, -20, bb[2]+3))
     at = (reach ^ box(xm-.1, xm+.1, -60, 60, H-2, H+2)).bounding_box(); up = (reach ^ box(xm-.1, xm+.1, -2, 2, -20, 120)).bounding_box()
     plug = plug-add(*[cyl((xm, s_*(at[4]-8), H), (xm, s_*(at[4]+3), H), D_INS) for s_ in (1, -1)], cyl((xm, 0, up[2]-3), (xm, 0, up[2]+8), D_INS), cyl((xm, 0, up[5]-8), (xm, 0, up[5]+3), D_INS))
-    LC, LG = lid_body(p, plug.translate([p['plugDX'], 0, 0]), outer); body = (body+LG)-LC; import nose_mount as NM; plug = NM.plug(plug, H, D)      # 12-24 모터 구멍은 실물 AT3520 (Ø25 원, 막힌 축 구멍, 바람·전선 창), 겉모양 그대로 -> 몸통 1 그대로. 12-23 배터리 윗뚜껑: 윗면 자름 + 테두리 턱 (코 플러그를 밀어 넣는 길은 비움)
+    LC, LG = lid_body(p, plug.translate([p['plugDX'], 0, 0]), outer); HC, HG = hatch_body(p); body = (body+LG+HG)-add(LC, HC); import nose_mount as NM; plug = NM.plug(plug, H, D)      # 12-24 모터 구멍은 실물 AT3520 (Ø25 원, 막힌 축 구멍, 바람·전선 창), 겉모양 그대로 -> 몸통 1 그대로. 12-23 배터리 윗뚜껑: 윗면 자름 + 테두리 턱 (코 플러그를 밀어 넣는 길은 비움)
     seat = RC.wing_cut()    # 날개 쪽 커넥터 자리 (12-19 전: 05 에 있던 XT60·6핀)
     # 이음: 조각 2 -> 3 은 조각 2 에 붙은 입술, 1|2 와 3|4 는 둘 다 바닥 면이라 따로 뽑는 고리
     # 꼬리 칸막이를 조각 3 바닥까지 두껍게 (안 하면 4.5 mm 떠서 뽑힘), 고리 들어갈 홈은 남김
     body += loft(p, 5.3, c3-5, c3)-cyl((c3-9, 0, tz), (c3+9, 0, tz), 22.4)
-    c2 = BCUT[2]; lid = box(200, 400, -45, 45, 52, 120)
+    c2 = BCUT[2]; lid = box(200, 400, -47.6, 47.6, 52, 120)
     lip = (loft(p, W-0.3, c2-9, c2-0.05)+loft(p, 3.15, c2-2, c2+8))-loft(p, lambda x: W+min(2.15, max(-0.2, x-(c2-8))), c2-9.5, c2+9)
-    lip = lip-neg-lid-box(c2-12, c2+12, -42, 42, -5, 14)
+    lip = lip-neg-lid-box(c2-12, c2+12, -42, 42, -5, 14)-add(HG, HG.translate([0, 0, -.3]), both((HG ^ box(200, 400, 0, 80, 0, 150)).translate([0, .3, 0])))      # 12-24 뒤 뚜껑 테두리가 조각 3 에도 있어 그 자리 입술은 뺌
     coll = lambda a, b: loft(p, 3.15, a, b)-loft(p, 5.15, a-1, b+1)
     P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
     P[1] = P[1]+lip
@@ -393,8 +432,9 @@ def main():
     p = v3_params.read(); D = design(p, src)
     for f in sorted(src.glob('*.stl')):
         if f.name[:3] in ('04_', ): shutil.copy2(f, dst/f.name)
-        elif f.name[:3] in ('06_', '07_', '08_', '09_'): continue      # 12-24 타공판·다리·짐판: 아래 legs2 가 만듦 (레일 09 는 없앰)
+        elif f.name[:3] in ('06_', '07_', '08_', '09_', '10_'): continue      # 12-24 타공판·다리·짐판: 아래 legs2 가 만듦 (레일 09 는 없앰)
         elif f.name[:3] not in ('01_', '02_', '03_', '05_', '19_')+TAIL_OLD: clean_copy(f, dst/f.name)      # 12-20 검사: 면 방향이 안쪽·두께 0 면·겹친 덩어리 -> 한 덩어리로 정리 (모양은 그대로)
+    save_safe(rear_lid(p, src), dst/'10_뚜껑_x0.75.stl')      # 12-24 나사로 묶는 뒤 뚜껑 (비행기 자리)
     vtail_save(dst)      # 12-23 V 꼬리 (원본의 11~18 ㅗ 꼬리는 안 씀)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
     FP, COL, plug, seat = fuselage(p, src)

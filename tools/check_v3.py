@@ -18,13 +18,13 @@ def man(t):
     m = m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); return m
 def cyl(a, b, d): return man(trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=180))
 one = lambda d, g: next(iter(sorted(d.glob(g))))
-fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_', '31_', '32_', '33_', '06_', '07_', '08_', '34_', '35_')]
+fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_', '31_', '32_', '33_', '06_', '07_', '08_', '34_', '35_', '10_')]
 for f in new:
     t = ld(f); ok('닫힘+양의 부피 '+f.name, t.is_watertight and t.is_winding_consistent and t.volume > 0 and t.body_count == 1, f'{t.volume/1000:.2f} cm3, 덩어리 {t.body_count}')
     if '한덩어리' not in f.name: ok('240 안 '+f.name, max(t.extents) <= 240, np.round(t.extents, 1))
 for f in sorted(V2.glob('*.stl')):
     if f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): ok('v2 와 같은 파일 '+f.name, hashlib.md5(f.read_bytes()).digest() == hashlib.md5((V3/f.name).read_bytes()).digest()) if f.name[:3] in ('04_', ) else None
-CLN = [f for f in sorted(V2.glob('*.stl')) if f.name[:3] not in ('01_', '02_', '03_', '04_', '05_', '06_', '07_', '08_', '09_', '19_')+make_v3.TAIL_OLD]
+CLN = [f for f in sorted(V2.glob('*.stl')) if f.name[:3] not in ('01_', '02_', '03_', '04_', '05_', '06_', '07_', '08_', '09_', '19_', '10_')+make_v3.TAIL_OLD]      # 12-24: 10 은 새 설계 (나사로 묶는 뒤 뚜껑) 와 따로 견줌
 def solidof(t): return m3.Manifold.batch_boolean([man(q) for q in t.split(only_watertight=False) if abs(q.volume) > 1], m3.OpType.Add)
 tri = lambda t: sorted(map(tuple, np.round(t.triangles_center, 3)))
 for f in CLN:      # 12-20 검사: 원본은 면 방향이 안쪽이거나 안 닫힘 -> 내보낸 파일은 깨끗하고 모양은 같아야 함
@@ -209,6 +209,16 @@ while dq and n_t < 4000:
         seen.add(q); n_t += 1
         if free(q): dq.append(q)
 ok('뚜껑: 뒤를 들면서 뒤로 빼기 (날개 끼운 채)', hit is not None, hit and f'{hit[0]}도 들고 뒤로 {hit[1]*.5} 위로 {hit[2]*.5} mm')
+# 12-24 뒤 뚜껑을 나사로 몸통에 묶음 (구조 해석 뒤)
+HT_ = make_v3.HATCH; ld0_ = make_v3.rear_lid(p, V2); ok('뒤 뚜껑 = 설계', (LD-ld0_).volume()+(ld0_-LD).volume() < 1, f'{(LD-ld0_).volume()+(ld0_-LD).volume():.3f} mm3')
+ok('뒤 뚜껑: 나사를 풀면 곧게 위로 빠짐 (날개 끼운 채)', max((LD.translate([0, 0, z_])^obs).volume() for z_ in np.arange(0, 60, 1.)) < v0+.1)
+Ox_ = make_v3._outer(V2); hs_ = [(x_, s_*y_, make_v3._ztop(Ox_, x_, y_)) for x_, y_ in HT_['scr'] for s_ in (1, -1)]
+def tilt_(m, x_, y_, z_): s_ = make_v3._ztop(Ox_, x_+3, abs(y_))-make_v3._ztop(Ox_, x_-3, abs(y_)); return m.rotate([0, -math.degrees(math.atan(s_/6)), 0]).translate([x_, y_, z_])
+SC_ = [tilt_(cyl((0, 0, -8), (0, 0, -.2), 3)+m3.Manifold.cylinder(1.7, 1.5, 2.8, 48).translate([0, 0, -1.75]), *h_) for h_ in hs_]
+ok(f'뒤 뚜껑 나사 {len(hs_)}개 (접시 M3x8): 뚜껑과 겹침 0, 머리가 겉면 아래', max((q_^LD).volume() for q_ in SC_) < .05 and max((q_^Ox_).volume()/q_.volume() for q_ in SC_) > .999, f'{max((q_^LD).volume() for q_ in SC_):.3f}')
+ri_ = [((cyl((x_, y_, z_-7.5), (x_, y_, z_-3.6), 8)-cyl((x_, y_, z_-9), (x_, y_, z_), HT_['ins']+.3))-BD).volume()/(math.pi/4*(64-(HT_['ins']+.3)**2)*3.9) for x_, y_, z_ in hs_]; ok('뒤 뚜껑 인서트 (Ø4 구멍, 길이 4~5.7) 둘레 살 2 mm 참', max(ri_) < .12, np.round(ri_, 2).tolist())
+sd_ = [cyl((x_, y_, z_+.2), (x_, y_, z_+80), 6) for x_, y_, z_ in hs_]; ok('뒤 뚜껑 나사 드라이버 길 (위에서 곧게 Ø6, 날개 끼운 채)', max((q_^(BD+w+wl)).volume() for q_ in sd_) < 1e-3)
+SCU_ = sum(SC_[1:], SC_[0]); ok('뒤 뚜껑 둘레 틈 (몸통 겉껍질과) 0.25 mm 넘음, 테두리에 얹힘 (0.3 내리면 닿음)', LD.min_gap(BD ^ (O_ := Ox_-make_v3.loft(p, p['wall'], 150, 420)), 3) >= .25 and (LD.translate([0, 0, -.3])^BD).volume() > 100, f'{LD.min_gap(BD ^ O_, 3):.2f} mm, {(LD.translate([0, 0, -.3])^BD).volume():.0f} mm3')
 RG = fit(one(V3, '01_몸통_이음고리_조각3-4*'), 461)[0]; ZT = 46.5; T0 = p['L'] - p['tbIn']
 tt = lambda d, x0=T0: cyl((x0, 0, ZT), (p['tail']['x1T']+60, 0, ZT), d)
 ok('꼬리관 Ø22 끝까지 (몸통 + 고리)', (tt(22)^(BD+RG)).volume() < 1e-3, f'{(tt(22)^(BD+RG)).volume():.3f} mm3, 틈 {tt(22).min_gap(BD+RG, 3):.3f}')
@@ -312,7 +322,7 @@ for dz in (0, .1):
 ok('받침을 천장에 대면 각도 1.5도 안', max(R['받침 도는 각 (위로 0.1)']) <= 1.5, R['받침 도는 각 (위로 0.1)'])
 hold = (jw(0)^cyl((C['x'], 39.2, C['z']+C['lift']), (C['x'], 60, C['z']+C['lift']), 10)-cyl((C['x'], 39.2, C['z']+C['lift']), (C['x'], 44, C['z']+C['lift']), 10)).volume()/1.0; R['턱 걸림 넓이'] = hold; ok('턱이 핀 홈에 걸린 넓이 > 10 mm2', hold > 10, f'{hold:.1f} mm2')
 ok('열림: 핀이 받침·턱을 그냥 빠져나감', max((g_.translate([0, d, 0])^(KR[0]+jw(115, True)+lv(115)+BD)).volume() for g_ in (gpin, gpin.translate([0, 0, -.14])) for d in np.arange(0, 20, .5)) < 1e-3)
-ok('닫힌 뚜껑 ↔ 닫힌 클램프 겹침 0', max((LDc^K2(a)).volume() for a in (ST, 0)) < 1e-3, f'틈 {LDc.min_gap(K2(ST), 20):.2f}'); ok('레버가 열려 있으면 뚜껑이 안 닫힘', (LDc^K2(115)).volume() > 5)
+v_ = (SCU_^un([K2(ST), K2(0), RCB, ph0, SP, bat0])).volume(); ok('뒤 뚜껑 나사 ↔ 클램프·커넥터·폰·배터리·스파 겹침 0', v_ < 1e-3, f'{v_:.3f}'); ok('닫힌 뚜껑 ↔ 닫힌 클램프 겹침 0', max((LDc^K2(a)).volume() for a in (ST, 0)) < 1e-3, f'틈 {LDc.min_gap(K2(ST), 20):.2f}'); ok('레버가 열려 있으면 뚜껑이 안 닫힘', (LDc^K2(115)).volume() > 5)
 mx = max(a for a in range(0, 60) if (LDc^(lv(a)+sy(lv(a)))).volume() < 1e-3); lo = JZ(mx, False); R['뚜껑 닫힌 채 레버가 움직이는 각'] = [mx, lo]; eng = min((KR[1].translate([0, 0, lo])^gg.translate([0, .7, 0])).volume() for gg in (gup, gpin.translate([0, 0, 0])))
 print('뚜껑이 닫혀 있을 때 레버가 풀릴 수 있는 각', mx, '도, 그때 턱 (다 떨어져도)', round(lo, 3), 'mm'); ok('뚜껑이 레버를 잠금 (턱이 0.3 mm 안으로만 내려가고 핀은 그대로 걸림)', lo > -.3 and eng > 1, f'걸림 {eng:.2f}')
 # 날개 빼기: 오른쪽 = 스파에서 미끄러짐, 왼쪽 = 스파를 달고 빠짐
