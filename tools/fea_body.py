@@ -54,10 +54,10 @@ def loads(g, case, wt=None):
             pay = .5 if '짐' in case else 0.; nm = 'front' if r[0] < 200 else 'rear'; Lg = P['LEG'][nm]; x0, x1 = Lg['pad']; four = '끌림' in case and not case.startswith('한 발')
             if four and r[1] < 0: continue      # 두 발 힘은 y > 0 쪽에서 한꺼번에
             if four or case.startswith('한 발'):
-                J = pickle.load(open(C.WORK/f'legforce{"4" if four else ""}_{nm}_{pay}.pkl', 'rb')); cp = J['cp'][J['cf'] > 0]; cf = J['cf'][J['cf'] > 0]; F += g.fpoint(under(g, cp), np.stack([0*cf, 0*cf, cf], 1)); T = J['T']; fz = cf.sum(); f = f*(2 if four else 1)
+                J = pickle.load(open(C.WORK/f'legforce{"4" if four else ""}{"f" if "앞으로" in case else ""}_{nm}_{pay}.pkl', 'rb')); cp = J['cp'][J['cf'] > 0]; cf = J['cf'][J['cf'] > 0]; F += g.fpoint(under(g, cp), np.stack([0*cf, 0*cf, cf], 1)); T = J['T']; fz = cf.sum(); f = f*(2 if four else 1)
                 for s in (1, -1):
-                    for bn, (bx, by, z0, z1, rr) in ((f'막대 볼트 {s}', (Lg['tb'], s*P['YB'], 5, 16, 3.4)), (f'귀 나사 {s}', (Lg['rows'][0], s*P['YS'], 1, 12, 5.))):
-                        t = max(T[bn], 0); fz -= t; k_ = (np.hypot(q[:, 0]-bx, q[:, 1]-by) < rr) & (q[:, 2] > z0) & (q[:, 2] < z1) & (N[:, 2] > .3); k_ = k_ if k_.sum() > 6 else (np.hypot(q[:, 0]-bx, q[:, 1]-by) < rr+2) & (q[:, 2] > -.5) & (q[:, 2] < z1) & (np.abs(N[:, 2]) > .3); assert k_.sum() > 6, bn
+                    for bn, (bx, by, z0, z1, rr) in ((f'막대 볼트 {s}', (Lg['tb'], s*P['YB'], 5, 16, 3.4)), (f'귀 나사 {s}', (Lg['rows'][0], s*P['YS'], 9.4, 13.6, 2.4))):
+                        t = max(T[bn], 0); fz -= t; ear = '귀' in bn; k_ = (np.hypot(q[:, 0]-bx, q[:, 1]-by) < rr) & (q[:, 2] > z0) & (q[:, 2] < z1) & (np.abs(N[:, 2]) < .5) if ear else (np.hypot(q[:, 0]-bx, q[:, 1]-by) < rr) & (q[:, 2] > z0) & (q[:, 2] < z1) & (N[:, 2] > .3); k_ = k_ if k_.sum() > 6 else (np.hypot(q[:, 0]-bx, q[:, 1]-by) < rr+2) & (q[:, 2] > -.5) & (q[:, 2] < z1) & (np.abs(N[:, 2]) > .3); assert k_.sum() > 6, bn
                         if t > 0: F += g.fpoint(q[k_], np.array([[0, 0, -t]])*g.W[k_][:, None]/g.W[k_].sum())
                 assert abs(fz-f[2]) < .15*f[2], (nm, fz, f[2]); F += g.patch((N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1), (f[0], f[1], f[2]-fz), (0, 0, 0), ((x0+x1)/2, 0, 0)); o['다리 볼트 '+nm] = {a: round(max(b, 0)) for a, b in T.items()}
             else: x0, x1 = P['LEG']['front' if r[0] < 200 else 'rear']['pad']; F += g.patch((N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1), f, m, r)

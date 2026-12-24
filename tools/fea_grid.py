@@ -84,6 +84,19 @@ class Grid:
     def bore(g, ax, c, r, a0, a1, F, Mo, tol=.35):      # 구멍 (축 ax = 0/1/2 또는 방향, c = 축 위 점) 을 관이 누름: 길이 따라 곧은 분포, 둘레는 cos, 닿는 쪽만. F, Mo = 구멍 가운데 둘레 (축 방향 성분은 뺌)
         e = np.eye(3)[ax] if np.ndim(ax) == 0 else np.asarray(ax, float)/np.linalg.norm(ax); c = np.asarray(c, float); c = np.insert(c, ax, 0) if len(c) == 2 else c; d = g.P-c; A = d@e; d = d-A[:, None]*e; rr = np.linalg.norm(d, axis=1); k = np.where((np.abs(rr-r) < tol) & (A > a0) & (A < a1) & ((d*g.N).sum(1) < 0))[0]; assert len(k) > 20, '구멍 점 없음'
         a0, a1 = A[k].min()-.1, A[k].max()+.1; am = (a0+a1)/2; L = a1-a0; a = A[k]-am; F = np.asarray(F, float); F = F-e*(F@e); ql = F[None]/L+12*np.cross(Mo, e)[None]*a[:, None]/L**3; u = d[k]/rr[k][:, None]; act = np.clip((u*ql).sum(1), 0, None); nb = max(6, int(L/3)); b = np.minimum(((a+L/2)/L*nb).astype(int), nb-1); s = np.bincount(b, g.W[k]*act*act/np.maximum((ql**2).sum(1), 1e-12), minlength=nb); f = u*(act*g.W[k]/np.maximum(s[b], 1e-9)*(L/nb))[:, None]; return g.fpoint(g.P[k], f), f.sum(0)
+    def tubefit(g, ax, c, r, a0, a1, F, Mo, tol=.2):
+        """구멍 (축 ax, 가운데 c) 을 곧고 단단한 관이 미는 누름 힘. 누름 = 관이 다가온 깊이에 비례 (밀기만, 당김 없음). 관의 옆 옮김 2 + 기울기 2 를 합힘 F, c 둘레 합모멘트 Mo 에 딱 맞을 때까지 뉴턴법으로 품.
+        bore 는 '구멍 점이 힘 방향 좌우로 똑같고 길이 따라 빠진 데가 없다' 고 봐서, 45도 지붕으로 깎은 구멍·O링 홈이 있는 다리 모서리에서 옆힘 방향이 10도 틀어졌음 (12-24)."""
+        e = np.asarray(ax, float)/np.linalg.norm(ax); d = g.P-np.asarray(c, float); A = d@e; d = d-A[:, None]*e; rr = np.linalg.norm(d, axis=1); k = np.where((np.abs(rr-r) < tol) & (A > a0) & (A < a1) & ((d*g.N).sum(1) < 0))[0]; assert len(k) > 100, '구멍 점 없음'
+        t1 = np.cross(e, [0, 1., 0] if abs(e[1]) < .9 else [1., 0, 0]); t1 /= np.linalg.norm(t1); t2 = np.cross(e, t1); L = a1-a0; u = d[k]/rr[k][:, None]; a = A[k]/L; J = np.stack([u@t1, u@t2, a*(u@t1), a*(u@t2)], 1); F = np.asarray(F, float); Mo = np.asarray(Mo, float); b = np.array([F@t1, F@t2, (Mo@t2)/L, -(Mo@t1)/L]); w = g.W[k]; q = np.linalg.solve((J*w[:, None]).T@J*.5, b); f_ = lambda q_: .5*(w*np.clip(J@q_, 0, None)**2).sum()-b@q_
+        for _ in range(200):
+            p = np.clip(J@q, 0, None); R = (J*(w*p)[:, None]).sum(0)-b
+            if np.abs(R).max() < 1e-6*np.abs(b).max(): break
+            m = p > 0; s = np.linalg.solve((J[m]*w[m][:, None]).T@J[m]+1e-9*w.sum()*np.eye(4), -R); t = 1.
+            while f_(q+t*s) > f_(q)+1e-4*t*(R@s) and t > 1e-8: t /= 2
+            q = q+t*s
+        else: raise AssertionError(('tubefit 안 풀림', R, b))
+        f = u*(p*w)[:, None]; Fo = f.sum(0); Mg = np.cross(d[k]+A[k][:, None]*e, f).sum(0); assert np.linalg.norm(Fo-(F-e*(F@e))) < 1e-3*np.linalg.norm(F)+1e-6 and np.linalg.norm((Mg-Mo)-e*((Mg-Mo)@e)) < 1e-3*(np.linalg.norm(Mo)+np.linalg.norm(F)*L)+1e-3, (Fo, F, Mg, Mo); g.pmax = float(p.max()); return g.fpoint(g.P[k], f), Fo
     def body(g, rho, acc):      # 자기 무게 (kg/mm3 x 덮음) x 가속도 (N/kg)
         N = shp(g.sub)[0]; w = np.bincount(g.con.ravel(), (g.cov@N*rho*g.d**3).ravel(), minlength=g.nn); return w[:, None]*np.asarray(acc, float)[None]
     def solve(g, F):

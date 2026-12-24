@@ -56,7 +56,7 @@ def main():
     nz = {'당김 3.8 g + 앞 모터': '당김 3.8 g + 앞 모터', '하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)': '하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)', 'V 꼬리 피치 100 km/h + 3.8 g': '당김 3.8 g + 앞 모터'}
     for n, k in (('모터 어댑터 32', 'adapter'), ('코 플러그 19', 'plug')): put(n, *deci(*GE[k], 9), bodyc, field(load(k), lambda c: nz.get(sub_(c))))
     put('앞 모터', *tube((-81.75, 0, p['trZ']), (-38.75, 0, p['trZ']), 43, 24, 60), bodyc, None)
-    X, Z = p['sparX'], p['sparZ']; SL = FG.SLEEVE; put('안쪽 스파 Ø20/18 + 속 보강관 Ø18/14', *tube((X, -405, Z), (X, 405, Z), 20), wing, beam_sf('안쪽 스파', 20, I(20, 18), A(20, 18), 200, 1, inn=(SL['half'], I(18, SL['d']), A(18, SL['d'])))); hb = load('hub'); vb = load('vblock')
+    X, Z = p['sparX'], p['sparZ']; SL = FG.SLEEVE; put('안쪽 스파 Ø20/18 + 속 보강관 Ø18/14', *tube((X, -405, Z), (X, 405, Z), 20), wing, beam_sf('안쪽 스파', 20, I(20, 18), A(20, 18), 200, 1, inn=(SL['half'], I(SL['D'], SL['d']), A(SL['D'], SL['d'])))); hb = load('hub'); vb = load('vblock')
     for s, n in ((1, '오른쪽'), (-1, '왼쪽')):
         q = 'R' if s > 0 else 'L'; put(f'날개 {n}', *deci(*GE['wing'+q], 40, .2), wing, wing_sf(s)); put(f'에일러론 {n} (계산 안 함)', *deci(*GE['ail'+q], 60), wing, None); put(f'바깥 스파 Ø14/12 {n}', *tube((X, s*408, Z), (X, s*905, Z), 14), wing, beam_sf('바깥 스파', 14, I(14, 12), A(14, 12), 200, 1, s)); put(f'이음 봉 Ø12 {n}', *tube((X, s*305, Z), (X, s*505, Z), 12), wing, beam_sf('이음 봉', 12, I(12, 0), A(12, 0), 320, 1, s))
         V, F = deci(*GE['hub'], 9, .2); V = V*[1, s, 1]; F = F if s > 0 else F[:, ::-1]; put(f'붐 허브 {n}', V, F, hubc(s), field(hb, sub_, s < 0))

@@ -62,13 +62,13 @@ def leg(h):
         bolts = {f'막대 볼트 {s}': fpt(q['tb'], s*P['YB']) for s in (1, -1)}; bolts.update({f'귀 나사 {s}': fpt(q['rows'][0], s*P['YS']) for s in (1, -1)}); assert all(b.sum() > 5 for b in bolts.values()); kb = {b: (4e3 if '막대' in b else 1.5e3) for b in bolts}      # 볼트 + 몸통 바닥 휨 단단함 N/mm (추정)
         Pt, Wt = g.P[top], g.W[top]; ZG = -125.75; ea = np.array([q['sg']*np.sin(tl), 0, np.cos(tl)]); cr_ = {s: np.array([xb, s*FY, B_['z']]) for s in (1, -1)}      # ea = 다리 축 (위로)
         def push(s, Fv, sl):      # 발 하나의 힘
-            o = cr_[s]; at = lambda p_: (p_-o)@ea; ax = Fv@ea; side = Fv-ax*ea; u0, u1 = S_['ub'], P['UT']-P['TUBL']-sl; mid = o-ea*(u0+u1)/2; ft = o-ea*(P['UG']-sl); fb, got = g.bore(ea, mid, (14+S_['gap'])/2, -(u0-u1)/2, (u0-u1)/2, side, np.cross(ft-mid, side), tol=.5); d = g.P-o; h_ = d@ea; r = np.linalg.norm(d-h_[:, None]*ea, axis=1); roof = (np.abs(h_+S_['uc']) < .6) & (r < 6) & (g.N@ea < -.8); fr = g.fpoint(g.P[roof], ax*ea[None]*g.W[roof][:, None]/g.W[roof].sum()); assert roof.sum() > 10 and np.linalg.norm(got-side) < .1*np.linalg.norm(side)+1, (got, side, roof.sum()); return fb+fr
+            o = cr_[s]; at = lambda p_: (p_-o)@ea; ax = Fv@ea; side = Fv-ax*ea; u0, u1 = S_['ub'], P['UT']-P['TUBL']-sl; mid = o-ea*(u0+u1)/2; ft = o-ea*(P['UG']-sl); fb, got = g.tubefit(ea, mid, (14+S_['gap'])/2, -(u0-u1)/2, (u0-u1)/2, side, np.cross(ft-mid, side)); d = g.P-o; h_ = d@ea; r = np.linalg.norm(d-h_[:, None]*ea, axis=1); roof = (np.abs(h_+S_['uc']) < .6) & (r < 6) & (g.N@ea < -.8); fr = g.fpoint(g.P[roof], ax*ea[None]*g.W[roof][:, None]/g.W[roof].sum()); assert roof.sum() > 10 and np.linalg.norm(got-side) < .1*np.linalg.norm(side)+1, (got, side, roof.sum()); return fb+fr
         hold = {}; dc = lambda x: np.min([np.abs(np.abs(x[:, 1])-FY)], 0); isc = lambda x: np.abs(x[:, 1]) > 60
         for c, (n, mx, my, nf, _) in LC.items():
           if FORCE_ONLY and not mx: continue
           for pay in (0.,):      # 짐 500 g = 같은 답 x (무게 비): 틈·닿음 문제라 힘에 정비례
             Fz = n*(W0+pay*C.G0); act = np.ones(len(Pt), bool); bon = {b: True for b in bolts}
-            for sg in ((1, -1) if (mx or my) and not FORCE_ONLY else (1,)):
+            for sg in ((1, -1) if mx or my else (1,)):
               act[:] = True; f = 0
               for s in ((1, -1) if nf == 2 else (1,)): f = f+push(s, np.array([sg*mx*Fz, s*sg*my*Fz, Fz]), S_['st'])
               for it in range(9):
@@ -92,7 +92,7 @@ def leg(h):
               if pay == 0: hold[key] = (S, u.copy())
               for pay in (0., .5):
                 kp = (W0+pay*C.G0)/W0; dd = dict(cp=Pt[act], cf=np.maximum(uz[act], 0)*40*Wt[act]*kp, T={a_: b_*kp for a_, b_ in T.items()})
-                if mx and sg > 0: pickle.dump(dict(dd, foot=(q['foot'], 0, ZG), Fz=2*Fz*kp), open(C.WORK/f'legforce4_{nm}_{pay}.pkl', 'wb'))
+                if mx: pickle.dump(dict(dd, foot=(q['foot'], 0, ZG), Fz=2*Fz*kp), open(C.WORK/f'legforce4{"" if sg > 0 else "f"}_{nm}_{pay}.pkl', 'wb'))
                 if '한 발' in key and '바깥' in key: pickle.dump(dict(dd, foot=(q['foot'], 121.5, ZG), Fz=Fz*kp), open(C.WORK/f'legforce_{nm}_{pay}.pkl', 'wb'))
               pay = 0.
         if FORCE_ONLY: continue
@@ -106,7 +106,7 @@ def corner(h):
     F = 15.6/4*W0; LCS = {'네 발 15.6 g 곧게': (0, 0, F), '+ 끌림 0.4 (벌어지는 쪽)': (-.4*F, 0, F), '+ 끌림 0.4 (모이는 쪽)': (.4*F, 0, F), '한 발 3 g + 옆 0.4 (바깥)': (0, 1.2*W0, 3*W0), '한 발 3 g + 옆 0.4 (안)': (0, -1.2*W0, 3*W0)}; FF = []
     for Fv in LCS.values():
         Fv = np.array(Fv, float); v = np.array([Fv[0]*np.cos(tl)-Fv[2]*np.sin(tl), Fv[1], Fv[0]*np.sin(tl)+Fv[2]*np.cos(tl)]); sl = S_['st']; u0, u1 = S_['ub'], P['UT']-P['TUBL']-sl; mid = np.array([0, 0, -(u0+u1)/2]); side = v*[1, 1, 0]; ft = np.array([0, 0, -(P['UG']-sl)])
-        fb, got = g.bore((0, 0, 1.), mid, (14+S_['gap'])/2, -(u0-u1)/2, (u0-u1)/2, side, np.cross(ft-mid, side), tol=.5); roof = (np.abs(q[:, 2]+S_['uc']) < .6) & (np.hypot(q[:, 0], q[:, 1]) < 6.6) & (g.N[:, 2] < -.8); assert roof.sum() > 10 and np.linalg.norm(got-side) < .1*np.linalg.norm(side)+1; FF.append(fb+g.fpoint(q[roof], np.array([[0, 0, v[2]]])*g.W[roof][:, None]/g.W[roof].sum()))
+        fb, got = g.tubefit((0, 0, 1.), mid, (14+S_['gap'])/2, -(u0-u1)/2, (u0-u1)/2, side, np.cross(ft-mid, side)); roof = (np.abs(q[:, 2]+S_['uc']) < .6) & (np.hypot(q[:, 0], q[:, 1]) < 6.6) & (g.N[:, 2] < -.8); assert roof.sum() > 10 and np.linalg.norm(got-side) < .1*np.linalg.norm(side)+1; FF.append(fb+g.fpoint(q[roof], np.array([[0, 0, v[2]]])*g.W[roof][:, None]/g.W[roof].sum()))
     U = g.solve(np.array(FF)); R = {}; ex = lambda x: x[:, 1] < -34
     for c, u in zip(LCS, U): S = g.stress(u); R[c] = dict(**Q.hot(g, S, (1, 0, 0), ex), 홈=Q.hot(g, S, (1, 0, 0), ex, only=lambda x: np.abs(x[:, 2]+19) < 6), 변위mm=round(float(np.abs(u).max()), 2)); show(c, R[c]); print('     홈', {a: (b['MPa'], b['안전율'], b['자리']) for a, b in R[c]['홈'].items()})
     save('다리 모서리 08 잔 칸', h, R, dict(재료='PLA 벽 5줄, 층 = 앞뒤'))

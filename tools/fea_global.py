@@ -7,7 +7,8 @@ pipe = lambda D, d=0.: dict(A=PI/4*(D*D-d*d), I=PI/64*(D**4-d**4), J=PI/32*(D**4
 CF = dict(E=70e3, G=5e3); AL = dict(E=71e3, G=27e3); PL = dict(E=3000., G=1100.)
 XS, ZS = p['sparX'], p['sparZ']; YB, ZB = p['boomY'], p['boomZ']; ZT = P['VT']['ZT']; F1 = P['T100']
 JS = dict(fold=1400e3)      # 접이 관절 굽힘 스프링 N mm/rad (flutter.py 범위 400~5000 N m/rad 의 가운데, 가정)
-_si = __import__('make_v3').SPAR_IN; SLEEVE = dict(half=_si['L']/2, d=_si['d'])      # 12-24 안쪽 스파 속에 붙이는 관 Ø18/d: 가운데에서 +-half mm (0 = 없음)
+_si = __import__('make_v3').SPAR_IN; SLEEVE = dict(half=_si['L']/2, d=_si['d'], D=_si['D'])      # 12-24 안쪽 스파 속에 붙이는 관 Ø18/d: 가운데에서 +-half mm (0 = 없음)
+sleeved = lambda: {k: pipe(20, 18)[k]+(pipe(SLEEVE['D'], SLEEVE['d'])[k] if k != 'D' else 0.) for k in 'AIJD'}      # 바깥 관 + 속관 (사이 접착 틈의 에폭시는 힘을 안 받는다고 봄)
 class Frame:
     def __init__(s): s.X, s.key, s.el, s.sp = [], {}, [], []
     def n(s, k, x=None):
@@ -52,7 +53,7 @@ def model(skin=True, wing_geo=None):
     for s in (1, -1):
         for a, b in zip(ys[:-1], ys[1:]):
             A, B = ('w', s*a if a else 0), ('w', s*b); f.n(A, (XS, s*a, ZS)); f.n(B, (XS, s*b, ZS)); m = (a+b)/2
-            if m < 405: f.beam(A, B, dict(pipe(20, SLEEVE['d'] if m < SLEEVE['half'] else 18), J=pipe(20, 18)['J']*1e-3), CF, '안쪽 스파 Ø20/18')
+            if m < 405: f.beam(A, B, dict(sleeved() if m < SLEEVE['half'] else pipe(20, 18), J=pipe(20, 18)['J']*1e-3), CF, '안쪽 스파 Ø20/18')
             if 305 < m < 507: f.beam(A, B, pipe(12), AL, '이음 봉 Ø12')
             if 405 < m < 905.5: f.beam(A, B, pipe(14, 12), CF, '바깥 스파 Ø14/12')
             if m > 45 and (skin or m > 905): q = dict(ws[b]); f.beam(A, B, q, PL if skin else dict(E=300., G=110.), '날개 껍질')
@@ -190,7 +191,7 @@ def cases(f, M):
                 if one and i == 1: continue
                 c.add(('f', k), (LEG[i][0], s*121.5, -125.75), (mx*Fz, my*Fz, Fz))
         return c
-    O['한 발 3 g + 옆 끌림 0.4'] = foot(3., .4, 0); O['한 발 3 g + 옆 끌림 0.4 + 짐 500 g'] = foot(3., .4, .5); O['네 발 15.6 g + 뒤로 끌림 0.4'] = foot(15.6/4, 0, 0, False, .4); O['네 발 15.6 g + 뒤로 끌림 0.4 + 짐 500 g'] = foot(15.6/4, 0, .5, False, .4)
+    O['한 발 3 g + 옆 끌림 0.4'] = foot(3., .4, 0); O['한 발 3 g + 옆 끌림 0.4 + 짐 500 g'] = foot(3., .4, .5); O['네 발 15.6 g + 뒤로 끌림 0.4'] = foot(15.6/4, 0, 0, False, .4); O['네 발 15.6 g + 뒤로 끌림 0.4 + 짐 500 g'] = foot(15.6/4, 0, .5, False, .4); O['네 발 15.6 g + 앞으로 끌림 0.4 + 짐 500 g'] = foot(15.6/4, 0, .5, False, -.4)
     return {k: v.run() for k, v in O.items() if v is not None}, dict(W=W, 판힘N=Fp)
 def hand_check(M):      # 손 계산과 같은 가정: 껍질 0, 붐 무게가 덜어 주지 않음, 몸통 반폭 52.5
     import spar_2m as SP; W = sum(q[2] for q in M); a = SP.calc(1000., W, 0., D=14., d=12., yo=905.4, n=3.8); f, _ = model(skin=False); m = [q for q in M if q[0][0] != 'b' and q[0][0] != 'w']; k = W/sum(q[2] for q in m); m = [(x, r, w*k) for x, r, w in m]; c = Case(f, m).wing(3.8*W*G0).run(); return a, c.stress(), c
@@ -258,7 +259,8 @@ if __name__ == '__main__':
         R[k] = dict(가속도_g=(c.a/G0).round(2).tolist(), 각가속도=c.al.round(4).tolist(), 받침반력N=round(c.react, 4), 날개끝처짐mm=round(float(tip-U[f.key[('w', 0)]][2]), 1), 관=st, 붐굽힘Nm=jm)
     import legs2 as L2; EV = {}
     for nm_, mg, ms, ring in (('미끄럼 없음', 0., .2, 8.), ('미끄럼 없음, O링 마찰 거의 없음', 0., .1, 2.), ('끌리며 (땅 마찰 0.4)', .4, .2, 8.), ('끌리며 (땅 마찰 0.7)', .7, .2, 8.), ('끌리며, 뻑뻑 (땅 0.7, 관 0.25)', .7, .25, 8.)):
-        for v in (1., 1.39, 2.): q_ = EV[f'{nm_}, {v*3.6:.1f} km/h'] = drop_sus(f, M, v, L2.suscurve(mg, ms, ring)); print('서스펜션', nm_, {a_: b_ for a_, b_ in q_.items() if a_ != '관'})
+        for pay in (0., .5):      # 짐 500 g = 배 밑 가운데에 묶인 무게
+            for v in (1., 1.39, 2.): q_ = EV[f'{nm_}, {v*3.6:.1f} km/h'+(', 짐 500 g' if pay else '')] = drop_sus(f, M+[(('f', 235), (202.5, 0, -22.), pay)] if pay else M, v, L2.suscurve(mg, ms, ring)); print('서스펜션', nm_, '짐 500 g' if pay else '', {a_: b_ for a_, b_ in q_.items() if a_ != '관'})
     R['착지 (서스펜션, 시간에 따라)'] = dict(가속도_g=None, 스프링=L2.SPR, 구조=L2.SUS, 속관=dict(SLEEVE), 경우=EV)
     dr, du = drop(f, M); print('착지 시간 계산', json.dumps(dr, ensure_ascii=False)); R['하드 랜딩 2 m/s (시간에 따라 휘는 것까지)'] = dr
     for v in (1.0, 1.5): dv, _ = drop(f, M, v=v); R[f'하드 랜딩 {v} m/s (시간에 따라)'] = dv; print(v, 'm/s 안쪽 스파', dv['관']['안쪽 스파 Ø20/18'], dv['땅반력_최대_g'])

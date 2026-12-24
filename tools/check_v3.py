@@ -297,6 +297,11 @@ WR = {'전원 (커넥터 뒤~붐) Ø9.5': tube_([(RC.CX-7.5, RY, RC.CZ), (213, R
       '서보 (커넥터 뒤~서보 주머니) Ø6': tube_([(RC.CX, RY, RC.CZ), (235.5, RY+5, 74.35), (235.5, SY0+3.62, 74.35), (250, SY0+4.12, 73.5)], 6)}
 w2 = w-servo; hard = m3.Manifold.batch_boolean([tubes['안쪽 스파 Ø20'], tubes['바깥 스파 Ø14'], tubes['핀 Ø10'], bl, tubes['붐 Ø25']], m3.OpType.Add)
 for n, t in WR.items(): v_ = (t^(w2+BD)).volume(); ok('전선 길 '+n, v_ < .05 and (t^hard).volume() < 1e-3, f'겹침 {v_:.3f}, 스파·핀·블록·붐까지 {t.min_gap(hard, 60):.1f} mm')
+# 서스펜션이 다 눌려 볼트 머리가 25 mm 솟을 때 (12-24 새 검사): 날개·허브·붐·ESC, 접은 붐 (0~90도), 리프트 프롭·앞 프롭, 전선
+import fold as FO_; SB_ = {(k, s): L2.stopbolt(k, s, 25.) for k, s, _ in ENDS_}; bt_ = lambda m: m+sy(m); dfold_ = [FO_.turn(p, k, NM.M.add(FO_.cx(p, *FO_.tubes(p, k)[1], 25), FO_.half(p, k), FO_.ring(p, k, 36), FO_.motor(p, k), FO_.blade(p, k)), d) for k in (0, 1) for d in range(0, 91, 10)]
+TG_ = {'날개·허브·붐·ESC': bt_(w+bl+tubes['붐 Ø25']+A_(*ESCs)), '접은 붐 (프롭 단 채 0~90도)': bt_(A_(*dfold_)), '리프트 프롭 (위에서 본 원판)': pr_, '앞 프롭': cyl((NM.XPROP-10, 0, H), (NM.XPROP+10, 0, H), 254), '전선 길': bt_(A_(*WR.values()))}
+gp_ = {n: round(min(b_.min_gap(t_, 300) for b_ in SB_.values()), 1) for n, t_ in TG_.items()}; ok('서스펜션: 솟은 볼트 머리 (+25) ↔ 날개·붐·접은 붐·프롭·전선 5 mm 이상', min(gp_.values()) > 5, gp_)
+CG_ = NM.XPROP, H-127-(L2.ZG+L2.SUS['st']*L2.CT); ok('서스펜션: 네 발이 다 눌려도 앞 프롭 ↔ 땅 15 mm 이상 (기체 수평, 틀 휨 빼고)', CG_[1] > 15, f'{CG_[1]:.1f} mm')
 R['전선 길 살'] = {}
 for y in (80, 190, 280, int(Yb-42.5), int(Yb+37.5), int(SY0-4.88)):      # 예전 (80, 190, 280, 360, 410) 을 붐·서보 주머니 따라 옮김 (360 = 블록 주머니 바깥 30 mm 에 있던 자리)
     L = sec(wt, y); out = max(L, key=lambda q: q.area)
