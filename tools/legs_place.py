@@ -5,7 +5,7 @@ import sys, json, math, pathlib, datetime, numpy as np, trimesh
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params as VP, make_v3 as M
 JS = r'''
 window.__legs=()=>{ const k=10*SC, a=g=>{ const q=g.getAttribute('position').array, o=[]; for(let i=0;i<q.length;i+=3) o.push([q[i]*k,q[i+2]*k,q[i+1]*k]); return o; }, p=effW(hwP(P)), L=lastLeg.legs.filter(l=>l.geo), F=L.find(l=>l.sx<0), R=L.find(l=>l.sx>0), S=slimSTL(lastLeg), z=Math.min(...lastMount.pts.map(([x])=>section(Math.min(p.L,x),p).zb))-0.01;
- return {front:[a(F.geo),a(S[0][0])], rear:[a(R.geo),a(S[1][0])], rails:[a(mergeGeos([F.rail,R.rail])),a(S[2][0])], plate:[a(lastPlate.geo).map(q=>[q[0]+p.mx*k,q[1],q[2]+z*k]),a(lastPlate.geo)], zg:lastLeg.zg*k, slide:RAIL.slide*k, pushD:p.pushD*k, mount:lastMount.pts.map(([x,y])=>[x*k,y*k]), holes:lastLeg.legs.flatMap(l=>l.holes).map(([x,y])=>[x*k,y*k])}; };
+ return {front:[a(F.geo),a(S[0][0])], rear:[a(R.geo),a(S[1][0])], rails:[a(mergeGeos([F.rail,R.rail])),a(S[2][0])], plate:[a(lastPlate.geo).map(q=>[q[0]+p.mx*k,q[1],q[2]+z*k]),a(lastPlate.geo)], solid:[F,R].map(l=>({v:a(l.outer),f:[...l.outer.getIndex().array],c:Object.fromEntries(Object.entries(l.cut).map(([n,v])=>[n,JSON.parse(JSON.stringify(v),(q,w)=>typeof w==='number'?w*k:w)]))})), zg:lastLeg.zg*k, slide:RAIL.slide*k, pushD:p.pushD*k, mount:lastMount.pts.map(([x,y])=>[x*k,y*k]), holes:lastLeg.legs.flatMap(l=>l.holes).map(([x,y])=>[x*k,y*k])}; };
 '''
 def page():
     js0 = VP.JS; ev = 'window.__v3=()=>'      # v3_params 의 창 없는 브라우저를 그대로 씀 (돌려주는 값만 다리로)
@@ -14,13 +14,25 @@ def page():
 def kabsch(a, b):      # b -> a (돌림 + 옮김, 거울 안 됨)
     a, b = np.array(a, float), np.array(b, float); ca, cb = a.mean(0), b.mean(0); u, _, vt = np.linalg.svd((b-cb).T@(a-ca)); d = np.sign(np.linalg.det(vt.T@u.T)); R = vt.T@np.diag([1, 1, d])@u.T
     T = np.eye(4); T[:3, :3] = R; T[:3, 3] = ca-R@cb; return T, float(np.abs(b@R.T+T[:3, 3]-a).max())
+def leg_solids(d=None):
+    """다리 앞·뒤 한 벌 (비행기 자리 manifold) = 겉 - (레일 자리 + 나사 머리 홈 + 걸쇠 창) 한 번에. 12-24: 페이지 geo 는 빈 자리끼리 겹쳐 슬라이서가 그 곳을 채웠음. 돌려줌: [(출력 STL 이름, 다리, 비행기 -> 출력 행렬)]"""
+    d = d or page(); out = []; import manifold3d as m3
+    for s, k, n in zip(d['solid'], ('front', 'rear'), ('07_다리_앞_한벌_PLA100_x0.75.stl', '08_다리_뒤_한벌_PLA100_x0.75.stl')):
+        c = s['c']; body = M.man(trimesh.Trimesh(s['v'], np.array(s['f']).reshape(-1, 3)))
+        def pr(q, z0, z1): q = np.array(q, float); a = np.dot(q[:, 0], np.roll(q[:, 1], -1))-np.dot(q[:, 1], np.roll(q[:, 0], -1)); return m3.Manifold.extrude(m3.CrossSection([q if a > 0 else q[::-1]]), z1-z0).translate([0, 0, z0])
+        xR, xE, w0, w1 = c['step']; e = .001      # 층끼리 0.001 겹쳐 얇은 막이 안 남게
+        hole = M.add(pr(c['O'], c['yL']-e, c['yTop']), pr(c['W'], c['yW'], c['yL']), M.box(xR, xE, w0, w1, c['yV'], c['yW']+e), pr(c['win'], c['yLow'], c['yW']+e), *[pr(q, c['yS'], c['yTop']) for q in c['slots']]); T, _ = kabsch(d[k][1], d[k][0]); out.append((n, body-hole, T))
+    return out
+def save_legs(dst):
+    for n, m, T in leg_solids():
+        g = M.tm(m); g.apply_transform(T); g.vertices -= g.bounds[0]; assert g.is_watertight and len(m.decompose()) == 1; g.export(pathlib.Path(dst)/n); print(n, g.extents.round(2), round(g.volume/1000, 2), 'cm3')
 def load(k): return trimesh.load(next(M.OUT.glob(k+'*.stl')))
-def placed(info=None):
+def placed(info=None, d=None):
     """[(이름, 메시)] : 타공판, 다리 앞·뒤 한 벌, 레일 앞·뒤. 출력 STL 그대로 옮긴 것."""
     from scipy.spatial import cKDTree
-    d = page(); out = []; chk = {}
+    d = d or page(); out = []; chk = {}
     for k, f, n in (('plate', '06_', '타공판'), ('front', '07_', '다리 앞 한 벌'), ('rear', '08_', '다리 뒤 한 벌')):
-        T, e = kabsch(*d[k]); t = load(f); g = max(float(cKDTree(np.array(d[k][1])).query(t.vertices)[0].max()) if k != 'plate' else 0., float(np.abs(np.ptp(np.array(d[k][1]), axis=0)-t.extents).max())); chk[n] = dict(맞춤오차=round(e, 4), 저장STL_페이지차=round(g, 3)); t.apply_transform(T); out.append((n, t))
+        T, e = kabsch(*d[k]); t = load(f); g = float(np.abs(np.ptp(np.array(d[k][1]), axis=0)-t.extents).max()); chk[n] = dict(맞춤오차=round(e, 4), 저장STL_페이지차=round(g, 3)); t.apply_transform(T); out.append((n, t))
     A, B = (np.array(q) for q in d['rails']); h = len(A)//2; t = load('09_'); c = t.split(only_watertight=False); ym = (B[:h, 1].max()+B[h:, 1].min())/2
     for i, n in ((0, '다리 레일 앞'), (1, '다리 레일 뒤')):
         s = slice(i*h, (i+1)*h); T, e = kabsch(A[s], B[s]); q = trimesh.util.concatenate([x for x in c if (x.centroid[1] > ym) == bool(i)]); g = float(cKDTree(B[s]).query(q.vertices)[0].max()); chk[n] = dict(맞춤오차=round(e, 4), 저장STL_페이지차=round(g, 3)); q.apply_transform(T); out.append((n, q))

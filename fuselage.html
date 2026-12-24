@@ -2497,6 +2497,10 @@ function slimLeg(p,l,zg){
   strip([win.map(([x,z])=>[x,yW,z]),lift(win,bot)],false);
   let vol=0; for(let t=0;t<idx.length;t+=3){ const [a,b,c]=[idx[t]*3,idx[t+1]*3,idx[t+2]*3]; vol+=(pos[a]*(pos[b+1]*pos[c+2]-pos[b+2]*pos[c+1])-pos[a+1]*(pos[b]*pos[c+2]-pos[b+2]*pos[c])+pos[a+2]*(pos[b]*pos[c+1]-pos[b+1]*pos[c]))/6; }
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); geo.setIndex(idx);
+  // 2026-12-24: 레일 자리와 나사 머리 홈이 겹쳐 geo (그림·이 페이지 STL 버튼) 는 슬라이서가 겹친 곳을 채움 → 출력용은 tools/legs_place.py 가 겉 (outer) 에서 빈 자리 기둥 (cut) 을 한 번에 빼서 만듦
+  pos.length=nor.length=idx.length=0; for(const BD of [body,body2]){ strip(BD,true); const b=BD[BD.length-1]; surf(()=>zg,foot2(b),[],false); }
+  strip([lift(outl,skin),lift(outl,bot)],true); surf(skin,outl,[],true); surf(bot,outl,[foot2(body[0]),foot2(body2[0])],false);
+  const outer=new THREE.BufferGeometry(); outer.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); outer.setIndex(idx.slice()); const cut={O:xzO,W:W.map(q=>[q[0],q[1]]),slots,win,step:[xR,xE,w0,w1],yL,yW,yV,yS:yb-rl.mhD,yTop:yb+0.5,yLow:yW-1.5};
   // 굽힘: 발에 수직 힘 1 N → 축에 수직인 단면 (두 방향 굽힘 + 축 힘, 이음이 퍼진 만큼은 안 셈). 값 = N/cm²
   const ax=new THREE.Vector3(G[0]-S[0],G[1]-S[1],G[2]-S[2]).normalize(), e1=new THREE.Vector3(1,0,0).addScaledVector(ax,-ax.x).normalize(), e2=new THREE.Vector3().crossVectors(ax,e1); let sMax=0, sY=0;
   for(let i=1;i<rings.length;i++){ if(yp-ys[i]<0.5) continue; const P=at(ys[i]), Q=rings[i].map(q=>{ const d=new THREE.Vector3(q[0]-P[0],q[1]-P[1],q[2]-P[2]); return [d.dot(e1),d.dot(e2)]; }); let A=0,cx=0,cy=0,xx=0,yy=0,xy=0;
@@ -2519,7 +2523,7 @@ function slimLeg(p,l,zg){
     return mergeGeos([ex(neck,hs(RZ(0.17)),ym-RZ(0.02),yb-RZ(0.01)),ex(wide,hs(RZ(0.3)),yh,ym),arm]); })();
   const cda=((yp-zg)*(p.lsT0+p.lsT1)/2*SLIM.cdLeg+(z1*SLIM.T+SLIM.tongue*H*0.25)*SLIM.cdPad)*SLIM.mix/1e4, path=ys.map(y=>new THREE.Vector3(at(y)[0],y,at(y)[2]*l.sy));
   
-  return {slim:true,geo,rail,lipF,sLip,strain,path,LD:{w:p.lsC0,t0:p.lsT0,name:'PLA'},vol:Math.abs(vol)/2,sMax,sY,sPad,bolt,clr,cda,yb,pv,z1,rise:gapE,flat:sk[2],rc:sk[1],secH,holes:HL.filter(h=>h[1]>0).map(h=>[l.xc+h[0],l.sy*h[1]]),len:Math.hypot(G[0]-S[0],yp-zg,G[2]-S[2]),tilt:Math.acos(-ax.y)*180/Math.PI};
+  return {slim:true,geo,outer,cut,rail,lipF,sLip,strain,path,LD:{w:p.lsC0,t0:p.lsT0,name:'PLA'},vol:Math.abs(vol)/2,sMax,sY,sPad,bolt,clr,cda,yb,pv,z1,rise:gapE,flat:sk[2],rc:sk[1],secH,holes:HL.filter(h=>h[1]>0).map(h=>[l.xc+h[0],l.sy*h[1]]),len:Math.hypot(G[0]-S[0],yp-zg,G[2]-S[2]),tilt:Math.acos(-ax.y)*180/Math.PI};
 }
 function slimMirror(m){ const o={...m,geo:null,rail:null,path:m.path.map(v=>new THREE.Vector3(v.x,v.y,-v.z)),holes:m.holes.map(([x,y])=>[x,-y])}; for(const k of ['xc','yc','start','d','Lt','end','pc','sx','sy']) delete o[k]; return o; }   // 받침이 하나로 붙어 있어 그림은 첫 다리에 다 들어 있음
 function slimMsgs(p,LG,msgs){ const nW0=LG.legs.reduce((s,k)=>s+k.holes.length,0), l=LG.legs[0], F=3*p.mass*9.81, q=0.5*1.225*(80/3.6)**2, V=80/3.6, D=q*LG.legs.reduce((s,k)=>s+k.cda,0), sm=Math.max(...LG.legs.map(k=>k.sMax)), sp=Math.max(...LG.legs.map(k=>k.sPad)), clr=Math.min(...LG.legs.map(k=>k.clr)), mass=LG.legs.reduce((s,k)=>s+k.vol*1.24,0)+nW0*1.2+2*22;

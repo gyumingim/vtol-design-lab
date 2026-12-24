@@ -393,7 +393,9 @@ def main():
     p = v3_params.read(); D = design(p, src)
     for f in sorted(src.glob('*.stl')):
         if f.name[:3] in ('04_', ): shutil.copy2(f, dst/f.name)
+        elif f.name[:3] in ('07_', '08_'): continue      # 12-24 다리: 아래 legs_place 가 만듦 (원본은 빈 자리가 겹쳐 슬라이서가 레일 자리를 채움)
         elif f.name[:3] not in ('01_', '02_', '03_', '05_', '19_')+TAIL_OLD: clean_copy(f, dst/f.name)      # 12-20 검사: 면 방향이 안쪽·두께 0 면·겹친 덩어리 -> 한 덩어리로 정리 (모양은 그대로)
+    import legs_place as LP; LP.save_legs(dst)
     vtail_save(dst)      # 12-23 V 꼬리 (원본의 11~18 ㅗ 꼬리는 안 씀)
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
     FP, COL, plug, seat = fuselage(p, src)
