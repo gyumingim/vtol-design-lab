@@ -23,6 +23,7 @@ HUB = dict(xa=207.0, xb=239.0, eng=76.0,      # 앞붐 뒤 끝 / 뒤붐 앞 끝 
            ear=(26.0, 10.0), sy=20.5, seat=9.0, ins=4.0, scr=(8.0, 64.0), boss=6.0,      # 조임 귀 끝 y·반높이 / 나사 y / 나사 머리 자리 / 인서트가 앉는 턱 높이 (그 밑은 Ø3.4) / 나사 x = 관 들어가는 입구에서, 그 둘레 귀 반폭
            roof=14.5, cav=10.75, tent=(1.0, 10.75), fil=3.5, rel=2.5, stop=5.0,    # 관 구멍 45도 지붕을 자르는 y / 선 방 반폭 (관 벽이 턱에 닿음) / 조임 틈이 턱 앞에서 멈추는 거리. tent = 선 내려가는 구멍의 45도 천장 시작 y, 꼭대기 y / fil = 선 방 모서리 반지름 / rel = 조임 틈 끝 둥근 구멍 반지름 (12-19 검사 반영)
            key=(7.0, 3.1, 2.5),                  # 관 고리의 쐐기 홈 (입구 밑면): 깊이 x, 입구 반폭, 안쪽 반폭 -> 관을 빼도 같은 각도·깊이로 돌아옴
+           rail=(2.0, 8.5),                      # 12-25 관 아래 벽 보강: 더하는 두께, 반폭 (강도 검사 2차: 칸 1.5 에서 층 사이 1.42 → 3 넘음). 출력 바닥 쪽 모서리는 45도
            pad=22.0, tie=(18.0, 6.0), esc=(167.0, 281.0), escY=-4.0)         # ESC 받침 턱 바닥 / 타이 자리 +-x, 턱 끝 y / ESC 가운데 x, y
 TW0 = dict(a=(836.9, 46.1), b=(870.8, 77.6), d=9.0, w=5.0, win=(861.0, 870.5, -4.3, 4.3, 70.0, 78.0), slot=(864.5, 869.0, -4.3, 4.3, 98.0, 105.5))      # 꼬리 선 길 (18 음수의 Ø9 길과 같은 축)
 TW_SV = 844.45      # 예전 꼬리에서 엘리베이터 서보 앞 끝 x
@@ -57,7 +58,7 @@ STRAP = dict(x=(22.0, 86.0), w=20.0, top=12.0, t=2.5, hy=24.0, leg=2.0)   # 배�
 # ---- 12-24 뒤 뚜껑 (HATCH): 구조 해석에서 뚜껑 자리가 열린 단면이라 약했음 → 나사로 몸통에 묶어 같이 힘을 받음. 겉모양은 몸통 겉면 그대로.
 #   seam = 자르는 자리 반폭 (x, y): 나사가 클램프 레버 길 (y 32.8~36.8) 밖에 오게 넓힘, 클램프 받침 (x 253~279) 자리만 좁음. clear = 뚫린 자리 (폰·레버·배터리 길, 예전과 같음)
 HATCH = dict(seam=((205.0, 47.0), (249.5, 47.0), (254.5, 40.2), (278.5, 40.2), (283.0, 47.0), (320.0, 47.0), (337.0, 45.6), (356.0, 40.5), (368.0, 38.4), (380.5, 31.0)), r=8.0, gap=0.3,
-             clear=(214.7, 368.6, 37.1, 8.0), ft=3.2, band=7.0, clampx=(252.0, 280.0, 44.6), rib=(244.0, 290.0, 1.8), open=((250.5, 36.0), (281.0, 36.0), (277.5, 41.2), (255.0, 41.2)),       # 테두리 두께 / 자른 자리 밖으로 나가는 폭 / 클램프 받침 자리에서 테두리 바깥 끝 (12-25: 41.2 는 띠가 지붕과 거의 안 붙어 약했음, 받침 판 y 45.4 까지 0.8 남김) / 클램프 둘레에서 테두리를 더 두껍게 (x 시작, 끝, 더하는 두께) / 클램프 옆 안쪽 띠를 비스듬히 비움 (뚜껑 나사가 옆으로 당길 때 이 띠의 안쪽 끝에 힘이 몰렸음: 두껍게 해도 그대로, 비우면 1.38 → 1.9)
+             clear=(214.7, 368.6, 37.1, 8.0), ft=3.2, band=7.0, clampx=(252.0, 280.0, 44.6), rib=(244.0, 290.0, 1.8), rr=15.0, ftr=(339.3, 2.6), open=((250.5, 36.0), (281.0, 36.0), (277.5, 41.2), (255.0, 41.2)),       # ftr·rr (12-25): 뚫린 자리 뒤 모서리 (361, 37, 60) 가 꼬리 관성에 가장 셌음 → 뒤 모서리 둥글기 8 → 15, x 342 부터 테두리 +2.6 (값은 STL 이 닫히는 것으로 고름). 테두리 두께 / 자른 자리 밖으로 나가는 폭 / 클램프 받침 자리에서 테두리 바깥 끝 (12-25: 41.2 는 띠가 지붕과 거의 안 붙어 약했음, 받침 판 y 45.4 까지 0.8 남김) / 클램프 둘레에서 테두리를 더 두껍게 (x 시작, 끝, 더하는 두께) / 클램프 옆 안쪽 띠를 비스듬히 비움 (뚜껑 나사가 옆으로 당길 때 이 띠의 안쪽 끝에 힘이 몰렸음: 두껍게 해도 그대로, 비우면 1.38 → 1.9)
              scr=((209.8, 35.0), (247.2, 43.0), (286.7, 43.0), (330.5, 42.6), (374.3, 26.0)),      # 접시머리 M3x8 (좌우 대칭)
              head=(6.2, 1.8), hole=3.4, ins=4.0, boss=(9.0, 5.7), lip=(0.3, 1.5, 6.0, 217.5, 365.0))      # 머리 지름·깊이 / 뚜껑 구멍 / 인서트 구멍 / 받침 지름·속면에서 깊이 / 뚜껑 옆 턱 (틈, 두께, 깊이, x 범위: 레버를 잠금)
 SPAR_IN = dict(D=17.75, d=14.0, L=500.0)      # 바깥지름 = 산 Ø18 관을 사포로 17.7~17.8 로 줄인 값 (접착 틈 한쪽 0.1~0.15. 18/18 은 틈이 0 이라 에폭시가 밀려 나옴) / 12-24 안쪽 스파 Ø20/18 속 가운데에 붙이는 카본관 (착지 때 뿌리 굽힘). 끝 y 250, 부싱은 y 305 부터
@@ -197,6 +198,7 @@ def design(p, src=None):
     ears = add(*[prism_x([(0, R), (0, -R), (R*.72, R*.69), (R*.72, -R*.69), (e[0], e[1]), (e[0], -e[1])], max(x0, s-H['boss']-1), min(x1, s+H['boss']+1)) for s in hub_screws()],
                 *[m3.Manifold.hull_points([(x, Y+y, BZ+v*z) for y, z, g in ((R-1, 10.9, 6), (R+5, 10.5, 0)) for v in (-1, 1) for x in (max(x0, s-H['boss']-1-g), min(x1, s+H['boss']+1+g))]) for s in hub_screws()])      # 귀 뿌리: 앞뒤 안쪽 모서리를 45도쯤 살로 메움
     cm = prism_x([(-H['yin'], 0), (-H['yin'], -R+4), (-H['yin']+4, -R), (H['yin']-4, -R), (H['yin'], -R+4), (H['yin'], 0)], xa-8, xb+8)      # 선 방 둘레는 모서리를 채움 (얇은 끝이 안 생기게)
+    rt, rh = H['rail']; barrel = add(barrel, *[prism_x([(-rh-rt, -R+rt), (-rh+rt, -R-rt), (rh, -R-rt), (rh, -R+rt)], a, b) for a, b in ((x0, xa), (xb, x1))])
     barrel = (barrel+ears+cm) - box(x0-1, x1+1, Y-60, Y+60, ztop, ztop+60)
     body = add(barrel, box(x0, x1, yin, Y+hw, BZ+2, ztop), prism_y(head(0, BZ+2), yin, Y+hw))
     for xe in H['esc']:
@@ -340,7 +342,7 @@ def hatch_shapes():
     """뒤 뚜껑: Lp = 자르는 자리, C = 뚫린 자리, band = 몸통 테두리."""
     from shapely.geometry import box as sb, Polygon
     H = HATCH; q = H['seam']; Lp = Polygon(list(q)+[(x, -y) for x, y in q[::-1]]).buffer(-H['r'], quad_segs=16).buffer(2*H['r'], quad_segs=16).buffer(-H['r'], quad_segs=16)
-    a, b, h, r = H['clear']; C = _rr(a, b, h, r); c0, c1, cy_ = H['clampx']; band = Lp.buffer(H['band'], join_style=1, quad_segs=12)-C-sb(c0, cy_, c1, 200)-sb(c0, -200, c1, -cy_)-Polygon(H['open'])-Polygon([(x, -y) for x, y in H['open']]); return Lp, C, band
+    a, b, h, r = H['clear']; C = _rr(a, b, h, r).intersection(_rr(a-60, b, h, H['rr'])); c0, c1, cy_ = H['clampx']; band = Lp.buffer(H['band'], join_style=1, quad_segs=12)-C-sb(c0, cy_, c1, 200)-sb(c0, -200, c1, -cy_)-Polygon(H['open'])-Polygon([(x, -y) for x, y in H['open']]); return Lp, C, band
 def scr_axis(outer, m, x, y):      # 뒤 뚜껑 나사 자리: 자기 좌표 (축 = z, 겉면 z 0) 모양을 겉면 기울기대로 눕혀 놓음. 뚜껑 구멍·몸통 받침·인서트가 모두 이 축 하나를 씀
     s = _ztop(outer, x+3, y)-_ztop(outer, x-3, y); return m.rotate([0, -math.degrees(math.atan(s/6)), 0]).translate([x, y, _ztop(outer, x, y)])
 def hatch_body(p, outer=None):
@@ -350,7 +352,7 @@ def hatch_body(p, outer=None):
     ramp = lambda k: (lambda x: W+max(0.01, min(k, x-f0, f1-x)))      # 앞뒤 끝은 45도 (세워 뽑을 때 처짐 없음)
     cut = add(_pr(Lp, 40)-loft(p, W+.01, a, b), _pr(C, 40)-loft(p, W+25, a, b)); top = loft(p, W-.5, a, b)
     low = lambda k: top-top.translate([0, 0, -k-.5]); d, dep = H['boss']      # 천장에서 아래로 k mm 만 (옆벽을 타고 내려가지 않게)
-    frame = (low(H['ft']+3)-loft(p, ramp(H['ft']), a-1, b+1)) ^ _pr(band, 30)
+    xr, tr_ = H['ftr']; frame = (low(H['ft']+tr_+3)-loft(p, lambda x: W+max(0.01, min(H['ft']+min(tr_, max(0, x-xr)), x-f0, f1-x)), a-1, b+1)) ^ _pr(band, 30)
     r0, r1, rt = H['rib']; frame = add(frame, (low(H['ft']+3)-loft(p, lambda x: W+H['ft']+max(.01, min(rt, x-r0, r1-x)), r0-2, r1+2)) ^ _pr(band.intersection(Polygon([(r0, -44.4), (r1, -44.4), (r1, 44.4), (r0, 44.4)])), 30))      # 클램프 둘레 두꺼운 테두리, 앞뒤 45도
     bos = low(dep) ^ add(*[both(scr_axis(outer, cyl((0, 0, -20), (0, 0, 20), d), x, y)) for x, y in H['scr']])
     gain = add(frame, bos, j23_block(p))-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
