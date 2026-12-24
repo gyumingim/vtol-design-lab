@@ -60,6 +60,7 @@ def loads(g, case, wt=None):
         for q_ in SNAP[case]['부분']:
             if max(q_['Fz']) > 1: SNAP[case].update(q_); F += legs(g, case); [sc_.setdefault(n_, {}).update({b_: sc_.get(n_, {}).get(b_, 0)+o[n_][b_] for b_ in o[n_]}) for n_ in list(o) if n_.startswith('다리 나사')]; [o.pop(n_) for n_ in list(o) if n_.startswith('다리 나사')]
         o.update(sc_)
+        x0, x1 = 202.5, 0; p_ = (N[:, 2] < -.9) & (np.min([np.abs(q[:, 0]-np.mean(P['LEG'][fr_]['pad']))-np.diff(P['LEG'][fr_]['pad'])/2 for fr_ in ('front', 'rear')], 0) < 0) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); R_ = SNAP[case]['나머지']; F += g.patch(p_, R_[0], R_[1], (202.5, 0, 0)); o['나머지'] = [np.round(R_[0], 1).tolist(), np.round(np.array(R_[1])/1e3, 1).tolist()]      # 발마다 다른 힘 (좌우 차, 옆 끌림의 앞뒤 차) 을 틀 풀이로 못 나눈 나머지: 두 받침 자리에 넣어 온 기체 평형을 맞춤
     for k, r, m in c['extra']: f = m*a0(r); F += g.patch((N[:, 2] < -.9) & (np.abs(q[:, 0]-202) < 47) & (np.abs(q[:, 1]) < 33) & (q[:, 2] < 14), f, (0, 0, 0), r)      # 짐
     e = (q[:, 0] > 672) & (N[:, 0] < .5); F += g.patch(e, tail_F, tail_M, T0)
     for s_ in (22., 86.): w = (86-66)/64 if s_ == 22 else (66-22)/64; F += g.patch((N[:, 2] > .5) & (np.abs(q[:, 0]-s_) < 10) & (np.abs(q[:, 1]) < 26) & (q[:, 2] < 14), bat[0]*w, bat[1]*0, (s_, 0, 34.))
@@ -139,7 +140,7 @@ def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
     return out
 if __name__ == '__main__':
     h = float(sys.argv[1]) if len(sys.argv) > 1 else 3.; import fea_global as FG; D['names'] = FG.names(); assert len(D['names']) == len(D['masses']), (len(D['names']), len(D['masses']))
-    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k]; FF = []; OO = {}
+    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k and '참고' not in k]; FF = []; OO = {}
     REC = {}
     for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec]), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     U = g.solve(np.array(FF)); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}

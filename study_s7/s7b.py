@@ -7,8 +7,11 @@ def sec(E): o = []; [o.append([((E[i][0][q])*(1-t)+E[i][1][q]*t)/1e3 for q in (4
 MS = {c: sec(q.E) for c, q in CS.items()}; WP, WN, N4, N7 = s7.WP, s7.WN, s7.N4, s7.N7
 def basis():
     a, b = MS['한 발 3 g + 옆 끌림 0.4 + 짐']/(3*WP), MS['참고 한 발 먼저 3.1 g 마찰 0.7 옆 + 짐']/(3.1*WP); q = .4*100.75/117.75; V1 = (.7*a-q*b)/(.7-q); V4 = MS[s7.ST]/N4; g = lambda d: MS[s7.F7 % d]/N7; o = [V1, (MS['참고 한 발 먼저 3.1 g 마찰 0.7 앞으로 + 짐']/(3.1*WP)-V1)/-.7, (b-V1)/.7, V4, (g('뒤로')-V4)/.7, (g('앞으로')-V4)/-.7, (g('옆으로')-V4)/.7]; return np.array(o+[x*[1, -1] for x in o[:3]])
-MB = basis(); SEC = {'코 나사': [0], '배터리': [1, 2], '몸통 1-2': [3], '이음 1-2': [3], '앞 다리': [4], '스파 통': [5], '클램프': [6, 7], '뒤 다리': [7], '몸통 2-3': [8], '이음 2-3': [8], '몸통 4': [10]}
-def kap(m, js): M = {c: max(np.hypot(*MS[c][j]) for j in js) for c in s7.B}; t = max(M.values()); return max(s7.B[c][m]/v for c, v in M.items() if v > .4*t)
+MB = basis(); SEC = {'코 나사': [0], '배터리': [1, 2, 3, 4], '몸통 1-2': [3], '이음 1-2': [3], '앞 다리': [3, 4], '스파 통': [4, 5, 6], '클램프': [6, 7], '뒤 다리': [7], '몸통 2-3': [8], '이음 2-3': [8], '몸통 4': [10]}
+_sn = json.load(open(H.parent/'results_2m/snap_land.json', encoding='utf8'))['경우']; _fb = json.load(open(s7.IN['몸통'], encoding='utf8')); SNB = {}
+for c, x in _fb['칸 3.0 mm 고침: 카본다리'+(s7.GEO or '_순간')]['경우'].items():      # 순간 하중으로 푼 몸통 (진동 관성이 들어 있음)
+    if '순간' in c: n0, xs = c.rsplit(' @x', 1); q = _sn[n0]['단면휨Nm']; SNB[c] = (s7.flat(x), list(q[min(q, key=lambda t: abs(float(t)-float(xs)))]['모든단면'].values()))
+def kap(m, js): M = {c: max(q[j] for j in js) for c, (_, q) in SNB.items()}; t = max(M.values()); return max(SNB[c][0][m]/v for c, v in M.items() if v > .3*t)      # MPa / N m, 순간 하중 경우 중 가장 나쁜 것
 KM = {m: (next(j for s, j in SEC.items() if m[0].startswith(s)), ) for m in s7.MODES if any(m[0].startswith(s) for s in SEC)}; KM = {m: (j, kap(m, j)) for m, (j,) in KM.items()}
 CHK3 = {c: [round(float(max(.24*MS[c][9][0], -.29*MS[c][9][0])+.21*abs(MS[c][9][1])), 2), s7.B[c]['몸통 3', '층 사이']] for c in s7.B if '발' in c and '한 발' not in c or '마찰' in c and '한 발' not in c}; K3 = max(([] if s7.GEO else [1.])+[b/a for a, b in CHK3.values()])
 HUB = json.load(open(H/'hub_rate.json', encoding='utf8')) if s7.GEO else {'층 사이': 14.1/26.1, '층 안': 45/5.66/26.1, '전단몫': RHO, '출처': '검사자 칸 1.5 mm, 앞으로 0.4 정적 (고치기 전 허브)'}
@@ -31,10 +34,10 @@ def stress(L, dyn):
             for P, x, y in L['I']:
                 G = P.copy(); G[:, 2:] = P[:, 2:].max(1)[:, None]; mq = np.maximum(mq, np.max([np.hypot(*(s7.coef(P, x, y)@MB[:, q])[:, :].T) for q in KM[m][0]], 0)) if m in KM else mq
                 for f_ in (P, G): c = s7.coef(f_, x, y); s = np.maximum(s, (comb_eq(key, c) if lay else s7.comb(key, c))*s7.KB[key] if key in s7.KB else np.abs(c@s7.BS['맞춤 봉']).max(1)/(4*np.pi*float(s7.BS['봉 길이'])))
-            if m in KM: q, k = KM[m]; md = np.max([g(f'M{SX[i]:.0f}') for i in q], 0); s = np.maximum(s, s+k*np.maximum(md-mq, 0)) if '다리 자리' not in m[0] else s*D+k*np.maximum(md-mq*D, 0)
+            if m in KM: q, k = KM[m]; md = np.max([g(f'M{SX[i]:.0f}') for i in q], 0); s = s*(1 if m[0] == '몸통 3' else D)+k*np.maximum(md-mq*D, 0)
             if m[0] == '몸통 3': s = np.maximum(s, K3*g('c3')*(1 if lay else 7/11))
             o[:, j] = s*s7.fine[m]
-        elif '허브' in m[0]: o[:, j] = g('허브')*HUB[m[1]]*(HUB['전단몫'] if lay else 1)
+        elif m[0] == '붐 허브': o[:, j] = g('허브')*HUB[m[1]]*(HUB['전단몫'] if lay else 1)
         elif m[0].startswith('날개 뿌리 (핀'): o[:, j] = g('핀')*s7.WR[m[1]]*(RHO if lay else 1)
         elif m[0].startswith('날개 뿌리 휨'): o[:, j] = g('스파')*s7.WB[m[1]]
         elif m[0].startswith('V 꼬리'): o[:, j] = g('꼬리관')*s7.KA[m]*(RHO if lay else 1)

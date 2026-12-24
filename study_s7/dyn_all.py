@@ -2,7 +2,7 @@
 묶음: n = 표본, r = 거친, v = 표본 앞 3000 을 1.4 m/s 로, w = 0.7 m/s 이상만 1.4 m/s 로"""
 import sys, pathlib, os, math; R = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(R.parent/'tools')); sys.path.insert(0, str(R))
 import numpy as np, pandas as pd, scipy.linalg as sl; WK = pathlib.Path(os.environ['FEA_WORK']); FL = R.parent.parent/'vtol-design-lab-aero/study/flight/results'
-SX = (-29., 21., 61., 80., 151., 201., 236., 267., 311.6, 361., 421.); NM = [*(f'M{x:.0f}' for x in SX), 'c3', '스파', '바깥 스파', '꼬리관', 'V 관', '허브', '관절', '핀', 'g', '발']
+SX = (-29., 21., 61., 80., 151., 201., 236., 267., 311.6, 361., 421.); NM = [*(f'M{x:.0f}' for x in SX), *(f'T{x:.0f}' for x in SX), 'c3', '스파', '바깥 스파', '꼬리관', 'V 관', '허브', '관절', '핀', 'g', '발']
 def table(k):
     n, r = (pd.read_csv(FL/f) for f in ('landing_samples.csv.gz', 'landing_samples_rough.csv.gz')); n['src'] = 0; r['src'] = 1; n, r = (d[d.foot_peak_N > 0] for d in (n, r))
     if k == 'n': return n
@@ -20,7 +20,7 @@ def main(k, i0, n):
     def rec(u):
         E = ORG(u); up = lambda q, v: PK.__setitem__(q, max(PK.get(q, 0.), v)); m = lambda e: math.hypot(e[4], e[5])/1e3
         for x, (i, t) in zip(SX, SE):
-            a, b = E[i]; y, z = (a[4]*(1-t)+b[4]*t)/1e3, (a[5]*(1-t)+b[5]*t)/1e3; up(f'M{x:.0f}', math.hypot(y, z))
+            a, b = E[i]; y, z = (a[4]*(1-t)+b[4]*t)/1e3, (a[5]*(1-t)+b[5]*t)/1e3; up(f'M{x:.0f}', math.hypot(y, z)); up(f'T{x:.0f}', abs(a[3]*(1-t)+b[3]*t)/1e3)
             if x == 361.: up('c3', max(.24*y, -.29*y)+.21*abs(z))
         for nm, I in G.items():
             for i in I:

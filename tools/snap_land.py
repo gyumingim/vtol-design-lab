@@ -1,12 +1,12 @@
 """순간 하중: 착지를 시간에 따라 풀어 (fea_global.drop_sus) 몸통 단면 휨 / 허브 휨이 가장 큰 순간의 하중을 뽑음. python tools/snap_land.py -> $FEA_WORK/snap.pkl, results_2m/snap_land.json
 정적 15.6 g 표에는 꼬리·붐이 흔들려 커지는 몫이 없음 (12-25 독립 검사). 경우: 5 km/h, 짐, 마찰 0.7, 땅에 3 m/s 로 끝까지 미끄러짐 (나쁜 쪽 가정) + 참고 (실제 표본의 99 % 미끄럼 0.18 m/s)."""
 import fea_core as C, fea_global as F, legs2 as L, numpy as np, json, pickle, datetime, math
-SECX = (80., 311.6, 361.); CS = {}
+SECX = (80., 311.6, 361.); SXA = (-29., 21., 61., 80., 151., 201., 236., 267., 311.6, 361., 421.); CS = {}
 for d, w in (((-1, 0), '앞으로 미끄러짐'), ((1, 0), '뒤로 미끄러짐'), ((0, -1), '옆으로 미끄러짐')):
     CS[f'순간 5 km/h 마찰 0.7 {w}'] = (d, 3., .7); CS[f'참고 순간 5 km/h 마찰 0.7 {w} 0.18 m/s'] = (d, .18, .7)
-def at(E, el, X, x):      # 몸통 단면 휨 (My, Mz) N m
+def at(E, el, X, x, Q_=(4, 5)):      # 몸통 단면 휨 (My, Mz) N m
     for (a, b, *_, nm), e in zip(el, E):
-        if nm == '몸통 껍질' and X[a][0] <= x < X[b][0]: t = (x-X[a][0])/(X[b][0]-X[a][0]); return np.array([(e[0][q]*(1-t)+e[1][q]*t)/1e3 for q in (4, 5)])
+        if nm == '몸통 껍질' and X[a][0] <= x < X[b][0]: t = (x-X[a][0])/(X[b][0]-X[a][0]); return np.array([(e[0][q]*(1-t)+e[1][q]*t)/1e3 for q in Q_])
 def main():
     f, _ = F.model(); M = F.masses(f)+[(('f', 235), (202.5, 0, -22.), C.PAY)]; key = f.key; HB = {(s, x): next(i for i, (a, b, *_, nm) in enumerate(f.el) if nm == '붐관 Ø25/23 안쪽' and abs(f.X[a][0]-x) < .1 and f.X[a][1]*s > 0) for s in (1, -1) for x in (131, 315)}; O, R = {}, {}
     for nm, (d, v, mu) in CS.items():
@@ -24,13 +24,15 @@ def main():
             a, b = f.el[HB[s, x]][:2]; k, T, _ = f.Ke[HB[s, x]]; g = T.T@k@T@np.r_[u[6*a:6*a+6], u[6*b:6*b+6]]; h[x] = (-g[:3]*sg, -g[3:6]*np.array([s, 1, s]))
         O[nm] = dict(몸통={x: dict(t=b[2], u=b[3], acc=b[4].reshape(-1, 6)/1e3, F=b[5], fr=b[6], M=b[1]) for x, b in best.items()}, 허브=h, 허브M=hub['M']); fh = [round(math.hypot(*h[x][1][1:])/1e3, 1) for x in (131, 315)]
         R[nm] = dict(땅반력_g=q['땅반력_최대_g'], 스파안전율=q['스파안전율'], 단면휨Nm={str(x): dict(My=round(float(b[1][0]), 1), Mz=round(float(b[1][1]), 1), 때ms=round(b[2]*1e3, 1), 발N=b[5].round().tolist()) for x, b in best.items()}, 허브휨Nm=round(hub['M'], 1), 허브_앞뒤=fh, 허브때ms=round(hub['t']*1e3, 1)); print(nm, json.dumps(R[nm], ensure_ascii=False), flush=True)
+    for nm, c in O.items():
+        for x, s in c['몸통'].items(): R[nm]['단면휨Nm'][str(x)]['모든단면'] = {str(q): round(float(np.hypot(*at(f.forces(s['u']), f.el, f.X, q))), 2) for q in SXA}; R[nm]['단면휨Nm'][str(x)]['비틀림'] = {str(q): round(abs(float(at(f.forces(s['u']), f.el, f.X, q, (3,))[0])), 2) for q in SXA}
     pickle.dump(dict(O=O, M=M), open(C.WORK/'snap.pkl', 'wb')); (C.ROOT/'results_2m/snap_land.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻=__doc__, 경우=R), ensure_ascii=False, indent=1), encoding='utf8')
 def bodycases(D, f, BD):      # fea_body 에 경우로 넣기: 마디마다 다른 가속도, 발마다 다른 힘 (다리 힘은 좌우 평균, 앞뒤 따로)
     d = pickle.load(open(C.WORK/'snap.pkl', 'rb')); M = d['M']; G0 = C.G0; N = []; seen = {}; dm, MI = C.cKDTree(f.X).query(f.X*[1, -1, 1]); assert dm.max() < 13.1 and len(set(MI)) == len(MI)
     for nm, c in d['O'].items():
         if '참고' in nm and '옆' in nm: continue      # 옆 끌림이 되튄 뒤 반대로 바뀐 순간 = 다리 풀이가 없음
         for x, s in c['몸통'].items():
-            if any(n0 == nm and abs(t-s['t']) < 1.5e-3 for n0, t in seen.items()) or x == 80.: continue
+            if any(n0 == nm and abs(t-s['t']) < 1.5e-3 for n0, t in seen.items()) or (x == 80. and '옆' not in nm): continue
             seen[nm] = s['t']; k = f'{nm} @x{x:.0f}'; ac, us = s['acc'], s['u'].reshape(-1, 6)
             if '옆' not in nm: ac, us = [(q+q[MI]*np.array([1, -1, 1, -1, 1, -1.]))/2 for q in (ac, us)]      # 앞뒤 경우: 자기와 거울상의 평균 (좌우 발이 번갈아 튀는 몫을 뺌, 둘 다 평형이라 평균도 평형)
             us = us.reshape(-1); tab = {}
@@ -44,6 +46,9 @@ def bodycases(D, f, BD):      # fea_body 에 경우로 넣기: 마디마다 다�
             for i in (0, 1):      # 틀마다: 끌림 0.7 풀이 (방향 맞춰) 와 곧은 풀이를 실제 끌림 비로 섞음
                 sg = 1. if a or fr[i, a] >= 0 else -1.; w = float(np.clip(sg*fr[i, a]/max(Fz[i], 1e-6)/.7, 0, 1)); on = np.arange(2) == i
                 BD.SNAP[k]['부분'] += [dict(c=(1., 0. if a else sg*.7, .7 if a else 0., '4', 8., C.PAY), Fz=(Fz*w*on).tolist()), dict(c=(1., 0., 0., '4', 25., C.PAY), Fz=(Fz*(1-w)*on).tolist())]
+            ff = [(m*fn(r), np.array(r)) for _, r, m in M]; ft_ = [(np.array([p_['c'][1], p_['c'][2], 1.])*p_['Fz'][i], np.array([F.LEG[i][0], y_, F.ZG+p_['c'][4]])) for p_ in BD.SNAP[k]['부분'] for i in (0, 1) for y_ in (L.FY, -L.FY)]; o_ = np.array([202.5, 0, 0]); BD.SNAP[k]['나머지'] = (-sum(a_ for a_, _ in ff+ft_), -sum(np.cross(b_-o_, a_) for a_, b_ in ff+ft_)); print('나머지 N, N m', BD.SNAP[k]['나머지'][0].round(1), (BD.SNAP[k]['나머지'][1]/1e3).round(1))
+            CP, os_ = BD.P['CP'], np.array([182.6, 0, 78.]); T_ = sum(np.cross(np.array(r)-os_, m*fn(r)) for q_, r, m in M if q_[0] in 'ftv')+sum(np.cross(b_-os_, a_) for a_, b_ in ft_)+BD.SNAP[k]['나머지'][1]+np.cross(o_-os_, BD.SNAP[k]['나머지'][0]); lk = D['cases'][k]['link']; pq = [(('f', 266), ('pin', s_)) for s_ in (1, -1)]
+            T_ = T_+sum(np.cross(np.array([CP['x'], 0, CP['z']])-os_, lk[q_][0]*[1, 0, 1]) for q_ in pq); dz = T_[1]/2/(CP['x']-os_[0]); [lk.__setitem__(q_, (lk[q_][0]+[0, 0, dz], lk[q_][1])) for q_ in pq]; print('  스파 둘레 피치 나머지 N m', round(T_[1]/1e3, 2), '-> 핀마다 N', round(dz, 1))      # 모드 자르기로 남은 몫 (몸통 격자에서는 핀만 이 회전을 막음)
             print('순간', k, 't', round(s['t']*1e3, 1), 'Fz 앞/뒤', Fz.round(1), '끌림/누름 앞·뒤', (fr[:, a]/np.maximum(Fz, 1)).round(2), 'M', s['M'].round(1))
     return N
 if __name__ == '__main__': main()
