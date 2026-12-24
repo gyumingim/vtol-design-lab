@@ -62,6 +62,12 @@ def new(a, d, W, cfg):
         for k, v in J['바뀐것'].items():
             for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
         for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src='3mf 순무게'))
+    j3 = C.ROOT/'results_2m/hatch_delta_1224.json'      # 12-24 구조 해석 고침: 뒤 뚜껑 나사 10개 + 벽 3줄 + 안쪽 스파 속 보강관
+    if j3.exists():
+        J = json.loads(j3.read_text(encoding='utf8'))
+        for k, v in J['바뀐것'].items():
+            for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
+        for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src=v['src']))
     import nose_mount as NM      # 12-24 앞 모터 실물 길이 43 mm (예전 32 가정) + 어댑터·코 고리
     rep(a, '^출력 코 모터 받침 플러그', m=NM.PLUG_G); rep(a, '^앞 모터', x=NM.XMOT-N, src='제조사 표 218 g, 자리 = 통 가운데'); rep(a, '^앞 프롭', x=NM.XPROP-N); rep(a, '^스피너', x=NM.XSPIN-N)
     for n, (m, x, s) in NM.MASS.items(): a.append(dict(n=n, m=m, x=x-N, src=s))
