@@ -94,6 +94,10 @@ def F9():
     for m in ('hover', 'cruise'):
         for s in (10, 60):
             for d in (10, 20, 40, 60, 80, 100, 120, 160): S = np.array([x['S'] for x in r if x['tag'][:3] == [m, d, s]]); R[f"{'호버' if m == 'hover' else '순항'}, 지연 {d} ms, 서보 {s} ms"] = dict(잃음=f'{int((S[:, 0] != 0).sum())}/10', 기울기rms=round(float(np.sqrt(S[:, 10]/np.maximum(S[:, 7], .1)).mean()), 2), 기울기최대=round(float(S[:, 2].max()), 1), 합격=int(sum(okh(q) for q in S)) if m == 'hover' else None)
+    X = {}
+    for d in (10, 20, 40, 60, 80, 100, 120, 160):
+        y = y0(pos=(0, 0, -10), eul=(10, 0, 0), lift=420.); _, S, TD, L = fly(plant_(), ctl0(), T=8, y=y, every=1, delay=int(d/2.5)); X[f'{d} ms'] = dict(잃음=S[0], 반대로넘침deg=round(-L[:, 7].min(), 1), 뒤4초_구름각속도rms_dps=round(float(np.sqrt((L[1600:, 10]**2).mean())), 2))
+    R['추가 (사후): 구름 10도에서 되돌아오기'] = X
     save('F9', R, [dict(tag=x['tag'], S=x['S']) for x in r]); [print(k, v) for k, v in R.items()]
 if __name__ == '__main__':
     for n in (sys.argv[1:] if sys.argv[1] != 'all' else ['F2', 'F3', 'F4', 'F5', 'F6', 'F8', 'F9']): t = time.time(); print('=====', n, flush=True); globals()[n](); print(n, round(time.time()-t), 's', flush=True)

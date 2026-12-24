@@ -37,7 +37,7 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
     fl = [고장 모터 (-1 없음, 4 = 앞), 조건 종류 (0 시각, 1 대기속도 이상 (모드 1), 2 순항 뒤 시각), 값, 알아챔 지연 s (<0 = 모름), 방법 (0 호버 유지, 1 고정익으로)]
     돌려줌: y, S (요약), TD (착지 기록)"""
     np.random.seed(seed); g = C.g; h = .0025; n = int(Tend/h); S = np.zeros(40); TD = np.zeros(60); buf = np.zeros((128, 14)); cb = np.zeros((128, 8)); FN, comp = np.zeros(4), np.zeros(4); iv = np.zeros(3); ir = np.zeros(3); wf = np.zeros(3); wd = np.zeros(5); fail = np.zeros(5); ext = np.zeros(6)
-    mode = int(prog[0]); tm = 0.; Vb = ocv(P.bat[1])*P.bat[3]; tgt = tr[:4].copy(); thI = C.th0; spI = .0; dfr = 0.; duty = np.zeros(4); srv = np.zeros(3); lr = 0; ramp = 1. if mode != 2 else 0.; tf = -1.; tdc = 0.; hit = False; psr = tgt[3]; wmin = 1e9; phr = 0.; t_no = 0.; det = False; iv[2] = 0.; lastF = np.zeros(3); hv = 0.; sat = False; hold = False; w20 = wind[2]; ay = 0.
+    mode = int(prog[0]); tm = 0.; Vb = ocv(P.bat[1])*P.bat[3]; tgt = tr[:4].copy(); thI = C.th0; spI = .0; dfr = 0.; duty = np.zeros(4); srv = np.zeros(3); lr = 0; ramp = 1. if mode != 2 else 0.; tf = -1.; tdc = 0.; hit = False; psr = tgt[3]; wmin = 1e9; phr = 0.; t_no = 0.; det = False; iv[2] = 0.; lastF = np.zeros(3); hv = 0.; sat = False; hold = False; w20 = wind[2]; ay = 0.; Vf = max(rotm(y[6:10])[:, 0].copy()@(y[3:6]-np.array([wind[0], wind[1], 0.])), 0.)
     W0 = np.array([wind[0], wind[1], 0.]); Wm = np.sqrt(W0@W0); ud = W0/Wm if Wm > .01 else np.array([1., 0., 0.]); ld = np.array([-ud[1], ud[0], 0.]); st = np.zeros(8); hmin_t = 1e9; S[11] = 1e9; S[18] = 1e9; S[20] = 1e9
     for i in range(128): buf[i, 0:3] = y[0:3]; buf[i, 3:6] = y[3:6]; buf[i, 6:10] = y[6:10]; buf[i, 10:13] = y[10:13]; buf[i, 13] = 0.
     if mode == 2: spI = .75
@@ -53,7 +53,7 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
         va = tv(R, y[3:6]-w); V = np.sqrt(d3(va, va)); alp = np.arctan2(va[2], va[0]) if V > 1 else 0.
         # ---- 재기 (치우침 + 잡음 + 지연)
         b = buf[k % 128]; b[0:3] = y[0:3]; b[3:6] = y[3:6]+bias[2:5]+noise[2]*np.random.standard_normal(3); b[6:10] = y[6:10]; b[10:13] = y[10:13]+noise[0]*np.random.standard_normal(3); b[13] = max(va[0]+noise[3]*np.random.standard_normal(), 0.); e = buf[(k-delay) % 128] if k >= delay else buf[0]
-        Rm = rotm(e[6:10]); a, c = bias[0]+noise[1]*np.random.standard_normal(), bias[1]+noise[1]*np.random.standard_normal(); Rm = Rm@np.array([[1., 0., c], [0., 1., -a], [-c, a, 1.]]); wf += (e[10:13]-wf)*min(h*2*np.pi*g[K_lpf], 1.); pe, ve, Vm = e[0:3], e[3:6], e[13]; phm, thm, psm = eul(Rm)
+        Rm = rotm(e[6:10]); a, c = bias[0]+noise[1]*np.random.standard_normal(), bias[1]+noise[1]*np.random.standard_normal(); Rm = Rm@np.array([[1., 0., c], [0., 1., -a], [-c, a, 1.]]); wf += (e[10:13]-wf)*min(h*2*np.pi*g[K_lpf], 1.); Vf += (e[13]-Vf)*h/.3; pe, ve, Vm = e[0:3], e[3:6], Vf; phm, thm, psm = eul(Rm)
         # ---- 고장
         if fl[0] >= 0 and tf < 0 and ((fl[1] == 0 and t >= fl[2]) or (fl[1] == 1 and mode == 1 and V >= fl[2]) or (fl[1] == 2 and mode == 2 and tm >= fl[2])): tf = t; fail[int(fl[0])] = 1.; hv = -y[2]; S[30] = t; S[31] = hv; S[32] = V
         if tf >= 0 and not det and fl[3] >= 0 and t >= tf+fl[3]:
@@ -71,7 +71,7 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
             if ramp <= 0: mode = 2; tm = 0.
         elif mode == 2 and prog[2] >= 0 and tm >= prog[2]: mode = 3; tm = 0.; ramp = 1.; iv[:] = 0.; hold = False
         elif mode == 3 and hold and tm >= prog[3] and prog[5] > 0: mode = 4; tm = 0.
-        if mode == 2 and fail[4] > .5 and prog[4] > 0 and Vm < g[K_vas] and t > tf+1.: mode = 3; tm = 0.; ramp = 1.; iv[:] = 0.; hold = False; tgt[2] = -y[2]
+        if mode == 2 and fail[4] > .5 and prog[4] > 0 and (Vm < g[K_vas] or -pe[2] < 30.) and t > tf+1.: mode = 3; tm = 0.; ramp = 1.; iv[:] = 0.; hold = False; tgt[2] = -y[2]
         # ---- 바깥 고리
         Rh = np.array([np.cos(psm), np.sin(psm)]); lat = np.array([-np.sin(psm), np.cos(psm)]); T = 0.; Lc = np.zeros(3); wc = np.zeros(3); assist = mode == 2 and prog[4] > 0 and Vm < g[K_vas] and kf < 0 and fail[4] < .5
         vtol = mode in (0, 1, 3, 4) or assist

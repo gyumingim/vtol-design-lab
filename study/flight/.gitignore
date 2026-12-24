@@ -2,3 +2,4 @@
 __pycache__/
 _work/
 *.npz
+_work_db.json
