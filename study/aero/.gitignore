@@ -1,0 +1,8 @@
+_dl/
+_work/
+__pycache__/
+*.vtu
+*.vtk
+*.su2
+*.cgns
+*.dat.tmp

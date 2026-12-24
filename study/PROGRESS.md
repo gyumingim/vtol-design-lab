@@ -1,0 +1,5 @@
+# 진행 기록 (공력 담당은 "A" 로 적음)
+- 12-25 01:55 [A] 시작. PLAN·HANDOFF·도구 읽음. SU2 8.5.0 Windows 판을 `study/aero/_dl` 에 풂 (git 밖). 다음: 빠른 시험 → 기준선 첫 판 → 계수표 첫 판.
+- 12-25 02:05 [A] 빠른 시험 12/12 (타원 날개 e, 대칭 날개 양력 0, 축·부호·레이놀즈 수). 첫 양력선은 AVL 보다 4 % 크게 나와 Weissinger 식으로 바꿈 (`study/aero/s1_quick.py`)
+- 12-25 02:07 [A] 단면 검증: XFOIL·NeuralFoil ↔ UIUC 풍동 SD7062 (우리 날개꼴) (`s2_foil.py`)
+- 12-25 02:20 [A] 기준선 첫 판 + **계수표 첫 판 `study/aero/aero_db.json`, 설명 `AERO_DB.md`** (비행 시뮬 써도 됨, RANS 보정 전). 다음: 2D RANS 검증, 3D RANS 격자
