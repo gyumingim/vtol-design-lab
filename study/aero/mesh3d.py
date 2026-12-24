@@ -56,11 +56,13 @@ def build(o):
     if L:
         for i, x in enumerate((121., 284.)):
             ys = 121.5; q = []
-            if L == 'fair':      # 물방울 덮개: 가로대·세로 관 둘레 대칭 익형 (두께비 0.30)
+            if L in ('fair', 'fair2'):      # 물방울 덮개: 가로대·세로 관 둘레 대칭 익형 (두께비 0.30)
                 def tear(d, tc=.30): c_ = d/tc; u, l = naca10(te=.004); m = tc/.10; return c_, u*[1, m], l*[1, m]
                 c_, u, l = tear(26.); f = lambda P, y: [(x-.3*c_+c_*p[0], y, -14+c_*p[1]) for p in P]; q += [v for v in k.addThruSections([wire(f(u, y), f(l, y)) for y in (0., ys)], makeSolid=True, makeRuled=True) if v[0] == 3]
                 f = lambda P, z: [(x-.3*c_+c_*p[0], ys+c_*p[1], z) for p in P]; q += [v for v in k.addThruSections([wire(f(u, z), f(l, z)) for z in (-109.8, 0.)], makeSolid=True, makeRuled=True) if v[0] == 3]; q.append((3, k.addCylinder(x, ys, -125.8, 0, 0, 30, 8.5)))
-                b = k.addBox(x-20, 0, -27.2, 60, 40, 32); q.append((3, b))
+                if L == 'fair': q.append((3, k.addBox(x-20, 0, -27.2, 60, 40, 32)))
+                else:      # 받침 07 도 앞뒤 42도 경사로 (옆에서 본 사다리꼴)
+                    pt = [k.addPoint(a, 0, b) for a, b in ((x-50, 20), (x-57, 8), (x-18, -27.2), (x+28, -27.2), (x+67, 8), (x+60, 20))]; w_ = k.addWire([k.addLine(pt[i], pt[(i+1) % 6]) for i in range(6)]); q += [v for v in k.extrude([(2, k.addPlaneSurface([w_]))], 0, 34., 0) if v[0] == 3]
             else:
                 q += [(3, k.addCylinder(x, 0, -14, 0, ys, 0, 10)), (3, k.addCylinder(x, 86.3, -14, 0, ys-86.3, 0, 13)), (3, k.addCylinder(x, ys, -70, 0, 0, 87.5, 10.4)), (3, k.addCylinder(x, ys, -125.8, 0, 0, 60, 7)), (3, k.addCylinder(x, ys, -125.8, 0, 0, 16, 8.5))]
                 x0 = 96.5 if i == 0 else 261.5; q.append((3, k.addBox(x0, 0, -20., 47, 40.5, 25))); q.append((3, k.addCylinder(x, 0, -14, 0, 44, 0, 13.2)))
@@ -118,7 +120,7 @@ def surface(o, h):
     def size(dim, tag, x, y, z, lc):
         v = 9.
         if y > 44 and 140 < x < 360 and 45 < z < 100 and not (abs(y-357) < 24 and z < 66):
-            xc = (x-146.6)/204; v = 1.7+max(0, xc-.02)*38 if xc < .25 else 9.5; v = min(v, 2.6+max(0, .985-xc)*32); v = min(v, 2.6+.22*max(0, 1000-y))
+            xc = (x-146.6)/204; v = 1.7+max(0, xc-.02)*38 if xc < .25 else 9.5; v = min(v, 2.6+max(0, .985-xc)*32); v = min(v, o.get('wcap', 99.), 1.7+max(0, xc-.02)*(12 if 'wcap' in o else 38)); v = min(v, 2.6+.22*max(0, 1000-y))
         elif x > 845 and (y > 18 or z > 71): xc = (x-850)/140; v = min(1.6+max(0, xc-.02)*28, 7., 2.2+max(0, .985-xc)*24)
         elif z > 96 and 100 < y < 600: v = 2.8
         elif z < 20 and y > 85: v = 2.4 if y < 140 else 9

@@ -8,9 +8,14 @@ def fea_on():
             if 'fea_' in c and 'python' in c.lower(): return True
         except Exception: pass
     return False
-def guard(need_gb):
-    m = psutil.virtual_memory().available/2**30; d = shutil.disk_usage('C:/').free/2**30
-    if m < need_gb+6 or d < 35: raise SystemExit(f'자원 부족: 메모리 {m:.1f} GB (필요 {need_gb}+6), 디스크 {d:.0f} GB (35 이상)')
+def guard(need_gb):      # 자리가 날 때까지 기다림 (최대 2시간)
+    import time
+    for k in range(240):
+        m = psutil.virtual_memory().available/2**30; d = shutil.disk_usage('C:/').free/2**30
+        if m >= need_gb+6 and d >= 35: return
+        if k % 10 == 0: print(f'기다림: 메모리 {m:.1f} GB (필요 {need_gb:.1f}+6), 디스크 {d:.0f} GB (35 이상)', flush=True)
+        time.sleep(30)
+    raise SystemExit('자원 부족')
 def cfg_text(d): return '\n'.join(f'{k}= {v}' for k, v in d.items())+'\n'
 def run(folder, cfg, need_gb=2, n=None, tmo=36000):
     folder = pathlib.Path(folder); guard(need_gb); n = n or (2 if fea_on() else 4); (folder/'c.cfg').write_text(cfg_text(cfg)); t = datetime.datetime.now()
