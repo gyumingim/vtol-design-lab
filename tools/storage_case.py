@@ -132,6 +132,7 @@ def envelope(meshes, x0, x1, ys):
                     if sgn > 0: arr[k] = p[2] if np.isnan(arr[k]) else min(arr[k], p[2])
                     else: arr[k] = p[2] if np.isnan(arr[k]) else max(arr[k], p[2])
     return lo, hi
+def lowf(a): return np.min([a[np.clip(np.arange(len(a))+k, 0, len(a)-1)] for k in (-2, -1, 0, 1, 2)], 0)      # 12-24 옆으로도 2 mm 여유 (전엔 위아래 틈만 있어 비탈·에일러론 틈에서 0.07 mm)
 def fillnan(a):
     a = a.copy(); ok = ~np.isnan(a)
     if not ok.any(): return a
@@ -147,7 +148,7 @@ def arch(name, lower, upper, x0, floor, ylo, yhi, T=10.0, post=8.0, cl=2.0, thic
     have = ~np.isnan(lo1) | ~np.isnan(lo2); c0, c1 = ys[have].min(), ys[have].max()
     pa, pb = c0-cl-post, c1+cl+post
     yy = np.arange(c0-cl, c1+cl+0.01, 1.0); i0 = int(round(yy[0]-ylo)); n = len(yy)
-    l1 = fillnan(lo1[i0:i0+n])-GAP; h1 = np.nanmax(hi1); l2 = fillnan(lo2[i0:i0+n])-GAP
+    l1 = lowf(fillnan(lo1[i0:i0+n]))-GAP; h1 = np.nanmax(hi1); l2 = lowf(fillnan(lo2[i0:i0+n]))-GAP
     zbar = float(l2.min()-thick_up)
     band = Polygon([(yy[0], 0), *[(y, z) for y, z in zip(yy, l1)], (yy[-1], 0)]).intersection(sbox(yy[0]-1, -1e3, yy[-1]+1, 1e4))
     lowb = Polygon([*[(y, z) for y, z in zip(yy, l1)], *[(y, z-thick_lo) for y, z in zip(yy[::-1], l1[::-1])]])
@@ -160,11 +161,11 @@ def arch(name, lower, upper, x0, floor, ylo, yhi, T=10.0, post=8.0, cl=2.0, thic
     info = dict(c=[round(c0, 1), round(c1, 1)], 폭=round(pb-pa, 1), zbar=round(zbar, 1), 아래부품_위끝=round(float(h1), 1), 띠_아래부품_틈=round(float(zbar-h1), 1))
     return [(name+'_문', low, x0, T), (name+'_위받침대', bar, x0, T)], info
 def saddle(name, mesh, x0, floor, ylo, yhi, T=10.0, cheek=0.0, ch_h=20.0):
-    ys = np.arange(ylo, yhi+0.01, 1.0); lo, _ = envelope([mesh], x0, x0+T, ys); ok = ~np.isnan(lo); yy = ys[ok]; top = lo[ok]-GAP
+    ys = np.arange(ylo, yhi+0.01, 1.0); lo, _ = envelope([mesh], x0, x0+T, ys); ok = ~np.isnan(lo); yy = ys[ok]; top = lowf(lo[ok])-GAP
     y0, y1 = yy.min(), yy.max(); pts = [(y0, floor), *[(y, z) for y, z in zip(yy, top)], (y1, floor)]
     p = Polygon(pts).buffer(0)
     if p.area > 3000: p = p.difference(p.buffer(-7, join_style=2).difference(sbox(-1e4, -1e4, 1e4, floor+7)))      # 속 비움
-    if cheek: p = unary_union([p, sbox(y0-1-cheek, floor, y0-1, floor+ch_h), sbox(y1+1, floor, y1+1+cheek, floor+ch_h), sbox(y0-1-cheek, floor, y1+1+cheek, floor+4)])
+    if cheek: p = unary_union([p, sbox(y0-1-cheek, floor, y0-1, floor+ch_h), sbox(y1+1, floor, y1+1+cheek, floor+ch_h), sbox(y0-1-cheek, floor, y1+1+cheek, floor+min(4, top.min()-floor))])      # 밑띠도 부품에 안 닿게 (펠트 자리)
     return (name, p, x0, T), dict(y=[round(y0, 1), round(y1, 1)], 높이=[round(float(top.min()-floor), 1), round(float(top.max()-floor), 1)])
 
 # ---------------- 손잡이 · 경첩 · 걸쇠 (출력 자세로 만들고 세상 변환)
@@ -276,7 +277,7 @@ def main(no_slice=False):
     for k, x0 in enumerate((DEP+VX+60, DEP+VX+270)):
         r, inf = arch(f'K_V판받침_{k+1}', vp1, vp2, x0, ZS+DEP, YD+DEP+2, W-DEP-2); cr += [(n, p, x, T, '받침') for n, p, x, T in r]; cinfo[f'V 판 받침 {k+1} (x {x0})'] = inf
     for k, x0 in enumerate((173.0, 348.0, 748.0)):
-        c, inf = saddle(f'L_몸통받침_{k+1}', it['body'], x0, ZB, 606, W-DEP-2, cheek=4, ch_h=20 if k < 2 else 12)
+        c, inf = saddle(f'L_몸통받침_{k+1}', it['body'], x0, ZB, 609.5, 714.5, cheek=4, ch_h=20 if k < 2 else 12)
         cr.append((*c, '받침')); cinfo[f'몸통 받침 {k+1} (x {x0})'] = inf
     comb = unary_union([sbox(527, ZB, 603.5, ZB+4), sbox(527, ZB, 529, ZB+36), sbox(551, ZB, 555, ZB+36), sbox(577, ZB, 580.5, ZB+36), sbox(601.5, ZB, 603.5, ZB+22), sbox(580, ZB, 602, ZB+5)])
     for k, x0 in enumerate((PX[0][0]+120, PX[0][1]-130, PX[1][0]+130, PX[1][1]-120)): cr.append((f'M_프롭빗_{k+1}', comb, x0, 10.0, '받침'))
@@ -325,6 +326,7 @@ def main(no_slice=False):
                 if v > 0.01: bad.append(f'{a} ↔ {n} 겹침 {v:.1f} mm3')
                 else:
                     g = items_w[a].min_gap(m, 5); mingap[a] = min(mingap.get(a, 99), round(g, 2))
+                    if n[0] in 'JKL' and g < 1.0: bad.append(f'{a} ↔ {n} 틈 {g:.2f} mm (펠트 1 mm 자리 없음)')
     cn = list(WM)       # 통 조각 끼리 (이음 틈 0.15 이므로 겹침 0 이어야)
     for i, a in enumerate(cn):
         for b in cn[i+1:]:
