@@ -29,3 +29,9 @@ if __name__ == '__main__':
     if sys.argv[1] == 'mesh1': mesh(sys.argv[2])
     if sys.argv[1] == 'mesh': save('s2_mesh2d.json', dict(stamp(gmsh='4.15.2'), 마디={g: mesh(g) for g in GR}))
     if sys.argv[1] == 'run': [do(n) for n in (sys.argv[2:] or CASES) if not (W2/n/'done.json').exists()]
+    if sys.argv[1] == 'post':
+        S = {}
+        for n in CASES:
+            f = W2/n/'done.json'
+            if f.exists(): J = json.loads(f.read_text()); S[n] = dict(CL=J['CL']['mean'], CD=J['CD']['mean'], Cm_풀이부호=J['CMz']['mean'], CL흔들림=J['CL']['amp'], CD흔들림=J['CD']['amp'], 판정='발산 (버림)' if J['rc'] or abs(J['CL']['mean']) > 5 else '수렴' if J['CD']['amp'] < .02*abs(J['CD']['mean']) else '흔들림 (버림)')
+        save('s2_rans2d.json', dict(stamp(풀이='SU2 8.5.0 2D 정상, SD7062, Re 30만', 격자='c 거침, m 중간, k·q·j 는 벽 층 바꿈'), 풀이=S)); [print(n, {a: (round(b, 4) if not isinstance(b, str) else b) for a, b in v.items()}) for n, v in S.items()]
