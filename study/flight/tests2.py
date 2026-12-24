@@ -18,7 +18,7 @@ def terr(r): return r.uniform(-1, 1, 8).tolist()      # 모터마다 바깥·앞
 def wnd(u, a, w20=None, prof=1): return (-u*np.cos(np.radians(a)), -u*np.sin(np.radians(a)), u if w20 is None else w20, prof)      # a = 불어 오는 방향
 def grow(S): return bool((S[41] > 1.2*S[40] and S[41] > 2) or (S[43] > 1.2*S[42] and S[43] > 2))
 def sv(n, R, raw=None):
-    a = load_aero(); meta = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=dict(sha=a['sha'], 만든시각=a['made'], 판=a['ver']), 이득='gains2.json', 씨앗=S2, 스크립트='tests2.py '+n, 계획='PREREG.md 6절'); (O/f'{n}.json').write_text(json.dumps(dict(meta=meta, **R), ensure_ascii=False, indent=1, default=float), encoding='utf8')
+    a = load_aero(); meta = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=dict(sha=a['sha'], 만든시각=a['made'], 판=a['ver']), 이득='gains2.json', 씨앗=S2, 스크립트='tests2.py '+n, 계획='PREREG.md 6·7절'); (O/f'{n}.json').write_text(json.dumps(dict(meta=meta, **R), ensure_ascii=False, indent=1, default=float), encoding='utf8')
     if raw is not None:
         import gzip; (O/f'raw_{n}.json.gz').write_bytes(gzip.compress(json.dumps([dict(tag=x['tag'], S=[round(float(v), 4) for v in x['S']], TD=[round(float(v), 4) for v in x['TD'][:14]]) for x in raw], ensure_ascii=False, default=float).encode(), mtime=0))
     print(n, json.dumps(R, ensure_ascii=False, default=float)[:6000], flush=True)
@@ -38,12 +38,12 @@ def T1():
                 q[a] = dict(버팀kmh=round(L*KM), 걸린것=w)
             v = {a: x['버팀kmh'] for a, x in q.items()}; P = plant_(tilt=t, payload=p, cn90=CN[c]); R[f'{s}, 요 계수 {c}, 짐 {int(p*1000)}'] = dict(가장약한kmh=min(v.values()), 그방향=[a for a in v if v[a] == min(v.values())], 방향별=q, 정적kmh={a: round(TR.limit(P, a+180, vmax=16.)[0]*KM) for a in D12})
     sv('T1', dict(뜻='일정한 바람 (난류 없음), 기수 고정, 40 s. 방향 = 불어 오는 쪽. 58 = 시험한 끝', 결과=R), r)
-def _t2(name, cn, dirs, n=20, W=(3.5, 5., 6., 7., 8., 9., 10.)):
+def _t2(name, cn, dirs, n=20, W=(2.5, 3.5, 5., 6., 7., 8., 10.), **kw):
     J = []
     for a in dirs:
         for u in W:
             for i in range(n):
-                e = terr(rg('T2e', a, u, i)); J += [dict(tag=[s, a, u, i], plant=dict(tilt=t, cn90=cn, terr=e), fly=dict(h=10., T=60., score=5., wind=wnd(u, a), seed=sd('T2', a, u, i))) for s, t in SH.items()]
+                e = terr(rg('T2e', a, u, i)); J += [dict(tag=[s, a, u, i], plant=dict(tilt=t, cn90=cn, terr=e, **kw), fly=dict(h=10., T=60., score=5., wind=wnd(u, a), seed=sd('T2', a, u, i))) for s, t in SH.items()]
     r = pm(J, 10); R = {}
     for s in SH:
         q = {}
@@ -53,10 +53,10 @@ def _t2(name, cn, dirs, n=20, W=(3.5, 5., 6., 7., 8., 9., 10.)):
                 S = [x['S'] for x in r if x['tag'][:3] == [s, a, u]]; ok = sum(okh(x) for x in S); lo = sum(x[0] != 0 for x in S); c[round(u*KM)] = [ok, lo]; go = go and ok >= .9*n and lo == 0; L = u if go else L
             q[a] = dict(버팀kmh=round(L*KM), 합격_잃음=c)
         v = [x['버팀kmh'] for x in q.values()]; R[s] = dict(가장약한kmh=min(v), 방향별=q, 잃음합={round(u*KM): f"{sum(x['S'][0] != 0 for x in r if x['tag'][0] == s and x['tag'][2] == u)}/{n*len(dirs)}" for u in W})
-    sv(name, dict(뜻=f'난류 바람 (6 m 높이 평균 바람 = 난류 세기 기준), 기수 고정, 60 s, 모터 각도 오차 ±1도. 버팀 = {n}번 중 90 % 이상 합격이고 잃음 0. 합격_잃음 = 바람 km/h: [합격 수, 잃은 수]', 요계수배율=cn, 결과=R), r)
+    sv(name, dict(뜻=f'난류 바람 (6 m 높이 평균 바람 = 난류 세기 기준), 기수 고정, 60 s, 모터 각도 오차 ±1도. 버팀 = {n}번 중 90 % 이상 합격이고 잃음 0. 합격_잃음 = 바람 km/h: [합격 수, 잃은 수]', 요계수배율=cn, 더한값=kw, 결과=R), r)
 def T2(): _t2('T2', CN[CMID], D12)
 def T2lo(): _t2('T2lo', CN[CLO], (60, 90, 120))
-def T2hi(): _t2('T2hi', CN[CHI], (60, 90, 120))
+def T2hi(): _t2('T2hi', CN[CHI], (60, 90, 120, 180), cm90=.05, cl90=.015)
 def T2v():
     """이륙 전부터 바람 쪽 기수 + 바람개비 돌기"""
     n = 50; J = []

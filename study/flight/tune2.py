@@ -22,7 +22,7 @@ def ev(pool, t, g, n=24):
     A = (0, 30, 60, 90, 120, 150, 180, 270); w = pool.map(jobw, [(t, g, a) for a in A], chunksize=1); m = np.array(pool.map(jobm, [(t, g, i, (0., .32)[i % 2]) for i in range(n)], chunksize=2)); P = plant_(tilt=t); C = ctl(P, _B['a'], {**G0, **g}); d = {f'{x*2.5:.0f}ms': [rec(P, C, x, a) for a in (0, 1)] for x in (8, 24, 32, 40)}
     return dict(바람한계=dict(zip(A, w)), 지연=d, 천이=dict(잃음=int((m[:, 0] != 0).sum()), 아래_최소=round(m[:, 1].min(), 1), 위_50_95=np.percentile(m[:, 2], [50, 95]).round(1).tolist(), 받음각최대=round(m[:, 3].max(), 1), 모터몫_50_95=np.percentile(m[:, 4], [50, 95]).round(2).tolist(), 착지=int(m[:, 5].sum())))
 B_ = dict(krp=8., kat=3.8, ktz=2.)
-SETS = dict(scan2=[dict(B_, kyr=3., kya=1.3), dict(B_, kat=4.5, kyr=3., kya=1.3), dict(B_, kyr=4., kya=1.3), dict(B_, kyr=4., kya=1.6, kiyr=1.6)])
+Y_ = dict(B_, kyr=3., kya=1.3); SETS = dict(v3=[Y_, dict(Y_, dutyy=.9), dict(Y_, dutyy=.9, kiyr=1.6), dict(Y_, dutyy=.9, kyr=4.), dict(Y_, dutyy=.9, krp=7., kat=3.2)], scan2=[dict(B_, kyr=3., kya=1.3), dict(B_, kat=4.5, kyr=3., kya=1.3), dict(B_, kyr=4., kya=1.3), dict(B_, kyr=4., kya=1.6, kiyr=1.6)])
 def jobf(a):      # 리프트 모터 1개 정지, 호버 30 m
     t, g, m, d, w, i = a; P = plant_(tilt=t); y, S, TD, _ = fly(P, ctl(P, _B['a'], {**G0, **g}), h=30., T=70., prog=(0, 8., -1, 2, 1, 1), fl=(m, 0, 3., d, 0), wind=w, seed=S0+i, noise=SENS); return int(S[0] == 0 and TD[0] > 0 and TD[1] <= 2.13 and TD[3] <= 15)
 def evf(pool, t, g): J = [(t, g, m, d, w, 50+i) for m in range(4) for d in (.1, .3) for i, w in enumerate(((0, 0, 0, 0), (-3, 0, 3, 1), (0, 3, 3, 1)))]; r = np.array(pool.map(jobf, J, chunksize=2)).reshape(4, 2, 3); return {n: r[m].tolist() for m, n in enumerate(('앞오른쪽', '뒤왼쪽', '앞왼쪽', '뒤오른쪽'))}
@@ -30,13 +30,16 @@ if __name__ == '__main__':
     plant_()
     with mp.Pool(2, initializer=plant_) as pool:
         for t in (0., 4.):
-            if sys.argv[1] == 'cand': break
+            if sys.argv[1] in ('cand', 'v3'): break
             if sys.argv[1] in SETS:
                 for g in SETS[sys.argv[1]]: print(t, g, json.dumps(ev(pool, t, g), ensure_ascii=False), flush=True)
-            if sys.argv[1] == 'fail2' and t == 4.:
-                for fr, fa in ((14., 2.), (18., 2.), (18., 3.), (22., 3.)): e = evf(pool, t, dict(B_, kyr=3., kya=1.3, fkr=fr, fka=fa)); print(t, fr, fa, sum(np.sum(v) for v in e.values()), json.dumps(e, ensure_ascii=False), flush=True)
+            if sys.argv[1] == 'fail3':
+                for fr, fa in ((10., 3.), (18., 2.)): e = evf(pool, t, dict(B_, kyr=3., kya=1.3, kiyr=1.6, dutyy=.9, fkr=fr, fka=fa)); print(t, fr, fa, sum(np.sum(v) for v in e.values()), json.dumps(e, ensure_ascii=False), flush=True)
             if sys.argv[1] == 'fail':
                 for fr, fa in ((10., 3.), (7., 3.), (14., 3.), (10., 5.), (14., 5.), (10., 2.)): e = evf(pool, t, dict(B_, fkr=fr, fka=fa)); print(t, fr, fa, sum(np.sum(v) for v in e.values()), json.dumps(e, ensure_ascii=False), flush=True)
         if sys.argv[1] == 'cand':      # python tune2.py cand 0,4,6,8 : 같은 이득으로 기울임·요 상한만 바꿔 난류 옆바람 (맞춤용 씨앗)
             for t in map(float, sys.argv[2].split(',')):
                 for dy in (.8, .9): g = dict(B_, kyr=3., kya=1.3, fkr=18. if t else 10., fka=2. if t else 3., dutyy=dy); print(f'기울임 {t:g} 요상한 {dy}  [60, 90, 120도]', json.dumps(evt(pool, t, g, float(sys.argv[3]) if len(sys.argv) > 3 else 1.), ensure_ascii=False), flush=True)
+        if sys.argv[1] == 'v3':      # 3판 표에서 다시 확인: 이득 후보 x 모양 (맞춤용 씨앗)
+            for t in (0., 4.):
+                for g in SETS['v3']: print('기울임', t, g, json.dumps(dict(ev(pool, t, g), 난류_60_90_120=evt(pool, t, g, n=8, W=(4., 5., 6., 7.), A=(60, 90, 120, 180))), ensure_ascii=False), flush=True)
