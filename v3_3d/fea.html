@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>구조 해석 (계산 추정)</title>
+<style>
+html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',system-ui,sans-serif;overflow:hidden;color:#1d2530}
+.p{position:absolute;background:#fffffff2;border-radius:10px;padding:10px 12px;box-shadow:0 2px 10px #0002;font-size:14px;box-sizing:border-box}
+#l{left:10px;top:10px;width:330px;max-height:calc(100% - 20px);overflow:auto}
+#l h1{font-size:17px;margin:0 0 4px}.est{display:inline-block;background:#fff3cd;border:1px solid #d9b84a;border-radius:6px;padding:2px 7px;font-size:12.5px;margin-bottom:6px}
+#sum{font-weight:600;line-height:1.45;margin:4px 0 8px}
+h2{font-size:13px;margin:10px 0 4px;color:#526070}
+button{font:inherit;font-size:13px;padding:6px 9px;border:1px solid #b8c0cc;background:#fff;border-radius:6px;cursor:pointer}
+button:focus-visible{outline:2px solid #1f5fae}button.on{background:#24507f;color:#fff;border-color:#24507f}
+#cases{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#spots button{display:grid;grid-template-columns:44px 1fr;gap:8px;width:100%;text-align:left;margin:3px 0;align-items:center}
+#spots b{font-size:17px;font-variant-numeric:tabular-nums}#spots small{color:#5b6673;display:block;line-height:1.3}#spots button.on small{color:#dbe6f2}
+.r{color:#b3261e}.o{color:#a65300}.on .r,.on .o{color:#fff}
+#bar{right:10px;top:10px;width:210px}#grad{height:14px;border-radius:4px}#tick{position:relative;height:18px;font-size:12px}#tick span{position:absolute;transform:translateX(-50%)}
+#tip{right:10px;top:130px;width:210px;display:none}
+#mv{left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;white-space:nowrap}
+#mv input{width:120px}#load{left:50%;top:45%;transform:translate(-50%,-50%)}
+details{margin-top:8px;font-size:13px;line-height:1.5}summary{cursor:pointer}
+@media(max-width:760px){#l{width:auto;right:10px;max-height:46%}#bar,#tip{top:auto;bottom:70px;width:170px}#tip{bottom:160px}#mv{gap:6px;font-size:12px}#mv input{width:70px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script></head><body>
+<div id="l" class="p"><h1>어디에 힘이 몰리나</h1><span class="est">계산 추정 · 부수는 시험은 안 해 봄</span><div id="sum"></div>
+<h2>약한 곳 5 (누르면 그 자리로)</h2><div id="spots"></div><h2>경우</h2><div id="cases"></div>
+<details><summary>계산 방법·안 넣은 것</summary><div id="note"></div></details></div>
+<div id="bar" class="p"><div>안전율 <small>(1 아래 = 허용값 넘음)</small></div><div id="grad"></div><div id="tick"></div><small style="color:#5b6673">회색 = 계산 안 함</small></div>
+<div id="tip" class="p"></div>
+<div id="mv" class="p"><button id="play">▶ 휘는 모습</button><label>과장 <input id="amp" type="range" min="1" max="20" step="1" value="5"> <span id="av"></span></label><span id="mx"></span><button id="in">속 관 보기</button></div>
+<div id="load" class="p">불러오는 중…</div>
+<script type="module">
+import * as THREE from 'three'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = i => document.getElementById(i), get = async f => { const r = await fetch(f); if (!r.ok) throw Error(f+' '+r.status); return r.json(); };
+let D, T; try { [D, T] = await Promise.all([get('fea_data.json'), get('fea_spots.json')]); } catch (e) { $('load').textContent = '자료를 못 읽음: '+e.message; throw e; }
+const un = (s, A) => new A(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
+const q = un(D.v, Uint16Array), V = new Float32Array(q.length); for (let i = 0; i < q.length; i++) V[i] = q[i]*D.sc[i%3]+D.lo[i%3];
+for (const c of D.cases) { c.S = un(c.sf, Uint8Array); c.U = un(c.u, Int16Array); delete c.sf; delete c.u; }
+const STOP = [[0,'#7a0f0f'],[1,'#d62f1f'],[1.5,'#f08a24'],[2,'#f3d54a'],[3,'#8fcf7a'],[4.5,'#3c9ea3'],[6,'#3b6fb0']].map(([v, c]) => [v, new THREE.Color(c)]);
+const LUT = []; for (let i = 0; i < 256; i++) { const s = i/40; let k = 0; while (k < STOP.length-2 && s > STOP[k+1][0]) k++; const [a, A] = STOP[k], [b, B] = STOP[k+1]; LUT.push(i === 255 ? new THREE.Color('#b9bfc7') : A.clone().lerp(B, Math.min(1, (s-a)/(b-a)))); }
+$('grad').style.background = 'linear-gradient(90deg,'+STOP.map(([v, c]) => `#${c.getHexString()} ${v/6*100}%`).join(',')+')'; for (const v of [1, 2, 3, 4.5, 6]) { const s = document.createElement('span'); s.style.left = Math.min(v/6*100, 95)+'%'; s.textContent = v === 6 ? '6+' : v; $('tick').append(s); }
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5'); const cam = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, 5, 20000), R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight); document.body.prepend(R.domElement);
+scene.add(new THREE.HemisphereLight('#fff', '#a0a8b4', 2.2)); const sun = new THREE.DirectionalLight('#fff', 1.5); sun.position.set(-600, 900, 500); scene.add(sun);
+const root = new THREE.Group(); root.rotation.x = -Math.PI/2; scene.add(root); const g = new THREE.BufferGeometry(); const pos = new THREE.BufferAttribute(V.slice(), 3), col = new THREE.BufferAttribute(new Float32Array(V.length), 3); g.setAttribute('position', pos); g.setAttribute('color', col); g.setIndex(new THREE.BufferAttribute(un(D.f, Uint32Array), 1));
+const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:.75, flatShading:true, side:THREE.DoubleSide})); mesh.frustumCulled = false; root.add(mesh);
+const inn = D.parts.filter(p => /스파|이음 봉|붐관|판 관|꼬리관/.test(p.name)), F0 = g.index.array, keep = []; for (let i = 0; i < F0.length; i += 3) { const a = F0[i]; if (inn.some(p => a >= p.v0 && a < p.v0+p.n)) keep.push(F0[i], F0[i+1], F0[i+2]); }
+const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', pos); g2.setAttribute('color', col); g2.setIndex(keep); const tubes = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({vertexColors:true, roughness:.75, flatShading:true})); tubes.frustumCulled = false; tubes.visible = false; root.add(tubes);
+function ghost(on) { tubes.visible = on; Object.assign(mesh.material, {transparent:on, opacity:on ? .13 : 1, depthWrite:!on, needsUpdate:true}); $('in').classList.toggle('on', on); dirty = true; }
+const pin = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 10, 48), new THREE.MeshBasicMaterial({color:'#111', depthTest:false})); pin.renderOrder = 9; pin.visible = false; scene.add(pin);
+const ctl = new OrbitControls(cam, R.domElement); ctl.enableDamping = true; let cur = 0, play = false, t0 = 0, dirty = true, fly = null, spot = -1;
+function shape(k) { const U = D.cases[cur].U, m = D.cases[cur].us*k, P = pos.array; for (let i = 0; i < P.length; i++) P[i] = V[i]+U[i]*m; pos.needsUpdate = true; dirty = true; }
+const amp = () => +$('amp').value; function lab() { $('av').textContent = '×'+amp(); $('mx').textContent = '실제 최대 '+D.cases[cur].max+' mm'; }
+function setCase(i) { cur = i; const S = D.cases[i].S, C = col.array; for (let j = 0; j < S.length; j++) { const c = LUT[S[j]]; C[3*j] = c.r; C[3*j+1] = c.g; C[3*j+2] = c.b; } col.needsUpdate = true; [...$('cases').children].forEach((b, j) => b.classList.toggle('on', j === i)); const a = Math.max(1, Math.min(20, Math.round(150/D.cases[i].max))); $('amp').value = a; shape(play ? 0 : 0); lab(); }
+D.cases.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.label; b.onclick = () => { pick(-1); setCase(i); }; $('cases').append(b); });
+const W = v => new THREE.Vector3(v[0], v[2], -v[1]);
+function pick(i) { spot = i; [...$('spots').children].forEach((b, j) => b.classList.toggle('on', j === i)); pin.visible = i >= 0; if (i < 0) { dirty = true; return; } const s = T.spots[i]; ghost(!!s.inside); setCase(D.cases.findIndex(c => c.label === s.case)); const p = W(s.at); pin.position.copy(p); pin.scale.setScalar(s.r); const d = new THREE.Vector3(...s.dir).normalize().multiplyScalar(s.r*9); fly = {a:cam.position.clone(), b:p.clone().add(d), c:ctl.target.clone(), d:p, t:performance.now()}; }
+T.spots.forEach((s, i) => { const b = document.createElement('button'); b.innerHTML = `<b class="${s.sf < 1 ? 'r' : 'o'}">${s.sf}</b><span>${s.name}<small>${s.sub}</small></span>`; b.onclick = () => pick(i); $('spots').append(b); });
+$('sum').innerHTML = T.summary; $('note').innerHTML = T.note; $('amp').oninput = () => { lab(); };
+$('in').onclick = () => ghost(!tubes.visible);
+$('play').onclick = () => { play = !play; t0 = performance.now(); $('play').textContent = play ? '⏸ 멈춤' : '▶ 휘는 모습'; $('play').classList.toggle('on', play); if (!play) shape(0); };
+const ray = new THREE.Raycaster(); let down; R.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; fly = null; });
+R.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 4) return; g.computeBoundingSphere(); ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2), cam); const h = ray.intersectObject(mesh)[0]; $('tip').style.display = h ? 'block' : 'none'; if (!h) return; const a = h.face.a, p = D.parts.find(p => a >= p.v0 && a < p.v0+p.n), s = D.cases[cur].S[a]; $('tip').textContent = p.name+(s === 255 ? ' · 계산 안 함' : ` · 안전율 ${s >= 240 ? '6 이상' : (s/40).toFixed(1)}`); });
+addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); dirty = true; });
+cam.position.set(-1150, 1150, 1500); ctl.target.set(380, 40, 0); ctl.addEventListener('change', () => dirty = true); setCase(D.cases.findIndex(c => c.label === T.start)); $('load').remove();
+const h = new URLSearchParams(location.search); if (h.has('spot')) { pick(+h.get('spot')); fly.t = -1e9; } if (h.has('bend')) shape(amp());
+(function loop() { requestAnimationFrame(loop); if (fly) { const k = Math.min(1, (performance.now()-fly.t)/650), e = 1-(1-k)**3; cam.position.lerpVectors(fly.a, fly.b, e); ctl.target.lerpVectors(fly.c, fly.d, e); dirty = true; if (k === 1) fly = null; } if (play) shape(amp()*(1-Math.cos((performance.now()-t0)/1000*Math.PI))/2); ctl.update(); if (pin.visible) pin.quaternion.copy(cam.quaternion); if (dirty) { R.render(scene, cam); dirty = false; } })();
+</script></body></html>

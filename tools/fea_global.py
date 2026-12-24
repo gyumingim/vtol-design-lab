@@ -74,7 +74,7 @@ def model(skin=True, wing_geo=None):
     S['body'] = sb; ZC = 43.
     for a, b in zip(xb[:-1], xb[1:]):
         f.n(('f', a), (a, 0, ZC)); f.n(('f', b), (b, 0, ZC)); q = dict(sb[b] if walls_body(b) <= walls_body(a) else sb[a]); m = (a+b)/2
-        if -8 < m < 170 or 205 < m < 379: q['J'] = q['J']*.03; q['Iz'] = q['Iz']      # 뚜껑 자리 = 열린 단면 (비틀림에 무름, 어림)
+        if -8 < m < 170 or 205 < m < 379: q['J'] = 5.7e4      # 뚜껑 자리 = 열린 단면. 온 몸통 3D 해석의 비틀림 (x 285~380, 10 N·m 에 0.83도) 에 맞춘 값
         f.beam(('f', a), ('f', b), q, PL, '몸통 껍질')
     f.rigid(('f', 182.6), ('w', 0), (1e5, 1e5, 1e5, 1e8, 1., 1e8))      # 스파 통: 스파가 돌 수 있음 (θy 자유)
     for s in (1, -1): f.rigid(('f', 266), ('pin', s), (2e3, 2e3, 2e3, 1., 1., 1.))      # 핀 구멍: 병진만 (벽 휨 스프링 추정)
