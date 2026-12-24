@@ -34,6 +34,7 @@ for s_, sd_ in ((1, '오른쪽'), (-1, '왼쪽')):
     for n_, m_ in VTL.hard(s_).items(): put(f'{n_} {sd_}', m_, 'motor' if '힌지' in n_ else 'carbon')
     V_ = VTL.VT; us_, ws_ = VTL.XL+V_['scr'][0], V_['sJ']+V_['scr'][1]; vs_ = VTL.half(us_)      # 접시머리 나사 (판 밑면 → 블록 혀 인서트)
     put(f'V 판 나사 M3×12 {sd_} (그림)', tube(VTL.at(s_, us_, vs_, ws_), VTL.at(s_, us_, vs_-12, ws_), 3), 'motor')
+put('이음 2-3 맞춤 봉 카본 Ø4×29 ×2', M.j23_rods(4.0, (M.J23['hx'][0]+.75, M.J23['hx'][1]-.75)), 'carbon')
 import legs_place as LP; lgI = {}      # 12-24 다리·타공판·레일 (사용자: "다리가 없네"): 자리 = 페이지 그림 코드
 for n_, m_ in LP.placed(lgI): put(n_, m_, 'pay' if n_ == '짐판' else 'carbon' if '가로대' in n_ or '다리 관' in n_ else 'leg')
 import legs2 as L2
