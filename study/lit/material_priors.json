@@ -140,7 +140,7 @@
  },
  "epoxy_PLA_shear_MPa": {
   "status": "NOT FOUND with mean and SD in MPa. Use interlayer_shear or pull-off as proxy, min of the two",
-  "note": "R27, R28: joints often fail in the PLA adherend, not in the glue"
+  "note": "R27: flat-printed adherends delaminate. R28: PLA lap joints peak 2690-3375 N (best cure), area-normalised value not extracted; room-cured Araldite 2011 failed at the glue/PLA interface"
  },
  "charpy_kJ_m2": {
   "notched_flat": [
