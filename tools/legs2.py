@@ -1,49 +1,50 @@
-"""12-24 다리 새 받침 + 배 밑 짐 자리. python tools/legs2.py [결과 json] = 자리·강도·짐 계산
-사용자: 다리 받침이 커서 카메라·집게 달 자리가 없음 → 다리 한 벌을 yz 평면의 아치 (∧) 하나로 바꿔 타공판 앞·뒤 끝 바깥으로 밀어냄. 발 자리·높이는 예전 그대로.
-아치 = 옆으로 눕혀 뽑음 → 굽힘 힘이 필라멘트 방향 (층 사이가 아님) 이라 속을 거의 비워도 됨. 레일·걸쇠 없음.
-고정 (한 벌에 나사 4개): 앞뒤로 누운 귀 2개는 M3x12 로 타공판 인서트에, 막대는 M3x16 2개로 몸통 바닥을 뚫고 안쪽 받침 (35, 너트 묻음, 에폭시) 에 직접. 몸통에 새 구멍 4개 (Ø3.4, 다리를 틀 삼아 뚫음, 몸통 STL 은 그대로).
-발: 넓은 발판 (30 x 50) 밑에 EVA 스펀지 25 mm. 발판을 24 mm 올려서 땅 높이는 예전 그대로.
+"""다리 + 배 밑 짐 자리. python tools/legs2.py [결과 json] = 자리·강도·짐 계산
+12-24 밤 (사용자: "다리 이전 모양으로, 그게 이쁜데", "스펀지말고 고무"): 예전처럼 둥글고 가늘어지는 다리 4개가 X 자로 벌어짐. 받침은 작게 (둥근 모서리), 가운데 짐 자리는 그대로.
+모양 = 거리 함수 (타원 단면 다리 + 둥근 받침 + 둥근 발) 를 매끈하게 이어 붙임. 좌우 다리 축이 한 평면 (앞뒤로 기운) 안에 있음 → 그 평면을 눕혀 한 덩어리로 뽑음: 굽힘 힘이 필라멘트 방향.
+고정 (한 벌에 나사 4개): 가운데 쪽 2개 M3x12 → 타공판 인서트, 바깥 2개 M3x16 → 몸통 바닥을 뚫고 안쪽 받침 (35, 너트 묻음, 에폭시).
+발: 나사식 고무발 Ø25 x 15 (쇠와셔 든 것), M3x12 → 다리 끝 인서트. 땅 높이는 예전 그대로.
 타공판 06: 장착 나사 머리를 접시 (M3x16) 로 묻어 배 밑이 평평. 34 = 짐판 (타공판에 M3x10 4개).
 좌표 = make_v3 (페이지 mm, x 뒤로, z 0 = 배 밑, 땅 -125.75)."""
-import sys, json, math, pathlib, datetime, numpy as np, trimesh, manifold3d as m3
+import sys, json, math, functools, pathlib, datetime, numpy as np, trimesh, manifold3d as m3
 from shapely.geometry import Point, box as sbox
 from shapely.ops import unary_union
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M
 ZG, FY = -125.75, 121.5
-FOAM = dict(t=25., x=30., y=50., th=6.); ZF = ZG+FOAM['t']-1.      # 스펀지 (무게로 1 mm 눌림), 발판 두께, 발판 밑 z
+RUB = dict(D=25., d2=20., h=15., hole=5.1, rec=11.); ZF = ZG+RUB['h']      # 고무발: 윗지름 (다리 쪽), 아랫지름, 높이, 나사 구멍, 머리 자리 지름 (추정) / ZF = 다리 끝 밑면 z
 GR = {'06': 58.7, '07': 102.9, '08': 107.3, '34': 29.5, '35F': 11.6, '35R': 12.9, 'foam': 7., 'bolt': 6.}      # 3mf 순무게 g
-LEG = dict(front=dict(limb=(88., 118.), pad=(88., 143.5), foot=102.93, rows=(137.5,), tb=103., sg=1), rear=dict(limb=(296., 326.), pad=(261.5, 326.), foot=311.11, rows=(267.5,), tb=311., sg=-1))
-TB, BAR, TOP, RT, RF, BEV = 14.0, 18.0, -.1, 11.5, 5.5, 3.5      # 나사 귀 두께, 가로 막대 두께 (다리 사이, 짐 자리 밖), 윗면 z, 다리 뿌리·끝 반지름, 앞뒤 모서리 깎음
-YS, HB, D, CB = 30.0, 44.0, 3.4, 6.5                  # 나사 y, 막대 반폭, 나사 구멍, 머리 자리
+LEG = dict(front=dict(limb=(88., 118.), pad=(88., 143.5), foot=94., root=124., rows=(137.5,), tb=103., sg=1), rear=dict(limb=(296., 326.), pad=(261.5, 326.), foot=320., root=290., rows=(267.5,), tb=311., sg=-1))      # limb = 몸통 바닥에 닿는 x, root / foot = 다리 축 위·아래 끝 x (X 자로 벌어짐)
+TB, TOP = 14.0, -.1                                   # 받침 두께, 윗면 z
+SH = dict(y0=27., z0=-9., a=(18., 12.), b=(9.5, 7.), k=11., kf=11., rp=14., re=6., draft=.22, fr=11.8, fh=5.)      # 다리 뿌리 y·z, 타원 반지름 (앞뒤 / 두께, 뿌리→끝), 이음 매끈함, 받침 귀 둥글기·모서리·기울기, 발 원판 반지름·높이
+YS, HB, D, CB = 10.0, 44.0, 3.4, 6.5                  # 나사 y, 막대 반폭, 나사 구멍, 머리 자리
 YB, BR = 37.0, dict(front=(89., 113.5), rear=(301., 325.), y=25.5, z=18.5, w=12.3, nut=5.7)      # 막대 볼트 y / 안쪽 받침 35: x 범위, 안쪽 y, 꼭대기 z, 바닥 두께 (몸통 겉에서), 옆 두께, 너트 자리
 SEAT = 6.5                                            # 머리 밑 두께: M3x12 = 받침 6.5 + 타공판 5.5
 MOUNT = [(157.5, 30.), (157.5, -30.), (247.5, 30.), (247.5, -30.)]
 FREE = dict(x=(143.5, 261.5), y=37.5)                   # 빈 자리 (받침 사이)
 PP = dict(x=(156., 249.), hy=37., t=4.0, z=-.3, bolt=[(167.5, 30.), (167.5, -30.), (237.5, 30.), (237.5, -30.)])      # 짐판
-def ext(g, x0, x1):      # yz 단면 (shapely) 을 x 로 늘임
-    P = [q for q in getattr(g, 'geoms', [g]) if q.area > .01]; R = [np.array(r.coords)[:-1] for q in P for r in (q.exterior, *q.interiors)]
-    m = m3.Manifold.extrude(m3.CrossSection(R, m3.FillRule.EvenOdd), x1-x0); return m.transform([[0, 0, 1, x0], [1, 0, 0, 0], [0, 1, 0, 0]])
-def limb2d(s, grow=0.):      # 다리 하나 (+ 막대 속 뿌리)
-    a, b = Point(s*35, -11).buffer(RT+grow, 32), Point(s*(FY-3), ZF+RF+2).buffer(RF+grow, 32); return unary_union([a, b]).convex_hull
-def arch2d(grow=0.):
-    bar = sbox(-HB, -BAR, HB, 6); g = unary_union([bar, limb2d(1, grow), limb2d(-1, grow), *[sbox(s*FY-FOAM['y']/2, ZF, s*FY+FOAM['y']/2, ZF+FOAM['th']) for s in (1, -1)]]); g = g.buffer(12, 32).buffer(-12, 32); return g.intersection(sbox(-200, ZF, 200, 6))
+def smin(a, b, k): h = np.maximum(k-np.abs(a-b), 0)/k; return np.minimum(a, b)-h*h*k/4
+def axis(k): q = LEG[k]; return np.array([q['root'], SH['y0'], SH['z0']]), np.array([q['foot'], FY-2, ZF+SH['b'][1]+1])
+def pnorm(k): A, B = axis(k); n = np.cross(B-A, [0, 1., 0]); n /= np.linalg.norm(n); return n if n[0]*LEG[k]['sg'] > 0 else -n      # 다리 평면의 법선 (짐 자리 쪽) = 층 방향
+def field(k, X, Y, Z):      # 거리 함수 (안 = 음수), y >= 0 한쪽만 계산 (좌우 대칭)
+    q = LEG[k]; A, B = axis(k); L = np.linalg.norm(B-A); e = (B-A)/L; n = pnorm(k); w = np.cross(n, e); P = np.stack([X, np.abs(Y), Z], -1)-A; u = np.clip(P@e, 0, L); d = P-u[..., None]*e; t = u/L; S = SH
+    a, b = (v[0]+(v[1]-v[0])*t for v in (S['a'], S['b'])); pn, pw, pe = d@n, d@w, d@e; k0 = np.sqrt((pn/a)**2+(pw/b)**2+(pe/b)**2); k1 = np.sqrt((pn/a**2)**2+(pw/b**2)**2+(pe/b**2)**2); f = np.where(k0 < 1e-6, -b, k0*(k0-1)/np.maximum(k1, 1e-9))
+    c = (q['pad'][0]+q['pad'][1])/2; hx, r = (q['pad'][1]-q['pad'][0])/2, S['rp']; g = np.maximum(-(Z+0.), 0)*S['draft']; sd = lambda hx, hy: (lambda qx, qy: np.hypot(np.maximum(qx, 0), np.maximum(qy, 0))+np.minimum(np.maximum(qx, qy), 0)-r)(np.abs(X-c)-hx+r+g, np.abs(Y)-hy+r+g)
+    p2, pz = sd(hx, HB)+S['re'], np.maximum(-TB-Z, Z-12)+S['re']; pad = np.hypot(np.maximum(p2, 0), np.maximum(pz, 0))+np.minimum(np.maximum(p2, pz), 0)-S['re']
+    rr = np.hypot(X-q['foot'], np.abs(Y)-FY); e_ = 3.; d2, dz = rr-S['fr']+e_, np.maximum(ZF-3-Z, Z-ZF-S['fh'])+e_; ft = np.hypot(np.maximum(d2, 0), np.maximum(dz, 0))+np.minimum(np.maximum(d2, dz), 0)-e_
+    return smin(smin(f, pad, S['k']), ft, S['kf'])
+@functools.lru_cache(None)
+def raw(k, h=.8):
+    from skimage.measure import marching_cubes
+    q = LEG[k]; lo = np.array([min(q['pad'][0], q['foot']-13)-9, -FY-23, ZF-10]); hi = np.array([max(q['pad'][1], q['foot']+13)+9, FY+23, 22]); N = np.ceil((hi-lo)/h/2).astype(int)*2+1; ax = [np.linspace(l, l+h*(n-1), n) for l, n in zip(lo, N)]; ax[1] = ax[1]-ax[1].mean(); V = np.stack([field(k, *np.meshgrid([x], ax[1], ax[2], indexing='ij'))[0] for x in ax[0]]); v, f, _, _ = marching_cubes(V.astype(np.float32), 0., spacing=(h,)*3); v = v+[ax[0][0], ax[1][0], ax[2][0]]
+    m = m3.Manifold(m3.Mesh(v.astype(np.float32), f[:, ::-1].astype(np.uint32))); m = m if m.volume() > 0 else m3.Manifold(m3.Mesh(v.astype(np.float32), f.astype(np.uint32))); assert m.status() == m3.Error.NoError and m.volume() > 0; return m.simplify(.02)
 def leg(k, body):
     """다리 한 벌 (비행기 자리). body = 몸통 (윗면을 배 밑 곡면에 0.1 띄워 맞춤)."""
-    q = LEG[k]; x0, x1 = q['limb']; px0, px1 = q['pad']; big = unary_union([sbox(-HB, -BAR, HB, 6), *[sbox(s*FY-FOAM['y']/2, ZF, s*FY+FOAM['y']/2, ZF+FOAM['th']) for s in (1, -1)]]); L = []
-    n = 7
-    for i in range(n): d = BEV*(1-i/n); L += [ext(unary_union([arch2d(-d*.999), big]), x0+BEV*i/n, x0+BEV*(i+1)/n+.001), ext(unary_union([arch2d(-d*.999), big]), x1-BEV*(i+1)/n-.001, x1-BEV*i/n)]
-    m = M.add(ext(arch2d(), x0+BEV, x1-BEV), *L)
-    a, b = (x1-1, px1) if q['sg'] > 0 else (px0, x0+1)      # 나사 귀 2개 (가운데는 비움)
-    ear = lambda s: ext(sbox(min(s*20, s*HB), -TB, max(s*20, s*HB), TOP), a, b)
-    m += M.add(ear(1), ear(-1))
-    w = 12; c = x1 if q['sg'] > 0 else x0      # 귀 안쪽 구석 45도 받침 (뽑을 때도 기울기)
-    for s in (1, -1): m += m3.Manifold.batch_hull([M.box(*sorted((c-q['sg']*1, c)), *sorted((s*(20-w), s*21)), -TB, TOP), M.box(*sorted((c, c+q['sg']*w)), *sorted((s*20, s*21)), -TB, TOP)])
-    m = m ^ M.box(0, 400, -200, 200, ZF, 6); near = body ^ M.box(x0-2, x1+2, -60, 60, -1, 12); m -= M.add(M.box(114, 292, -60, 60, TOP, 20), *[near.translate([0, dy, -.1-dz]) for dy in (0,) for dz in (0,)], *[M.box(p0, p1, -60, 60, 2.0, 20) for p0, p1 in ((0, 114.1), (291.9, 400))])
-    m = max(m.decompose(), key=lambda t: t.volume())
-    for x in q['rows']:
-        for s in (1, -1): m -= M.cyl((x, s*YS, -TB-1), (x, s*YS, 2), D)+M.cyl((x, s*YS, -TB-1), (x, s*YS, TOP-SEAT), CB)
-    for s in (1, -1): m -= M.cyl((q['tb'], s*YB, -40), (q['tb'], s*YB, 6), D)+M.cyl((q['tb'], s*YB, -40), (q['tb'], s*YB, TOP-SEAT), CB)
-    return m
+    q = LEG[k]; a, b = q['pad']; m = raw(k) ^ M.box(0, 420, -200, 200, ZF, 6); m = m-M.box(143.5, 261.5, -60, 60, ZG, 20); near = body ^ M.box(a-2, b+2, -60, 60, -1, 12)
+    m -= M.add(M.box(114, 292, -60, 60, TOP, 20), near.translate([0, 0, -.1]), *[M.box(p0, p1, -60, 60, 2.0, 20) for p0, p1 in ((0, 114.1), (291.9, 420))])
+    m = max(m.decompose(), key=lambda t: t.volume()); xs = [(x, s*YS) for x in q['rows'] for s in (1, -1)]+[(q['tb'], s*YB) for s in (1, -1)]
+    for x, y in xs: m -= M.cyl((x, y, -40), (x, y, 6), D)+M.cyl((x, y, -40), (x, y, TOP-SEAT), CB)
+    return m-M.add(*[M.cyl((q['foot'], s*FY, ZF-1), (q['foot'], s*FY, ZF+FINS), M.D_INS) for s in (1, -1)])
+FINS = 9.0      # 발 인서트 구멍 깊이 (M3 인서트 5.7 + 나사 끝)
+def rubber(k, s): x, y = LEG[k]['foot'], s*FY; r = RUB; return m3.Manifold.cylinder(r['h'], r['d2']/2, r['D']/2, 64).translate([x, y, ZG])-M.cyl((x, y, ZG-1), (x, y, ZG+7), r['rec'])-M.cyl((x, y, ZG), (x, y, ZF+1), r['hole'])      # 고무발 (머리 자리 깊이 7 = 추정)
 def inner(p, k, s, body, ring):
     """35 안쪽 받침: 몸통 바닥 모서리 안쪽에 맞춘 ㄴ 조각 (옆벽으로 꺾여 올라감), 너트 M3 을 위에서 묻음. body, ring = 몸통, 이음고리 1-2."""
     a, b = BR[k]; big = M.loft(p, 2.6, a, b); reg = M.box(a, b, BR['y'], 70, -5, BR['z']); r = big ^ reg; r -= M.loft(p, BR['w'], a-1, b+1) ^ M.box(a-1, b+1, -80, 80, -5, 60); r = r if s > 0 else M.mir(r)
@@ -66,9 +67,9 @@ def payload_plate():
             if (i, j) == (0, 0) or min(math.hypot(x-a, y-b) for a, b in PP['bolt']) < 9: continue
             H.append((x, y)); cut.append(M.cyl((x, y, z-t-1), (x, y, z+1), D)+cone(x, y, 1))
     cut.append(M.cyl((cx, 0, z-t-1), (cx, 0, z+1), 6.6)); return m-M.add(*cut), H
-def place(k, t):      # 저장된 STL (lay 자세) -> 비행기 자리. 자리는 바닥 면 (x0 / x1) 과 좌우 대칭·땅으로 정함
-    t = t.copy(); a = math.radians(-45); R = np.eye(4); R[:2, :2] = [[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]; t.apply_transform(R); t.vertices = t.vertices@LAY(LEG[k]['sg']); b = t.bounds; q = LEG[k]
-    t.apply_translation([q['limb'][0]-b[0][0] if q['sg'] > 0 else q['limb'][1]-b[1][0], -(b[0][1]+b[1][1])/2, ZF-b[0][2]]); return t
+def place(k, t):      # 저장된 STL (lay 자세) -> 비행기 자리. 자리는 발 바깥 끝·좌우 대칭·다리 끝 밑면으로 정함
+    t = t.copy(); t.vertices = t.vertices@LAY(k); b = t.bounds; q = LEG[k]; o = raw(k).bounding_box(); fx = o[0] if q['sg'] > 0 else o[3]
+    t.apply_translation([fx-(b[0][0] if q['sg'] > 0 else b[1][0]), -(b[0][1]+b[1][1])/2, ZF-b[0][2]]); return t
 def placein(p, k, s, t):
     t = t.copy(); t.vertices = t.vertices@np.array(M.UP_X, float); q = inner_ref(p, k, s); t.apply_translation(np.array(q[:3])-t.bounds[0]); return t
 _REF = {}
@@ -80,11 +81,11 @@ def placed(dst=None):
     """저장된 STL 06·07·08·34 를 비행기 자리로: [(이름, 메시)]."""
     import legs_place as LP, v3_params; p = v3_params.read(); d = LP.page(); T, _ = LP.kabsch(*d['plate']); L = lambda n: trimesh.load(pathlib.Path(dst or M.OUT)/n); a = L(F06); a.apply_transform(T); c = L(F34); c.apply_translation([PP['x'][0], -PP['hy'], PP['z']-PP['t']])
     return [('타공판', a), ('다리 앞 한 벌', place('front', L(F07))), ('다리 뒤 한 벌', place('rear', L(F08))), ('짐판', c)]+[(f'다리 안쪽 받침 {KO[k]} {KO[s]}', placein(p, k, s, L(F35.format(KO[k], KO[s])))) for k in ('front', 'rear') for s in (1, -1)]
-ENV = dict(top=(147., 258., PP['z']-PP['t'], -BAR-1), low=(122., 292., -BAR-1, -95.), y=100.)      # 짐이 들어갈 자리: 받침 사이 (위) / 다리 사이 (아래). 바닥 95 = 땅에서 30 mm (하드 랜딩 때 스펀지 15 + 다리 휨 3 + 여유 12)
+ENV = dict(top=(147., 258., PP['z']-PP['t'], -19.), low=(141., 273., -19., -95.), y=100.)      # 짐이 들어갈 자리: 받침 사이 (위) / 다리 사이 (아래). 바닥 95 = 땅에서 30 mm
 def free(): (a, b, z1, z0), (c, d, w1, w0) = ENV['top'], ENV['low']; y = ENV['y']; return M.add(M.box(a, b, -y, y, z0-.01, z1), M.box(c, d, -y, y, w0, w1))
-LAY = lambda s: np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]] if s > 0 else [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)      # x0 면 (앞) / x1 면 (뒤) 이 바닥
-def lay(m, k):      # 출력 자세: 다리 바깥 면이 바닥, 평면에서 45도 돌림 (침대 안)
-    t = M.tm(m); t.vertices = t.vertices@LAY(LEG[k]['sg']).T; a = math.radians(45); R = np.eye(4); R[:2, :2] = [[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]; T = R; t.apply_transform(R); t.vertices -= t.bounds[0]; return t
+def LAY(k):      # 출력 자세 (행 = 출력 축): 다리 평면의 짐 자리 쪽이 바닥, 평면에서 45도 돌림 (침대 안)
+    z = -pnorm(k); x = np.array([0, 1., 0]); R = np.stack([x, np.cross(z, x), z]); c = math.sqrt(.5); return np.array([[c, -c, 0], [c, c, 0], [0, 0, 1.]])@R
+def lay(m, k): t = M.tm(m); t.vertices = t.vertices@LAY(k).T; t.vertices -= t.bounds[0]; return t
 def layin(m): t = M.tm(m); t.vertices = t.vertices@np.array(M.UP_X, float).T; t.vertices -= t.bounds[0]; return t      # 앞 면이 바닥
 F06, F07, F08, F34, F35 = '06_타공판_x0.75.stl', '07_다리_앞_한벌_PLA.stl', '08_다리_뒤_한벌_PLA.stl', '34_짐판_PLA.stl', '35_다리안쪽받침_{}_{}_PLA.stl'
 KO = {'front': '앞', 'rear': '뒤', 1: '오른쪽', -1: '왼쪽'}
