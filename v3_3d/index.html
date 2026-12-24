@@ -26,8 +26,9 @@ html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',sy
 <label><input type="checkbox" id="meas"> 자: 두 점 클릭해서 재기</label>
 <div class="row"><button id="disb" style="background:#d35400;color:#fff;font-weight:600">날개·꼬리 떼기</button></div>
 <div class="row"><button id="fold" style="background:#4a6fa5;color:#fff;font-weight:600">붐 접기 (보관)</button></div>
+<div class="row"><button id="susb" style="background:#444;color:#fff;font-weight:600">다리 눌림 보기 (착지)</button></div>
 <div class="row"><button id="clr">자 지우기</button> <a href="inside.html">내부 배치 보기 →</a> <a href="storage.html">보관통 →</a></div>
-<div><button data-v="iso">비스듬히</button><button data-v="top">위</button><button data-v="side">옆</button><button data-v="front">앞</button></div></div>
+<div><button data-v="iso">비스듬히</button><button data-v="top">위</button><button data-v="side">옆</button><button data-v="front">앞</button><button data-v="leg">다리</button></div></div>
 <div id="tip"></div>
 <div id="dis"><div><b id="dn"></b> <span id="dt"></span></div><button id="dprev">◀ 이전</button><button id="dnext">다음 ▶</button> &nbsp; <button id="dm0" class="on">떼기</button><button id="dm1">끼우기</button></div>
 <div id="help">끌기 = 돌리기 · 휠 = 확대 · 오른쪽 끌기 = 옮기기 · 부품 클릭 = 이름 · 자 켜면 두 점 클릭 = 거리 (mm). 카본·붐·모터·프롭은 모양만 (단순 원통).</div>
@@ -37,7 +38,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 const G = {body:['몸통 (PLA)','#f2c48d'], wing:['날개 (PLA)','#9ec3ee'], tail:['꼬리·뚜껑 (PLA)','#c9b6e8'], petg:['붐 허브·고리·플러그·피토 꽂이','#35c08a'], wire:['모터선·신호선 (겹쳐 보임)','#f0a500'], wirep:['전원선 12 AWG (겹쳐 보임)','#d0021b'],
-  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리·타공판 (12-24)','#8fb58a'], pay:['짐판 (카메라·집게, 12-24)','#e8903a'], foam:['발 스펀지 (EVA 25 mm)','#3d4a5c'], free:['짐 자리 (빈 곳)','#2bb3ff']};
+  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리 받침·모서리·타공판 (12-24)','#b9bec6'], sus:['다리 스프링 (12-24)','#d35400'], rub:['고무 캡·O링','#26282b'], pay:['짐판 (카메라·집게, 12-24)','#e8903a'], free:['짐 자리 (빈 곳)','#2bb3ff']};
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
 const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
 const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
@@ -65,7 +66,7 @@ const byGrp = {}; const pick = [];
 new GLTFLoader().load('scene.glb', g => {
   g.scene.traverse(o => { if (!o.isMesh) return; let n = o.name, p = o; while (!(n in grpOf) && p.parent) { p = p.parent; n = p.name; }
     const k = grpOf[n] || grpOf[o.name] || 'body'; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); if (o.geometry.attributes.color) o.geometry.deleteAttribute('color'); o.material = mats[k]; if (k.startsWith('wire')) o.renderOrder = 8; o.userData.label = lab[n] || n; (byGrp[k] ||= []).push(o); pick.push(o); });
-  root.add(g.scene); root.updateMatrixWorld(true); setupFold(); setupDis();
+  root.add(g.scene); root.updateMatrixWorld(true); setupFold(); setupDis(); setupSus();
   const bb = n => { const o = pick.find(m => m.userData.label === n); return o ? new THREE.Box3().setFromObject(o) : null; };
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(); const loc = b => b && b.clone().applyMatrix4(inv);
   const wr = loc(bb('날개 오른쪽')), wl = loc(bb('날개 왼쪽')), pr = loc(bb('리프트 프롭 18인치 오른쪽 앞')), pr2 = loc(bb('리프트 프롭 18인치 오른쪽 뒤')), all = loc(new THREE.Box3().setFromObject(g.scene));
@@ -85,12 +86,22 @@ function setupFold() { for (const o of [...pick]) { const f = foldOf[o.userData.
     piv[id].attach(m); } setFold(0); }
 function setFold(t) { for (const id in piv) { const q = piv[id], {s, k, prop} = q.userData; q.rotation.z = s*(k ? 1 : -1)*t*Math.PI/2; if (prop) prop.scale.y = 1-.9*Math.min(1, t*4); } }
 fb.onclick = () => { fGoal = fGoal ? 0 : 1; fb.textContent = fGoal ? '붐 펴기 (비행)' : '붐 접기 (보관)'; dimG.visible = !fGoal && document.getElementById('dims').checked; };
+// ---- 12-24 다리 서스펜션: 관·마개·고무·멈춤 볼트는 다리 축을 따라 올라가고, 스프링은 위 끝을 두고 짧아짐. 무한 반복
+const sus = []; let susOn = false, susT0 = 0; const sb = document.getElementById('susb');
+function setupSus() { for (const q of info.sus || []) { const ax = new THREE.Vector3(...q.ax), o = new THREE.Vector3(...q.o), mv = grpAt(0, 0, 0), sp = grpAt(...o.clone().addScaledVector(ax, -q.uc).toArray());
+    sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax); sp.updateMatrixWorld(true);
+    for (const m of [...pick]) { const l = m.userData.label || ''; if (!l.startsWith('다리 ') || !l.endsWith(q.end)) continue; if (/스프링/.test(l)) sp.attach(m); else if (/다리 관|마개|고무|멈춤/.test(l)) mv.attach(m); }
+    sus.push({ax, mv, sp, L:q.L, st:q.st}); } }
+function setSus(s) { for (const q of sus) { q.mv.position.copy(q.ax).multiplyScalar(s*q.st); q.sp.scale.z = (q.L-s*q.st)/q.L; } }
+function seeThru(on) { for (const k of ['leg','carbon']) { const m = mats[k]; m.transparent = on; m.opacity = on ? .35 : 1; m.depthWrite = !on; m.needsUpdate = true; } }
+sb.onclick = () => { susOn = !susOn; susT0 = performance.now(); seeThru(susOn); dimG.visible = !susOn && document.getElementById('dims').checked; if (susOn) view('leg'); else setSus(0); sb.textContent = susOn ? '다리 눌림 멈추기' : '다리 눌림 보기 (착지)'; };
+window.__sus = s => { susOn = false; setSus(s); };
 const gd = document.getElementById('groups');
 for (const k in G) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" checked data-k="${k}"><span class="sw" style="background:${G[k][1]}"></span>${G[k][0]}`; gd.appendChild(l); }
 gd.addEventListener('change', e => (byGrp[e.target.dataset.k] || []).forEach(o => o.visible = e.target.checked));
 document.getElementById('xray').addEventListener('change', e => { for (const k of ['body','wing','tail','lid']) { const m = mats[k]; m.transparent = e.target.checked; m.opacity = e.target.checked ? .28 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; } });
 function view(v) { const c = window.C || new THREE.Vector3(); const d = 1900;
-  const D = {iso:[-.75,.55,.9], top:[0,1,0.001], side:[0,0,1], front:[-1,0,0]}[v]; cam.position.set(c.x+D[0]*d, c.y+D[1]*d, c.z+D[2]*d); ctl.target.copy(c); ctl.update(); }
+  const D = {iso:[-.75,.55,.9], top:[0,1,0.001], side:[0,0,1], front:[-1,0,0], leg:[-.75,.12,.65]}[v]; if (v === 'leg') { const t = root.localToWorld(new THREE.Vector3(202, 60, -45)); cam.position.set(t.x+D[0]*520, t.y+D[1]*520, t.z+D[2]*520); ctl.target.copy(t); ctl.update(); return; } cam.position.set(c.x+D[0]*d, c.y+D[1]*d, c.z+D[2]*d); ctl.target.copy(c); ctl.update(); }
 document.getElementById('dims').addEventListener('change', e => dimG.visible = e.target.checked);
 const measG = new THREE.Group(); root.add(measG); let mA = null;
 document.getElementById('clr').onclick = () => { measG.clear(); mA = null; };
@@ -186,5 +197,5 @@ el('dm0').onclick = () => { if (DIS.mode) { DIS.mode = 0; DIS.i = N-1-DIS.i; dis
 el('dm1').onclick = () => { if (!DIS.mode) { DIS.mode = 1; DIS.i = N-1-DIS.i; disShow(); } };
 window.DIS = DIS; window.disSet = disSet;
 addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); L2.setSize(innerWidth, innerHeight); });
-(function loop(){ requestAnimationFrame(loop); disTick(); if (fT !== fGoal) { fT += Math.sign(fGoal-fT)*Math.min(.02, Math.abs(fGoal-fT)); setFold(fT); } ctl.update(); R.render(scene, cam); L2.render(scene, cam); })();
+(function loop(){ requestAnimationFrame(loop); disTick(); if (susOn) { const t = ((performance.now()-susT0)/1000)%2.6; setSus(t < .45 ? Math.sin(t/.45*Math.PI/2) : t < 1.7 ? .5+.5*Math.cos((t-.45)/1.25*Math.PI) : 0); } if (fT !== fGoal) { fT += Math.sign(fGoal-fT)*Math.min(.02, Math.abs(fGoal-fT)); setFold(fT); } ctl.update(); R.render(scene, cam); L2.render(scene, cam); })();
 </script></body></html>

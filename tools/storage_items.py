@@ -18,8 +18,8 @@ def build():
     import nose_mount as NM; mot = M.add(*NM.motor(p['trZ']).values(), NM.adapter(p['trZ']), NM.ring(p['trZ'], p['plugDX']))      # 12-24 AT3520 실물 크기 + 어댑터 + 코 고리 (프롭 뗌)
     tube = M.cyl((p['L']-p['tbIn'], 0, V['ZT']), (V['x1T'], 0, V['ZT']), 22)
     import legs2 as L2; lg, _ = L2.make(p, M.add(*FP), COL[0]); PADS = [m for n, m in lg.items() if n.startswith('in_')]      # 12-24 다리 안쪽 받침은 몸통에 붙어 있음
-    foam = lambda x: [M.box(x-15, x+15, s*121.5-25, s*121.5+25, L2.ZG, L2.ZF) for s in (1, -1)]; flat = np.array([[0, 1., 0, 0], [0, 0, 1., 0], [1., 0, 0, 0]])      # 눕힘: 통 x = 비행기 y, y = z, z = x
-    for k, n in (('legF', 'front'), ('legR', 'rear')): out[k] = M.add(lg[n], *foam(L2.LEG[n]['foot'])).transform(flat)
+    flat = np.array([[0, 1., 0, 0], [0, 0, 1., 0], [1., 0, 0, 0]])      # 눕힘: 통 x = 비행기 y, y = z, z = x
+    for k, n in (('legF', 'front'), ('legR', 'rear')): out[k] = M.add(*L2.frame(n).values(), *[f(n, s) for f in (L2.legtube, L2.rubber, L2.stopbolt) for s in (1, -1)]).transform(flat)      # ⊓ 틀 한 벌 (고무 캡까지)
     out['body'] = M.add(*FP, *COL, plug, M.battery_lid(p), M.rear_lid(p, M.SRC), *PADS, tube, VTL.block(), mot)
     VP = VTL.parts(); s = 1; Ti = np.linalg.inv(np.r_[VTL.T(1), [[0, 0, 0, 1]]])[:3]
     out['vpanel'] = M.add(VP['V 판 오른쪽 고정 뿌리'], VP['V 판 오른쪽 고정 끝'], VP['러더베이터 오른쪽 뿌리'], VP['러더베이터 오른쪽 끝'], *VTL.hard(1).values()).transform(Ti)

@@ -72,8 +72,8 @@ def new(a, d, W, cfg):
     rep(a, '^출력 코 모터 받침 플러그', m=NM.PLUG_G); rep(a, '^앞 모터', x=NM.XMOT-N, src='제조사 표 218 g, 자리 = 통 가운데'); rep(a, '^앞 프롭', x=NM.XPROP-N); rep(a, '^스피너', x=NM.XSPIN-N)
     for n, (m, x, s) in NM.MASS.items(): a.append(dict(n=n, m=m, x=x-N, src=s))
     import legs2 as L2      # 12-24 다리 아치 (레일 없앰), 타공판 채움 50 %
-    a = [q for q in a if not q['n'].startswith('출력 다리 레일')]; rep(a, '^출력 타공판', n='출력 타공판 (벽 4·50 %)', m=L2.GR['06']); rep(a, '^출력 다리 앞', n='출력 다리 앞 한 벌 (PLA 벽 5·15 %)', m=L2.GR['07'], x=106.4-N); rep(a, '^출력 다리 뒤', n='출력 다리 뒤 한 벌 (PLA 벽 5·15 %)', m=L2.GR['08'], x=306.1-N)
-    a += [dict(n='출력 다리 안쪽 받침 앞 ×2 (PLA 100 %)', m=L2.GR['35F'], x=101.-N, src='3mf 순무게'), dict(n='출력 다리 안쪽 받침 뒤 ×2 (PLA 100 %)', m=L2.GR['35R'], x=313.-N, src='3mf 순무게'), dict(n='다리 발 스펀지 ×4 + 막대 볼트·너트 M3×16 ×4', m=L2.GR['foam']+L2.GR['bolt'], x=207.-N, src='추정')]
+    a = [q for q in a if not q['n'].startswith('출력 다리 레일')]; rep(a, '^출력 타공판', n='출력 타공판 (벽 4·50 %)', m=L2.GR['06']); a = [q for q in a if not re.match('^출력 다리 (앞|뒤)', q['n'])]+[dict(n=n, m=round(g, 1), x=x-N, src='3mf 순무게 + 추정 (legs2.items)') for n, g, x, _ in L2.items()]      # 12-24 밤 카본 ⊓ 틀 + 서스펜션
+    a += [dict(n='출력 다리 안쪽 받침 앞 ×2 (PLA 100 %)', m=L2.GR['35F'], x=101.-N, src='3mf 순무게'), dict(n='출력 다리 안쪽 받침 뒤 ×2 (PLA 100 %)', m=L2.GR['35R'], x=313.-N, src='3mf 순무게')]
     T = dict(M.TRIM, x=cfg.get('batx', M.TRIM['x'])); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} (157×44×43)", m=T['g'], x=T['x']+T['L']/2-N, src='판매처 값 710 g (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
     rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
     return a

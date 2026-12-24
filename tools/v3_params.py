@@ -24,6 +24,10 @@ def read():
     if c.exists(): return json.loads(c.read_text(encoding='utf8'))
     d = _read(); c.write_text(json.dumps(d), encoding='utf8'); return json.loads(c.read_text(encoding='utf8'))
 def _read():
+    import psutil; me = psutil.Process(); old = me.cpu_affinity(), me.nice(); me.cpu_affinity([0, 1, 2, 3]); me.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)      # 12-24 브라우저가 코어를 다 쓰지 않게 (자식이 물려받음)
+    try: return _read_page()
+    finally: me.cpu_affinity(old[0]); me.nice(old[1])
+def _read_page():
     exe = sorted(pathlib.Path.home().glob('AppData/Local/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-win64/chrome-headless-shell.exe'))
     html = (REPO/'fuselage.html').read_text(encoding='utf8')
     i = html.rindex('</script>'); html = html[:i] + JS + html[i:]      # 메모리에서만 덧붙임

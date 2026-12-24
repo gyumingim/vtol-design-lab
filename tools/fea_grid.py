@@ -76,6 +76,7 @@ class Grid:
             N = n0+3*L.nn; A = A.tocoo(); B = B.tocoo(); A = sp.coo_matrix((np.concatenate([A.data, B.data]+[t[2] for t in T]), (np.concatenate([A.row, B.row+n0]+[t[0] for t in T]), np.concatenate([A.col, B.col+n0]+[t[1] for t in T]))), shape=(N, N)).tocsr(); A.sum_duplicates()
         g.S = C.Solver(A); print(f'  분해 {3*g.nn} 자유도, {time.time()-t0:.0f}s, 남은 RAM {C.psutil.virtual_memory().available/2**30:.0f} GB', flush=True); return g
     def fpoint(g, p, f):      # 점 힘 (m, 3) -> 마디 힘
+        if getattr(g, 'rec', None) is not None: a_ = np.atleast_2d(p); g.rec.append((a_, np.broadcast_to(np.atleast_2d(f), a_.shape).copy()))      # 부분 확대에서 같은 힘을 다시 넣으려고 적어 둠
         i, s = g.locate(np.atleast_2d(p)); N = shp(s)[0]; F = np.zeros((g.nn, 3)); np.add.at(F, g.con[i], N[..., None]*np.atleast_2d(f)[:, None]); return F
     def patch(g, mask, F, Mo, o):      # 겉면 점 무리에 합힘 F, 점 o 둘레 합모멘트 Mo 를 고르게
         p, w = g.P[mask], g.W[mask]; assert len(p) > 5, '점 없음'; r = p-np.asarray(o, float); H = np.zeros((len(p), 3, 6)); H[:, 0, 0] = H[:, 1, 1] = H[:, 2, 2] = 1; H[:, 0, 4] = r[:, 2]; H[:, 0, 5] = -r[:, 1]; H[:, 1, 3] = -r[:, 2]; H[:, 1, 5] = r[:, 0]; H[:, 2, 3] = r[:, 1]; H[:, 2, 4] = -r[:, 0]

@@ -35,10 +35,12 @@ for s_, sd_ in ((1, '오른쪽'), (-1, '왼쪽')):
     V_ = VTL.VT; us_, ws_ = VTL.XL+V_['scr'][0], V_['sJ']+V_['scr'][1]; vs_ = VTL.half(us_)      # 접시머리 나사 (판 밑면 → 블록 혀 인서트)
     put(f'V 판 나사 M3×12 {sd_} (그림)', tube(VTL.at(s_, us_, vs_, ws_), VTL.at(s_, us_, vs_-12, ws_), 3), 'motor')
 import legs_place as LP; lgI = {}      # 12-24 다리·타공판·레일 (사용자: "다리가 없네"): 자리 = 페이지 그림 코드
-for n_, m_ in LP.placed(lgI): put(n_, m_, 'pay' if n_ == '짐판' else 'leg')
+for n_, m_ in LP.placed(lgI): put(n_, m_, 'pay' if n_ == '짐판' else 'carbon' if '가로대' in n_ or '다리 관' in n_ else 'leg')
 import legs2 as L2
-for x_, d_ in ((102.93, '앞'), (311.11, '뒤')):
-    for s_ in (1, -1): put(f'발 스펀지 {d_} {"오른쪽" if s_ > 0 else "왼쪽"}', M.box(x_-15, x_+15, s_*121.5-25, s_*121.5+25, L2.ZG, L2.ZF), 'foam'); put(f'다리 막대 볼트 M3×16 {d_} {"오른쪽" if s_ > 0 else "왼쪽"}', L2.bolt('front' if d_ == '앞' else 'rear', s_), 'motor')
+for k_, d_ in L2.KO.items():
+    if k_ not in L2.LEG: continue
+    for s_ in (1, -1):
+        e_ = f'{d_} {L2.KO[s_]}'; put('다리 막대 볼트 M3×16 '+e_, L2.bolt(k_, s_), 'motor'); put('다리 고무 캡 '+e_, L2.rubber(k_, s_), 'rub'); put('다리 스프링 '+e_, L2.spring(k_, s_), 'sus'); put('다리 멈춤 볼트 M3×80 '+e_, L2.stopbolt(k_, s_), 'motor'); put('다리 O링 '+e_, L2.oring(k_, s_), 'rub')
 put('짐 자리 (빈 곳, 바닥에서 30 mm 위까지)', L2.free(), 'free')
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
 MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 도면 Ø55.6 x 33.9) + P18x6.1 (457 mm). 예전 Ø35 x 29.5 + 13 in (330)
@@ -72,6 +74,7 @@ for n_, m_, g_ in BM.placed(p):
     a_, b_ = m_^big, m_-big; mv_, st_ = (a_, b_) if k == 0 else (b_, a_); put(n_, st_, g_); put(n_+' 바깥', mv_, g_, (s, k))
 raw_ = M.man(trimesh.load(next(V2.glob('02_*+Y*')))); up_, dn_ = PI.holder()
 for n_, m_, g_ in PI.kit()+[('피토 꽂이 위 (PLA)', up_, 'petg'), ('피토 꽂이 아래 (PLA)', dn_, 'petg'), ('피토 칸 덮개 (PLA)', PI.cover(raw_), 'petg')]: put(n_, m_, g_)
+SUS_ = [dict(end=f'{L2.KO[k]} {L2.KO[s]}', ax=[L2.LEG[k]['sg']*float(np.sin(np.radians(L2.TILT))), 0., float(np.cos(np.radians(L2.TILT)))], o=[L2.LEG[k]['bar'], s*L2.FY, L2.BAR['z']], uc=L2.SUS['uc'], L=L2.SPR['L'], st=L2.SUS['st']) for k in L2.LEG for s in (1, -1)]      # 서스펜션 눌리는 모습 (index.html)
 sc.export(OUT/'scene.glb')
-json.dump(dict(parts=info, pivot=[FO.pivot(p, k) for k in (0, 1)], ground=round(lgI['zg'], 2), made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(dict(parts=info, pivot=[FO.pivot(p, k) for k in (0, 1)], ground=round(lgI['zg'], 2), sus=SUS_, made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('ok', len(info), (OUT/'scene.glb').stat().st_size//1024, 'KB')

@@ -18,7 +18,7 @@ def man(t):
     m = m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); return m
 def cyl(a, b, d): return man(trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=180))
 one = lambda d, g: next(iter(sorted(d.glob(g))))
-fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_', '31_', '32_', '33_', '06_', '07_', '08_', '34_', '35_', '10_')]
+fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_', '31_', '32_', '33_', '06_', '07_', '08_', '34_', '35_', '36_', '37_', '40_', '10_')]
 for f in new:
     t = ld(f); ok('닫힘+양의 부피 '+f.name, t.is_watertight and t.is_winding_consistent and t.volume > 0 and t.body_count == 1, f'{t.volume/1000:.2f} cm3, 덩어리 {t.body_count}')
     if '한덩어리' not in f.name: ok('240 안 '+f.name, max(t.extents) <= 240, np.round(t.extents, 1))
@@ -216,8 +216,21 @@ Ox_ = make_v3._outer(V2); hs_ = [(x_, s_*y_, make_v3._ztop(Ox_, x_, y_)) for x_,
 def tilt_(m, x_, y_, z_): s_ = make_v3._ztop(Ox_, x_+3, abs(y_))-make_v3._ztop(Ox_, x_-3, abs(y_)); return m.rotate([0, -math.degrees(math.atan(s_/6)), 0]).translate([x_, y_, z_])
 SC_ = [tilt_(cyl((0, 0, -8), (0, 0, -.2), 3)+m3.Manifold.cylinder(1.7, 1.5, 2.8, 48).translate([0, 0, -1.75]), *h_) for h_ in hs_]
 ok(f'뒤 뚜껑 나사 {len(hs_)}개 (접시 M3x8): 뚜껑과 겹침 0, 머리가 겉면 아래', max((q_^LD).volume() for q_ in SC_) < .05 and max((q_^Ox_).volume()/q_.volume() for q_ in SC_) > .999, f'{max((q_^LD).volume() for q_ in SC_):.3f}')
-ri_ = [((cyl((x_, y_, z_-7.5), (x_, y_, z_-3.6), 8)-cyl((x_, y_, z_-9), (x_, y_, z_), HT_['ins']+.3))-BD).volume()/(math.pi/4*(64-(HT_['ins']+.3)**2)*3.9) for x_, y_, z_ in hs_]; ok('뒤 뚜껑 인서트 (Ø4 구멍, 길이 4~5.7) 둘레 살 2 mm 참', max(ri_) < .12, np.round(ri_, 2).tolist())
-sd_ = [cyl((x_, y_, z_+.2), (x_, y_, z_+80), 6) for x_, y_, z_ in hs_]; ok('뒤 뚜껑 나사 드라이버 길 (위에서 곧게 Ø6, 날개 끼운 채)', max((q_^(BD+w+wl)).volume() for q_ in sd_) < 1e-3)
+ri_ = [(tilt_(cyl((0, 0, -7.5), (0, 0, -3.6), 8)-cyl((0, 0, -9), (0, 0, 0), HT_['ins']+.3), x_, y_, z_)-BD).volume()/(math.pi/4*(64-(HT_['ins']+.3)**2)*3.9) for x_, y_, z_ in hs_]; ok('뒤 뚜껑 인서트 (Ø4 구멍, 길이 4~5.7) 둘레 살 2 mm 참', max(ri_) < .12, np.round(ri_, 2).tolist())
+sd_ = [tilt_(cyl((0, 0, .2), (0, 0, 80), 6), *h_) for h_ in hs_]; ok('뒤 뚜껑 나사 드라이버 길 (나사 축대로 Ø6, 날개 끼운 채)', max((q_^(BD+w+wl)).volume() for q_ in sd_) < 1e-3)
+# 12-24 독립 검사: 뚜껑 구멍은 기울고 몸통 인서트 구멍은 곧아서 0.34~0.56 어긋났음 -> 저장된 두 STL 의 구멍을 따로 재서 한 축인지 봄 (설계 축을 믿지 않음)
+def hole_axis(m, x_, y_, d_, zz):      # 저장된 메시에서 구멍 가운데를 두 높이 이상에서 재어 (z, x, y)
+    o_ = []; ct_ = math.cos(math.atan((make_v3._ztop(Ox_, x_+3, abs(y_))-make_v3._ztop(Ox_, x_-3, abs(y_)))/6))      # 넓이 3 % 안 = 접시 자리에 걸친 단면은 뺌
+    for z_ in zz:
+        for c_ in m.slice(float(z_)).to_polygons():
+            a_ = np.asarray(c_); A_ = .5*np.sum(a_[:, 0]*np.roll(a_[:, 1], -1)-np.roll(a_[:, 0], -1)*a_[:, 1])
+            if A_ < 0 and abs(-A_*ct_-math.pi/4*d_*d_) < .03*math.pi/4*d_*d_: k_ = a_[:, 0]*np.roll(a_[:, 1], -1)-np.roll(a_[:, 0], -1)*a_[:, 1]; g_ = ((a_+np.roll(a_, -1, 0))*k_[:, None]).sum(0)/(6*A_); o_ += [(z_, *g_)] if math.hypot(*(g_-[x_, y_])) < 2.5 else []
+    return np.array(o_)
+of_ = []
+for x_, y_, z_ in hs_:      # 몸통 구멍의 축을 곧은 줄로 맞추고, 뚜껑 구멍 높이까지 늘여 견줌
+    a_, b_ = hole_axis(LD, x_, y_, HT_['hole'], np.arange(z_-5, z_, .05)), hole_axis(BD, x_, y_, HT_['ins'], np.arange(z_-10, z_-2, .1)); assert len(a_) > 2 and len(b_) > 4, (x_, y_, len(a_), len(b_)); of_.append(float(np.hypot(*[np.polyval(np.polyfit(b_[:, 0], b_[:, i_], 1), a_[:, 0])-a_[:, i_] for i_ in (1, 2)]).max()))
+ok('뒤 뚜껑: 뚜껑 구멍과 몸통 인서트 구멍이 한 축 (저장된 STL 에서 따로 잰 가운데 차이 0.1 아래, 여유 0.2)', max(of_) < .1, np.round(of_, 2).tolist())
+rs_ = [tilt_(cyl((0, 0, -9), (0, 0, 3), 3.1), *h_) for h_ in hs_]; ok('뒤 뚜껑: 곧은 나사 (Ø3.1) 하나가 뚜껑과 몸통을 함께 지나도 겹침 0', max((q_^(LD+BD)).volume() for q_ in rs_) < 1e-2, f'{max((q_^(LD+BD)).volume() for q_ in rs_):.3f}')
 SCU_ = sum(SC_[1:], SC_[0]); ok('뒤 뚜껑 둘레 틈 (몸통 겉껍질과) 0.25 mm 넘음, 테두리에 얹힘 (0.3 내리면 닿음)', LD.min_gap(BD ^ (O_ := Ox_-make_v3.loft(p, p['wall'], 150, 420)), 3) >= .25 and (LD.translate([0, 0, -.3])^BD).volume() > 100, f'{LD.min_gap(BD ^ O_, 3):.2f} mm, {(LD.translate([0, 0, -.3])^BD).volume():.0f} mm3')
 RG = fit(one(V3, '01_몸통_이음고리_조각3-4*'), 461)[0]; ZT = 46.5; T0 = p['L'] - p['tbIn']
 tt = lambda d, x0=T0: cyl((x0, 0, ZT), (p['tail']['x1T']+60, 0, ZT), d)
@@ -249,21 +262,33 @@ MV_ = NM.M.add(AD_, MO_['바닥'], MO_['통'], MO_['축'], MO_['축 고리'], MO
 KY_ = NM.key(H); ok('앞 모터: 긴 2.5 mm 육각렌치가 모터 옆으로 곧게 들어감', max(v_(k_, NM.M.add(BN_, AD_, MO_['바닥'], MO_['통'], MO_['앞 어댑터'])) for k_ in KY_) < 1e-3, f"통까지 {min(k_.min_gap(MO_['통'], 9) for k_ in KY_):.2f}, 고리·입술까지 {min(k_.min_gap(BN_, 9) for k_ in KY_):.2f} mm")
 ok('앞 모터: 도는 통 ↔ 고리·몸통 3 mm 이상', MO_['통'].min_gap(BN_, 20) >= 3, f"{MO_['통'].min_gap(BN_, 20):.2f} mm"); ok('코 연장 고리 ↔ 입술 맞닿음, 겹침 없음', v_(RI_, BP[0]) < 1e-2 and RI_.min_gap(BP[0], 5) < .05)
 ok('앞 모터: 바람 창 4개 + 전선 창 2개가 어댑터·플러그를 뚫고 지나감 (Ø7 봉)', max(v_(NM.rod(14.5, q, F_-1, NM.PB+1, 7, H), NM.M.add(AD_, pg)) for q in NM.DG) < 1e-3 and max(v_(NM.rod(21.5, q, F_-1, NM.PB+1, 7, H), NM.M.add(AD_, pg)) for q in (0, 180)) < 1e-3)
-# 12-24 다리 (아치) · 타공판 · 짐판: 저장된 STL 을 비행기 자리로
-import legs2 as L2; LG_ = {n: man(t) for n, t in L2.placed(V3)}; LF_, LR_, PLT_, PP_ = LG_['다리 앞 한 벌'], LG_['다리 뒤 한 벌'], LG_['타공판'], LG_['짐판']; LL_ = NM.M.add(LF_, LR_); Dd_, _ = L2.make(p, BD)
-ok('다리·타공판·짐판 STL = 설계 자리', max(v_(a, a)+v_(b, b)-2*v_(a, b) for a, b in ((LF_, Dd_['front']), (LR_, Dd_['rear']), (PLT_, Dd_['plate']), (PP_, Dd_['payload']))) < 5)
-ALL_ = {'앞 다리': LF_, '뒤 다리': LR_, '타공판': PLT_, '짐판': PP_}; nmA_ = list(ALL_); ov_ = max([v_(ALL_[a], ALL_[b]) for i, a in enumerate(nmA_) for b in nmA_[i+1:]]+[v_(m, BD) for m in ALL_.values()]); ok('다리·타공판·짐판·몸통 서로 겹침 0', ov_ < .5, f'{ov_:.3f} mm3')
-bb_ = [m.bounding_box() for m in (LF_, LR_)]; ok('네 발판 밑 z = 땅 -125.75 + 스펀지 24, 앞뒤 자리 102.9 / 311.1 그대로', max(abs(b[2]-L2.ZF) for b in bb_) < .02 and abs(L2.ZF-(L2.ZG+L2.FOAM['t']-1)) < 1e-6 and all(v_(m, NM.M.box(x-14, x+14, s*121.5-24, s*121.5+24, L2.ZF, L2.ZF+1)) > .9*28*48 for m, x in ((LF_, 102.93), (LR_, 311.11)) for s in (1, -1)))
-FR_ = L2.free(); ok('짐 자리: 받침 사이 90 x 70 넘게 비고 (다리·몸통 겹침 0), 장착 나사 머리도 안 나옴', L2.FREE['x'][1]-L2.FREE['x'][0] >= 90 and L2.FREE['y']*2 >= 70 and v_(NM.M.box(*L2.FREE['x'], -37.5, 37.5, L2.ZG, -.2), LL_) < 1e-2 and v_(FR_, NM.M.add(LL_, BD, PLT_)) < 1e-2, f"{L2.FREE['x'][1]-L2.FREE['x'][0]:.0f} x {L2.FREE['y']*2:.0f}")
-hs_ = [(x, s*10*j) for x in np.arange(167.5, 238, 10) for j in range(4) for s in (1, -1)]; ok('짐 자리 M3 격자 (10 mm) 가 밑에서 곧게 닿음', max(v_(cyl((x, y, L2.ZG, ), (x, y, 5), 3.8), NM.M.add(LL_, PLT_)) for x, y in hs_) < 1e-2, f'{len(set(hs_))}개')
-sc_ = [(x, s*L2.YS) for q in L2.LEG.values() for x in q['rows'] for s in (1, -1)]; ok('다리 귀 나사 4개 M3x12: 곧게 들어감 (드라이버 Ø6), 타공판 구멍과 한 줄', max(v_(cyl((x, y, L2.ZG), (x, y, L2.TOP-L2.SEAT-.05), 6), LL_)+v_(cyl((x, y, L2.TOP-L2.SEAT-1), (x, y, 5.5), 3), NM.M.add(LL_, PLT_)) for x, y in sc_) < 1e-2); ok('다리 나사 머리 밑 살 6 mm 이상', min(v_(cyl((x, y, L2.TOP-L2.SEAT), (x, y, L2.TOP), 6)-cyl((x, y, -20), (x, y, 5), 3.6), LL_)/(np.pi/4*(36-3.6**2)*L2.SEAT) for x, y in sc_) > .97)
+# 12-24 다리 (카본 ⊓ 틀 2개 + 스프링 서스펜션) · 타공판 · 짐판: 저장된 STL 을 비행기 자리로. 예전 스펀지·아치 다리 자리만 보던 검사 (발판 밑 = 땅 + 24, 발판 넓이) 는 고무 캡·틀 치수로 바꿈: 발 모양이 바뀌었기 때문, 한계값은 그대로
+import legs2 as L2; A_ = NM.M.add; LG_ = {n: man(t) for n, t in L2.placed(V3)}; PLT_, PP_ = LG_['타공판'], LG_['짐판']; Dd_, _ = L2.make(p, BD)
+ENDS_ = [(k, s, f'{L2.KO[k]} {L2.KO[s]}') for k in ('front', 'rear') for s in (1, -1)]; FX_ = {k: A_(LG_[f'다리 받침 {L2.KO[k]}'], LG_[f'다리 가로대 {L2.KO[k]}'], *[LG_[f'다리 모서리 {L2.KO[k]} {L2.KO[s]}'] for s in (1, -1)]) for k in ('front', 'rear')}
+PG_ = L2.unlay(ld(one(V3, '36_*')), np.eye(3), Dd_['plug']).translate([0, 0, -L2.UT]); MV_ = {(k, s, sl): A_(L2.tube(k, s, sl), L2.put(PG_, k, s, sl), L2.rubber(k, s, sl)) for k, s, _ in ENDS_ for sl in (0., 12., L2.SUS['st'])}
+LF_, LR_ = [A_(FX_[k], *[MV_[k, s, 0.] for s in (1, -1)]) for k in ('front', 'rear')]; LL_ = A_(LF_, LR_); LC_ = A_(*FX_.values(), *[MV_[k, s, L2.SUS['st']] for k, s, _ in ENDS_])      # 다 펴짐 / 다 눌림
+ok('다리·타공판·짐판 STL = 설계 모양', max(v_(a, a)+v_(b, b)-2*v_(a, b) for a, b in ((LG_['다리 받침 앞'], Dd_['saddle']), (LG_['다리 모서리 앞 오른쪽'], L2.put(Dd_['corner'], 'front', 1)), (PLT_, Dd_['plate']), (PP_, Dd_['payload']))) < 5)
+ov_ = max([v_(LC_, PLT_), v_(LL_, PLT_), v_(LL_, PP_), v_(LC_, PP_), v_(PLT_, PP_), v_(LF_, LR_)]+[v_(m, BD) for m in (LL_, LC_, PLT_, PP_)]); ok('다리·타공판·짐판·몸통 서로 겹침 0 (다 펴짐·다 눌림 둘 다)', ov_ < .5, f'{ov_:.3f} mm3')
+q_ = [L2.rubber(k, s).bounding_box() for k, s, _ in ENDS_]; ok('네 발 고무 밑 z = 땅 -125.75, 발 간격 앞뒤 204 x 옆 243 (예전 208 x 243)', max(abs(b[2]-L2.ZG) for b in q_) < .02 and abs(L2.LEG['rear']['foot']-L2.LEG['front']['foot']-208) < 5 and L2.FY == 121.5, f"{L2.LEG['rear']['foot']-L2.LEG['front']['foot']:.1f} x {2*L2.FY:.0f}")
+FR_ = L2.free(); ok('짐 자리: 받침 사이 118 x 75 넘게 비고 (다리·몸통 겹침 0), 장착 나사 머리도 안 나옴', L2.FREE['x'][1]-L2.FREE['x'][0] >= 118 and L2.FREE['y']*2 >= 75 and v_(NM.M.box(*L2.FREE['x'], -37.5, 37.5, L2.ZG, -.2), LL_) < 1e-2 and v_(FR_, A_(LL_, BD, PLT_)) < 1e-2, f"{L2.FREE['x'][1]-L2.FREE['x'][0]:.0f} x {L2.FREE['y']*2:.0f}")
+hs_ = [(x, s*10*j) for x in np.arange(167.5, 238, 10) for j in range(4) for s in (1, -1)]; ok('짐 자리 M3 격자 (10 mm) 가 밑에서 곧게 닿음', max(v_(cyl((x, y, L2.ZG, ), (x, y, 5), 3.8), A_(LL_, PLT_)) for x, y in hs_) < 1e-2, f'{len(set(hs_))}개')
+sc_ = [(x, s*L2.YS) for q in L2.LEG.values() for x in q['rows'] for s in (1, -1)]; ok('다리 귀 나사 4개 M3x12: 곧게 들어감 (드라이버 Ø6), 타공판 구멍과 한 줄', max(v_(cyl((x, y, L2.ZG), (x, y, L2.TOP-L2.SEAT-.05), 6), LL_)+v_(cyl((x, y, L2.TOP-L2.SEAT-1), (x, y, 5.5), 3), A_(LL_, PLT_)) for x, y in sc_) < 1e-2); ok('다리 나사 머리 밑 살 6 mm 이상', min(v_(cyl((x, y, L2.TOP-L2.SEAT), (x, y, L2.TOP), 6)-cyl((x, y, -20), (x, y, 5), 3.6), LL_)/(np.pi/4*(36-3.6**2)*L2.SEAT) for x, y in sc_) > .97)
 IN_ = {(k, s): LG_[f'다리 안쪽 받침 {L2.KO[k]} {L2.KO[s]}'] for k in ('front', 'rear') for s in (1, -1)}; rg0_ = fit(one(V3, '01_몸통_이음고리_조각1-2*'), 114-NM.M.RING12['half'])[0]; BO_ = {q: L2.bolt(*q) for q in IN_}
+ok('막대 볼트 M3x16 머리도 드라이버 (Ø6) 가 밑에서 곧게 닿음 (12-24 새 검사)', max(v_(cyl((L2.LEG[k]['tb'], s*L2.YB, L2.ZG), (L2.LEG[k]['tb'], s*L2.YB, L2.TOP-L2.SEAT-.05), 6), LL_) for k, s in IN_) < 1e-2)
 ok('다리 안쪽 받침 4개: 설계 자리, 몸통·이음고리와 겹침 0', max(v_(m, NM.M.add(BD, rg0_))+v_(m, m)+v_(Dd_[f'in_{k}_{s}'], Dd_[f'in_{k}_{s}'])-2*v_(m, Dd_[f'in_{k}_{s}']) for (k, s), m in IN_.items()) < 1, '')
 ok('막대 볼트 M3x16: 다리·받침 구멍을 곧게 지나고, 끝이 너트 (두께 2.4) 를 넘고, 머리 밑 살 6 mm', max(v_(b, LL_)+v_(b, IN_[q]) for q, b in BO_.items()) < 1e-2 and all(b.bounding_box()[5] >= L2.NZ+2.4 for b in BO_.values()) and min(v_(cyl((b.bounding_box()[0]+2.8, q[1]*L2.YB, L2.TOP-L2.SEAT), (b.bounding_box()[0]+2.8, q[1]*L2.YB, L2.TOP-.5), 6)-cyl((b.bounding_box()[0]+2.8, q[1]*L2.YB, -20), (b.bounding_box()[0]+2.8, q[1]*L2.YB, 5), 3.6), LL_)/(np.pi/4*(36-3.6**2)*(L2.SEAT-.4)) for q, b in BO_.items()) > .95)
 ok('막대 볼트: 몸통에 뚫을 구멍 4개가 바닥 벽만 지남 (벽 3 mm + 앞은 고리 2 mm)', all(2.5*9.0 < v_(NM.M.cyl((L2.LEG[k]['tb'], s*L2.YB, -5), (L2.LEG[k]['tb'], s*L2.YB, 20), 3.4), NM.M.add(BD, rg0_)) < 6*9.2 for k, s in IN_), str([round(v_(NM.M.cyl((L2.LEG[k]['tb'], s*L2.YB, -5), (L2.LEG[k]['tb'], s*L2.YB, 20), 3.4), NM.M.add(BD, rg0_))/9.08, 1) for k, s in IN_])+' mm')
 ok('다리 안쪽 받침: 몸통을 다 붙인 뒤 안에서 비스듬히 (45도) 밀어 넣기', max(v_(m.translate([0, -s*d, d]), NM.M.add(BD, rg0_)) for (k, s), m in IN_.items() for d in np.arange(0, 15, .5)) < .5, f'{max(v_(m.translate([0, -s*d, d]), NM.M.add(BD, rg0_)) for (k, s), m in IN_.items() for d in np.arange(0, 15, .5)):.2f}')
 ok('장착 나사 접시 머리 (Ø6 x 1.7) 가 타공판 안', max(v_(m3.Manifold.cylinder(1.7, 3., 1.5, 48).translate([x, y, 0]), PLT_) for x, y in L2.MOUNT) < .05)
 pr_ = NM.M.add(*[cyl((x, s*Yb, -300), (x, s*Yb, 105), 457.2) for x in p['liftX'] for s in (1, -1)]); g_ = LL_.min_gap(pr_, 900); ok('다리 ↔ 리프트 프롭 (위에서 본 거리) 겹침 0', v_(LL_, pr_) < 1e-3, f'{g_:.1f} mm'); g_ = cyl((NM.XPROP-10, 0, H), (NM.XPROP+10, 0, H), 254).min_gap(LL_, 900); ok('앞 프롭 ↔ 다리 50 mm 이상', g_ > 50, f'{g_:.1f} mm')
+# 서스펜션 (12-24 새 검사): 저장된 08·36 으로
+CO_ = {(k, s): LG_[f'다리 모서리 {L2.KO[k]} {L2.KO[s]}'] for k, s, _ in ENDS_}; RD_ = {(k, s): L2.put(PG_, k, s) for k, s, _ in ENDS_}
+ok('서스펜션: 다리 관이 0·12·25 mm 눌려도 이음·받침과 겹침 0', max(v_(MV_[k, s, sl], FX_[k]) for k, s, sl in MV_) < 1e-2, f'{max(v_(MV_[k, s, sl], FX_[k]) for k, s, sl in MV_):.4f} mm3')
+ok('서스펜션: 관이 옆으로 노는 틈 0.2 (한쪽), 0.35 밀면 닿음', all(v_(L2.tube(k, s, 12.).translate([0, d_, 0]), CO_[k, s]) < 1e-2 for k, s, _ in ENDS_ for d_ in (.19, -.19)) and all(v_(L2.tube(k, s, 12.).translate([0, d_, 0]), CO_[k, s]) > .1 for k, s, _ in ENDS_ for d_ in (.35, -.35)))
+ok('서스펜션: 멈춤 볼트 M3x80 이 지붕 구멍을 지나 마개 인서트 (깊이 9) 에 5 mm 넘게 물림', max(v_(L2.stopbolt(k, s, sl), A_(CO_[k, s], LG_[f'다리 가로대 {L2.KO[k]}'])) for k, s, _ in ENDS_ for sl in (0., 25.)) < 1e-2 and 80-(L2.SUS['roof']+L2.SPR['L']) >= 5 and max(v_(L2.stopbolt(k, s), RD_[k, s]) for k, s, _ in ENDS_) < np.pi/4*9*3, f"물림 {80-(L2.SUS['roof']+L2.SPR['L']):.1f} mm")
+ok('서스펜션: 볼트 머리가 25 mm 올라와도 몸통·붐·날개와 5 mm 이상', min(L2.stopbolt(k, s, 25.).min_gap(A_(BD, w, sy(w)), 60) for k, s, _ in ENDS_) > 5, f'{min(L2.stopbolt(k, s, 25.).min_gap(A_(BD, w, sy(w)), 60) for k, s, _ in ENDS_):.1f} mm')
+ok('서스펜션: 다 눌려도 땅 ↔ 이음 5 mm 이상, 배 밑·짐 (30 mm) 남음', all(CO_[k, s].bounding_box()[2]-(L2.ZG+L2.SUS['st']) > 5 for k, s, _ in ENDS_), f"{min(CO_[k, s].bounding_box()[2]-(L2.ZG+L2.SUS['st']) for k, s, _ in ENDS_):.1f} mm")
+ok('틀: 앞뒤·좌우 같은 STL (07 2개, 08 4개, 36 4개)', all(len(list(V3.glob(g))) == 1 for g in ('07_*', '08_*', '36_*')))
 # 전선: 몸통 커넥터 구멍 -> 날개 뿌리 -> 붐 옆 나오는 구멍 / 서보 주머니 (구슬을 이어 붙인 관)
 def tube_(pts, d): 
     sp_ = [m3.Manifold.sphere(d/2, 32).translate(list(q)) for q in pts]; return m3.Manifold.batch_boolean([m3.Manifold.batch_hull([a_, b_]) for a_, b_ in zip(sp_, sp_[1:])], m3.OpType.Add)

@@ -53,19 +53,24 @@ def nose(part, h):
 FORCE_ONLY = '--force' in sys.argv      # 몸통 해석에 넣을 누름·볼트 힘만 다시
 LC = {'네 발 15.6 g': (15.6/4, 0, 0, 2, 0), '네 발 15.6 g + 앞뒤 끌림 0.4': (15.6/4, .4, 0, 2, 0), '한 발 3 g': (3., 0, 0, 1, 0), '한 발 3 g + 옆 끌림 0.4': (3., 0, .4, 1, 0)}
 def leg(h):
-    OUT = {}; W0 = sum(m for *_, m in D['masses'])*C.G0
+    """다리 틀 (받침 07 + 가로대 + 모서리 08 두 개). 발 힘 = 땅에서, 다리 관 (다 눌린 자리 = 스프링이 가장 큰 힘) 을 거쳐 모서리 구멍 벽 (옆) 과 지붕 (축) 으로. 받침 윗면 = 몸통·타공판에 실제로 닿는 면만 (0.55 mm 안), 누를 때만."""
+    OUT = {}; W0 = sum(m for *_, m in D['masses'])*C.G0; S_, B_ = P['SUS'], P['BARD']; tl = np.radians(P['TILT']); FY = P['FY']
+    only = next((x[6:] for x in sys.argv if x.startswith('--leg=')), '')      # --leg=front / rear: 한 틀만 (둘을 나눠 돌리려고)
     for nm, kr in (('front', '앞'), ('rear', '뒤')):
-        q = P['LEG'][nm]; g = Q.Grid(*GE['leg_'+nm], h=h, walls=4.4, rho=.15, name='다리 '+kr); top = (g.N[:, 2] > .9) & (g.P[:, 2] > -1) & (np.abs(g.P[:, 1]) < 45); hs = P['TOP']-P['SEAT']; fpt = lambda x, y: (np.hypot(g.P[:, 0]-x, g.P[:, 1]-y) < 3.2) & (np.abs(g.P[:, 2]-hs) < .5) & (g.N[:, 2] < -.7)
+        if only and nm != only: continue
+        q = P['LEG'][nm]; xb = q['bar']; g = Q.Grid(*GE['frame_'+nm], h=h, walls=P['LEGW'], rho=P['LEGF'], tubes=[(1, (xb, B_['z']), B_['d']/2, B_['D']/2+.05)], name='다리 틀 '+kr); near = C.cKDTree(np.vstack([Q.surf_samples(*GE[n], .8)[0] for n in ('body_pads', 'leg_plate')])); top = (g.N[:, 2] > .9) & (np.abs(g.P[:, 1]) < 50) & (g.P[:, 2] > -.5); top[top] = near.query(g.P[top], distance_upper_bound=1.)[0] < .55; print('  닿는 면 mm2', round(g.W[top].sum()), g.P[top].min(0).round(1), g.P[top].max(0).round(1)); hs = P['TOP']-P['SEAT']; fpt = lambda x, y: (np.hypot(g.P[:, 0]-x, g.P[:, 1]-y) < 3.2) & (np.abs(g.P[:, 2]-hs) < .5) & (g.N[:, 2] < -.7)
         bolts = {f'막대 볼트 {s}': fpt(q['tb'], s*P['YB']) for s in (1, -1)}; bolts.update({f'귀 나사 {s}': fpt(q['rows'][0], s*P['YS']) for s in (1, -1)}); assert all(b.sum() > 5 for b in bolts.values()); kb = {b: (4e3 if '막대' in b else 1.5e3) for b in bolts}      # 볼트 + 몸통 바닥 휨 단단함 N/mm (추정)
-        Pt, Wt = g.P[top], g.W[top]; on = np.ones(top.sum(), bool); feet = {s: (g.N[:, 2] < -.9) & (g.P[:, 2] < P['ZF']+1) & (g.P[:, 1]*s > 90) for s in (1, -1)}; ZG = -125.75
-        hold = {}
+        Pt, Wt = g.P[top], g.W[top]; ZG = -125.75; ea = np.array([q['sg']*np.sin(tl), 0, np.cos(tl)]); cr_ = {s: np.array([xb, s*FY, B_['z']]) for s in (1, -1)}      # ea = 다리 축 (위로)
+        def push(s, Fv, sl):      # 발 하나의 힘
+            o = cr_[s]; at = lambda p_: (p_-o)@ea; ax = Fv@ea; side = Fv-ax*ea; u0, u1 = S_['ub'], P['UT']-P['TUBL']-sl; mid = o-ea*(u0+u1)/2; ft = o-ea*(P['UG']-sl); fb, got = g.bore(ea, mid, (14+S_['gap'])/2, -(u0-u1)/2, (u0-u1)/2, side, np.cross(ft-mid, side), tol=.5); d = g.P-o; h_ = d@ea; r = np.linalg.norm(d-h_[:, None]*ea, axis=1); roof = (np.abs(h_+S_['uc']) < .6) & (r < 6) & (g.N@ea < -.8); fr = g.fpoint(g.P[roof], ax*ea[None]*g.W[roof][:, None]/g.W[roof].sum()); assert roof.sum() > 10 and np.linalg.norm(got-side) < .1*np.linalg.norm(side)+1, (got, side, roof.sum()); return fb+fr
+        hold = {}; dc = lambda x: np.min([np.abs(np.abs(x[:, 1])-FY)], 0); isc = lambda x: np.abs(x[:, 1]) > 60
         for c, (n, mx, my, nf, _) in LC.items():
           if FORCE_ONLY and not mx: continue
-          for pay in (0., .5):
+          for pay in (0.,):      # 짐 500 g = 같은 답 x (무게 비): 틈·닿음 문제라 힘에 정비례
             Fz = n*(W0+pay*C.G0); act = np.ones(len(Pt), bool); bon = {b: True for b in bolts}
-            for sg in ((1, -1) if mx and not FORCE_ONLY else (1,)):
-              f = 0
-              for s in ((1, -1) if nf == 2 else (1,)): Fv = np.array([sg*mx*Fz, s*my*Fz, Fz]); o = np.array([q['foot'], s*121.5, ZG]); f = f+g.patch(feet[s], Fv, (0, 0, 0), o)
+            for sg in ((1, -1) if (mx or my) and not FORCE_ONLY else (1,)):
+              act[:] = True; f = 0
+              for s in ((1, -1) if nf == 2 else (1,)): f = f+push(s, np.array([sg*mx*Fz, s*sg*my*Fz, Fz]), S_['st'])
               for it in range(9):
                 g.extra = []; g.spring(Pt[act], 40*Wt[act], np.tile([0, 0, 1.], (act.sum(), 1))); g.spring(Pt[act], 4*Wt[act], np.tile([1., 0, 0], (act.sum(), 1))); g.spring(Pt[act], 4*Wt[act], np.tile([0, 1., 0], (act.sum(), 1)))      # 배 밑 누름 40 N/mm3, 마찰 (추정)
                 for b, k in bolts.items():
@@ -78,14 +83,33 @@ def leg(h):
                 for b, k in bolts.items(): i, s_ = g.locate(g.P[k]); w = float(np.average(np.einsum('ma,ma->m', Q.shp(s_)[0], u[g.con[i]][..., 2]), weights=g.W[k])); T[b] = -w*kb[b]
                 nb = {b: t > 0 for b, t in T.items()}; same = (new != act).mean() < .01 and nb == bon; act, bon = new, nb
                 if same: break
-              g.S.free(); S = g.stress(u); r = Q.hot(g, S, (1, 0, 0), lambda x: (x[:, 2] < P['ZF']+5) | np.any([np.hypot(x[:, 0]-g.P[k][:, 0].mean(), x[:, 1]-g.P[k][:, 1].mean()) < 4.2 for k in bolts.values()], 0) & (x[:, 2] < hs+2)); r['볼트 당김 N'] = {b: round(max(t, 0)) for b, t in T.items()}; r['발 휨 mm'] = round(float(np.abs(u).max()), 1); key = c+(f' (끌림 {"뒤로" if sg > 0 else "앞으로"})' if mx else '')+(' + 짐 500 g' if pay else ''); OUT[f'{kr} 다리: '+key] = r; show(kr+' '+key, r); print('     볼트', r['볼트 당김 N'], '되풀이', it)
+              g.S.free(); S = g.stress(u); key = c+(f' (끌림 {"뒤로" if sg > 0 else "앞으로"})' if mx else f' ({"바깥" if sg > 0 else "안"}쪽)' if my else '')+(' + 짐 500 g' if pay else ''); hd = lambda x: np.any([np.hypot(x[:, 0]-g.P[k][:, 0].mean(), x[:, 1]-g.P[k][:, 1].mean()) < 4.2 for k in bolts.values()], 0) & (x[:, 2] < hs+2)
+              for part, nL, ex in (('받침', (0, 0, 1.), lambda x: hd(x) | isc(x)), ('모서리', tuple(np.array([np.cos(tl), 0, -q['sg']*np.sin(tl)])), lambda x: ~isc(x))):
+                r = Q.hot(g, S, nL, ex)
+                if part == '받침': r['볼트 당김 N'] = {b: round(max(t, 0)) for b, t in T.items()}
+                r['최대 변위 mm'] = round(float(np.abs(u).max()), 2); r['짐 500 g 안전율'] = {a_: round(b_['안전율']*W0/(W0+.5*C.G0), 2) for a_, b_ in r.items() if isinstance(b_, dict) and 'MPa' in b_}; OUT[f'{kr} {part}: '+key] = r; show(f'{kr} {part} '+key, r)
+              print('     볼트', OUT[f'{kr} 받침: '+key]['볼트 당김 N'], '되풀이', it, '변위', round(float(np.abs(u).max()), 2))
               if pay == 0: hold[key] = (S, u.copy())
-              if mx and sg > 0: pickle.dump(dict(cp=Pt[act], cf=np.maximum(uz[act], 0)*40*Wt[act], T=T, foot=(q['foot'], 0, ZG), Fz=2*Fz), open(C.WORK/f'legforce4_{nm}_{pay}.pkl', 'wb'))
-              if '한 발' in key and '옆' in key: pickle.dump(dict(cp=Pt[act], cf=np.maximum(uz[act], 0)*40*Wt[act], T=T, foot=(q['foot'], 121.5, ZG), Fz=Fz), open(C.WORK/f'legforce_{nm}_{pay}.pkl', 'wb'))
+              for pay in (0., .5):
+                kp = (W0+pay*C.G0)/W0; dd = dict(cp=Pt[act], cf=np.maximum(uz[act], 0)*40*Wt[act]*kp, T={a_: b_*kp for a_, b_ in T.items()})
+                if mx and sg > 0: pickle.dump(dict(dd, foot=(q['foot'], 0, ZG), Fz=2*Fz*kp), open(C.WORK/f'legforce4_{nm}_{pay}.pkl', 'wb'))
+                if '한 발' in key and '바깥' in key: pickle.dump(dict(dd, foot=(q['foot'], 121.5, ZG), Fz=Fz*kp), open(C.WORK/f'legforce_{nm}_{pay}.pkl', 'wb'))
+              pay = 0.
         if FORCE_ONLY: continue
-        page('leg_'+nm, g, h, {k: v[0] for k, v in hold.items()}, None, (1, 0, 0), C.S_IN, C.S_LAY)
+        page('leg_'+nm, g, h, {k: v[0] for k, v in hold.items()}, None, (0, 0, 1.), C.S_IN, C.S_LAY)
     if FORCE_ONLY: return
-    save('다리 07·08', h, OUT, dict(재료='PLA 벽 5줄 (2.2 mm) 15 %, 층 = 앞뒤 방향'))
+    save('다리 틀 07·08'+(f' ({only})' if only else ''), h, OUT, dict(재료=f"PLA 벽 {P['LEGW']*.5:.1f} mm, 채움 {P['LEGF']*100:.0f} %, 층: 07 = z, 08 = 앞뒤"))
+def corner(h):
+    """다리 모서리 이음 08 하나를 잔 칸으로 (먼저 부러지는 홈 둘레). 가로대 구멍 벽을 붙잡고, 발 힘은 관을 거쳐 구멍 벽 (옆) 과 지붕 (축). 자기 좌표: z = 다리 축, 층 = x (앞뒤)."""
+    S_, B_ = P['SUS'], P['BARD']; W0 = sum(m for *_, m in D['masses'])*C.G0; tl = np.radians(P['TILT']); g = Q.Grid(*GE['leg_corner'], h=h, walls=P['LEGW'], rho=P['LEGF'], name='모서리 08'); q = g.P
+    k = (np.abs(np.hypot(q[:, 0], q[:, 2])-(B_['D']+B_['gap'])/2) < .35) & (q[:, 1] < -9.5) & ((q[:, 0]*g.N[:, 0]+q[:, 2]*g.N[:, 2]) < 0); g.spring(q[k], 400*g.W[k]); print('  접착 점', k.sum()); g.solve_setup()
+    F = 15.6/4*W0; LCS = {'네 발 15.6 g 곧게': (0, 0, F), '+ 끌림 0.4 (벌어지는 쪽)': (-.4*F, 0, F), '+ 끌림 0.4 (모이는 쪽)': (.4*F, 0, F), '한 발 3 g + 옆 0.4 (바깥)': (0, 1.2*W0, 3*W0), '한 발 3 g + 옆 0.4 (안)': (0, -1.2*W0, 3*W0)}; FF = []
+    for Fv in LCS.values():
+        Fv = np.array(Fv, float); v = np.array([Fv[0]*np.cos(tl)-Fv[2]*np.sin(tl), Fv[1], Fv[0]*np.sin(tl)+Fv[2]*np.cos(tl)]); sl = S_['st']; u0, u1 = S_['ub'], P['UT']-P['TUBL']-sl; mid = np.array([0, 0, -(u0+u1)/2]); side = v*[1, 1, 0]; ft = np.array([0, 0, -(P['UG']-sl)])
+        fb, got = g.bore((0, 0, 1.), mid, (14+S_['gap'])/2, -(u0-u1)/2, (u0-u1)/2, side, np.cross(ft-mid, side), tol=.5); roof = (np.abs(q[:, 2]+S_['uc']) < .6) & (np.hypot(q[:, 0], q[:, 1]) < 6.6) & (g.N[:, 2] < -.8); assert roof.sum() > 10 and np.linalg.norm(got-side) < .1*np.linalg.norm(side)+1; FF.append(fb+g.fpoint(q[roof], np.array([[0, 0, v[2]]])*g.W[roof][:, None]/g.W[roof].sum()))
+    U = g.solve(np.array(FF)); R = {}; ex = lambda x: x[:, 1] < -34
+    for c, u in zip(LCS, U): S = g.stress(u); R[c] = dict(**Q.hot(g, S, (1, 0, 0), ex), 홈=Q.hot(g, S, (1, 0, 0), ex, only=lambda x: np.abs(x[:, 2]+19) < 6), 변위mm=round(float(np.abs(u).max()), 2)); show(c, R[c]); print('     홈', {a: (b['MPa'], b['안전율'], b['자리']) for a, b in R[c]['홈'].items()})
+    save('다리 모서리 08 잔 칸', h, R, dict(재료='PLA 벽 5줄, 층 = 앞뒤'))
 def wroot(h):
     """날개 1번 조각 (y 41~193.5): 스파는 안 붙어 있어 비틀림을 껍질 → 핀 Ø10 이 받음."""
     import manifold3d as m3; V, F = GE['wingR']; m = m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube([400, 153.5, 200]).translate([0, 40, 0]); print(m.status(), round(m.volume())); q = max(m.decompose(), key=lambda t: t.volume()).to_mesh(); V, F = np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts); X, Z = p['sparX'], p['sparZ']; cx, cz = P['CP']['x'], P['CP']['z']; r1 = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); r2 = lambda x: np.hypot(x[:, 0]-cx, x[:, 2]-cz)
@@ -109,4 +133,4 @@ def wbend(h):
     save('날개 뿌리 휨 (스파 따라)', h, R, dict(재료='PLA 벽 1줄, 층 = 날개 길이 방향')); page('wbend', g, h, SS, U, (0, 1, 0), C.S_IN, C.S_LAY)
 if __name__ == '__main__':
     a = sys.argv[1:]; hh = float(next((x[2:] for x in a if x.startswith('h=')), 0)); w = [x for x in a if not x.startswith(('h=', '--'))] or ['hub', 'vblock', 'adapter', 'plug']
-    for x in w: print('\n==', x); dict(hub=lambda: hub(hh or 2.), vblock=lambda: vblock(hh or 2.), adapter=lambda: nose('adapter', hh or 1.5), plug=lambda: nose('plug', hh or 2.), leg=lambda: leg(hh or 3.), wroot=lambda: wroot(hh or 3.), wbend=lambda: wbend(hh or 3.))[x]()
+    for x in w: print('\n==', x); dict(hub=lambda: hub(hh or 2.), vblock=lambda: vblock(hh or 2.), adapter=lambda: nose('adapter', hh or 1.5), plug=lambda: nose('plug', hh or 2.), leg=lambda: leg(hh or 3.), corner=lambda: corner(hh or 1.5), wroot=lambda: wroot(hh or 3.), wbend=lambda: wbend(hh or 3.))[x]()

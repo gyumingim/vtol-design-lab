@@ -86,10 +86,16 @@ def tiles(P):
                     add.append(Polygon([a-7*e, a+7*e, a+7*e+14*d, a-7*e+14*d]))
                     cut3.append(M.cyl((u-du*1, v-dv*1, DEP/2), (u+du*9, v+dv*9, DEP/2), INS_D))
                 elif k == 'pad': add.append(sbox(u-f['w']/2, v-f['h']/2, u+f['w']/2, v+f['h']/2).intersection(R))
+            for f in P.F:      # 12-24 나사 자리 (원판) 가 격자 칸 한가운데에 뜨면 리브까지 45도 다리로 이음 (예전엔 떨어진 섬 22개)
+                u, v = f['u']-u0, f['v']-v0
+                if f['kind'] in ('thru', 'ins_n') and -0.01 <= u <= tw+0.01 and -0.01 <= v <= th+0.01:
+                    dk = Point(u, v).buffer(5.5, 24).intersection(R)
+                    if dk.intersection(solid).area < .5*dk.area: add.append(affinity.rotate(sbox(u-CELL*.75, v-3, u+CELL*.75, v+3), 45, origin=(u, v)).intersection(R))
             shp = unary_union([solid, *add])
             if cut2: shp = shp.difference(unary_union(cut2))
             m = ext(shp, DEP)
             if cut3: m = m-M.add(*cut3)
+            assert len(m.decompose()) == 1, f'{P.name} {i+1}-{j+1}: 떨어진 조각 {len(m.decompose())}'
             T = mat(P.O+u0*P.U+v0*P.V, P.U, P.V, P.N)
             nm = f'{P.name}_{i+1}{"" if P.nv == 1 else "-"+str(j+1)}'
             out.append((nm, m, T, dict(grp=P.grp, size=[round(tw, 1), round(th, 1), DEP], area=tw*th)))
@@ -109,7 +115,7 @@ def build_items():
     vp = S['vpanel']; vb = vp.bounding_box()      # 판 자리 u (x), v (y 두께), w (z 길이) -> 통 x = w, y = u, z = v
     vp = vp.transform(np.array([[0, 0, 1., 0], [1., 0, 0, 0], [0, 1., 0, 0]])); vb = vp.bounding_box()
     it['_vp'] = vp.translate([-vb[0], -vb[1], -vb[2]])
-    for k in ('legF', 'legR'): it[k] = S[k]      # 12-24 아치 다리 (발 스펀지 붙은 채, 눕힘)
+    for k in ('legF', 'legR'): it[k] = S[k]      # 12-24 다리 ⊓ 틀 (눕힘)
     return it
 
 # ---------------- 받침 (실제 도형 아래 면 따라)
@@ -335,6 +341,8 @@ def main(no_slice=False):
         b = m.bounding_box(); e = [b[3]-b[0], b[4]-b[1], b[5]-b[2]]
         if max(e) > 240.01: big.append((n, [round(v, 1) for v in e]))
     if big: bad.append(f'출력 240 넘음 {big[:5]}')
+    isl = [(n, len(m.decompose())) for n, m, T, _ in parts if len(m.decompose()) != 1]      # 몸 개수 = 1 (떠 있는 섬 없음)
+    if isl: bad.append(f'떨어진 조각 {isl[:5]}')
     # ---- 무게 (부피 x 1.24, 출력 전 추정 — 슬라이스 값은 아래)
     vol = {}; cnt = {}
     for n, m, T, inf in parts: g = inf['grp']; vol[g] = vol.get(g, 0)+m.volume(); cnt[g] = cnt.get(g, 0)+1
@@ -434,7 +442,7 @@ def viewer(parts, WM, items_w):
              dict(n='몸통 묶음 (꼬리관·가운데 블록 붙은 채) 을 몸통 받침 3 개 위에. 가운데 블록은 공중 (닿는 곳 없음)', mv=['body']),
              dict(n='리프트 프롭 4 (세워서 빗에) + 안쪽 스파 (빗 홈)', mv=['props', 'spar']),
              dict(n='선반 5 장을 턱 위에 얹음', mv=['shelf']),
-             dict(n='다리 뒤 한 벌, 그 위에 앞 한 벌을 선반 귀 턱 안에 (발 스펀지 붙은 채, 사이 펠트 1 mm, 끈)', mv=['legF', 'legR']),
+             dict(n='다리 뒤 한 벌, 그 위에 앞 한 벌을 선반 귀 턱 안에 (⊓ 틀째 눕혀, 사이 펠트 1 mm, 끈)', mv=['legF', 'legR']),
              dict(n='V 판 1 을 V 받침 위에', mv=['vp1']),
              dict(n='V 위 받침대 2 개', mv=['vbar']),
              dict(n='V 판 2', mv=['vp2']),

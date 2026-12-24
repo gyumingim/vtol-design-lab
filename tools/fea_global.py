@@ -155,7 +155,7 @@ class Case:
                 v = abs(e[0])/q['A']+math.hypot(e[4], e[5])*q['D']/2/q['I']; t = abs(e[3])*q['D']/4/q['I']
                 if v > o.get(nm, (0,))[0]: o[nm] = (round(v, 1), [round(x) for x in s.f.X[n]], round(t, 1), round(math.hypot(e[4], e[5])/1e3, 2))
         return o
-LEG = ((102.93, 121.5), (311.11, 121.5)); ZG = -126.
+LEG = tuple((P['LEG'][k]['foot'], 121.5) for k in ('front', 'rear')); ZG = -125.75
 def cases(f, M):
     W = sum(q[2] for q in M)*G0; mk = lambda: Case(f, M); vt = P['VT']; q100 = .5*1.225*(100/3.6)**2*1.2; Fp = q100*vt['c']*vt['bv']/1e6; gm = math.radians(vt['G']); O = {}
     nose = lambda c, T=45., Q=.8: c.add(('f', -30), (-94.75, 0, p['trZ']), (-T, 0, 0), (-Q*1e3, 0, 0))
@@ -194,32 +194,31 @@ def cases(f, M):
     return {k: v.run() for k, v in O.items() if v is not None}, dict(W=W, 판힘N=Fp)
 def hand_check(M):      # 손 계산과 같은 가정: 껍질 0, 붐 무게가 덜어 주지 않음, 몸통 반폭 52.5
     import spar_2m as SP; W = sum(q[2] for q in M); a = SP.calc(1000., W, 0., D=14., d=12., yo=905.4, n=3.8); f, _ = model(skin=False); m = [q for q in M if q[0][0] != 'b' and q[0][0] != 'w']; k = W/sum(q[2] for q in m); m = [(x, r, w*k) for x, r, w in m]; c = Case(f, m).wing(3.8*W*G0).run(); return a, c.stress(), c
-def drop_eva(f, M, v, foam, kleg, T=.16, dt=2e-5, zeta=.03, thrust=0., free=True, nm_=80):
-    """실제 발 스펀지로 착지: 발마다 스펀지 (비선형 눌림 곡선) + 다리 스프링 kleg N/mm 이 줄줄이. foam = (넓이 mm2, 두께 mm, ((눌림 비율, kPa), ...)). thrust = 떠받치는 추력 (g). 휘는 모드 nm_ 개를 시간에 따라 적분."""
-    import scipy.linalg as sl; N = len(f.X); Mm = np.zeros((6*N, 6*N)); I0 = np.eye(3)
-    for k, r, m in M:
-        i = f.key[k]; d = np.array(r)-f.X[i]; H = np.zeros((3, 6)); H[:, :3] = I0; H[:, 3:] = -np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]]); Mm[6*i:6*i+6, 6*i:6*i+6] += m*H.T@H
-    Mm *= 1e-3; Mm += np.diag(np.tile([1e-7]*3+[1e-3]*3, N)); K = f.K.copy(); mt = sum(q[2] for q in M); hs = []
+def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=4e-5, zeta=.03, nm_=60):
+    """서스펜션 착지: 발마다 cv = legs2.suscurve (눌림 mm, 누를 때 N, 펴질 때 N, _). 다 눌린 뒤 = kbump N/mm (모서리 지붕 + 틀 휨, 추정). 휘는 모드 nm_ 개를 시간에 따라. 튐 = 발이 떨어질 때 온 기체가 위로 가는 빠르기로 오르는 높이."""
+    import scipy.linalg as sl; X, Fu, Fd, _ = cv; N = len(f.X); Mm = np.zeros((6*N, 6*N)); hs = []
+    for k, r, m in M: i = f.key[k]; d = np.array(r)-f.X[i]; H = np.zeros((3, 6)); H[:, :3] = np.eye(3); H[:, 3:] = -np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]]); Mm[6*i:6*i+6, 6*i:6*i+6] += m*H.T@H
+    Mm *= 1e-3; Mm += np.diag(np.tile([1e-7]*3+[1e-3]*3, N)); K = f.K.copy(); mt = sum(q[2] for q in M)
     for i, k in ((0, 90), (1, 311)):
         for s in (1, -1): j = f.key[('f', k)]; d = np.array([LEG[i][0], s*LEG[i][1], ZG])-f.X[j]; h = np.zeros(6*N); h[6*j+2] = 1; h[6*j+3:6*j+6] = np.cross(d, [0, 0, 1.]); hs.append(h)
     j = f.key[('f', 182.6)]; K[range(6*j, 6*j+6), range(6*j, 6*j+6)] += [1, 1, 1e-3, 1e4, 1e4, 1e4]      # 떠다님 막기 (아주 약함)
-    w2, V = sl.eigh(K, Mm, subset_by_index=[0, nm_-1]); w = np.sqrt(np.maximum(w2, 1e-6)); e = np.zeros(6*N); e[2::6] = 1; qd = V.T@Mm@e*(-v*1e3); q = np.zeros(nm_); Fg = V.T@Mm@e*(-(1-thrust)*G0*1e3); P_ = np.array([V.T@h for h in hs]); A, t0, cv = foam; ee, qq = map(np.array, zip(*cv)); xs = np.linspace(0, .98, 2000); sl_ = (qq[-1]-qq[-2])/(ee[-1]-ee[-2]); ps = np.where(xs <= ee[-1], np.interp(xs, ee, qq), qq[-1]+sl_*(xs-ee[-1])*(1+20*np.maximum(xs-ee[-1], 0)/(1-xs))); Ff = ps*1e-3*A; dd = xs*t0+Ff/kleg      # 스펀지 + 다리 누름 길이 -> 힘
-    wd = w*np.sqrt(1-zeta**2); ex = np.exp(-zeta*w*dt); cs, sn = np.cos(wd*dt), np.sin(wd*dt); n = int(T/dt); out = {}; Fs = []; Q = []; cr = []
-    for i in range(n):      # 힘이 dt 동안 그대로라고 보고 모드마다 정확히 풀기
-        x = -(P_@q); fc = np.interp(np.maximum(x, 0), dd, Ff); Fs.append(fc.sum()); cr.append(np.interp(fc.max(), Ff, xs)); R = Fg+P_.T@fc; qs = R/np.maximum(w, 1e-3)**2; a = q-qs; b = (qd+zeta*w*a)/wd; q = qs+ex*(a*cs+b*sn); qd = ex*((b*wd-zeta*w*a)*cs-(a*wd+zeta*w*b)*sn)
-        if i % 10 == 0: Q.append(q.copy())
-        if i > 500 and Fs[-1] <= 0: break
-    pk = {}; prof = {}
-    for i, q_ in enumerate(Q[::2]):
+    w2, V = sl.eigh(K, Mm, subset_by_index=[0, nm_-1]); w = np.sqrt(np.maximum(w2, 1e-6)); e = np.zeros(6*N); e[2::6] = 1; pe = V.T@Mm@e; qd = pe*(-v*1e3); q = np.zeros(nm_); Fg = pe*(-G0*1e3); P_ = np.array([V.T@h for h in hs])
+    def force(x, xd): n = np.interp(x, X, Fu); d = np.interp(x, X, Fd); return (d+(n-d)*.5*(1+np.tanh(xd/30.)))*np.clip(x/.3, 0, 1)+np.maximum(x-X[-1], 0)*kbump
+    wd = w*np.sqrt(1-zeta**2); ex = np.exp(-zeta*w*dt); cs, sn = np.cos(wd*dt), np.sin(wd*dt); Fs, xs, Q = [], [], []; up = False
+    for i in range(int(T/dt)):
+        x, xd = -(P_@q), -(P_@qd); fc = np.where(x > 0, force(np.maximum(x, 0), xd), 0); Fs.append((fc.sum(), fc.max())); xs.append(x.max()); R = Fg+P_.T@fc; qs = R/np.maximum(w, 1e-3)**2; a = q-qs; b = (qd+zeta*w*a)/wd; q = qs+ex*(a*cs+b*sn); qd = ex*((b*wd-zeta*w*a)*cs-(a*wd+zeta*w*b)*sn)
+        if i % 20 == 0: Q.append(q.copy())
+        if i > 500 and fc.max() <= 0: up = True; break
+    pk = {}
+    for q_ in Q:
         for (a, b, s_, m, nm), (fa, fb) in zip(f.el, f.forces(V@q_)):
             if '껍질' in nm: continue
             for n_, e_ in ((a, fa), (b, fb)):
-                y = abs(f.X[n_][1]); M_ = math.hypot(e_[4], e_[5]); sv = abs(e_[0])/s_['A']+M_*s_['D']/2/s_['I']
-                if nm.startswith('안쪽 스파'):
-                    if y < 40: continue
-                    prof[round(y)] = max(prof.get(round(y), (0, 0)), (round(float(sv), 1), round(M_/1e3, 1)))
-                if sv > pk.get(nm, (0,))[0]: pk[nm] = (round(float(sv), 1), [round(x) for x in f.X[n_]], round(1e3*i*20*dt, 1), round(M_/1e3, 2))
-    return dict(v=v, 땅반력_최대_g=round(max(Fs)/mt/G0, 1), 발하나_최대N=round(max(Fs)/4), 스펀지눌림=round(float(max(cr)), 2), 닿은시간ms=round(len(Fs)*dt*1e3), 관=pk, 안쪽스파_따라=dict(sorted(prof.items())))
+                if nm.startswith('안쪽 스파') and abs(f.X[n_][1]) < 40: continue
+                sv = abs(e_[0])/s_['A']+math.hypot(e_[4], e_[5])*s_['D']/2/s_['I']
+                if sv > pk.get(nm, (0,))[0]: pk[nm] = (round(float(sv), 1), [round(x) for x in f.X[n_]])
+    Fs = np.array(Fs); vb = float(pe@qd)/mt; sp = pk['안쪽 스파 Ø20/18'][0]
+    return dict(kmh=round(v*3.6, 1), 땅반력_최대_g=round(float(Fs[:, 0].max())/mt/G0, 1), 발하나_최대N=round(float(Fs[:, 1].max())), 눌림mm=round(float(max(xs)), 1), 다눌림=bool(max(xs) > X[-1]), 스파안전율=round(200/sp, 2), 튐mm=round(max(vb, 0)**2/2/G0*1e3) if up else '안 뜸', 관=pk)
 def drop(f, M, v=2.0, stop=.030, zeta=.03, T=.16, n=1600):
     """착지를 시간에 따라: 온 기체가 v m/s 로 떨어져 다리 스프링 (고른 기체라면 stop m 에서 멈추는 단단함 k = m v2/stop2) 에 닿음. 중력 1 g, 날개 양력 0. 휘는 모드로 풀어 관마다 시간 최대 응력."""
     N = len(f.X); Mm = np.zeros((6*N, 6*N)); I0 = 1e-3*np.eye(3)
@@ -257,9 +256,10 @@ if __name__ == '__main__':
                 if key[0] == 'b' and key[2] in (18.75, 399.25, 131, 315) and '안쪽' in nm: jm[(key[1], key[2])] = round(math.hypot(e[4], e[5])/1e3, 2)
         jm = {f'{a}/{b}': v for (a, b), v in jm.items() if v is not None}; print('붐 굽힘 Nm (자리)', jm)
         R[k] = dict(가속도_g=(c.a/G0).round(2).tolist(), 각가속도=c.al.round(4).tolist(), 받침반력N=round(c.react, 4), 날개끝처짐mm=round(float(tip-U[f.key[('w', 0)]][2]), 1), 관=st, 붐굽힘Nm=jm)
-    import legs2 as L2; s_ = L2.strength(mt); kl = mt*G0*15.6/4/s_['하드랜딩_발휨mm']; foam = (L2.FOAM['x']*L2.FOAM['y'], L2.FOAM['t'], L2.EVA); EV = {}
-    for v in (.5, 1., 1.2, 1.4, 1.7, 2.): EV[f'{v} m/s'] = drop_eva(f, M, v, foam, kl); q_ = EV[f'{v} m/s']; print('EVA 착지', v, q_['땅반력_최대_g'], q_['스펀지눌림'], q_['관']['안쪽 스파 Ø20/18'], q_['안쪽스파_따라'])
-    R['착지 (실제 발 스펀지, 시간에 따라)'] = dict(가속도_g=None, 다리스프링N_mm=round(kl, 1), 스펀지=foam, 속관=dict(SLEEVE), 경우=EV)
+    import legs2 as L2; EV = {}
+    for nm_, mg, ms, ring in (('미끄럼 없음', 0., .2, 8.), ('미끄럼 없음, O링 마찰 거의 없음', 0., .1, 2.), ('끌리며 (땅 마찰 0.4)', .4, .2, 8.), ('끌리며 (땅 마찰 0.7)', .7, .2, 8.), ('끌리며, 뻑뻑 (땅 0.7, 관 0.25)', .7, .25, 8.)):
+        for v in (1., 1.39, 2.): q_ = EV[f'{nm_}, {v*3.6:.1f} km/h'] = drop_sus(f, M, v, L2.suscurve(mg, ms, ring)); print('서스펜션', nm_, {a_: b_ for a_, b_ in q_.items() if a_ != '관'})
+    R['착지 (서스펜션, 시간에 따라)'] = dict(가속도_g=None, 스프링=L2.SPR, 구조=L2.SUS, 속관=dict(SLEEVE), 경우=EV)
     dr, du = drop(f, M); print('착지 시간 계산', json.dumps(dr, ensure_ascii=False)); R['하드 랜딩 2 m/s (시간에 따라 휘는 것까지)'] = dr
     for v in (1.0, 1.5): dv, _ = drop(f, M, v=v); R[f'하드 랜딩 {v} m/s (시간에 따라)'] = dv; print(v, 'm/s 안쪽 스파', dv['관']['안쪽 스파 Ø20/18'], dv['땅반력_최대_g'])
     json.dump(C.clean(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), git=P['git'], 뜻=__doc__, 무게kg=round(mt, 3), 무게중심_코끝=round(cg[0]+N0, 1), 하중=info, 손계산과_비교=dict(손=hc[0], 같은가정_유한요소=hc[1]), 경우=R)), open(C.ROOT/'results_2m/fea_global.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

@@ -21,13 +21,15 @@ if __name__ == '__main__':
     O['lid'] = arr(M.battery_lid(p, M.SRC)); O['hatch'] = arr(M.rear_lid(p, M.SRC)); O['hub'] = arr(D['block']); O['plug'] = arr(plug.translate([p['plugDX'], 0, 0]) if plug.bounding_box()[0] > -20 else plug); O['adapter'] = arr(NM.adapter(H)); O['nring'] = arr(NM.ring(H, p['plugDX'])); O['vblock'] = arr(VT.block())
     import legs2 as L2; lg, _ = L2.make(p, M.add(*FP), COL[0])
     for n, m in lg.items(): O['leg_'+n] = arr(m)
+    for k_ in ('front', 'rear'):      # 다리 틀 한 덩어리 (가로대는 접착 틈 0.1 을 메워 붙음, 안은 빈 관)
+        fr_ = L2.frame(k_); x_ = L2.LEG[k_]['bar']; L_ = L2.BAR['L']/2; O['frame_'+k_] = arr(M.add(fr_['saddle'], fr_['corner_1'], fr_['corner_-1'], M.cyl((x_, -L_, L2.BAR['z']), (x_, L_, L2.BAR['z']), L2.BAR['D']+L2.BAR['gap']+.1)-M.cyl((x_, -L_-1, L2.BAR['z']), (x_, L_+1, L2.BAR['z']), L2.BAR['d'])))
     pads = M.add(*[m for n, m in lg.items() if n.startswith('in_')]); O['body_pads'] = arr(M.add(body, tube, pads))
     for n, m in zip(('base', 'jaw', 'lever'), M.clamp()): O['cl_'+n] = arr(m)
     for n, m in VT.parts().items(): O['vt_'+n] = arr(m)
     for s, d in ((1, 'R'), (-1, 'L')):
         t = M.trimesh.load(next(M.OUT.glob('02_날개_오른쪽*' if s > 0 else '02_날개_왼쪽*'))); O['wing'+d] = (np.array(t.vertices), np.array(t.faces, np.int32))
         t = M.trimesh.load(next(M.SRC.glob('03_에일러론_오른쪽*' if s > 0 else '03_에일러론_왼쪽*'))); O['ail'+d] = (np.array(t.vertices), np.array(t.faces, np.int32))
-    meta = dict(p=p, hub=D['hub'], BCUT=M.BCUT, plugDX=p['plugDX'], CP=M.CP, X_SOLID=M.X_SOLID, LID=M.LID, HATCH=M.HATCH, NM=dict(PF=NM.PF, PB=NM.PB, F=NM.F, XPROP=NM.XPROP, AD=NM.AD, MOT=NM.MOT), VT=VT.VT, rodx=[VT.xR(1), VT.xR(-1)], XL=VT.XL, tubes=[FO.tubes(p, k) for k in (0, 1)], XH=FO.XH, LEG=L2.LEG, YB=L2.YB, MOUNT=L2.MOUNT, YS=L2.YS, HB=L2.HB, ZF=L2.ZF, PPbolt=L2.PP['bolt'], TOP=L2.TOP, SEAT=L2.SEAT, FOAM=L2.FOAM, VPARTS={k: v for k, v in vars(VT).items() if k in ('CG_', 'SG_')}, fold=FO.J, T100=4.644*9.80665,
+    meta = dict(p=p, hub=D['hub'], BCUT=M.BCUT, plugDX=p['plugDX'], CP=M.CP, X_SOLID=M.X_SOLID, LID=M.LID, HATCH=M.HATCH, NM=dict(PF=NM.PF, PB=NM.PB, F=NM.F, XPROP=NM.XPROP, AD=NM.AD, MOT=NM.MOT), VT=VT.VT, rodx=[VT.xR(1), VT.xR(-1)], XL=VT.XL, tubes=[FO.tubes(p, k) for k in (0, 1)], XH=FO.XH, LEG=L2.LEG, YB=L2.YB, MOUNT=L2.MOUNT, YS=L2.YS, HB=L2.HB, ZF=L2.ZF, PPbolt=L2.PP['bolt'], TOP=L2.TOP, SEAT=L2.SEAT, SUS=L2.SUS, BARD=L2.BAR, TILT=L2.TILT, UG=L2.UG, UT=L2.UT, TUBL=L2.TUB['L'], FY=L2.FY, LEGW=L2.WALL*2, LEGF=L2.INFILL, VPARTS={k: v for k, v in vars(VT).items() if k in ('CG_', 'SG_')}, fold=FO.J, T100=4.644*9.80665,
         items=json.loads((C.ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8'))['items'], git=subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=C.ROOT, capture_output=True, text=True).stdout.strip(), made=datetime.datetime.now().isoformat(timespec='seconds'))
     pickle.dump(dict(geo=O, meta=meta), open(C.WORK/'geom.pkl', 'wb'))
     for k, (v, f) in O.items(): print(k, len(f), np.round(v.min(0), 1), np.round(v.max(0), 1))
