@@ -19,9 +19,9 @@ ORG = dict(u=51., w=3.2, D=18.1)      # O링 P14 (13.8 x 2.4) 홈: 가운데 u, 
 SPR = dict(D=11.6, wire=1.6, L0=85.5, k=3.61, L=69.5)      # 스프링 RS PRO 121-214: 바깥지름, 선 (추정), 자유 길이, 상수 N/mm / L = 끼운 길이 (펴졌을 때)
 CT = math.cos(math.radians(TILT)); UG = (BAR['z']-ZG)/CT-RUB['D']/2*math.tan(math.radians(TILT)); UT = UG-RUB['t']      # 고무 바닥 가운데 u (기운 캡의 낮은 모서리가 땅), 관 아래 끝 u
 PLG = dict(D=11.7, u0=SUS['uc']+SPR['L'], ins=9.)      # 마개 36: 관 속에 붙임, 윗면 u = 스프링 아래 끝
-NCH = dict(u=19., R=8.6)      # 먼저 부러지는 자리: 통 둘레 V 홈 (가운데 u, 남는 반지름) -> 남는 벽 1.4
+NCH = dict(u=19., R=8.0)      # 먼저 부러지는 자리: 통 둘레 V 홈 (가운데 u, 남는 반지름) -> 남는 벽 0.8 (칸 1.5 mm 해석: 15.6 g + 끌림 0.4 에서 1.79. 몸통 1.85 보다 조금 먼저)
 SOK = dict(L=26., wall=2.8, end=2.)      # 모서리 이음의 가로대 자리: 길이, 벽, 가로대 끝 막음
-GR = {'06': 58.7, '07': 31., '08': 25.1, '36': 5.8, '37': 2.7, '34': 29.5, '35F': 11.5, '35R': 12.9, 'bolt': 6.}      # 3mf 순무게 g (한 개)
+GR = {'06': 63.6, '07': 31.8, '08': 24.9, '36': 5.9, '37': 2.7, '34': 29.5, '35F': 11.5, '35R': 15.8, 'bolt': 12.}      # 3mf 순무게 g (한 개)
 _dx = -(ZG-BAR['z'])*math.tan(math.radians(TILT))
 BX, RX, PXL = 114., 137.5, 90.5; REAR = lambda x: 405.-x      # 앞 틀: 가로대 x, 가운데 나사 줄 x, 받침 앞 끝. 뒤 틀 = 같은 것을 타공판 가운데 (x 202.5) 둘레로 180도 돌림 -> 나사 줄이 267.5 (타공판 격자)
 LEG = dict(front=dict(bar=BX, pad=(PXL, 143.5), foot=BX-_dx, rows=(RX,), tb=98.5, sg=1), rear=dict(bar=REAR(BX), pad=(261.5, REAR(PXL)), foot=REAR(BX-_dx), rows=(REAR(RX),), tb=REAR(98.5), sg=-1))      # sg = -1 : 앞 틀을 z 둘레로 돌림
@@ -78,7 +78,9 @@ def legtube(k, s, sl=0.): return M.add(tube(k, s, sl), put(plug().translate([0, 
 def inner(p, k, s, body, ring):
     """35 안쪽 받침: 몸통 바닥 모서리 안쪽에 맞춘 ㄴ 조각 (옆벽으로 꺾여 올라감), 너트 M3 을 위에서 묻음. body, ring = 몸통, 이음고리 1-2."""
     a, b = BR[k]; big = M.loft(p, 2.6, a, b); reg = M.box(a, b, BR['y'], 70, -5, BR['z']); r = big ^ reg; r -= M.loft(p, BR['w'], a-1, b+1) ^ M.box(a-1, b+1, -80, 80, -5, 60); r = r if s > 0 else M.mir(r)
-    out = body+ring; r -= M.add(*[out.translate([0, dy, dz]) for dy, dz in ((0, 0), (0, .15), (-s*.15, 0), (-s*.1, .1))], *[ring.translate([0, dy, dz]) for dy, dz in ((0, -.3), (s*.3, 0), (s*.2, -.2), (s*.3, -.3))]); r -= M.box(80, 97, -28.5, 28.5, -10, 60) if k == 'front' else m3.Manifold(); r = max(r.decompose(), key=lambda t: t.volume()); x = LEG[k]['tb']      # 앞: 배터리 끈 (x 76~96, y 27.2 까지) 비킴
+    out = body+ring; r -= M.add(*[out.translate([0, dy, dz]) for dy, dz in ((0, 0), (0, .15), (-s*.15, 0), (-s*.1, .1))], *[ring.translate([0, dy, dz]) for dy, dz in ((0, -.3), (s*.3, 0), (s*.2, -.2), (s*.3, -.3))]); r -= M.box(80, 97, -28.5, 28.5, -10, 60) if k == 'front' else m3.Manifold()
+    if k == 'rear': r -= M.add(*[out.translate([0, s*d, -d]) for d in np.arange(.25, 3.1, .25)])      # 45도로 밀어 넣는 길: 2-3 이음 입술 끝 (x 299.7) 을 비킴
+    r = max(r.decompose(), key=lambda t: t.volume()); x = LEG[k]['tb']      # 앞: 배터리 끈 (x 76~96, y 27.2 까지) 비킴
     nut = m3.Manifold.cylinder(30, BR['nut']/math.sqrt(3), BR['nut']/math.sqrt(3), 6).rotate([0, 0, 30]).translate([x, s*YB, NZ]); return r-M.cyl((x, s*YB, -20), (x, s*YB, 60), D)-nut
 NZ = TOP-SEAT+16-2.4-.3      # 너트 앉는 z: M3x16 끝이 너트를 0.3 넘게
 def bolt(k, s): x = LEG[k]['tb']; z = TOP-SEAT; return M.cyl((x, s*YB, z), (x, s*YB, z+16), 3)+M.cyl((x, s*YB, z-3), (x, s*YB, z), 5.5)

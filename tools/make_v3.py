@@ -134,13 +134,15 @@ def text(s, h, deep=1.0):      # 새김 글자 (가운데 정렬, z 0 ~ deep)
     q = [a[:-1] for a in TextPath((0, 0), s, size=h/.73, prop=FontProperties(family='DejaVu Sans', weight='bold')).to_polygons()]; c = m3.CrossSection(q, m3.FillRule.EvenOdd); b = c.bounds()
     return m3.Manifold.extrude(c.translate([-(b[0]+b[2])/2, -(b[1]+b[3])/2]), deep)
 def mir(m): return m.mirror([0, 1, 0])
-def save(m, path, ax=None):
-    t = tm(m)
+def save(m, path, ax=None, k=0):
+    t = tm(m.simplify(k) if k else m)
     if ax is not None:
         t.vertices = t.vertices @ np.array(ax, float).T
         t.vertices -= t.bounds[0]
     if not t.is_watertight or t.volume <= 0 or np.linalg.det(np.array(ax) if ax is not None else np.eye(3)) < 0: raise SystemExit(f'나쁜 메시 {path}')
-    t.export(path); print(f'{path.name:44s}', np.round(t.extents, 1), f'{t.volume/1000:8.2f} cm3')
+    t.export(path); q = trimesh.load(path)
+    if not (q.is_watertight and q.is_winding_consistent) and k < 1e-2: return save(m, path, ax, {0: 1e-3, 1e-3: 3e-3, 3e-3: 1e-2}[k])      # 12-24: STL 반올림으로 안 닫히면 조금 정리해서 다시
+    print(f'{path.name:44s}', np.round(t.extents, 1), f'{t.volume/1000:8.2f} cm3')
 def save_safe(m, path):      # 저장했다 다시 읽어도 닫혀 있게 (STL 반올림)
     for k in (0, 1e-3, 3e-3, 1e-2, 2e-2):
         _tm(m.simplify(k) if k else m).export(path); q = trimesh.load(path)
@@ -385,7 +387,7 @@ def ear_blocks():
     a = EAR; o = []; c = []
     for x in a['x']:
         for s in (1, -1):
-            y, t = s*a['y'], a['top']; x0, x1, xt = x-5.5, x+(6 if x < 200 else 7.5), x+(19 if x < 200 else 24.2); y0, y1 = sorted((s*(a['y']-5.5), s*(a['y']+22)))
+            y, t = s*a['y'], a['top']; x0, x1, xt = x-5.5, x+(6 if x < 200 else 7.5), x+(19 if x < 200 else 24.2); y0, y1 = sorted((s*(a['y']-3.8), s*(a['y']+22)))
             o.append(m3.Manifold.hull_points([(X, Y_, Z_) for Y_ in (y0, y1) for X, Z_ in ((x0-(t-11.9), 11.9), (x0, t), (x1, t), (xt, 12.), (xt, 9.6), (x0-(t-11.9), 9.6))])); o.append(m3.Manifold.batch_hull([cyl((x, y, a['post']), (x, y, a['post']+.2), 9), cyl((x, y, 9.8), (x, y, 10), 9), cyl((x-4.2, y, 9.8), (x-4.2, y, 10), 9)]))
             c.append(cyl((x, y, a['post']-1), (x, y, a['ins']+.1), D_CLR)+cyl((x, y, a['ins']), (x, y, t+1), D_INS))
     return add(*o), add(*c)
@@ -432,7 +434,7 @@ def fuselage(p, src):
     lip = (loft(p, W-0.3, c2-9, c2-0.05)+loft(p, 3.15, c2-2, c2+8))-loft(p, lambda x: W+min(2.15, max(-0.2, x-(c2-8))), c2-9.5, c2+9)
     lip = lip-neg-lid-box(c2-12, c2+12, -42, 42, -5, 14)-add(HG, HG.translate([0, 0, -.3]), both((HG ^ box(200, 400, 0, 80, 0, 150)).translate([0, .3, 0])))      # 12-24 뒤 뚜껑 테두리가 조각 3 에도 있어 그 자리 입술은 뺌
     coll = lambda a, b: loft(p, 3.15, a, b)-loft(p, 5.15, a-1, b+1)
-    eb, ec = ear_blocks(); eb -= box(100, BCUT[1]+RING12['half']+.5, -60, 60, 0, 40)-loft(p, 3.15+RING12['t']+.3, 100, BCUT[1]+RING12['half']+1); body = (body+(eb ^ loft(p, .8, 100, 300)))-(ec ^ box(100, 300, -40, 40, 0, 40)); body = body+(eb ^ outer ^ box(100, 300, -60, 60, 5, 9.7))-ec
+    eb, ec = ear_blocks(); eb -= box(100, BCUT[1]+RING12['half']+.5, -60, 60, 0, 40)-loft(p, 3.15+RING12['t']+.3, 100, BCUT[1]+RING12['half']+1); body = (body+(eb ^ loft(p, .8, 100, 300)))-(ec ^ box(100, 300, -40, 40, 0, 40)); body = body+(eb ^ box(100, 300, -40.5, 40.5, 5, 9.7))-ec
     P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
     P[1] = P[1]+lip
     rh, rt = RING12['half'], RING12['t']; col1 = (loft(p, 3.15, BCUT[1]-rh, BCUT[1]+rh)-loft(p, 3.15+rt, BCUT[1]-rh-1, BCUT[1]+rh+1))-box(BCUT[1]-2, 130, -41.6, 41.6, -5, 13)-box(90, STRAP['x'][1]+STRAP['w']/2+13.0, -STRAP['hy']-.4, STRAP['hy']+.4, 0, 13)-LC;      # 둘째 끈 다리 발 (x ~107.9) 자리는 비움

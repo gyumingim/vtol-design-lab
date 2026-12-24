@@ -49,7 +49,7 @@ def field(pk, sfname, mir=False):      # 부품 유한요소 결과
 def rigid(V, U):      # 온몸이 통째로 움직인 몫 (받침 없는 계산이라 뜻 없음) 을 몸통 기준으로 뺌
     k = np.zeros(len(V), bool); [k.__setitem__(slice(p['v0'], p['v0']+p['n']), True) for p in PARTS if p['name'].startswith('몸통 조각')]; o = V[k].mean(0); r = V-o; J = np.zeros((len(V), 3, 6)); J[:, 0, 0] = J[:, 1, 1] = J[:, 2, 2] = 1; J[:, 0, 4], J[:, 0, 5], J[:, 1, 3], J[:, 1, 5], J[:, 2, 3], J[:, 2, 4] = r[:, 2], -r[:, 1], -r[:, 2], r[:, 0], r[:, 1], -r[:, 0]; s = np.linalg.lstsq(J[k].reshape(-1, 6), U[k].ravel(), rcond=None)[0]; return U-J@s
 def main():
-    global nv; D['cases_u'] = D['u']; bp = pickle.load(open((sorted(C.WORK.glob('var_최종.pkl')) or sorted(C.WORK.glob('body_*.pkl')))[-1], 'rb'))['page']; I = lambda D_, d: math.pi/64*(D_**4-d**4); A = lambda D_, d: math.pi/4*(D_**2-d*d)
+    global nv; D['cases_u'] = D['u']; bp = pickle.load(open((sorted(C.WORK.glob('var_카본다리.pkl')) or sorted(C.WORK.glob('body_*.pkl')))[-1], 'rb'))['page']; I = lambda D_, d: math.pi/64*(D_**4-d**4); A = lambda D_, d: math.pi/4*(D_**2-d*d)
     bf = lambda c, V: near(bp[c][0], bp[c][1], V)
     for i in range(4): put(f'몸통 조각 {i+1}', *deci(*GE[f'fp{i+1}'], 10, .2), bodyc, bf)
     put('뒤 뚜껑 (나사 10개로 묶음, 색 없음: 안전율 4.4 이상)', *deci(*GE['hatch'], 12, .1), bodyc, None); put('배터리 윗뚜껑 (계산 안 함)', *deci(*GE['lid'], 30), bodyc, None); put('코 연장 고리 (계산 안 함)', *deci(*GE['nring'], 30), bodyc, None)
