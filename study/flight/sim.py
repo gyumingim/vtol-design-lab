@@ -3,9 +3,9 @@
 모드: 0 호버, 1 가기 천이, 2 순항, 3 오기 천이, 4 착지, 5 끔."""
 from plant import *
 Ctl = collections.namedtuple('Ctl', 'g m I B Ainv A3 der Vs th0 kT')
-GN = dict(kph=.7, kvh=1.5, kih=.35, kpz=1.0, kvz=3.0, kiz=1.0, kat=3.2, kya=1.0, krp=7.0, kirp=4.0, krd=.0, kyr=2.2, kiyr=.8, ratem=1.8, yawm=.8, lean=30., wv=1.5, dutym=.8, kaf=2.2, krf=6.0, kif=4.0, vc=19.17, vas=14.0, tramp=5.0, thb=0., acch=2.5, lpf=30., yhead=.12, land=.5, desc=1.5, kvt=.12, kit=.05, bdec=2.0, fkr=10.0, fka=3.0, ktz=0.)
+GN = dict(kph=.7, kvh=1.5, kih=.35, kpz=1.0, kvz=3.0, kiz=1.0, kat=3.2, kya=1.0, krp=7.0, kirp=4.0, krd=.0, kyr=2.2, kiyr=.8, ratem=1.8, yawm=.8, lean=30., wv=1.5, dutym=.8, kaf=2.2, krf=6.0, kif=4.0, vc=19.17, vas=14.0, tramp=5.0, thb=0., acch=2.5, lpf=30., yhead=.12, land=.5, desc=1.5, kvt=.12, kit=.05, bdec=2.0, fkr=10.0, fka=3.0, ktz=0., dutyy=.8)
 GK = list(GN); GI = {k: i for i, k in enumerate(GK)}
-K_kph, K_kvh, K_kih, K_kpz, K_kvz, K_kiz, K_kat, K_kya, K_krp, K_kirp, K_krd, K_kyr, K_kiyr, K_ratem, K_yawm, K_lean, K_wv, K_dutym, K_kaf, K_krf, K_kif, K_vc, K_vas, K_tramp, K_thb, K_acch, K_lpf, K_yhead, K_land, K_desc, K_kvt, K_kit, K_bdec, K_fkr, K_fka, K_ktz = range(36)
+K_kph, K_kvh, K_kih, K_kpz, K_kvz, K_kiz, K_kat, K_kya, K_krp, K_kirp, K_krd, K_kyr, K_kiyr, K_ratem, K_yawm, K_lean, K_wv, K_dutym, K_kaf, K_krf, K_kif, K_vc, K_vas, K_tramp, K_thb, K_acch, K_lpf, K_yhead, K_land, K_desc, K_kvt, K_kit, K_bdec, K_fkr, K_fka, K_ktz, K_dutyy = range(37)
 def ctl(P, aero, gains=None):
     """P = 제어기가 아는 (명목) 기체."""
     g = np.array([{**GN, **(gains or {})}[k] for k in GK], float); M = np.zeros((4, 4))
@@ -125,24 +125,26 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
         # ---- 조종면
         qS = .5*1.225*max(Vm, 8.)**2*P.Sref; ws = 1. if fw else max(0., min(1., (Vm-8)/7)); ail = ws*Mc[0]/(qS*P.bref*C.der[0]); ele = ws*Mc[1]/(qS*P.cref*C.der[1]); rud = ws*Mc[2]/(qS*P.bref*C.der[2]); rud = max(-15., min(15., rud)); ele = max(-20., min(20., ele)); sc = np.array([max(-20., min(20., ail)), max(-25., min(25., ele-rud)), max(-25., min(25., ele+rud))])
         # ---- 모터 섞기
-        dc = np.zeros(4); dl_ = g[K_dutym] if kf < 0 else .98; Tm = tmax(P, Vb, dl_); sat = False
+        dc = np.zeros(4); dl_ = g[K_dutym] if kf < 0 else .98; Tm = tmax(P, Vb, dl_); sat = False; dy_ = max(g[K_dutyy], dl_); Ty = tmax(P, Vb, dy_) if dy_ > dl_ else Tm      # Ty = 요 몫까지 더했을 때의 상한
         if vtol and mode != 5 and kf < 0:
             wm = 1-.6*ws; Tn = .02*Tm; b0 = C.Ainv[:, 0]*T; rp = (C.Ainv[:, 1]*Mc[0]+C.Ainv[:, 2]*Mc[1])*wm; yw = C.Ainv[:, 3]*Mc[2]*wm; r = rp.max()-rp.min()
             if r > .98*Tm: rp *= .98*Tm/r; sat = True
-            x = b0+rp; room = max(min(Tm-x.max(), x.min()-Tn), g[K_yhead]*Tm); ym = np.abs(yw).max(); 
+            x = b0+rp
+            if Ty > Tm and x.max() > Tm: x -= x.max()-Tm; sat = True
+            room = max(min(Ty-x.max(), x.min()-Tn), g[K_yhead]*Tm); ym = np.abs(yw).max(); 
             if ym > room: yw *= room/ym; sat = True; ay += h
-            x = x+yw; up = x.max()-Tm
+            x = x+yw; up = x.max()-Ty
             if up > 0: x -= up; sat = True
             dn = Tn-x.min()
             if dn > 0: x += dn
-            x = np.minimum(np.maximum(x, Tn), Tm); T_ = x
+            x = np.minimum(np.maximum(x, Tn), Ty); T_ = x
         elif kf >= 0 and mode in (0, 3, 4, 1):      # 3개로: 요 버림, 기울기 먼저
             A = C.A3[kf]; x = A[:, 0]*T; rp = A[:, 1]*Mc[0]+A[:, 2]*Mc[1]; s = 1.
             for j in range(4):
                 if j != kf and x[j]+rp[j] > Tm: s = min(s, max(0., (Tm-x[j])/max(rp[j], 1e-9)))
             T_ = np.minimum(np.maximum(x+rp, 0.), Tm); T_[kf] = 0.
         else: T_ = np.zeros(4)
-        for j in range(4): o = np.sqrt(T_[j]/P.kT); dc[j] = min(dl_, (P.Kt*o+P.R*(P.kQ*o*o/P.Kt+P.I0))/Vb) if T_[j] > 0 else 0.
+        for j in range(4): o = np.sqrt(T_[j]/P.kT); dc[j] = min(dy_ if kf < 0 else dl_, (P.Kt*o+P.R*(P.kQ*o*o/P.Kt+P.I0))/Vb) if T_[j] > 0 else 0.
         if mode == 5: dc[:] = 0.; dfr = 0.; sc[:] = 0.
         q_ = cb[k % 128]; q_[0:4] = dc; q_[4] = dfr; q_[5:8] = sc; duty = dc; e2 = cb[(k-sdelay) % 128] if k >= sdelay else cb[0]; srv = e2[5:8].copy()
         # ---- 적분
@@ -180,7 +182,7 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
             if lowest < 0: S[0] = 2; S[27] = t; S[33] = y[5]; break
         if hit and TD[32] > 60: S[0] = 3; S[27] = t; break
         if t >= tr[5] and not hit:      # 채점 구간 (tr[5] 부터)
-            d = np.sqrt((y[0]-tgt[0])**2+(y[1]-tgt[1])**2) if (mode in (0, 4) or hold) else 0.; S[3] = max(S[3], d); S[4] = max(S[4], abs(y[2]+tgt[2]) if mode in (0, 1, 2) else 0.); S[5] = max(S[5], tilt); S[6] = max(S[6], abs(np.degrees(wrap(ps-psr)))); S[7] += h; dm = duty.max()/g[K_dutym]
+            d = np.sqrt((y[0]-tgt[0])**2+(y[1]-tgt[1])**2) if (mode in (0, 4) or hold) else 0.; S[3] = max(S[3], d); S[4] = max(S[4], abs(y[2]+tgt[2]) if mode in (0, 1, 2) else 0.); S[5] = max(S[5], tilt); S[6] = max(S[6], abs(np.degrees(wrap(ps-psr)))); S[7] += h; dm = duty.max()/max(g[K_dutym], g[K_dutyy])
             if dm > .95 and vtol: S[8] += h
             if sat: S[9] += h
             S[10] += tilt*tilt*h; S[24] += dm*h; j = 4 if t >= tmid else 0; a1, a2 = np.degrees(th), np.degrees(ph); mm[j] = min(mm[j], a1); mm[j+1] = max(mm[j+1], a1); mm[j+2] = min(mm[j+2], a2); mm[j+3] = max(mm[j+3], a2)
