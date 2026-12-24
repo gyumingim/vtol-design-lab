@@ -9,7 +9,7 @@ DOI 서지는 Crossref 로 맞춰 봄. 심사 = 학술지·학회 심사 논문.
 | R1 | Lyon, Broeren, Giguère, Gopalarathnam, Selig (1998) *Summary of Low-Speed Airfoil Data, Vol. 3* (UIUC) | https://m-selig.ae.illinois.edu/pd/pub/lsat/volume03.zip | 본문 (자료 파일) | **SD7062** cl·cd·cm, Re 6만~40만, 매끈 + 띠. 정리본 `data/sd7062_*.csv` (자료 GPL v2, 출처 적을 것). 최대 cl 매끈 1.63 / 띠 1.24 (Re 20만) |
 | R2 | McGhee, Walker, Millard (1988) Eppler 387, NASA TM-4062 | https://ntrs.nasa.gov/citations/19890001471 | 서지 | 둘째 익형 검증 (공력 담당이 원문 받음) |
 | R3 | Ananda, Sukumar, Selig (2015) *Aerosp. Sci. Technol.* 42:392–406 (심사). 앞 판 AIAA 2012-3026 | https://doi.org/10.1016/j.ast.2014.11.016 , https://doi.org/10.2514/6.2012-3026 | 본문 (일부) | 유한 날개 AR 2~5. FX 63-137 AR 4 날개 Re 8만~10만 비교, 잰 값 오차 CL 3.3 % / CD 2.7 % (2012 판). 표가 아니라 그림 |
-| R4 | Koh, Lim, Wang, 붐과 멈춘 로터의 항력 풍동 (유럽 회전익 포럼) | https://dspace-erf.nlr.nl/bitstreams/0a369e6e-767e-4116-853c-207e2d08cba2/download | 본문 | 붐 CD +13.3~22.2 %, 맞춰 세운 로터 4개 +3.0~3.5 %. 부품 합 계산은 로터를 약 4배 크게. 15~20 m/s 는 흩어짐이 커서 뺌. 발표 연도는 확인할 것 |
+| R4 | Koh, Lim, Wang (2023), 붐과 멈춘 로터의 항력 풍동 (유럽 회전익 포럼) | https://dspace-erf.nlr.nl/bitstreams/0a369e6e-767e-4116-853c-207e2d08cba2/download | 본문 | 붐 CD +13.3~22.2 %, 맞춰 세운 로터 4개 +3.0~3.5 %. 부품 합 계산은 로터를 약 4배 크게. 15~20 m/s 는 흩어짐이 커서 뺌. 2023 발표 |
 | R5 | Mathur, Atkins (2023) *J. Aircraft* 60(4):1323–1328 (심사). 긴 판 arXiv 2301.12316 | https://doi.org/10.2514/1.C036916 , https://arxiv.org/abs/2301.12316 | arXiv 본문, 학술지 판은 서지 | 전 기체 풍동: 폭 1.22, 시위 0.152 m, NACA 4415, Re 5만~15만. 비행기 모드 CD0 0.915 / 0.315 / 0.240 (5/11/15 m/s). 계수표·표준편차 있음 |
 | R6 | Westcott, Krishna, Entwistle, Ferraro (2023) *Aerosp. Sci. Technol.* 141:108552 (심사) | https://doi.org/10.1016/j.ast.2023.108552 | 초록 | Re 43만, 멈춘 앞뒤 프롭이 시위와 직각이면 나란할 때보다 항력 최대 +30 %, 양항비 최대 36 % 달라짐, 양력은 거의 그대로 |
 | R7 | Weishäupl, McLay, Sóbester (2024) *Aeronaut. J.* 128:655–684 (심사) | https://doi.org/10.1017/aer.2023.61 | 본문 | **크기가 가장 비슷** (폭 1.96 m, 0.488 m², 5.5 kg, V 꼬리, 20 m/s). 풍동 CD0 0.0503, K 0.0764. 비행으로 잰 CD0 는 방법에 따라 0.015~0.055 |
@@ -76,7 +76,7 @@ DOI 서지는 Crossref 로 맞춰 봄. 심사 = 학술지·학회 심사 논문.
 | Badea, Crunteanu, Dombrovschi (2026) *Drones* 10:348 | https://doi.org/10.3390/drones10050348 | 초록 | 하중 봉투 → RANS → 재료 시험. **흐름은 거의 같음.** 탄소 적층판, 착지·비행 모의 없음 |
 | Takhirov, Abdujabarov (2026) *Math. Models Eng.* | https://doi.org/10.21595/mme.2026.26926 | 초록 | 되짚을 수 있는 설계 흐름·불확실성. 틀린 옛 값을 가려냄. 저차 공력만 |
 | Pollet 등 (2022) ICAS (FAST-UAV) | https://www.icas.org/icas_archive/ICAS2022/data/papers/ICAS2022_0383_paper.pdf | 본문 (일부) | 공개 설계 도구. 크기 정하기까지만 |
-| Rimkus 등 (2024) *Polymers* 16:2600 | https://doi.org/10.3390/polym16182600 | 초록 | 탁상 프린터 PLA 무인기 날개 + 기계 시험. VTOL 아님 |
+| Šostakaitė, …, Rimkus, Gribniak (2024) *Polymers* 16:2600 | https://doi.org/10.3390/polym16182600 | 초록 | 탁상 프린터 PLA 무인기 날개 + 기계 시험. VTOL 아님 |
 | Zaharia 등 (2023) *Drones* 7:602 | https://doi.org/10.3390/drones7100602 | 초록 | 출력 무인기 비행 시험까지. VTOL·층 사이 해석 아님 |
 | Brischetto, Torre (2021) *J. Compos. Sci.* 5:293 | https://doi.org/10.3390/jcs5110293 | 초록 | 출력 드론 해석 + 비행 모의, 방향성 다룸 |
 | Zhang 등 (2021) *Aerospace* 8:387 | https://doi.org/10.3390/aerospace8120387 | 초록 | 소형 드론 낙하 해석, **실물 낙하로 검증** |
