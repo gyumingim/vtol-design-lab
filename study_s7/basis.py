@@ -1,7 +1,7 @@
 """저장된 몸통 마디 변위 -> 하중 기저마다의 응력 텐서 (센 자리 점만). 격자만 다시 만들고 풀지 않음. python study_s7/basis.py <pkl> 3 --var=카본다리 -> study_s7/basis.npz, basis_check.json"""
 import sys, pathlib, json, pickle, gc, datetime, numpy as np; H = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(H.parent/'tools')); PK = sys.argv.pop(1)
 import fea_body as FB, fea_grid as Q, fea_core as C; from scipy.spatial import cKDTree
-d = pickle.load(open(PK, 'rb')); X0 = d['X']; U = {k: d['page'][k][2].astype(np.float64) for k in d['names']}; del d; gc.collect()
+d = pickle.load(open(PK, 'rb')); X0 = d['X']; U = {k: d['page'][k][2].astype(np.float64) for k in d['names'] if '순간' not in k}; del d; gc.collect()
 WP, WN = 1113.1/15.6, 203.6/3; c4 = lambda s: f'네 발 15.6 g + {s} 끌림 0.4 + 짐'; c7 = lambda s: f'참고 5 km/h 마찰 0.7 {s} (10.6 g) + 짐'; s4, a1, b1, x1 = '네 발 15.6 g 곧게 + 짐', '한 발 3 g + 옆 끌림 0.4 + 짐', '참고 한 발 먼저 3.1 g 마찰 0.7 옆 + 짐', '참고 한 발 먼저 3.1 g 마찰 0.7 앞으로 + 짐'
 V4 = U[s4]/(15.6*WP); A, B = U[a1]/(3*WP), U[b1]/(3.1*WP); qa = .4*100.75/117.75; V1 = (.7*A-qa*B)/(.7-qa); N7 = 10.6*WP
 F = dict(V1=V1, X1=(U[x1]/(3.1*WP)-V1)/-.7, Y1=(B-V1)/.7, V4=V4, Xa4=(U[c7('뒤로')]/N7-V4)/.7, Xf4=(U[c7('앞으로')]/N7-V4)/-.7, Y4=(U[c7('옆으로')]/N7-V4)/.7); NAME = ['V1', 'X1', 'Y1', 'V4', 'Xa4', 'Xf4', 'Y4', 'mV1', 'mX1', 'mY1']
@@ -22,7 +22,7 @@ if __name__ == '__main__':
     rng = np.random.default_rng(0); L = [coef(np.array([v[0]], float), v[1], v[2])[0] for v in SOL.values()]
     for sh in ((1, 1, 1, 1), (1, 1, 0, 0), (0, 0, 1, 1), (1, 0, 1, 0), (1, 0, 0, 0), (0, 0, 1, 0), (1, .5, .5, .2), (.5, .2, 1, .5)):
         for qx, qy in ((0, 0), (.3, 0), (-.3, 0), (0, .3), (0, -.3)): L.append(coef(np.array([sh], float)*100, qx, qy)[0])
-    L = np.array(L, np.float32); o = {}; RES = json.load(open(H.parent/'results_2m/fea_body.json', encoding='utf8'))['칸 3.0 mm 고침: 카본다리']['경우']; CHK = {}
+    L = np.array(L, np.float32); o = {}; RES = json.load(open(H.parent/'results_2m/fea_body.json', encoding='utf8'))['칸 3.0 mm 고침: '+FB.VAR]['경우']; CHK = {}
     for rn, rf in FB.REG.items():
         m = np.where(free & rf(P))[0]; mir = cKDTree(P).query(P[m]*my)[1]; pk = {0: set(), 1: set()}
         for l in L:
@@ -43,4 +43,4 @@ if __name__ == '__main__':
         a, k = key.split('|'); CHK[key] = {}
         for (c, _), l in zip(SOL.items(), L): r = RES[c]; t = r['부위'][a][k]['MPa'] if a in r['부위'] else r['이음12_접착' if '1-2' in a else '이음23_접착'][a[7:]]['MPa']; CHK[key][c] = [round(peak(key, l), 2), t]
         print(key, len(o[key]), list(CHK[key].values()), flush=True)
-    np.savez_compressed(H/'basis.npz', **o); json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻='[겹쳐 되살린 값, 풀어서 얻은 값] MPa', 기저=NAME, 확인=CHK), open(H/'basis_check.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    G_ = FB.VAR.replace('카본다리', ''); np.savez_compressed(H/f'basis{G_}.npz', **o); json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻='[겹쳐 되살린 값, 풀어서 얻은 값] MPa', 기저=NAME, 확인=CHK), open(H/f'basis{G_}_check.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

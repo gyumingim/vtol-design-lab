@@ -16,7 +16,7 @@ def save(name, h, R, extra):
     f = C.ROOT/'results_2m/fea_local.json'; J = json.loads(f.read_text(encoding='utf8')) if f.exists() else {'뜻': __doc__}; J.setdefault(name, {})[f'칸 {h} mm'] = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), git=P['git'], **extra, 경우=R); f.write_text(json.dumps(C.clean(J), ensure_ascii=False, indent=1), encoding='utf8')
 def page(name, g, h, SS, U, nL, si, sl):
     m = g.skin & (g.cov > .6); q = g.pts()[m].astype(np.float32); o = {}
-    for k, S in SS.items(): a, b = C.measure(S[m], nL); o[k] = np.minimum(si/np.maximum(a, .05), sl/np.maximum(b, .05)).astype(np.float32)
+    for k, S in SS.items(): a, b = C.measure(S if S.ndim == 2 else S[m], nL); o[k] = np.minimum(si/np.maximum(a, .05), sl/np.maximum(b, .05)).astype(np.float32)
     pickle.dump(dict(q=q, sf=o), open(C.WORK/f'local_{name}.pkl', 'wb'))
 def show(k, r): print('  ', k, {a: (b['MPa'], b['안전율'], b['자리'], b['한점꼭대기MPa']) for a, b in r.items() if isinstance(b, dict) and 'MPa' in b})
 CASES = list(D['cases'])
@@ -34,7 +34,8 @@ def hub(h):
         for nm, x0, x1, xm, k_ in (('앞', B['x0'], B['xa'], B['x0'], 131), ('뒤', B['xb'], B['x1'], B['x1'], 315)): cm = np.array([(x0+x1)/2, Y, BZ]); F_, M0 = o['허브'][k_]; a, _ = g.bore(0, (Y, BZ), 12.65, x0, x1, F_, M0+np.cross(np.array([xm, Y, BZ])-cm, F_), tol=.5); f = f+a; L[c][nm] = dict(힘N=F_.round(1).tolist(), 입구굽힘Nm=round(float(np.hypot(M0[1], M0[2]))/1e3, 2), 비틀림Nm=round(float(M0[0])/1e3, 2))
         FF.append(f)
     U = g.solve(np.array(FF)); R = {}; SS = {}; ex = lambda x: (dS(x) < 4.5) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2)
-    for c, u in zip(names, U): S = g.stress(u); SS[c] = S; R[c] = dict(하중=L[c], **Q.hot(g, S, (0, 1, 0), ex), 처짐mm=round(float(np.abs(u).max()), 3), 세워뽑으면_층사이=Q.hot(g, S, (1, 0, 0), ex)['층 사이']['안전율']); show(c, R[c]); print('      세워', R[c]['세워뽑으면_층사이'], L[c]['앞']['입구굽힘Nm'], L[c]['뒤']['입구굽힘Nm'])
+    m_ = g.skin & (g.cov > .6)
+    for c, u in zip(names, U): S = g.stress(u); SS[c] = S[m_].astype(np.float32); R[c] = dict(하중=L[c], **Q.hot(g, S, (0, 1, 0), ex), 처짐mm=round(float(np.abs(u).max()), 3), 세워뽑으면_층사이=Q.hot(g, S, (1, 0, 0), ex)['층 사이']['안전율']); show(c, R[c]); print('      세워', R[c]['세워뽑으면_층사이'], L[c]['앞']['입구굽힘Nm'], L[c]['뒤']['입구굽힘Nm'])
     save('붐 허브', h, R, dict(재료='PLA 100 %, 층 = 붐 옆 방향')); page('hub', g, h, SS, U, (0, 1, 0), C.S_IN, C.S_LAY)
 def vblock(h):
     VT = P['VT']; ZT = VT['ZT']; import math; gm = math.radians(VT['G']); g = Q.Grid(*GE['vblock'], h=h, walls=3, rho=.15, name='V 블록'); r = np.hypot(g.P[:, 1], g.P[:, 2]-ZT); k = (np.abs(r-11.2) < .3) & (g.P[:, 0] < VT['x1T']) & (g.P[:, 1]*g.N[:, 1]+(g.P[:, 2]-ZT)*g.N[:, 2] < 0); g.spring(g.P[k], 200*g.W[k]); g.solve_setup(); FF, L = [], {}

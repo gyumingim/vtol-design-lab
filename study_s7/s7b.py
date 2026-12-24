@@ -10,8 +10,8 @@ def basis():
 MB = basis(); SEC = {'코 나사': [0], '배터리': [1, 2], '몸통 1-2': [3], '이음 1-2': [3], '앞 다리': [4], '스파 통': [5], '클램프': [6, 7], '뒤 다리': [7], '몸통 2-3': [8], '이음 2-3': [8], '몸통 4': [10]}
 def kap(m, js): M = {c: max(np.hypot(*MS[c][j]) for j in js) for c in s7.B}; t = max(M.values()); return max(s7.B[c][m]/v for c, v in M.items() if v > .4*t)
 KM = {m: (next(j for s, j in SEC.items() if m[0].startswith(s)), ) for m in s7.MODES if any(m[0].startswith(s) for s in SEC)}; KM = {m: (j, kap(m, j)) for m, (j,) in KM.items()}
-CHK3 = {c: [round(float(max(.24*MS[c][9][0], -.29*MS[c][9][0])+.21*abs(MS[c][9][1])), 2), s7.B[c]['몸통 3', '층 사이']] for c in s7.B if '발' in c and '한 발' not in c or '마찰' in c and '한 발' not in c}; K3 = max([1.]+[b/a for a, b in CHK3.values()])
-HUB = json.load(open(H/'hub_rate.json', encoding='utf8')) if (H/'hub_rate.json').exists() else {'층 사이': 14.1/26.1, '층 안': 45/5.66/26.1, '전단몫': RHO, '출처': '검사자 칸 1.5 mm, 앞으로 0.4 정적 (고치기 전 허브)'}
+CHK3 = {c: [round(float(max(.24*MS[c][9][0], -.29*MS[c][9][0])+.21*abs(MS[c][9][1])), 2), s7.B[c]['몸통 3', '층 사이']] for c in s7.B if '발' in c and '한 발' not in c or '마찰' in c and '한 발' not in c}; K3 = max(([] if s7.GEO else [1.])+[b/a for a, b in CHK3.values()])
+HUB = json.load(open(H/'hub_rate.json', encoding='utf8')) if s7.GEO else {'층 사이': 14.1/26.1, '층 안': 45/5.66/26.1, '전단몫': RHO, '출처': '검사자 칸 1.5 mm, 앞으로 0.4 정적 (고치기 전 허브)'}
 def comb_eq(key, c):      # 층 사이: 당김과 전단을 나눠 당김 세기와 견줄 값으로
     Zk = s7.BS[key]; ZZ = Zk.transpose(1, 0, 2).reshape(10, -1); out = np.empty(len(c), np.float32); st = max(20, 600000//len(Zk))
     for i in range(0, len(c), st): T = (c[i:i+st]@ZZ).reshape(-1, len(Zk), 6); out[i:i+st] = np.sqrt((np.maximum(T[..., 0], 0)**2+RHO**2*(T[..., 4]**2+T[..., 5]**2)).max(1))
@@ -55,4 +55,4 @@ if __name__ == '__main__':
         for x in (30, 22, 20, 16, 11.5): p['median'], p['cov_between_filament_printer'] = x, 0.; r = s7.prob(S, s7.strength(30000, ten=True), False)[0]; o['층 사이 중앙값을 안다면 (부품 안 흩어짐만)'][str(x)] = [r['P1'], r['P100']]
         p['median'], p['cov_between_filament_printer'] = md, cb; Q3 = Q[:30000]; o['민감도'] = {n: list(s7.prob(s, q, False)[0].values())[:2] for n, s, q in (('응력 x 1.3', S*1.3, Q3), ('40 도', S, s7.strength(30000, ten=True, temp=.68)), ('50 도', S, s7.strength(30000, ten=True, temp=.14)), ('층 사이 중앙값 -1 시그마', S, s7.strength(30000, ten=True, shift='층 사이')), ('비관 카본', S, s7.strength(30000, ten=True, carbon='비관')), ('전단 규칙 옛것 (작은 쪽)', S, s7.strength(30000)))}; o['관절 굽힘 Nm 95/99/최대'] = np.percentile(dyn[:, COL['관절']], [95, 99, 100]).round(1).tolist(); o['허브 굽힘 Nm 50/99/최대'] = np.percentile(dyn[:, COL['허브']], [50, 99, 100]).round(1).tolist()
         e = lambda x: f'{x:.2g}'; print('\n==', l, len(S), round(time.time()-T0), '초'); [print(q, {a: ([e(i) for i in b] if isinstance(b, list) else e(b)) for a, b in o[q].items()}) for q in ('정본', *QS)]; [print('  ', x['곳'], x['종류'], e(x['P1']), e(x['P100']), x['응력50_99_최대'], x['세기중앙']) for x in o['부품'][:12]]; print({k: [e(i) for i in v] for q in ('층 사이 중앙값을 안다면 (부품 안 흩어짐만)', '민감도') for k, v in o[q].items()}, o['관절 굽힘 Nm 95/99/최대'], o['허브 굽힘 Nm 50/99/최대'], flush=True)
-    json.dump(O, open(H/'s7b.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=float)
+    json.dump(O, open(H/f's7b{s7.GEO}.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=float)

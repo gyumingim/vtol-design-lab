@@ -1,9 +1,9 @@
 """S7 착지 파손 확률 (방법 = PREREG_S7.md). 새 유한요소 풀이 없음. 새 형상을 다시 풀면 results_2m/fea_*.json 이 바뀌고 이 스크립트만 다시 돌리면 됨.
 python study_s7/beam_table.py; python study_s7/superpos.py <pkl>; python study_s7/basis.py <pkl> 3 --var=카본다리; python study_s7/s7.py -> study_s7/s7.json"""
-import json, datetime, hashlib, pathlib, subprocess, sys, time, numpy as np, pandas as pd
+import os, json, datetime, hashlib, pathlib, subprocess, sys, time, numpy as np, pandas as pd; GEO = os.environ.get('S7_GEO', '')      # 2 = 12-25 고친 형상 (기저 basis2.npz, 몸통 결과 카본다리2, 새 허브)
 H = pathlib.Path(__file__).resolve().parent; R = H.parent; A = R.parent/'vtol-design-lab-aero/study'; J = lambda p: json.load(open(p, encoding='utf8')); T0 = time.time(); NA = 100000; NS = 30000; rng0 = 20261225
-IN = dict(몸통=R/'results_2m/fea_body.json', 작은부품=R/'results_2m/fea_local.json', 보=H/'beam_table.json', 겹침=H/'superpos.json', 기저=H/'basis.npz', 핀=H/'pins.json', 기저확인=H/'basis_check.json', 관절정적=R/'results_2m/fold_land.json', 온기체=R/'results_2m/fea_global.json', 세기=A/'lit/material_priors.json', 착지요약=A/'flight/landing_loads.json', 착지=A/'flight/results/landing_samples.csv.gz', 거친=A/'flight/results/landing_samples_rough.csv.gz')
-FB, FL, BT, SP, PR, LL = (J(IN[k]) for k in ('몸통', '작은부품', '보', '겹침', '세기', '착지요약')); KEY = '칸 3.0 mm 고침: 카본다리'; WP, WN = 1113.1/15.6, 203.6/3      # 짐 있는 / 없는 무게 N (해석이 넣은 발 힘에서)
+IN = dict(몸통=R/'results_2m/fea_body.json', 작은부품=R/'results_2m/fea_local.json', 보=H/'beam_table.json', 겹침=H/'superpos.json', 기저=H/f'basis{GEO}.npz', 핀=H/'pins.json', 기저확인=H/f'basis{GEO}_check.json', 관절정적=R/'results_2m/fold_land.json', 온기체=R/'results_2m/fea_global.json', 세기=A/'lit/material_priors.json', 착지요약=A/'flight/landing_loads.json', 착지=A/'flight/results/landing_samples.csv.gz', 거친=A/'flight/results/landing_samples_rough.csv.gz')
+FB, FL, BT, SP, PR, LL = (J(IN[k]) for k in ('몸통', '작은부품', '보', '겹침', '세기', '착지요약')); KEY = '칸 3.0 mm 고침: 카본다리'+GEO; WP, WN = 1113.1/15.6, 203.6/3      # 짐 있는 / 없는 무게 N (해석이 넣은 발 힘에서)
 ST = '네 발 15.6 g 곧게 + 짐'; F4, F7 = '네 발 15.6 g + %s 끌림 0.4 + 짐', '참고 5 km/h 마찰 0.7 %s (10.6 g) + 짐'; N4, N7 = 15.6*WP, 10.6*WP
 ONE = {'한 발 3 g + 옆 끌림 0.4': 3*WN, '한 발 3 g + 옆 끌림 0.4 + 짐': 3*WP, '참고 한 발 먼저 3.1 g 마찰 0.7 앞으로 + 짐': 3.1*WP, '참고 한 발 먼저 3.1 g 마찰 0.7 옆 + 짐': 3.1*WP}; DIR = ('뒤로', '앞으로', '옆으로')
 c4 = lambda d: F4 % ('옆' if d == '옆으로' else d)
@@ -16,14 +16,15 @@ def flat(x):      # 경우 하나 -> {(곳, 종류): MPa}
     for j, nm in (('이음12_접착', '이음 1-2'), ('이음23_접착', '이음 2-3')):
         for a, b in x.get(j, {}).items(): o[f'{nm} {a}', '접착'] = b.get('MPa', b.get('전단MPa'))
     return o
-B = {c: flat(x) for c, x in FB[KEY]['경우'].items()}; LOC = {}
-for nm in ('붐 허브', 'V 꼬리 가운데 블록', '날개 뿌리 (핀·껍질)', '날개 뿌리 휨 (스파 따라)'): d = FL[nm]; h = min(d, key=lambda s: float(s.split()[1])); LOC[nm] = {c: {(nm, k): v for (_, k), v in flat(x).items()} for c, x in d[h]['경우'].items()}
+B = {c: flat(x) for c, x in FB[KEY]['경우'].items() if '순간' not in c}; LOC = {}
+for nm in ('붐 허브', 'V 꼬리 가운데 블록', '날개 뿌리 (핀·껍질)', '날개 뿌리 휨 (스파 따라)'): d = FL[nm]; h = min(d, key=lambda s: float(s.split()[1])); h = '칸 2.0 mm' if nm == '붐 허브' and not GEO else h; LOC[nm] = {c: {(nm, k): v for (_, k), v in flat(x).items()} for c, x in d[h]['경우'].items()}
 for c in B:
     for d in LOC.values(): B[c].update(d.get(c, {}))
 MODES = sorted(B[ST]); SUBMAP = {'꼬리 쪽 윗면·꼬리관 받침': ['몸통 3', '몸통 4 (꼬리관)'], '뒤 뚜껑 구멍 뒤 모서리': ['몸통 3'], '뒤 뚜껑 구멍 앞 모서리': ['클램프·핀 자리', '스파 통'], '몸통 2-3 이음·뒤 다리 자리': ['뒤 다리 자리', '몸통 2-3 이음'], '배터리 구멍 앞 모서리·코 나사': ['코 나사 자리', '배터리 뚜껑 구멍 둘레'], '핀 구멍·클램프 벽': ['클램프·핀 자리'], '앞 다리 자리': ['앞 다리 자리'], '이음 2-3 위쪽 (뚜껑 테두리)': ['몸통 2-3 이음'], '클램프 앞 뚜껑 테두리': ['클램프·핀 자리'], '이음 1-2 위쪽': ['몸통 1-2 이음 (고리)'], '스파 통 바닥': ['스파 통']}
 fine = {m: 1. for m in MODES}
 for s, cs in FB[KEY]['부분확대'].items():
     for c, hs in cs.items():
+        if '순간' in c: continue
         for (a, k), v in flat(hs[min(hs, key=lambda q: float(q.split()[1]))]).items():
             for t in ([a] if a else SUBMAP[s]):
                 m = (t, k)
