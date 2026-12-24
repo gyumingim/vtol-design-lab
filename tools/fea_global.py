@@ -203,7 +203,7 @@ def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=4e-5, zeta=.03, nm_=60, slide=No
             j = f.key[('f', k)]; d = np.array([LEG[i][0], s*LEG[i][1], ZG])-f.X[j]; gap.append(s*LEG[i][1]*math.tan(math.radians(roll))-LEG[i][0]*math.tan(math.radians(pitch)))
             for ax, L_ in ((2, hs), (0, ht), (1, ht)): h = np.zeros(6*N); e_ = np.eye(3)[ax]; h[6*j+ax] = 1; h[6*j+3:6*j+6] = np.cross(d, e_); L_.append(h)
     gap = np.array(gap); gap -= gap.min()
-    j = f.key[('f', 182.6)]; K[range(6*j, 6*j+6), range(6*j, 6*j+6)] += [1, 1, 1e-3, 1e4, 1e4, 1e4]      # 떠다님 막기 (아주 약함)
+    j = f.key[('f', 182.6)]; K[range(6*j, 6*j+6), range(6*j, 6*j+6)] += [1e-3, 1e-3, 1e-3, 1e4, 1e4, 1e4]      # 떠다님 막기 (아주 약함. 12-25: 옆 1 → 0.001 N/mm, 3 m/s 로 48 mm 미끄러지면 48 N 을 보태고 있었음)
     w2, V = sl.eigh(K, Mm, subset_by_index=[0, nm_-1]); w = np.sqrt(np.maximum(w2, 1e-6)); e = np.zeros(6*N); e[2::6] = 1; pe = V.T@Mm@e; qd = pe*(-v*1e3); q = np.zeros(nm_); Fg = pe*(-G0*1e3); P_ = np.array([V.T@h for h in hs]); T_ = np.array([V.T@h for h in ht]).reshape(4, 2, -1)
     if slide:
         for ax in (0, 1): e = np.zeros(6*N); e[ax::6] = 1; qd = qd+V.T@Mm@e*slide[ax]*1e3

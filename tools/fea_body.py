@@ -54,7 +54,12 @@ def loads(g, case, wt=None):
         if k[0] in 'tv': tail_F += f; tail_M += np.cross(r-T0, f)+m
         elif k == ('f', -30): nose[0] += f; nose[1] += np.cross(r-o_n, f)+m
         elif k[0] == 'f' and case not in LAND: x0, x1 = P['LEG']['front' if r[0] < 200 else 'rear']['pad']; F += g.patch((N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1), f, m, r)
-    if case in LAND or max(SNAP.get(case, {'Fz': [0]})['Fz']) > 1: F += legs(g, case)
+    if case in LAND: F += legs(g, case)
+    if case in SNAP:      # 순간 하중: 끌림 있는 틀 풀이와 없는 틀 풀이를 발마다의 실제 끌림 비로 섞음 (합힘·모멘트가 맞게)
+        sc_ = {}
+        for q_ in SNAP[case]['부분']:
+            if max(q_['Fz']) > 1: SNAP[case].update(q_); F += legs(g, case); [sc_.setdefault(n_, {}).update({b_: sc_.get(n_, {}).get(b_, 0)+o[n_][b_] for b_ in o[n_]}) for n_ in list(o) if n_.startswith('다리 나사')]; [o.pop(n_) for n_ in list(o) if n_.startswith('다리 나사')]
+        o.update(sc_)
     for k, r, m in c['extra']: f = m*a0(r); F += g.patch((N[:, 2] < -.9) & (np.abs(q[:, 0]-202) < 47) & (np.abs(q[:, 1]) < 33) & (q[:, 2] < 14), f, (0, 0, 0), r)      # 짐
     e = (q[:, 0] > 672) & (N[:, 0] < .5); F += g.patch(e, tail_F, tail_M, T0)
     for s_ in (22., 86.): w = (86-66)/64 if s_ == 22 else (66-22)/64; F += g.patch((N[:, 2] > .5) & (np.abs(q[:, 0]-s_) < 10) & (np.abs(q[:, 1]) < 26) & (q[:, 2] < 14), bat[0]*w, bat[1]*0, (s_, 0, 34.))
