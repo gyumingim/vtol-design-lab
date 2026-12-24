@@ -1,8 +1,8 @@
 """S7 착지 파손 확률 (방법 = PREREG_S7.md). 새 유한요소 풀이 없음. 새 형상을 다시 풀면 results_2m/fea_*.json 이 바뀌고 이 스크립트만 다시 돌리면 됨.
-python study_s7/beam_table.py; python study_s7/superpos.py <pkl>; python study_s7/s7.py -> study_s7/s7.json"""
+python study_s7/beam_table.py; python study_s7/superpos.py <pkl>; python study_s7/basis.py <pkl> 3 --var=카본다리; python study_s7/s7.py -> study_s7/s7.json"""
 import json, datetime, hashlib, pathlib, subprocess, sys, time, numpy as np, pandas as pd
-H = pathlib.Path(__file__).resolve().parent; R = H.parent; A = R.parent/'vtol-design-lab-aero/study'; J = lambda p: json.load(open(p, encoding='utf8')); T0 = time.time(); NA = 100000; rng0 = 20261225
-IN = dict(몸통=R/'results_2m/fea_body.json', 작은부품=R/'results_2m/fea_local.json', 보=H/'beam_table.json', 겹침=H/'superpos.json', 세기=A/'lit/material_priors.json', 착지요약=A/'flight/landing_loads.json', 착지=A/'flight/results/landing_samples.csv.gz', 거친=A/'flight/results/landing_samples_rough.csv.gz')
+H = pathlib.Path(__file__).resolve().parent; R = H.parent; A = R.parent/'vtol-design-lab-aero/study'; J = lambda p: json.load(open(p, encoding='utf8')); T0 = time.time(); NA = 100000; NS = 30000; rng0 = 20261225
+IN = dict(몸통=R/'results_2m/fea_body.json', 작은부품=R/'results_2m/fea_local.json', 보=H/'beam_table.json', 겹침=H/'superpos.json', 기저=H/'basis.npz', 기저확인=H/'basis_check.json', 관절정적=R/'results_2m/fold_land.json', 온기체=R/'results_2m/fea_global.json', 세기=A/'lit/material_priors.json', 착지요약=A/'flight/landing_loads.json', 착지=A/'flight/results/landing_samples.csv.gz', 거친=A/'flight/results/landing_samples_rough.csv.gz')
 FB, FL, BT, SP, PR, LL = (J(IN[k]) for k in ('몸통', '작은부품', '보', '겹침', '세기', '착지요약')); KEY = '칸 3.0 mm 고침: 카본다리'; WP, WN = 1113.1/15.6, 203.6/3      # 짐 있는 / 없는 무게 N (해석이 넣은 발 힘에서)
 ST = '네 발 15.6 g 곧게 + 짐'; F4, F7 = '네 발 15.6 g + %s 끌림 0.4 + 짐', '참고 5 km/h 마찰 0.7 %s (10.6 g) + 짐'; N4, N7 = 15.6*WP, 10.6*WP
 ONE = {'한 발 3 g + 옆 끌림 0.4': 3*WN, '한 발 3 g + 옆 끌림 0.4 + 짐': 3*WP, '참고 한 발 먼저 3.1 g 마찰 0.7 앞으로 + 짐': 3.1*WP, '참고 한 발 먼저 3.1 g 마찰 0.7 옆 + 짐': 3.1*WP}; DIR = ('뒤로', '앞으로', '옆으로')
@@ -54,19 +54,54 @@ VF = lift14()
 def fv(v): x, y = VF; return np.where(v < x[0], y[0]*np.maximum(v, .2)/x[0], np.interp(v, x, y))
 def land(f, v14=False, kv=1., kmu=1.):
     d = pd.read_csv(IN[f]); n0 = len(d); d = d[d.foot_peak_N > 0]; v = d.v_down.values*kv; k = fv(np.full(len(v), 1.4))/fv(d.v_down.values) if v14 else fv(v)/fv(d.v_down.values); v = np.full(len(v), 1.4) if v14 else v; g = lambda *c: d[list(c)].values; I = []
-    for ff, b in ((g('F_FR', 'F_FL', 'F_RR', 'F_RL'), g('Fx_body', 'Fy_body', 'Fz_body')), (g('f1_FR', 'f1_FL', 'f1_RR', 'f1_RL'), g('f1_Fx', 'f1_Fy', 'f1_Fz'))): n = np.maximum(np.abs(b[:, 2]), 1); I.append((np.maximum(ff, 0)*k[:, None], np.clip(-b[:, 0]/n, -1, 1)*kmu, np.abs(b[:, 1])/n*kmu))
+    for ff, b in ((g('F_FR', 'F_FL', 'F_RR', 'F_RL'), g('Fx_body', 'Fy_body', 'Fz_body')), (g('f1_FR', 'f1_FL', 'f1_RR', 'f1_RL'), g('f1_Fx', 'f1_Fy', 'f1_Fz'))): n = np.maximum(np.abs(b[:, 2]), 1); I.append((np.maximum(ff, 0)*k[:, None], np.clip(-b[:, 0]/n, -1, 1)*kmu, np.clip(b[:, 1]/n, -1, 1)*kmu))
     return dict(v=v, I=I, tilt=np.maximum(np.abs(d.pitch_rel_deg.values), np.abs(d.roll_rel_deg.values)), 안닿음=n0-len(d), k=k)
-def stress(L, opt='지금'):
+def dafmax(t): a = np.max([tube('지금', w, t) for w in ('곧게', '옆', '앞', '뒤')], 0); b = np.max([SS[f'지금|{w}'][t]*gg('지금', w)*BT['총N'] for w in ('곧게', '옆', '앞', '뒤')], 0); return np.maximum(1, a/b)
+DAF2 = dafmax(SPAR); BS = dict(np.load(IN['기저'])); CHK = J(IN['기저확인'])['확인']; FS, GS = J(IN['관절정적'])['정적'], J(IN['온기체'])['경우']; VOI = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
+HOLD = [c4(d) for d in DIR]      # 기저에 안 쓴 경우 -> 모자란 만큼 곱함
+def short(key): q = CHK[key]; t = max(q[c][1] for c in q); return max([1.]+[q[c][1]/max(q[c][0], 1e-6) for c in HOLD if q[c][1] > .3*t])
+KB = {k: short(k) for k in CHK}
+def kappa(m):      # 푼 착지 경우의 응력 / 정적 관절 굽힘 (N m) 또는 / 정적 꼬리관 응력 (MPa) 의 최대
+    if '허브' in m[0]: q = {c: max(FS[c].values()) for c in B if '끌림' in c or '곧게' in c or '마찰' in c}
+    else: q = {c: GS[c]['관'][TAIL][0] for c in B if '끌림' in c or '곧게' in c or '마찰' in c}
+    t = max(q.values()); return max(B[c][m]/v for c, v in q.items() if v > .25*t)
+TAILM = [m for m in MODES if m[0].startswith(('몸통 3', '몸통 4', 'V 꼬리')) or '허브' in m[0]]; KA = {m: kappa(m) for m in TAILM}
+def coef(f, qx, qy): a, b, r, D = f[:, 0], f[:, 1], (f[:, 2]+f[:, 3])/2, (f[:, 2]-f[:, 3])/2; return np.stack([a-r+D, qx*(a-r+D), qy*(a-r+D), 4*r, 4*r*np.maximum(qx, 0), 4*r*np.minimum(qx, 0), 4*r*qy, b-r-D, qx*(b-r-D), qy*(-b+r+D)], 1).astype(np.float32)
+def comb(key, c):      # 착지마다 되살린 텐서의 최대 응력
+    Z = BS[key]; n = BS.get(key+'|n'); out = np.empty(len(c), np.float32); ZZ = Z.transpose(1, 0, 2).reshape(10, -1); st = max(20, 600000//len(Z))
+    for i in range(0, len(c), st):
+        T = (c[i:i+st]@ZZ).reshape(-1, len(Z), 6)
+        if n is None:
+            if key.endswith('층 안'): out[i:i+st] = (np.abs((T[..., 1]+T[..., 2])/2)+np.hypot((T[..., 1]-T[..., 2])/2, T[..., 3])).max(1)
+            else: x = T[..., 0]/2; out[i:i+st] = (x+np.sqrt(x*x+T[..., 4]**2+T[..., 5]**2)).max(1)
+        else:
+            t = [sum(T[..., k]*n[:, b if a == j else a] for k, (a, b) in enumerate(VOI) if j in (a, b)) for j in range(3)]; x = sum(t[j]*n[:, j] for j in range(3)); q = np.sqrt(np.maximum(sum(t[j]**2 for j in range(3))-x*x, 0)); out[i:i+st] = (x/2+np.hypot(x/2, q)).max(1)
+    return out
+def stress(L, opt='지금'):      # 추가 1 의 방법
+    v = L['v']; o, fold, (jo, tl) = stress_old(L, opt, True); D = np.interp(v, V, DAF2)
+    for j, m in enumerate(MODES):
+        key = '|'.join(m); s = np.zeros(len(v))
+        if key in KB or m[0] == '이음 2-3 맞춤 봉':
+            for F, qx, qy in L['I']:
+                G = F.copy(); G[:, 2:] = F[:, 2:].max(1)[:, None]
+                for f in (F, G): c = coef(f, qx, qy); s = np.maximum(s, comb(key, c)*KB[key] if key in KB else np.abs(c@BS['맞춤 봉']).max(1)/(4*np.pi*float(BS['봉 길이'])))
+            s = s*D*fine[m]
+        if m in KA: s = np.maximum(s, KA[m]*(jo if '허브' in m[0] else tl)*fine[m])
+        if s.any(): o[:, j] = s
+        else: o[:, j] *= D/np.interp(v, V, DAF[grp(m)])      # 볼록 한계 그대로 (날개 뿌리, 뚜껑), 흔들림 비만 바꿈
+    return o, fold
+def stress_old(L, opt='지금', extra=False):
     v = L['v']; o = np.zeros((len(v), len(ALL)), np.float32); D = {a: np.interp(v, V, q) for a, q in DAF.items()}; fold = np.zeros(len(v))
-    for F, qx, qy in L['I']:
-        mn, mx = F.min(1), F.max(1); ex = F-mn[:, None]
+    TL = np.zeros(len(v))
+    for F, qx, qy_ in L['I']:
+        qy = np.abs(qy_); mn, mx = F.min(1), F.max(1); ex = F-mn[:, None]
         for j, m in enumerate(MODES): r0, sl, r1 = RT[m]; g = grp(m); r4 = r0+np.maximum(qx, 0)*sl[0]+np.maximum(-qx, 0)*sl[1]+qy*sl[2]; s = np.maximum(4*mn*r4+(ex[:, :2].sum(1)+ex[:, 2:].sum(1)*KR[g])*r1, 4*mx*r4)*D[g]*fine[m]*CB[m]*KSUP; o[:, j] = np.maximum(o[:, j], s)
         for j, m in enumerate(LG, len(MODES)): r0, a, b = LG[m]; f = F[:, :2].max(1) if '앞' in m[0] else F[:, 2:].max(1) if '뒤' in m[0] else mx; o[:, j] = np.maximum(o[:, j], f*(r0+np.abs(qx)*a+qy*b)*KSUP)
         def tb(t):
             ip = lambda w: np.interp(v, V, tube(opt, w, t))*np.maximum(v/V[-1], 1); s0 = ip('곧게'); base = np.maximum.reduce([ip(w) for w in ('곧게', '옆', '앞', '뒤')]); tl_ = np.maximum.reduce([ip(w) for w in ('옆 기울+5', '옆 기울-5', '앞, 뒤먼저5', '뒤, 앞먼저5')]); return s0+np.maximum(qx, 0)/.5*np.maximum(ip('뒤')-s0, 0)+np.maximum(-qx, 0)/.5*np.maximum(ip('앞')-s0, 0)+qy/.5*np.maximum(ip('옆')-s0, 0)+np.maximum(tl_-base, 0)*L['tilt']/5
         for j, t in enumerate(CT, len(MODES)+len(LG)): o[:, j] = np.maximum(o[:, j], tb(t))
-        fold = np.maximum(fold, np.maximum(tb('관절 앞'), tb('관절 뒤'))/BT['관절_Nm_당_MPa'])
-    return o, fold
+        fold = np.maximum(fold, np.maximum(tb('관절 앞'), tb('관절 뒤'))/BT['관절_Nm_당_MPa']); TL = np.maximum(TL, tb(TAIL))
+    return (o, fold, (fold, TL)) if extra else (o, fold)
 ln = lambda c: np.sqrt(np.log(1+c*c)); CARB = {'정본': 300, '비관': 200, '낙관': 600}
 MAT = {'층 안': 'inlayer_tension_MPa', '층 사이': 'interlayer_tension_MPa', '전단': 'interlayer_shear_MPa', '접착': 'epoxy_PLA_pull_off_MPa'}
 def strength(n, corr='정본', carbon='정본', temp=1., shift=None, noscat=(), ten=False, seed=0):
@@ -93,24 +128,25 @@ def prob(S, Q, ci=True, boot=200):
         o['표본밖_착지_위쪽'] = 3/nL
     return o, dict(P1=pj.mean(0), P100=f100(pj).mean(0))
 if __name__ == '__main__':
-    O = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), git=subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=R, capture_output=True, text=True).stdout.strip(), 뜻=__doc__, 입력={k: hashlib.sha256(p.read_bytes()).hexdigest()[:12] for k, p in IN.items()}, 기체수=NA, 겹침오차_최대=sup, 겹침배수=KSUP, 흔들림={a: dict(zip(map(str, V), q.round(2))) for a, q in DAF.items()}, 뒤한발비={k: round(v, 2) for k, v in KR.items()}, 볼록확인={'|'.join(m): round(v, 2) for m, v in UND.items() if v > 1.05}, 잔칸비={'|'.join(m): round(v, 2) for m, v in fine.items() if v > 1}, 속도별힘=VF.tolist())
+    O = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), git=subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=R, capture_output=True, text=True).stdout.strip(), 뜻=__doc__, 입력={k: hashlib.sha256(p.read_bytes()).hexdigest()[:12] for k, p in IN.items()}, 기체수=NA, 겹침오차_최대=sup, 겹침배수=KSUP, 흔들림={a: dict(zip(map(str, V), q.round(2))) for a, q in DAF.items()}, 흔들림_쓴값=dict(zip(map(str, V), DAF2.round(2))), 겹침모자람배수={k: round(v, 2) for k, v in KB.items()}, 비례계수={'|'.join(k): round(v, 3) for k, v in KA.items()}, 볼록확인={'|'.join(m): round(v, 2) for m, v in UND.items() if v > 1.05}, 잔칸비={'|'.join(m): round(v, 2) for m, v in fine.items() if v > 1}, 속도별힘=VF.tolist())
     LS = {'표본 착지': land('착지'), '거친 착지': land('거친'), '1.4 m/s (비율로 키움)': land('착지', v14=True)}; Q = {k: strength(NA, **a) for k, a in {'정본': {}, '비관 카본': dict(carbon='비관'), '낙관 카본': dict(carbon='낙관'), '모두 독립': dict(corr='독립'), '모두 완전상관': dict(corr='상관')}.items()}; O['결과'] = {}
     for l, L in LS.items():
         o = O['결과'][l] = dict(착지수=len(L['v']), 안닿음=L['안닿음']); S, fold = stress(L); S2, fold2 = stress(L, '보강 +27 g')
         for k, q in Q.items(): o[k], pp = prob(S, q); (o.update(부품=sorted([dict(곳=m[0], 종류=m[1], P1=float(a), P100=float(b), 응력99=round(float(np.percentile(s, 99)), 2), 응력최대=round(float(s.max()), 2), 세기중앙=round(float(np.median(q[:, j])), 1), 잠정=bool(PROV(m))) for j, (m, a, b, s) in enumerate(zip(ALL, pp['P1'], pp['P100'], S.T))], key=lambda x: (-x['P1'], x['세기중앙']/max(x['응력최대'], .01)))) if k == '정본' else None)
         np_ = [j for j, m in enumerate(ALL) if not PROV(m)]; o['잠정 부품 뺀 전체'], _ = prob(S[:, np_], Q['정본'][:, np_]); o['스파 보강'] = {k: prob(S2, Q[k])[0] for k in ('정본', '비관 카본')}; js = ALL.index((SPAR, '카본')); o['스파만'] = {f'{n}|{k}': dict(zip(('P1', 'P100'), (float(x[0]) for x in prob(s[:, [js]], Q[k][:, [js]], False)[1].values()))) for n, s in (('지금', S), ('보강', S2)) for k in ('정본', '비관 카본', '낙관 카본')}; o['스파응력'] = {n: np.percentile(s[:, js], [50, 95, 99, 100]).round(1).tolist() for n, s in (('지금', S), ('보강', S2))}
         r = np.random.default_rng(3); mx = fold[r.integers(0, len(fold), (20000, 100))].max(1); bs = np.percentile(fold[r.integers(0, len(fold), (300, len(fold)))], [95, 99], axis=1); o['접이 이음 필요 굽힘 Nm'] = {'착지 1회 95/99/최대': [round(float(x), 1) for x in np.percentile(fold, [95, 99, 100])], '1회 99 % 의 95 % 구간': np.percentile(bs[1], [2.5, 97.5]).round(1).tolist(), '100회 중 최대 95/99': np.percentile(mx, [95, 99]).round(1).tolist()}
-        base = o['정본']; se = {}
+        o['첫 방법 (못 씀)'] = prob(stress_old(L)[0], Q['정본'][:5000], False)[0]; se = {}; q0 = Q['정본'][:NS]; 
         def sens(k, s, q): p = prob(s, q, False)[0]; se[k] = dict(P1=p['P1'], P100=p['P100'])
-        for k in ('층 안', '층 사이', '접착', '카본'): sens(f'{k} 중앙값 -1 시그마', S, strength(NA, shift=k)); sens(f'{k} 흩어짐 없앰', S, strength(NA, noscat=(k,)))
-        sens('응력 x 1.3', S*1.3, Q['정본']); sens('응력 x 0.8', S*.8, Q['정본']); sens('40 도', S, strength(NA, temp=.68)); sens('50 도', S, strength(NA, temp=.14)); sens('층 사이 = 당김 세기만', S, strength(NA, ten=True))
-        if '1.4' not in l: f = '착지' if '표본' in l else '거친'; sens('내려오는 속도 x 1.2', stress(land(f, kv=1.2))[0], Q['정본'])
-        sens('마찰 x 1.4', stress(land('거친' if '거친' in l else '착지', v14='1.4' in l, kmu=1.4))[0], Q['정본']); o['민감도'] = dict(sorted(se.items(), key=lambda t: -t[1]['P1'])); print(l, round(time.time()-T0), '초', flush=True)
+        sens('기준 (뽑기 30000)', S, q0)
+        for k in ('층 안', '층 사이', '접착', '카본'): sens(f'{k} 중앙값 -1 시그마', S, strength(NS, shift=k)); sens(f'{k} 흩어짐 없앰', S, strength(NS, noscat=(k,)))
+        sens('응력 x 1.3', S*1.3, q0); sens('응력 x 0.8', S*.8, q0); sens('40 도', S, strength(NS, temp=.68)); sens('50 도', S, strength(NS, temp=.14)); sens('층 사이 = 당김 세기만', S, strength(NS, ten=True))
+        if '1.4' not in l: f = '착지' if '표본' in l else '거친'; sens('내려오는 속도 x 1.2', stress(land(f, kv=1.2))[0], q0)
+        sens('마찰 x 1.4', stress(land('거친' if '거친' in l else '착지', v14='1.4' in l, kmu=1.4))[0], q0); o['민감도'] = dict(sorted(se.items(), key=lambda t: -t[1]['P1'])); print(l, round(time.time()-T0), '초', flush=True)
         json.dump(O, open(H/'s7.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=lambda x: x.item() if hasattr(x, 'item') else str(x))
     e = lambda x: f'{x:.2g}'
-    print({k: O[k] for k in ('겹침배수', '흔들림', '뒤한발비', '볼록확인', '잔칸비', '속도별힘')})
+    print({k: O[k] for k in ('겹침배수', '흔들림_쓴값', '겹침모자람배수', '비례계수', '속도별힘')})
     for l, o in O['결과'].items():
         print('\n==', l, o['착지수'])
-        for k in [*Q, '잠정 부품 뺀 전체']: print(k, {a: ([e(i) for i in b] if isinstance(b, list) else e(b)) for a, b in o[k].items()})
+        for k in [*Q, '잠정 부품 뺀 전체', '첫 방법 (못 씀)']: print(k, {a: ([e(i) for i in b] if isinstance(b, list) else e(b)) for a, b in o[k].items()})
         for p in o['부품'][:14]: print('  ', p['곳'], p['종류'], e(p['P1']), e(p['P100']), p['응력99'], p['응력최대'], p['세기중앙'], '잠정' if p['잠정'] else '')
         print('보강', {k: (e(b['P1']), e(b['P100'])) for k, b in o['스파 보강'].items()}, {k: (e(b['P1']), e(b['P100'])) for k, b in o['스파만'].items()}, o['스파응력']); print('접이', o['접이 이음 필요 굽힘 Nm']); print('민감도', {k: (e(b['P1']), e(b['P100'])) for k, b in o['민감도'].items()})
