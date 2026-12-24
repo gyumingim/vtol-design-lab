@@ -60,13 +60,21 @@ class Grid:
         return i, np.clip((p-g.cx[i])*2/g.h, -1.05, 1.05)
     def spring(g, p, k, dirs=None):      # 점마다 바닥 스프링 k N/mm (dirs 있으면 그 방향만)
         i, s = g.locate(p); N = shp(s)[0]; k = np.broadcast_to(k, len(p)).astype(float); D = np.eye(3)[None]*k[:, None, None] if dirs is None else np.einsum('n,ni,nj->nij', k, dirs, dirs); g.extra.append((i, N, D))
-    def solve_setup(g, void=2e-5):
+    def solve_setup(g, void=2e-5, raw=False):
         t0 = time.time(); iu = np.triu_indices(60); Ke = (g.Ee.astype(float)+void*g.E)@g.base(C.C0)
         for m, tb in enumerate(g.tubes):
             c = np.where((g.tb == m+1).any(1))[0]; Ke[c] += (g.tb[c] == m+1).astype(float)@g.base(C.cf(tb[0]))
         for i, N, D in g.extra:
             for a in range(0, len(i), 5000): s = slice(a, a+5000); Q = np.einsum('ma,mxy,mb->maxby', N[s], D[s], N[s]).reshape(-1, 60, 60); np.add.at(Ke, i[s], Q[:, iu[0], iu[1]])
-        d = (g.con[:, :, None]*3+np.arange(3)).reshape(-1, 60); a, b = d[:, iu[0]].astype(np.int32), d[:, iu[1]].astype(np.int32); A = sp.coo_matrix((Ke.ravel(), (np.minimum(a, b).ravel(), np.maximum(a, b).ravel())), shape=(3*g.nn,)*2).tocsr(); A.sum_duplicates(); del Ke, a, b; g.S = C.Solver(A); print(f'  분해 {3*g.nn} 자유도, {time.time()-t0:.0f}s, 남은 RAM {C.psutil.virtual_memory().available/2**30:.0f} GB', flush=True); return g
+        d = (g.con[:, :, None]*3+np.arange(3)).reshape(-1, 60); a, b = d[:, iu[0]].astype(np.int32), d[:, iu[1]].astype(np.int32); A = sp.coo_matrix((Ke.ravel(), (np.minimum(a, b).ravel(), np.maximum(a, b).ravel())), shape=(3*g.nn,)*2).tocsr(); A.sum_duplicates(); del Ke, a, b
+        if raw: return A
+        if getattr(g, 'mate', None) is not None:      # 나사로만 묶인 다른 부품 (뚜껑): 나사마다 두 쪽 자리의 평균 변위를 스프링으로 이음 (면끼리는 안 닿는다고 봄 = 나쁜 쪽)
+            L = g.mate; B = L.solve_setup(raw=True); n0 = 3*g.nn; T = []; g.tl = []
+            for pa, wa, pb, wb, k in g.ties:
+                va = np.bincount(g.con[(i := g.locate(pa))[0]].ravel(), (shp(i[1])[0]*wa[:, None]/wa.sum()).ravel(), minlength=g.nn); vb = np.bincount(L.con[(i := L.locate(pb))[0]].ravel(), (shp(i[1])[0]*wb[:, None]/wb.sum()).ravel(), minlength=L.nn); na, nb = np.where(va)[0], np.where(vb)[0]; g.tl.append((na, va[na], nb, vb[nb], np.asarray(k, float)))
+                for a in range(3): d = np.r_[na*3+a, n0+nb*3+a]; v = np.r_[va[na], -vb[nb]]; M = np.triu(np.outer(v, v)*k[a]); r, c = np.nonzero(M); T.append((d[r], d[c], M[r, c]))
+            N = n0+3*L.nn; A = A.tocoo(); B = B.tocoo(); A = sp.coo_matrix((np.concatenate([A.data, B.data]+[t[2] for t in T]), (np.concatenate([A.row, B.row+n0]+[t[0] for t in T]), np.concatenate([A.col, B.col+n0]+[t[1] for t in T]))), shape=(N, N)).tocsr(); A.sum_duplicates()
+        g.S = C.Solver(A); print(f'  분해 {3*g.nn} 자유도, {time.time()-t0:.0f}s, 남은 RAM {C.psutil.virtual_memory().available/2**30:.0f} GB', flush=True); return g
     def fpoint(g, p, f):      # 점 힘 (m, 3) -> 마디 힘
         i, s = g.locate(np.atleast_2d(p)); N = shp(s)[0]; F = np.zeros((g.nn, 3)); np.add.at(F, g.con[i], N[..., None]*np.atleast_2d(f)[:, None]); return F
     def patch(g, mask, F, Mo, o):      # 겉면 점 무리에 합힘 F, 점 o 둘레 합모멘트 Mo 를 고르게
@@ -77,7 +85,11 @@ class Grid:
         a0, a1 = A[k].min()-.1, A[k].max()+.1; am = (a0+a1)/2; L = a1-a0; a = A[k]-am; F = np.asarray(F, float); F = F-e*(F@e); ql = F[None]/L+12*np.cross(Mo, e)[None]*a[:, None]/L**3; u = d[k]/rr[k][:, None]; act = np.clip((u*ql).sum(1), 0, None); nb = max(6, int(L/3)); b = np.minimum(((a+L/2)/L*nb).astype(int), nb-1); s = np.bincount(b, g.W[k]*act*act/np.maximum((ql**2).sum(1), 1e-12), minlength=nb); f = u*(act*g.W[k]/np.maximum(s[b], 1e-9)*(L/nb))[:, None]; return g.fpoint(g.P[k], f), f.sum(0)
     def body(g, rho, acc):      # 자기 무게 (kg/mm3 x 덮음) x 가속도 (N/kg)
         N = shp(g.sub)[0]; w = np.bincount(g.con.ravel(), (g.cov@N*rho*g.d**3).ravel(), minlength=g.nn); return w[:, None]*np.asarray(acc, float)[None]
-    def solve(g, F): F = np.asarray(F).reshape(-1, 3*g.nn) if np.ndim(F) != 2 or np.shape(F)[1] == 3 else F; return g.S(F.reshape(-1, 3*g.nn).T).T.reshape(-1, g.nn, 3)
+    def solve(g, F):
+        F = (np.asarray(F).reshape(-1, 3*g.nn) if np.ndim(F) != 2 or np.shape(F)[1] == 3 else F).reshape(-1, 3*g.nn); L = getattr(g, 'mate', None)
+        if L is None: return g.S(F.T).T.reshape(-1, g.nn, 3)
+        U = g.S(np.hstack([F, np.zeros((len(F), 3*L.nn))]).T).T.reshape(len(F), -1, 3); g.Um = U[:, g.nn:]; U = U[:, :g.nn]
+        g.tf = np.array([[k*(vb@ul[nb]-va@u[na]) for na, va, nb, vb, k in g.tl] for u, ul in zip(U, g.Um)]); return U      # tf = 나사마다 뚜껑이 몸통에 주는 힘 (경우, 나사, 3)
     def stress(g, u, cells=None):      # 작은 칸마다 응력 (c, n^3, 6) MPa. 출력 재료만 (카본 0)
         cells = np.arange(len(g.ck)) if cells is None else cells; B = np.einsum('ab,sbi->sai', C.C0, _B(shp(g.sub)[1]*2/g.h)); return (np.einsum('sai,ci->csa', B, u[g.con[cells]].reshape(len(cells), 60), optimize=True)*g.E).astype(np.float32)
 def _B(d):

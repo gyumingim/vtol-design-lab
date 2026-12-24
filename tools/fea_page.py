@@ -25,12 +25,12 @@ def put(name, V, F, ch, sf):      # sf = f(경우, V) → 안전율 배열 또�
     for c, _ in CASES:
         s = sf(c, V) if sf else None; SFV[c].append(np.full(len(V), np.nan) if s is None else s); UV[c].append(move(V, ch, D['cases_u'][c]))
 E = {c: D['cases'][c]['E'] for c, _ in CASES}; EL = D['el']
-def beam_sf(pre, D_, I, A, lim, ax, s=None):      # 관: 가까운 요소의 굽힘 응력
+def beam_sf(pre, D_, I, A, lim, ax, s=None, inn=None):      # 관: 가까운 요소의 굽힘 응력
     ids = [i for i, (a, b, n) in enumerate(EL) if n.startswith(pre) and (s is None or XN[a][1]*s > 0)]
     def f(c, V):
         o = np.zeros(len(V)); 
         for i in ids:
-            a, b, _ = EL[i]; x0, x1 = XN[a][ax], XN[b][ax]; k = (V[:, ax] >= min(x0, x1)-1) & (V[:, ax] <= max(x0, x1)+1); fa, fb = E[c][i]; t = (V[k, ax]-x0)/(x1-x0); M = np.hypot((1-t)*fa[4]+t*fb[4], (1-t)*fa[5]+t*fb[5]); o[k] = np.maximum(o[k], M*D_/2/I+abs(fa[0])/A)
+            a, b, _ = EL[i]; x0, x1 = XN[a][ax], XN[b][ax]; k = (V[:, ax] >= min(x0, x1)-1) & (V[:, ax] <= max(x0, x1)+1); fa, fb = E[c][i]; t = (V[k, ax]-x0)/(x1-x0); M = np.hypot((1-t)*fa[4]+t*fb[4], (1-t)*fa[5]+t*fb[5]); w = inn is not None and max(abs(x0), abs(x1)) <= inn[0]+1; o[k] = np.maximum(o[k], M*D_/2/(I+(inn[1] if w else 0))+abs(fa[0])/(A+(inn[2] if w else 0)))      # inn = 속 보강관 (끝까지 거리, I, A)
         return lim/np.maximum(o, .5)
     return f
 def wing_sf(side):      # 껍질: 굽힘 (나란한 몫) + 비틀림 전단 → 층 사이
@@ -49,14 +49,14 @@ def field(pk, sfname, mir=False):      # 부품 유한요소 결과
 def rigid(V, U):      # 온몸이 통째로 움직인 몫 (받침 없는 계산이라 뜻 없음) 을 몸통 기준으로 뺌
     k = np.zeros(len(V), bool); [k.__setitem__(slice(p['v0'], p['v0']+p['n']), True) for p in PARTS if p['name'].startswith('몸통 조각')]; o = V[k].mean(0); r = V-o; J = np.zeros((len(V), 3, 6)); J[:, 0, 0] = J[:, 1, 1] = J[:, 2, 2] = 1; J[:, 0, 4], J[:, 0, 5], J[:, 1, 3], J[:, 1, 5], J[:, 2, 3], J[:, 2, 4] = r[:, 2], -r[:, 1], -r[:, 2], r[:, 0], r[:, 1], -r[:, 0]; s = np.linalg.lstsq(J[k].reshape(-1, 6), U[k].ravel(), rcond=None)[0]; return U-J@s
 def main():
-    global nv; D['cases_u'] = D['u']; bp = pickle.load(open(sorted(C.WORK.glob('body_*.pkl'))[-1], 'rb'))['page']; I = lambda D_, d: math.pi/64*(D_**4-d**4); A = lambda D_, d: math.pi/4*(D_**2-d*d)
+    global nv; D['cases_u'] = D['u']; bp = pickle.load(open((sorted(C.WORK.glob('var_최종.pkl')) or sorted(C.WORK.glob('body_*.pkl')))[-1], 'rb'))['page']; I = lambda D_, d: math.pi/64*(D_**4-d**4); A = lambda D_, d: math.pi/4*(D_**2-d*d)
     bf = lambda c, V: near(bp[c][0], bp[c][1], V)
     for i in range(4): put(f'몸통 조각 {i+1}', *deci(*GE[f'fp{i+1}'], 10, .2), bodyc, bf)
-    put('배터리 윗뚜껑 (계산 안 함)', *deci(*GE['lid'], 30), bodyc, None); put('코 연장 고리 (계산 안 함)', *deci(*GE['nring'], 30), bodyc, None)
+    put('뒤 뚜껑 (나사 10개로 묶음, 색 없음: 안전율 4.4 이상)', *deci(*GE['hatch'], 12, .1), bodyc, None); put('배터리 윗뚜껑 (계산 안 함)', *deci(*GE['lid'], 30), bodyc, None); put('코 연장 고리 (계산 안 함)', *deci(*GE['nring'], 30), bodyc, None)
     nz = {'당김 3.8 g + 앞 모터': '당김 3.8 g + 앞 모터', '하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)': '하드 랜딩 15.6 g + 옆 2 g (고르게 = 나쁜 쪽)', 'V 꼬리 피치 100 km/h + 3.8 g': '당김 3.8 g + 앞 모터'}
     for n, k in (('모터 어댑터 32', 'adapter'), ('코 플러그 19', 'plug')): put(n, *deci(*GE[k], 9), bodyc, field(load(k), lambda c: nz.get(sub_(c))))
     put('앞 모터', *tube((-81.75, 0, p['trZ']), (-38.75, 0, p['trZ']), 43, 24, 60), bodyc, None)
-    X, Z = p['sparX'], p['sparZ']; put('안쪽 스파 Ø20/18', *tube((X, -405, Z), (X, 405, Z), 20), wing, beam_sf('안쪽 스파', 20, I(20, 18), A(20, 18), 200, 1)); hb = load('hub'); vb = load('vblock')
+    X, Z = p['sparX'], p['sparZ']; SL = FG.SLEEVE; put('안쪽 스파 Ø20/18 + 속 보강관 Ø18/14', *tube((X, -405, Z), (X, 405, Z), 20), wing, beam_sf('안쪽 스파', 20, I(20, 18), A(20, 18), 200, 1, inn=(SL['half'], I(18, SL['d']), A(18, SL['d'])))); hb = load('hub'); vb = load('vblock')
     for s, n in ((1, '오른쪽'), (-1, '왼쪽')):
         q = 'R' if s > 0 else 'L'; put(f'날개 {n}', *deci(*GE['wing'+q], 40, .2), wing, wing_sf(s)); put(f'에일러론 {n} (계산 안 함)', *deci(*GE['ail'+q], 60), wing, None); put(f'바깥 스파 Ø14/12 {n}', *tube((X, s*408, Z), (X, s*905, Z), 14), wing, beam_sf('바깥 스파', 14, I(14, 12), A(14, 12), 200, 1, s)); put(f'이음 봉 Ø12 {n}', *tube((X, s*305, Z), (X, s*505, Z), 12), wing, beam_sf('이음 봉', 12, I(12, 0), A(12, 0), 320, 1, s))
         V, F = deci(*GE['hub'], 9, .2); V = V*[1, s, 1]; F = F if s > 0 else F[:, ::-1]; put(f'붐 허브 {n}', V, F, hubc(s), field(hb, sub_, s < 0))

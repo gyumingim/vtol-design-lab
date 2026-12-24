@@ -4,7 +4,7 @@ CPU: 코어 2~7, 스레드 2, 낮은 우선순위. 만들어 둔 도형·망은 
 import os, sys, pathlib, math, time
 for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ[k] = '2'
 sys.dont_write_bytecode = True
-import psutil; _P = psutil.Process(); _P.cpu_affinity([2, 3, 4, 5, 6, 7])
+import psutil; _P = psutil.Process(); CORES = [int(c) for c in os.environ.get('FEA_CORES', '2,3,4,5').split(',')]; _P.cpu_affinity(CORES)      # 많아야 4 코어
 if os.name == 'nt': _P.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
 import numpy as np, scipy.sparse as sp
 from scipy.spatial import cKDTree
@@ -126,6 +126,6 @@ def mesh(name, V=None, F=None, h=3.0, eps=.1, how='tetgen', iters=20, force=Fals
     else:
         sys.modules.setdefault('pytetwild._accessor', types.ModuleType('pytetwild._accessor')); import pytetwild; os.chdir(WORK); D = float(np.linalg.norm(np.ptp(V, 0)))
         v, t = pytetwild.tetrahedralize(np.array(V, float, order='C'), np.array(F, np.int32, order='C'), edge_length_abs=h, epsilon=eps/D, stop_energy=20., num_opt_iter=iters, num_threads=2, quiet=True)[:2]
-    _P.cpu_affinity([2, 3, 4, 5, 6, 7]); np.savez(f, v=v, t=t); M = Mesh(v, t); print(f'망 {name}: 사면체 {len(M.T)}, 마디 {M.nn}, 버린 조각 {M.dropped}, 부피 {M.vol.sum():.0f} mm3, {time.time()-t0:.0f}s', flush=True); return M
+    _P.cpu_affinity(CORES); np.savez(f, v=v, t=t); M = Mesh(v, t); print(f'망 {name}: 사면체 {len(M.T)}, 마디 {M.nn}, 버린 조각 {M.dropped}, 부피 {M.vol.sum():.0f} mm3, {time.time()-t0:.0f}s', flush=True); return M
 if __name__ == '__main__':      # TetGen 한 번 (mesh 가 부름)
     import types; sys.modules.setdefault('pyvista', types.ModuleType('pyvista')); import tetgen; d = np.load(sys.argv[1]); a, b = remesh(d['V'], d['F'], float(d['h']), smooth=bool(d['sm'])); v, t = tetgen.TetGen(a, b).tetrahedralize(plc=True, quality=True, minratio=1.6, mindihedral=8, quiet=True)[:2]; np.savez(sys.argv[2], v=v, t=t)
