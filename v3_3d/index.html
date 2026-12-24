@@ -37,7 +37,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 const G = {body:['몸통 (PLA)','#f2c48d'], wing:['날개 (PLA)','#9ec3ee'], tail:['꼬리·뚜껑 (PLA)','#c9b6e8'], petg:['붐 허브·고리·플러그·피토 꽂이','#35c08a'], wire:['모터선·신호선 (겹쳐 보임)','#f0a500'], wirep:['전원선 12 AWG (겹쳐 보임)','#d0021b'],
-  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b']};
+  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리·레일·타공판 (12-24)','#8fb58a']};
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
 const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
 const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
@@ -52,11 +52,12 @@ function dim(a, b, txt, grp=dimG, col='#c0392b', cls='dim') { a = new THREE.Vect
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({color:col, depthTest:false})); l.renderOrder = 9; grp.add(l);
   for (const p of [a, b]) { const s = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 8), new THREE.MeshBasicMaterial({color:col, depthTest:false})); s.position.copy(p); s.renderOrder = 9; grp.add(s); }
   grp.add(tag(txt, a.clone().add(b).multiplyScalar(.5), cls)); }
-const gz = -60;   // 바닥 눈금 높이 (몸통 바닥 z 0 아래)
+const inside = await (await fetch('inside.json')).json(); const info = await (await fetch('parts.json')).json();
+const gz = info.ground ?? -60;   // 바닥 눈금 높이 = 다리 발끝 (땅, 몸통 바닥 z 0 아래 125.75)
 const grid = new THREE.GridHelper(2400, 24, '#8a94a6', '#c3cad6'); grid.rotation.x = Math.PI/2; grid.position.set(400, 0, gz); dimG.add(grid);
 for (let x = -600; x <= 1400; x += 500) dimG.add(tag(`${x} mm`, new THREE.Vector3(x, -1000, gz), 'dim m'));
 dim([1500/2+600, -1000, gz], [1500/2+600, -1000+1000, gz], '1 m', dimG, '#0b6e4f', 'dim m');
-const inside = await (await fetch('inside.json')).json(); const info = await (await fetch('parts.json')).json(); const grpOf = {}; const lab = {}; const foldOf = {}; info.parts.forEach(p => { const k = THREE.PropertyBinding.sanitizeNodeName(p.name); grpOf[k] = p.grp; lab[k] = p.name; foldOf[p.name] = p.fold; });
+const grpOf = {}; const lab = {}; const foldOf = {}; info.parts.forEach(p => { const k = THREE.PropertyBinding.sanitizeNodeName(p.name); grpOf[k] = p.grp; lab[k] = p.name; foldOf[p.name] = p.fold; });
 const mats = {}; for (const k in G) mats[k] = new THREE.MeshStandardMaterial({color:G[k][1], roughness:.6, metalness:k==='motor'?.5:0, side:THREE.DoubleSide,
   transparent:k==='prop', opacity:k==='prop'?.25:1, depthWrite:k!=='prop'});
 for (const k of ['wire','wirep']) { mats[k].depthTest = false; mats[k].transparent = true; mats[k].opacity = .85; }      // 관 속에 있어도 보이게
@@ -70,6 +71,7 @@ new GLTFLoader().load('scene.glb', g => {
   const wr = loc(bb('날개 오른쪽')), wl = loc(bb('날개 왼쪽')), pr = loc(bb('리프트 프롭 18인치 오른쪽 앞')), pr2 = loc(bb('리프트 프롭 18인치 오른쪽 뒤')), all = loc(new THREE.Box3().setFromObject(g.scene));
   if (wr && wl) dim([wr.max.x+30, wl.min.y, 100], [wr.max.x+30, wr.max.y, 100], `날개 폭 ${Math.round(wr.max.y-wl.min.y)} mm`);
   if (pr) { const c = pr.getCenter(new THREE.Vector3()), r = (pr.max.y-pr.min.y)/2; dim([c.x, c.y-r, c.z+5], [c.x, c.y+r, c.z+5], `프롭 Ø${Math.round(2*r)} mm (18")`); }
+  dim([-20, 160, gz], [-20, 160, 0], `몸통 바닥 ↔ 땅 ${Math.round(-gz)} mm`);
   if (pr && pr2) { const a = pr.getCenter(new THREE.Vector3()), b = pr2.getCenter(new THREE.Vector3()); dim([a.x, a.y, a.z+15], [b.x, b.y, b.z+15], `모터 간격 ${Math.round(b.x-a.x)} mm`); }
   const nb = loc(bb('몸통 조각 1')), tl = loc(bb('수직꼬리+러더'));
   if (nb) { const x1 = tl ? tl.max.x : all.max.x; dim([nb.min.x, 0, -25], [x1, 0, -25], `몸통+꼬리 길이 ${Math.round(x1-nb.min.x)} mm`); }

@@ -34,6 +34,8 @@ for s_, sd_ in ((1, '오른쪽'), (-1, '왼쪽')):
     for n_, m_ in VTL.hard(s_).items(): put(f'{n_} {sd_}', m_, 'motor' if '힌지' in n_ else 'carbon')
     V_ = VTL.VT; us_, ws_ = VTL.XL+V_['scr'][0], V_['sJ']+V_['scr'][1]; vs_ = VTL.half(us_)      # 접시머리 나사 (판 밑면 → 블록 혀 인서트)
     put(f'V 판 나사 M3×12 {sd_} (그림)', tube(VTL.at(s_, us_, vs_, ws_), VTL.at(s_, us_, vs_-12, ws_), 3), 'motor')
+import legs_place as LP; lgI = {}      # 12-24 다리·타공판·레일 (사용자: "다리가 없네"): 자리 = 페이지 그림 코드
+for n_, m_ in LP.placed(lgI): put(n_, m_, 'leg')
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
 MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 도면 Ø55.6 x 33.9) + P18x6.1 (457 mm). 예전 Ø35 x 29.5 + 13 in (330)
 TR_D, TR_L = 43.0, 32.0                         # 트랙터 AT3520 Long Shaft KV550: Ø43 (제조사), 길이는 페이지 모터 칸 32 mm (실물 몸통 길이 재기, 축 포함 65 mm 라는 값은 확인 필요). 예전 AT2814 Ø35
@@ -59,5 +61,5 @@ for n_, m_, g_ in BM.placed(p):
 raw_ = M.man(trimesh.load(next(V2.glob('02_*+Y*')))); up_, dn_ = PI.holder()
 for n_, m_, g_ in PI.kit()+[('피토 꽂이 위 (PLA)', up_, 'petg'), ('피토 꽂이 아래 (PLA)', dn_, 'petg'), ('피토 칸 덮개 (PLA)', PI.cover(raw_), 'petg')]: put(n_, m_, g_)
 sc.export(OUT/'scene.glb')
-json.dump(dict(parts=info, pivot=[FO.pivot(p, k) for k in (0, 1)], made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(dict(parts=info, pivot=[FO.pivot(p, k) for k in (0, 1)], ground=round(lgI['zg'], 2), made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('ok', len(info), (OUT/'scene.glb').stat().st_size//1024, 'KB')

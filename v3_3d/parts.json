@@ -209,6 +209,26 @@
    "grp": "motor"
   },
   {
+   "name": "타공판",
+   "grp": "leg"
+  },
+  {
+   "name": "다리 앞 한 벌",
+   "grp": "leg"
+  },
+  {
+   "name": "다리 뒤 한 벌",
+   "grp": "leg"
+  },
+  {
+   "name": "다리 레일 앞",
+   "grp": "leg"
+  },
+  {
+   "name": "다리 레일 뒤",
+   "grp": "leg"
+  },
+  {
    "name": "카본 스파 Ø20 x 810",
    "grp": "carbon"
   },
@@ -579,6 +599,7 @@
    368.5
   ]
  ],
+ "ground": -125.75,
  "made": "scene_v3.py",
  "src": [
   "C:\\Users\\a3162\\Desktop\\출력_STL_075_v4_2m_src",

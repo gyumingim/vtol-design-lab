@@ -52,7 +52,7 @@ const M = {body:shell('#e8a45c'), tail:shell('#a98bd6'), wing:shell('#6f9fdc'), 
   clamp:new THREE.MeshStandardMaterial({color:'#e2553f', transparent:true, opacity:.35, depthWrite:false}), carbon:new THREE.MeshStandardMaterial({color:'#444', transparent:true, opacity:.15, depthWrite:false}),
   motor:new THREE.MeshStandardMaterial({color:'#9aa', transparent:true, opacity:.2, depthWrite:false}), prop:new THREE.MeshBasicMaterial({color:'#7aa8ff', transparent:true, opacity:.12, depthWrite:false})};
 M.wire = new THREE.MeshBasicMaterial({color:'#f0a500'}); M.wirep = new THREE.MeshBasicMaterial({color:'#d0021b'});
-M.joint = M.motor;
+M.joint = M.motor; M.leg = shell('#6b9a66');
 const G = {};
 new GLTFLoader().load('scene.glb', g => { g.scene.traverse(o => { if (!o.isMesh) return; let n = o.name, p = o; while (!(n in grp) && p.parent) { p = p.parent; n = p.name; }
   const k = grp[n] || 'body'; if (o.geometry.attributes.color) o.geometry.deleteAttribute('color'); if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
