@@ -15,8 +15,7 @@ def build():
     out['wingR'] = M.add(wing, kit, D['block'], esc, col, st, *arms)
     out['wingL'] = M.mir(M.add(wing, D['block'], esc, col, st, *arms))       # 왼쪽 = 거울 (피토 없음)
     FP, COL, plug, _ = M.fuselage(p, M.SRC); V = VTL.VT
-    pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]
-    mot = M.cyl((nx-2-32, 0, pz), (nx-2, 0, pz), 43)
+    import nose_mount as NM; mot = M.add(*NM.motor(p['trZ']).values(), NM.adapter(p['trZ']), NM.ring(p['trZ'], p['plugDX']))      # 12-24 AT3520 실물 크기 + 어댑터 + 코 고리 (프롭 뗌)
     tube = M.cyl((p['L']-p['tbIn'], 0, V['ZT']), (V['x1T'], 0, V['ZT']), 22)
     out['body'] = M.add(*FP, *COL, plug, M.battery_lid(p), tube, VTL.block(), mot)
     VP = VTL.parts(); s = 1; Ti = np.linalg.inv(np.r_[VTL.T(1), [[0, 0, 0, 1]]])[:3]

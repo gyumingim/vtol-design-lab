@@ -18,13 +18,13 @@ def man(t):
     m = m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); return m
 def cyl(a, b, d): return man(trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=180))
 one = lambda d, g: next(iter(sorted(d.glob(g))))
-fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_', '31_')]
+fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_', '31_', '32_', '33_')]
 for f in new:
     t = ld(f); ok('닫힘+양의 부피 '+f.name, t.is_watertight and t.is_winding_consistent and t.volume > 0 and t.body_count == 1, f'{t.volume/1000:.2f} cm3, 덩어리 {t.body_count}')
     if '한덩어리' not in f.name: ok('240 안 '+f.name, max(t.extents) <= 240, np.round(t.extents, 1))
 for f in sorted(V2.glob('*.stl')):
     if f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): ok('v2 와 같은 파일 '+f.name, hashlib.md5(f.read_bytes()).digest() == hashlib.md5((V3/f.name).read_bytes()).digest()) if f.name[:3] in ('04_', ) else None
-CLN = [f for f in sorted(V2.glob('*.stl')) if f.name[:3] not in ('01_', '02_', '03_', '04_', '05_', '19_')+make_v3.TAIL_OLD]
+CLN = [f for f in sorted(V2.glob('*.stl')) if f.name[:3] not in ('01_', '02_', '03_', '04_', '05_', '07_', '08_', '19_')+make_v3.TAIL_OLD]
 def solidof(t): return m3.Manifold.batch_boolean([man(q) for q in t.split(only_watertight=False) if abs(q.volume) > 1], m3.OpType.Add)
 tri = lambda t: sorted(map(tuple, np.round(t.triangles_center, 3)))
 for f in CLN:      # 12-20 검사: 원본은 면 방향이 안쪽이거나 안 닫힘 -> 내보낸 파일은 깨끗하고 모양은 같아야 함
@@ -214,7 +214,7 @@ tt = lambda d, x0=T0: cyl((x0, 0, ZT), (p['tail']['x1T']+60, 0, ZT), d)
 ok('꼬리관 Ø22 끝까지 (몸통 + 고리)', (tt(22)^(BD+RG)).volume() < 1e-3, f'{(tt(22)^(BD+RG)).volume():.3f} mm3, 틈 {tt(22).min_gap(BD+RG, 3):.3f}')
 ok('꼬리관 굵게 Ø22.3 으로도', (tt(22.3)^(BD+RG)).volume() < .05, f'{(tt(22.3)^(BD+RG)).volume():.3f}')
 ok('꼬리관 뒤에서 밀기 (5 mm 씩)', max((cyl((T0+d, 0, ZT), (1100+d, 0, ZT), 22)^(BD+RG)).volume() for d in range(0, 190, 5)) < 1e-3)
-pg = ld(one(V3, '19_*')); pv = pg.vertices[:, [2, 0, 1]]; pg = trimesh.Trimesh(pv, pg.faces, process=False); po = ld(one(V2, '19_*')); pom = man(po); pg.apply_translation([po.bounds[0][0]-pg.bounds[0][0], -pg.bounds[:, 1].mean(), 0]); g0 = man(pg)
+pg = ld(one(V3, '19_*')); pv = pg.vertices[:, [2, 1, 0]]*[-1, 1, 1]; pg = trimesh.Trimesh(pv, pg.faces, process=False); po = ld(one(V2, '19_*')); pom = man(po); pg.apply_translation([po.bounds[0][0]-pg.bounds[0][0], -pg.bounds[:, 1].mean(), 0]); g0 = man(pg)
 from scipy.optimize import minimize_scalar
 zz0 = min(np.arange(0, 40, .5), key=lambda z: (pom-g0.translate([0, 0, z])).volume()); zz0 = minimize_scalar(lambda z: (pom-g0.translate([0, 0, z])).volume(), bounds=(zz0-.6, zz0+.6), method='bounded', options=dict(xatol=1e-4)).x
 R['플러그 z 맞춤'] = [float(zz0), (pom-g0.translate([0, 0, zz0])).volume()]; pg = g0.translate([p['plugDX'], 0, float(zz0)])
@@ -225,6 +225,20 @@ PB_ = po.bounds; SB_ = (PB_[1][1]-6.7, PB_[1][2]-H-4.85, H-PB_[0][2]-4.85)      
 for n, a_, b_ in (('오른쪽', (0, 1, 0), SB_[0]), ('왼쪽', (0, -1, 0), SB_[0]), ('위', (0, 0, 1), SB_[1]), ('아래', (0, 0, -1), SB_[2])):   # 나사 둘레 (Ø7 고리) 에서 플러그 면 ~ 몸통 속면
     a_ = np.array(a_, float); c0 = np.array([xs, 0, H]); r_ = cyl(c0+a_*b_, c0+a_*70, 9)-cyl(c0+a_*(b_-1), c0+a_*71, 5); ax_ = int(np.abs(a_).argmax()); sg = a_.sum()
     g_ = (r_^pg).min_gap(r_^BP[0], 10); ok(f'플러그 나사 자리 틈 {n}', g_ < .3, f'{g_:.2f} mm'); sc = cyl(c0+a_*(b_), c0+a_*70, 3); ok(f'플러그 나사 길 {n}', (sc^BP[0]).volume() < 1e-3 and (cyl(c0+a_*b_, c0+a_*70, 3.8)^pg).volume() < 25, '')
+# 12-24 앞 모터 (AT3520 Long Shaft, 제조사 도면·STEP): 저장된 STL 19·32·33 로 봄
+import nose_mount as NM; H = p['trZ']; m0_ = lambda k, ax: man(trimesh.Trimesh(ld(one(V3, k)).vertices @ np.array(ax, float), ld(one(V3, k)).faces, process=False))
+al_ = lambda m, r: m.translate([(r.bounding_box()[i]-m.bounding_box()[i]) for i in range(3)])
+AD_ = al_(m0_('32_*', NM.M.UP_X), NM.adapter(H)); RI_ = al_(m0_('33_*', NM.M.DN_X), NM.ring(H, p['plugDX'])); MO_ = NM.motor(H); SM_, SS_ = NM.screws(H); v_ = lambda a, b: (a^b).volume(); L_ = NM.AD; F_ = NM.F
+ok('앞 모터: 나사 구멍 Ø25 원 십자 4개 (Ø3 봉 지나감, Ø4 봉은 걸림)', max(v_(NM.rod(12.5, q, F_-1, NM.PF+1, 3, H), AD_) for q in NM.AX) < 1e-3 and min(v_(NM.rod(12.5, q, F_, F_+L_['seatM'], 4, H), AD_) for q in NM.AX) > 5, '')
+t_ = L_['lenM']-L_['seatM']; ok('앞 모터: M3x8 물림 3 mm 이상, 모터 판 4 mm 를 안 넘음 (권선)', 3 <= t_ <= NM.MOT['plate']-.4, f'{t_:.1f} mm'); ok('앞 모터: 머리 자리 두께 (Ø5 고리 자리 4.5 mm 참)', min(v_(NM.rod(12.5, q, F_, F_+4.5, 5, H)-NM.rod(12.5, q, F_-1, F_+5, 3.5, H), AD_)/v_(NM.rod(12.5, q, F_, F_+4.5, 5, H)-NM.rod(12.5, q, F_-1, F_+5, 3.5, H), NM.M.box(-99, 99, -99, 99, -99, 199)) for q in NM.AX) > .97)
+rot_ = NM.M.add(MO_['축'], MO_['축 고리']); g_ = rot_.min_gap(NM.M.add(AD_, pg), 9); ok('앞 모터: 도는 축·축 고리 ↔ 어댑터·플러그 1 mm 이상', g_ >= 1, f'{g_:.2f} mm')
+bt_ = NM.M.box(NM.M.TRIM['xmin'], 100, -25, 25, 15, 62); g_ = rot_.min_gap(bt_, 30); ok('앞 모터: 축 끝 ↔ 배터리 5 mm 이상, 사이에 막힌 벽 2.5 mm 이상', g_ >= 5 and v_(NM.M.cyl((NM.PB-2.5, 0, H), (NM.PB, 0, H), 13.5), pg) > .98*np.pi/4*13.5**2*2.5, f'{g_:.2f} mm')
+ok('앞 모터: 어댑터 ↔ 플러그 겹침 없음, 앞면이 맞닿음', v_(AD_, pg) < .5 and AD_.min_gap(pg, 5) < .05, f'{v_(AD_, pg):.2f}'); ok('앞 모터: 플러그 나사 4개 자리 (어댑터 Ø3 지나감, 플러그 구멍 Ø4 길이 8 이상)', max(v_(s_, AD_) for s_ in SS_) < 1e-3 and max(v_(NM.rod(L_['rS'], q, NM.PF-1, NM.PF+8, 3.8, H), pg) for q in NM.DG) < 1e-2)
+ok('앞 모터: 나사 ↔ 모터 바닥·통 겹침 없음 (어댑터 나사 머리)', max(v_(s_, NM.M.add(MO_['바닥'], MO_['통'])) for s_ in SS_) < 1e-3)
+MV_ = NM.M.add(AD_, MO_['바닥'], MO_['통'], MO_['축'], MO_['축 고리'], MO_['앞 어댑터'], *SM_, *SS_); BN_ = NM.M.add(BP[0], RI_); mx_ = max(v_(MV_.translate([-d, 0, 0]), BN_) for d in np.arange(0, 80, 2.)); ok('앞 모터: 다 붙인 뒤 앞에서 끼우고 빼기 (어댑터 + 모터 + 나사, 고리 붙음)', mx_ < 1e-3, f'겹침 {mx_:.3f}, 다 끼운 틈 {MV_.min_gap(BN_, 9):.2f} mm')
+KY_ = NM.key(H); ok('앞 모터: 긴 2.5 mm 육각렌치가 모터 옆으로 곧게 들어감', max(v_(k_, NM.M.add(BN_, AD_, MO_['바닥'], MO_['통'], MO_['앞 어댑터'])) for k_ in KY_) < 1e-3, f"통까지 {min(k_.min_gap(MO_['통'], 9) for k_ in KY_):.2f}, 고리·입술까지 {min(k_.min_gap(BN_, 9) for k_ in KY_):.2f} mm")
+ok('앞 모터: 도는 통 ↔ 고리·몸통 3 mm 이상', MO_['통'].min_gap(BN_, 20) >= 3, f"{MO_['통'].min_gap(BN_, 20):.2f} mm"); ok('코 연장 고리 ↔ 입술 맞닿음, 겹침 없음', v_(RI_, BP[0]) < 1e-2 and RI_.min_gap(BP[0], 5) < .05)
+ok('앞 모터: 바람 창 4개 + 전선 창 2개가 어댑터·플러그를 뚫고 지나감 (Ø7 봉)', max(v_(NM.rod(14.5, q, F_-1, NM.PB+1, 7, H), NM.M.add(AD_, pg)) for q in NM.DG) < 1e-3 and max(v_(NM.rod(21.5, q, F_-1, NM.PB+1, 7, H), NM.M.add(AD_, pg)) for q in (0, 180)) < 1e-3)
 # 전선: 몸통 커넥터 구멍 -> 날개 뿌리 -> 붐 옆 나오는 구멍 / 서보 주머니 (구슬을 이어 붙인 관)
 def tube_(pts, d): 
     sp_ = [m3.Manifold.sphere(d/2, 32).translate(list(q)) for q in pts]; return m3.Manifold.batch_boolean([m3.Manifold.batch_hull([a_, b_]) for a_, b_ in zip(sp_, sp_[1:])], m3.OpType.Add)

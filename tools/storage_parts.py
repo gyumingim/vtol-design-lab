@@ -16,8 +16,7 @@ def main():
                 s += q['m']*frac; take and used.add(i); rest[0] += q['m']*(1-frac)
         return round(s, 1)
     # 몸통 묶음: 몸통 조각·이음 고리·코 플러그·앞 모터·윗뚜껑·뒤 뚜껑·타공판·꼬리관·가운데 블록 (날개·V 판·스파·배터리·폰·프롭 뺌)
-    pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]
-    mot = M.cyl((nx-2-32, 0, pz), (nx-2, 0, pz), 43)      # AT3520 Ø43 x 32 (scene_v3 와 같음)
+    import nose_mount as NM; mot = M.add(*NM.motor(p['trZ']).values(), NM.adapter(p['trZ']), NM.ring(p['trZ'], p['plugDX']))      # 12-24 AT3520 실물 크기 + 어댑터 + 코 고리 (프롭 뗌)
     tube = M.cyl((p['L']-p['tbIn'], 0, V['ZT']), (V['x1T'], 0, V['ZT']), 22)
     body = M.add(*FP, *COL, plug, M.battery_lid(p), tube, VTL.block(), mot)
     vt = {k: v for k, v in VTL.parts().items()}; body = body+vt['V 꼬리 가운데 블록']

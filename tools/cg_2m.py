@@ -62,6 +62,9 @@ def new(a, d, W, cfg):
         for k, v in J['바뀐것'].items():
             for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
         for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src='3mf 순무게'))
+    import nose_mount as NM      # 12-24 앞 모터 실물 길이 43 mm (예전 32 가정) + 어댑터·코 고리
+    rep(a, '^출력 코 모터 받침 플러그', m=NM.PLUG_G); rep(a, '^앞 모터', x=NM.XMOT-N, src='제조사 표 218 g, 자리 = 통 가운데'); rep(a, '^앞 프롭', x=NM.XPROP-N); rep(a, '^스피너', x=NM.XSPIN-N)
+    for n, (m, x, s) in NM.MASS.items(): a.append(dict(n=n, m=m, x=x-N, src=s))
     T = dict(M.TRIM, x=cfg.get('batx', M.TRIM['x'])); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} (157×44×43)", m=T['g'], x=T['x']+T['L']/2-N, src='판매처 값 710 g (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
     rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
     return a

@@ -38,7 +38,7 @@ import legs_place as LP; lgI = {}      # 12-24 다리·타공판·레일 (사용
 for n_, m_ in LP.placed(lgI): put(n_, m_, 'leg')
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
 MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 도면 Ø55.6 x 33.9) + P18x6.1 (457 mm). 예전 Ø35 x 29.5 + 13 in (330)
-TR_D, TR_L = 43.0, 32.0                         # 트랙터 AT3520 Long Shaft KV550: Ø43 (제조사), 길이는 페이지 모터 칸 32 mm (실물 몸통 길이 재기, 축 포함 65 mm 라는 값은 확인 필요). 예전 AT2814 Ø35
+
 put(f"카본 스파 Ø20 x {2*p['sparEnd']:.0f}", tube((X, -p['sparEnd'], Z), (X, p['sparEnd'], Z), 20), 'carbon')
 for s in (1, -1):
     put(f'바깥 스파 Ø14 {"오른쪽" if s > 0 else "왼쪽"}', tube(p['oA'][:1]+[s*p['oA'][1]]+p['oA'][2:], p['oB'][:1]+[s*p['oB'][1]]+p['oB'][2:], p['oSparD']), 'carbon')
@@ -51,7 +51,12 @@ for s in (1, -1):
         put(f'리프트 프롭 18인치 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+16.5+MOT_H), (lx, s*Y, BZ+17.5+MOT_H), PROP_D), 'prop', (s, k))
 tz = VTL.VT['ZT']      # 꼬리관 축 높이 (vtail.VT ZT = 페어링 시절 잰 값 46.5 그대로)
 put('꼬리관 Ø22', tube((p['L']-p['tbIn'], 0, tz), (VTL.VT['x1T'], 0, tz), 22), 'carbon')
-pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]; put('앞 모터 AT3520', tube((nx-2-TR_L, 0, pz), (nx-2, 0, pz), TR_D), 'motor')
+pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]
+import nose_mount as NM; H_ = p['trZ']; mo_ = NM.motor(H_)      # 12-24 실물 크기 (43 mm + 축 20 mm)
+put('모터 어댑터 (PETG)', NM.adapter(H_), 'petg'); put('코 연장 고리 (PLA)', NM.ring(H_, p['plugDX']), 'body')
+for n_, m_ in mo_.items(): put('앞 모터 AT3520 '+n_, m_, 'motor')
+for i_, m_ in enumerate(NM.screws(H_)[1]): put(f'어댑터 나사 M3×12 {i_+1}', m_, 'motor')
+put('앞 프롭 10인치', tube((NM.XPROP-.5, 0, H_), (NM.XPROP+.5, 0, H_), 254), 'prop')
 import make_boom_mounts as BM
 import pitot as PI
 for n_, m_, g_ in BM.placed(p):

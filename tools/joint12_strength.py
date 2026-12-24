@@ -8,7 +8,7 @@ import sys, json, math, re, pathlib, datetime, numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, v3_params, tail_socket as TS
 from shapely.ops import unary_union
 ROOT = pathlib.Path(__file__).resolve().parent.parent; XJ = M.BCUT[1]; BOND, PLA, KT, KB, VOID = 5., 20., 3., 2., .5; E_PLA = 2500.
-FRONT = r'^(출력 몸통 1 |출력 코 모터|출력 배터리|배터리|앞 모터|앞 프롭|스피너|앞 ESC|STM32|분배판|BEC|수신기|전선: 배터리)'
+FRONT = r'^(출력 몸통 1 |출력 코 모터|출력 모터 어댑터|출력 코 연장|모터 나사|출력 배터리|배터리|앞 모터|앞 프롭|스피너|앞 ESC|STM32|분배판|BEC|수신기|전선: 배터리)'
 def main():
     p = v3_params.read(); N = -p['plugDX']; FP, COL, plug, _ = M.fuselage(p, M.SRC); it = [q for q in json.loads((ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8'))['items'] if re.search(FRONT, q['n'])]
     m = sum(q['m'] for q in it)/1e3; xc = sum(q['m']*q['x'] for q in it)/sum(q['m'] for q in it)-N; g = 9.80665; T_mot = .8      # 앞 모터 돌림힘 N m (45 N, 10x7 전 스로틀, 추정)

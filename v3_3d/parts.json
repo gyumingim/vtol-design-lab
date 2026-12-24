@@ -437,8 +437,52 @@
    "grp": "carbon"
   },
   {
-   "name": "앞 모터 AT3520",
+   "name": "모터 어댑터 (PETG)",
+   "grp": "petg"
+  },
+  {
+   "name": "코 연장 고리 (PLA)",
+   "grp": "body"
+  },
+  {
+   "name": "앞 모터 AT3520 바닥",
    "grp": "motor"
+  },
+  {
+   "name": "앞 모터 AT3520 통",
+   "grp": "motor"
+  },
+  {
+   "name": "앞 모터 AT3520 축",
+   "grp": "motor"
+  },
+  {
+   "name": "앞 모터 AT3520 축 고리",
+   "grp": "motor"
+  },
+  {
+   "name": "앞 모터 AT3520 앞 어댑터",
+   "grp": "motor"
+  },
+  {
+   "name": "어댑터 나사 M3×12 1",
+   "grp": "motor"
+  },
+  {
+   "name": "어댑터 나사 M3×12 2",
+   "grp": "motor"
+  },
+  {
+   "name": "어댑터 나사 M3×12 3",
+   "grp": "motor"
+  },
+  {
+   "name": "어댑터 나사 M3×12 4",
+   "grp": "motor"
+  },
+  {
+   "name": "앞 프롭 10인치",
+   "grp": "prop"
   },
   {
    "name": "리프트 ESC 오른쪽 앞",

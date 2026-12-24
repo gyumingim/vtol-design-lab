@@ -371,7 +371,7 @@ def fuselage(p, src):
     plug = add(plug, rx(bb[4]-3, 60, H-h, H+h), rx(-60, bb[1]+3, H-h, H+h), rx(-h, h, bb[5]-3, 120), rx(-h, h, -20, bb[2]+3))
     at = (reach ^ box(xm-.1, xm+.1, -60, 60, H-2, H+2)).bounding_box(); up = (reach ^ box(xm-.1, xm+.1, -2, 2, -20, 120)).bounding_box()
     plug = plug-add(*[cyl((xm, s_*(at[4]-8), H), (xm, s_*(at[4]+3), H), D_INS) for s_ in (1, -1)], cyl((xm, 0, up[2]-3), (xm, 0, up[2]+8), D_INS), cyl((xm, 0, up[5]-8), (xm, 0, up[5]+3), D_INS))
-    LC, LG = lid_body(p, plug.translate([p['plugDX'], 0, 0]), outer); body = (body+LG)-LC      # 12-23 배터리 윗뚜껑: 윗면 자름 + 테두리 턱 (코 플러그를 밀어 넣는 길은 비움)
+    LC, LG = lid_body(p, plug.translate([p['plugDX'], 0, 0]), outer); body = (body+LG)-LC; import nose_mount as NM; plug = NM.plug(plug, H, D)      # 12-24 모터 구멍은 실물 AT3520 (Ø25 원, 막힌 축 구멍, 바람·전선 창), 겉모양 그대로 -> 몸통 1 그대로. 12-23 배터리 윗뚜껑: 윗면 자름 + 테두리 턱 (코 플러그를 밀어 넣는 길은 비움)
     seat = RC.wing_cut()    # 날개 쪽 커넥터 자리 (12-19 전: 05 에 있던 XT60·6핀)
     # 이음: 조각 2 -> 3 은 조각 2 에 붙은 입술, 1|2 와 3|4 는 둘 다 바닥 면이라 따로 뽑는 고리
     # 꼬리 칸막이를 조각 3 바닥까지 두껍게 (안 하면 4.5 mm 떠서 뽑힘), 고리 들어갈 홈은 남김
@@ -422,7 +422,8 @@ def main():
     for i, (m, ax) in enumerate(zip(FP, (DN_X, UP_X, DN_X, UP_X))):
         save(m, dst/f"01_몸통조각_{i+1}of4_{('앞코', '가운데', '뒤', '꼬리쪽')[i]}_세움_x0.75.stl", ax)
     save(COL[0], dst/'01_몸통_이음고리_조각1-2_x0.75.stl', UP_X); save(COL[1], dst/'01_몸통_이음고리_조각3-4_x0.75.stl', UP_X)
-    save(plug, dst/'19_코_모터받침플러그_PETG_인서트구멍추가_x0.75.stl', UP_X)
+    save(plug, dst/'19_코_모터받침플러그_PETG_인서트구멍추가_x0.75.stl', DN_X)      # 12-24: 뒤 (배터리 쪽 막힌 벽) 가 바닥 -> 축 구멍·인서트 구멍이 위로 열림, 서포트 없이
+    import nose_mount as NM; H_ = p['trZ']; save(NM.adapter(H_), dst/'32_모터어댑터_AT3520_PETG.stl', UP_X); save(NM.ring(H_, p['plugDX']), dst/'33_코_연장고리_PLA.stl', DN_X)
     save(battery_lid(p, src), dst/'29_배터리뚜껑_PLA.stl', DN_X)      # 12-23: 뒤 끝이 바닥 (세움), 서포트 없이
     for m, n in zip(strap_legs(p), ('앞', '뒤')): save(m, dst/f'30_배터리끈다리_{n}_PLA.stl', UP_R)      # 끈 굴 단면이 바닥
     for m, n, a in zip(battery_stop(p), ('받침', '꽂는판'), (np.eye(3), UP_X)): save(m, dst/f'31_배터리뒤멈춤_{n}_PLA.stl', a)      # 받침 = 바닥판이 바닥, 판 = 눕힘
