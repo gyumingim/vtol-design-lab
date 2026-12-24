@@ -1,12 +1,12 @@
-"""2차 시험 (PREREG 6절): 기준 0도 와 리프트 모터 바깥 4도 짝 비교. python tests2.py T1 T2 ... | all -> results2/<ID>.json (+ raw). 일꾼 2개.
-판정용 씨앗 4,000,000번대부터. 이득 = gains2.json (모양마다 따로, 맞춤용 3,000,000번대로 맞춤)."""
+"""2차 시험 (PREREG 6절): 기준 0도 와 새 후보 (cand.json) 짝 비교. python tests2.py T1 T2 ... | all -> results2/<ID>.json (+ raw). 일꾼 2개.
+판정용 씨앗 6,000,000번대부터. 이득 = gains2.json (모양마다 따로, 맞춤용 3,000,000번대로 맞춤)."""
 import pin, sys, zlib; from tests import *; from tests import _B; import landing as LD
-S2 = int(os.environ.get('SEED2', 4_000_000)); O = H/'results2'; O.mkdir(exist_ok=True); SH = {'0도': 0., '4도': 4.}
+S2 = int(os.environ.get('SEED2', 6_000_000)); O = H/'results2'; O.mkdir(exist_ok=True); CF = json.loads((H/'cand.json').read_text(encoding='utf8')); NEW = CF['새이름']; TN = CF['새기울임']; SH = {'0도': 0., NEW: TN}      # 후보와 요 계수 범위는 cand.json 한 곳
 def G2(): return json.loads((H/'gains2.json').read_text(encoding='utf8'))['gains']
 _C = {}
 def ctl2(t, pay=0.):
     k = (t, pay)
-    if k not in _C: P = plant_(tilt=t, payload=pay); _C[k] = ctl(P, _B['a'], G2()['4도' if t == 4. else '0도'])
+    if k not in _C: P = plant_(tilt=t, payload=pay); _C[k] = ctl(P, _B['a'], G2()[NEW if t == TN else '0도'])
     return _C[k]
 def one2(j):
     P = plant_(**j['plant']) if j.get('keep') else build(aero=_B.setdefault('a', load_aero()), **j['plant']); k = dict(j['fly']); k.setdefault('noise', SENS.tolist()); y, S, TD, _ = fly(P, ctl2(j['plant'].get('tilt', 0.), j['plant'].get('payload', 0.)), **k); return dict(tag=j['tag'], S=S.tolist(), TD=TD.tolist(), Ah=float(y[21]))
@@ -22,12 +22,12 @@ def sv(n, R, raw=None):
     if raw is not None:
         import gzip; (O/f'raw_{n}.json.gz').write_bytes(gzip.compress(json.dumps([dict(tag=x['tag'], S=[round(float(v), 4) for v in x['S']], TD=[round(float(v), 4) for v in x['TD'][:14]]) for x in raw], ensure_ascii=False, default=float).encode(), mtime=0))
     print(n, json.dumps(R, ensure_ascii=False, default=float)[:6000], flush=True)
-CN = {'가운데 .034': 1., '아래 .019': .57, '위 .040': 1.19}; D12 = range(0, 360, 30)
+CN = CF['요계수']; CMID, CLO, CHI = list(CN)      # 이름: 표 가운데 값에 곱하는 배율
 def T1():
     """일정한 바람, 기수 고정"""
-    U = range(4, 17); J = [dict(tag=[s, c, p, a, u], keep=1, plant=dict(tilt=t, payload=p, cn90=CN[c]), fly=dict(h=10., T=40., score=10., wind=wnd(u, a, 0, 0), seed=sd('T1', a, u))) for s, t in SH.items() for c, p in (('가운데 .034', 0.), ('가운데 .034', .32), ('아래 .019', 0.), ('위 .040', 0.)) for a in D12 for u in U]; r = pm(J, 13); D = {tuple(x['tag']): x['S'] for x in r}; R = {}
+    U = range(4, 17); J = [dict(tag=[s, c, p, a, u], keep=1, plant=dict(tilt=t, payload=p, cn90=CN[c]), fly=dict(h=10., T=40., score=10., wind=wnd(u, a, 0, 0), seed=sd('T1', a, u))) for s, t in SH.items() for c, p in ((CMID, 0.), (CMID, .32), (CLO, 0.), (CHI, 0.)) for a in D12 for u in U]; r = pm(J, 13); D = {tuple(x['tag']): x['S'] for x in r}; R = {}
     for s, t in SH.items():
-        for c, p in (('가운데 .034', 0.), ('가운데 .034', .32), ('아래 .019', 0.), ('위 .040', 0.)):
+        for c, p in ((CMID, 0.), (CMID, .32), (CLO, 0.), (CHI, 0.)):
             q = {}
             for a in D12:
                 L, w = 3, None
@@ -54,9 +54,9 @@ def _t2(name, cn, dirs, n=20, W=(3.5, 5., 6., 7., 8., 9., 10.)):
             q[a] = dict(버팀kmh=round(L*KM), 합격_잃음=c)
         v = [x['버팀kmh'] for x in q.values()]; R[s] = dict(가장약한kmh=min(v), 방향별=q, 잃음합={round(u*KM): f"{sum(x['S'][0] != 0 for x in r if x['tag'][0] == s and x['tag'][2] == u)}/{n*len(dirs)}" for u in W})
     sv(name, dict(뜻=f'난류 바람 (6 m 높이 평균 바람 = 난류 세기 기준), 기수 고정, 60 s, 모터 각도 오차 ±1도. 버팀 = {n}번 중 90 % 이상 합격이고 잃음 0. 합격_잃음 = 바람 km/h: [합격 수, 잃은 수]', 요계수배율=cn, 결과=R), r)
-def T2(): _t2('T2', 1., D12)
-def T2lo(): _t2('T2lo', .57, (60, 90, 120))
-def T2hi(): _t2('T2hi', 1.19, (60, 90, 120))
+def T2(): _t2('T2', CN[CMID], D12)
+def T2lo(): _t2('T2lo', CN[CLO], (60, 90, 120))
+def T2hi(): _t2('T2hi', CN[CHI], (60, 90, 120))
 def T2v():
     """이륙 전부터 바람 쪽 기수 + 바람개비 돌기"""
     n = 50; J = []
@@ -79,15 +79,15 @@ def T3():
     J = []
     for i in range(500):
         for s, t in SH.items(): m = ms(i, t, rg('T3', i)); J.append(dict(tag=[s, i, m['plant']['payload'], m['u']], plant=m['plant'], fly=m['fly']))
-    r = pm(J, 6); q = {s: [x for x in r if x['tag'][0] == s] for s in SH}; C = {s: crit(q[s])[0] for s in SH}; R = {s: summ4(q[s]) for s in SH}; R.update({f'{s}, 짐 {p}': summ4([x for x in q[s] if (x['tag'][2] > 0) == (p > 0)]) for s in SH for p in (0, 320)}); R['짝 차이 (4도 - 0도)'] = dict(모두만족=pair(C['0도'].all(1), C['4도'].all(1)), **{c: pair(C['0도'][:, i], C['4도'][:, i]) for i, c in enumerate(CR)}); sv('T3', dict(결과=R), r)
+    r = pm(J, 6); q = {s: [x for x in r if x['tag'][0] == s] for s in SH}; C = {s: crit(q[s])[0] for s in SH}; R = {s: summ4(q[s]) for s in SH}; R.update({f'{s}, 짐 {p}': summ4([x for x in q[s] if (x['tag'][2] > 0) == (p > 0)]) for s in SH for p in (0, 320)}); R['짝 차이 (새 모양 - 0도)'] = dict(모두만족=pair(C['0도'].all(1), C[NEW].all(1)), **{c: pair(C['0도'][:, i], C[NEW][:, i]) for i, c in enumerate(CR)}); sv('T3', dict(결과=R), r)
 def T3p():
     """멈춘 리프트 프롭 방향: 순항·천이 여유"""
     from cruise import trim
     V = {'나란히': dict(prop='along'), '평균': dict(prop='avg'), '가로 x0.5': dict(prop='across', propx=.5), '가로': dict(prop='across'), '가로 x1.55': dict(prop='across', propx=1.55)}; R = {}; J = []
     for n, v in V.items():
-        P = build(tilt=4., **v); T = [trim(P, k/3.6) for k in range(58, 112, 2)]; ok = [x['속도kmh'] for x in T if x['듀티'] <= 1 and x['잔차'] < .05 and x['모터전류A'] <= 50]; a = trim(P, 19.17); R[n] = dict(순항69kmh=dict(듀티=a['듀티'], 전기W=a['배터리W']), 최고kmh_23V=max(ok, default=None))
-        for i in range(100): m = ms(i, 4., rg('T3p', i), tag='T3p', **v); J.append(dict(tag=[n, i, m['plant']['payload'], m['u']], plant=m['plant'], fly=m['fly']))
-    r = pm(J, 6); [R[n].update(천이=summ4([x for x in r if x['tag'][0] == n])) for n in V]; sv('T3p', dict(뜻='모두 4도 모양, 앞 프롭 10x7E', 결과=R), r)
+        P = build(tilt=TN, **v); T = [trim(P, k/3.6) for k in range(58, 112, 2)]; ok = [x['속도kmh'] for x in T if x['듀티'] <= 1 and x['잔차'] < .05 and x['모터전류A'] <= 50]; a = trim(P, 19.17); R[n] = dict(순항69kmh=dict(듀티=a['듀티'], 전기W=a['배터리W']), 최고kmh_23V=max(ok, default=None))
+        for i in range(100): m = ms(i, TN, rg('T3p', i), tag='T3p', **v); J.append(dict(tag=[n, i, m['plant']['payload'], m['u']], plant=m['plant'], fly=m['fly']))
+    r = pm(J, 6); [R[n].update(천이=summ4([x for x in r if x['tag'][0] == n])) for n in V]; sv('T3p', dict(뜻=f'모두 {NEW} 모양, 앞 프롭 10x7E', 결과=R), r)
 SI = {'호버': None, '가기 천이 실속의 50 %': .5, '가기 천이 실속의 80 %': .8}
 def T4():
     """리프트 모터 1개 정지 -> 착지까지"""
@@ -102,7 +102,7 @@ def T4():
     for k in SI:
         for d in (.1, .3):
             for s in SH: R[f'{k}, 알아챔 {d} s, {s}'] = {m: f"{sum(ok(x) for x in r if x['tag'][:4] == [s, k, m, d])}/{n}" for m in MN}
-    v = {s: np.array([ok(x) for x in r if x['tag'][0] == s]) for s in SH}; R['모두'] = {s: f'{int(v[s].sum())}/{len(v[s])}' for s in SH}; R['짝 차이 (4도 - 0도)'] = pair(v['0도'], v['4도']); sv('T4', dict(뜻='살아남음 = 땅에 2.13 m/s·기울기 15도 안으로 닿고 안 넘어짐. "떠 있음" 은 안 셈', 결과=R), r)
+    v = {s: np.array([ok(x) for x in r if x['tag'][0] == s]) for s in SH}; R['모두'] = {s: f'{int(v[s].sum())}/{len(v[s])}' for s in SH}; R['짝 차이 (새 모양 - 0도)'] = pair(v['0도'], v[NEW]); sv('T4', dict(뜻='살아남음 = 땅에 2.13 m/s·기울기 15도 안으로 닿고 안 넘어짐. "떠 있음" 은 안 셈', 결과=R), r)
 def T5a():
     """착지 짝 비교, 센서 보통"""
     N = 2000; R = {}; X = {}
@@ -111,10 +111,10 @@ def T5a():
     for s in SH: q = LD.summ(X[s]); R[s] = dict(못내려옴=q['못내려옴'], 비율=q['비율'], **{c: {a: round(q[c]['백분위'][a], 3) for a in ('50', '95', '99')}|dict(최대=q[c]['최대']) for c in ('v_down', 'v_side', 'tilt_deg', 'foot_peak_N')})
     sv('T5a', dict(n=N, 결과=R))
 def T5b():
-    """착지 + 추정기 오차 (4도)"""
+    """착지 + 추정기 오차 (새 모양)"""
     N = 2000; R = {}; X = {}
     with mp.Pool(2) as pool:
-        for c in ('est', 'est2'): X[c] = LD.batch2(range(N), 4., c, pool)
+        for c in ('est', 'est2'): X[c] = LD.batch2(range(N), TN, c, pool)
     for c, nm in (('est', '추정기 오차 보통'), ('est2', '추정기 오차 2배')): q = LD.summ(X[c]); R[nm] = dict(못내려옴=q['못내려옴'], 비율=q['비율'], 자리오차m=[round(float(v), 2) for v in np.percentile(X[c][:, LD.ix['pos_err_m']], (50, 95, 99))], **{k: {a: round(q[k]['백분위'][a], 3) for a in ('50', '95', '99')}|dict(최대=q[k]['최대']) for k in ('v_down', 'v_side', 'tilt_deg', 'foot_peak_N')}); LD.savecsv(X[c], f'landing_samples_{c}')
     sv('T5b', dict(n=N, 뜻='LD.EST 의 분포 (모두 추정)', 결과=R))
 def T6():

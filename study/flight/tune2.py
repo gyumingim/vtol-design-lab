@@ -11,7 +11,11 @@ def wl(P, C, ang, lo=5, hi=17):
         if not okw(steady(P, C, u, ang)): return b
         b = u
     return b
-def jobw(a): t, g, ang = a; P = plant_(tilt=t); return wl(P, ctl(P, _B['a'], {**G0, **g}), ang)
+def jobw(a): t, g, ang, cn = (*a, 1.)[:4]; P = plant_(tilt=t, cn90=cn); return wl(P, ctl(P, _B['a'], {**G0, **g}), ang)
+def jobt(a):      # 난류 옆바람 60 s: 합격(1/0), 잃음(1/0), 최대 요 어긋남
+    t, g, u, ang, i, cn = a; r = np.random.default_rng(S0+500+i); P = plant_(tilt=t, cn90=cn, terr=r.uniform(-1, 1, 8).tolist()); y, S, TD, _ = fly(P, ctl(plant_(tilt=t), _B['a'], {**G0, **g}), h=10., T=60., score=5., wind=(-u*np.cos(np.radians(ang)), -u*np.sin(np.radians(ang)), u, 1), noise=SENS, seed=S0+700+i); return [int(okh(S)), int(S[0] != 0), S[6]]
+def evt(pool, t, g, cn=1., n=16, W=(5., 6., 7., 8., 9., 10., 11.), A=(60, 90, 120)):
+    J = [(t, g, u, a, i, cn) for u in W for a in A for i in range(n)]; r = np.array(pool.map(jobt, J, chunksize=6)).reshape(len(W), len(A), n, 3); return {round(u*KM): [f'{int(r[k, j, :, 0].sum())}/{n} 잃음 {int(r[k, j, :, 1].sum())}' for j in range(len(A))] for k, u in enumerate(W)}
 def jobm(a):
     t, g, i, pay = a; rng = np.random.default_rng(S0+i); j = mission(i, rng, pay, tilt=t); f = dict(j['fly']); f['seed'] = S0+i; w = f['wind']; f['yaw'] = float((np.degrees(np.arctan2(-w[1], -w[0]))+rng.normal(0, 10)) % 360); P = plant_(**j['plant']); Q = plant_(tilt=t, payload=pay); y, S, TD, _ = fly(P, ctl(Q, _B['a'], {**G0, **g}), noise=SENS, **f); return [S[0], S[11], S[12], S[13], S[14], S[29], S[2]]
 def ev(pool, t, g, n=24):
@@ -26,9 +30,13 @@ if __name__ == '__main__':
     plant_()
     with mp.Pool(2, initializer=plant_) as pool:
         for t in (0., 4.):
+            if sys.argv[1] == 'cand': break
             if sys.argv[1] in SETS:
                 for g in SETS[sys.argv[1]]: print(t, g, json.dumps(ev(pool, t, g), ensure_ascii=False), flush=True)
             if sys.argv[1] == 'fail2' and t == 4.:
                 for fr, fa in ((14., 2.), (18., 2.), (18., 3.), (22., 3.)): e = evf(pool, t, dict(B_, kyr=3., kya=1.3, fkr=fr, fka=fa)); print(t, fr, fa, sum(np.sum(v) for v in e.values()), json.dumps(e, ensure_ascii=False), flush=True)
             if sys.argv[1] == 'fail':
                 for fr, fa in ((10., 3.), (7., 3.), (14., 3.), (10., 5.), (14., 5.), (10., 2.)): e = evf(pool, t, dict(B_, fkr=fr, fka=fa)); print(t, fr, fa, sum(np.sum(v) for v in e.values()), json.dumps(e, ensure_ascii=False), flush=True)
+        if sys.argv[1] == 'cand':      # python tune2.py cand 0,4,6,8 : 같은 이득으로 기울임·요 상한만 바꿔 난류 옆바람 (맞춤용 씨앗)
+            for t in map(float, sys.argv[2].split(',')):
+                for dy in (.8, .9): g = dict(B_, kyr=3., kya=1.3, fkr=18. if t else 10., fka=2. if t else 3., dutyy=dy); print(f'기울임 {t:g} 요상한 {dy}  [60, 90, 120도]', json.dumps(evt(pool, t, g, float(sys.argv[3]) if len(sys.argv) > 3 else 1.), ensure_ascii=False), flush=True)

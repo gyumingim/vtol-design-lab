@@ -27,8 +27,8 @@ def prop_table():      # APC 10x7E: J < 0.44 는 6531 rpm, 그 위는 5001 rpm (
     J = np.concatenate([[0.], a[:, 0], b[:, 0], [1.1, 1.5]]); dJ = b[-1, 0]; sl = (b[-1, 1]-b[-4, 1])/(b[-1, 0]-b[-4, 0]); CT = np.concatenate([[s[-1, 1]], a[:, 1], b[:, 1]*k, [b[-1, 1]+sl*(1.1-dJ)*.6, b[-1, 1]+sl*(1.5-dJ)*.45]]); CP = np.concatenate([[s[-1, 2]], a[:, 2], b[:, 2]*kp, [-.012, -.03]])
     return np.stack([J, CT, CP])
 CGREF = np.array([216.05, 0., 57.4])
-def build(payload=0., px=202.5, tilt=0., tilt_fa=0., spin_in=False, dm=0., dcg=0., rho=1.225, aero=None, aero_scale=None, tail=1., footy=None, footx=None, qt=1., kt=1., mu=.35, slope=(0., 0.), soc=0., Rb=.030, Iscale=1., opt=(.03, 1., 0., 1., 1.), liftx=None, booml=None, terr=None, cn90=1., prop='avg', propx=1., wing_cn=0., cg_y=None, jr=3.6e-4, vfull=25.2):
-    """tilt = 리프트 모터를 붐 둘레로 바깥으로 기울인 각 (도), tilt_fa = 앞 쌍 뒤로·뒤 쌍 앞으로. cn90 = 옆미끄럼 45도 넘는 곳의 요 계수 배율 (30~45 도 사이 이어 줌). prop = 멈춘 리프트 프롭 방향 along·avg·across, propx = 가로 값 배율. terr[4 또는 8] = 모터마다 바깥 기울임 오차 (도), 뒤 4개는 앞뒤 기울임 오차. dcg = 무게중심을 뒤로 옮긴 mm. aero_scale[6] = CX CY CZ Cl Cm Cn 배율. tail = 꼬리 넓이 배율 (안정·감쇠·조종 어림)."""
+def build(payload=0., px=202.5, tilt=0., tilt_fa=0., spin_in=False, dm=0., dcg=0., rho=1.225, aero=None, aero_scale=None, tail=1., footy=None, footx=None, qt=1., kt=1., mu=.35, slope=(0., 0.), soc=0., Rb=.030, Iscale=1., opt=(.03, 1., 0., 1., 1.), liftx=None, booml=None, terr=None, cn90=1., cm90=0., cl90=0., prop='avg', propx=1., wing_cn=0., cg_y=None, jr=3.6e-4, vfull=25.2):
+    """tilt = 리프트 모터를 붐 둘레로 바깥으로 기울인 각 (도), tilt_fa = 앞 쌍 뒤로·뒤 쌍 앞으로. cn90 = 큰 각 (받음각 또는 옆미끄럼 45도 넘음, 30~45 도 사이 이어 줌) 의 Cn·CY 배율, cm90 = 거기에 더하는 Cm, cl90 = 더하는 Cl (x sin 옆미끄럼). prop = 멈춘 리프트 프롭 방향 along·avg·across, propx = 가로 값 배율. terr[4 또는 8] = 모터마다 바깥 기울임 오차 (도), 뒤 4개는 앞뒤 기울임 오차. dcg = 무게중심을 뒤로 옮긴 mm. aero_scale[6] = CX CY CZ Cl Cm Cn 배율. tail = 꼬리 넓이 배율 (안정·감쇠·조종 어림)."""
     a = aero or load_aero(); P = MM.points(MM.items(), payload); m, c, I = MM.props(P); m = m+dm; c = c+np.array([dcg, 0, 0]); I = I*Iscale
     if cg_y is not None: c = np.array([c[0], cg_y, c[2]])
     lx = liftx or MM.LIFTX; yb = booml or MM.YB; pos = [(lx[0], yb), (lx[1], -yb), (lx[0], -yb), (lx[1], yb)]; mp = np.array([MM.frd((x, y, 99.), c) for x, y in pos]); sp = np.array([1., 1., -1., -1.])*(-1. if spin_in else 1.)      # sp = 기체가 받는 요 반토크 부호 (반시계 프롭 = +)
@@ -38,7 +38,7 @@ def build(payload=0., px=202.5, tilt=0., tilt_fa=0., spin_in=False, dm=0., dcg=0
     if tail != 1.:      # 꼬리만의 몫 (어림): 승강 미계수 / 러더 미계수 / Cnb, Cma 에 꼬리 몫 = 조종 효과에 비례
         t = tail-1; ele *= tail; rud *= tail; a_ = np.radians(al); be = np.radians(a['be']); fa = np.sin(a_)*np.cos(a_); fb = np.sin(be)*np.cos(be); lin = np.clip(1-(np.abs(al)-12)/20, .35, 1)
         st[4] += t*(-1.55)*(fa*lin)[:, None]*np.cos(be)[None]**2+t*(-.30)*(np.sin(a_)*np.abs(np.sin(a_)))[:, None]*np.cos(be)[None]**2; st[2] += t*(-.45)*(fa*lin)[:, None]*np.cos(be)[None]**2; st[5] += t*(.105*fb+.022*np.sin(be)*np.abs(np.sin(be)))[None]; st[1] += t*(-.30*fb-.06*np.sin(be)*np.abs(np.sin(be)))[None]; damp[2] *= 1+.8*t; damp[8] *= 1+.75*t
-    if cn90 != 1.: st[5] *= (1+(cn90-1)*np.clip((np.abs(a['be'])-30)/15, 0, 1))[None]
+    if cn90 != 1. or cm90 or cl90: big = np.clip((np.maximum(np.abs(al)[:, None], np.abs(a['be'])[None])-30)/15, 0, 1); st[5] *= 1+(cn90-1)*big; st[1] *= 1+(cn90-1)*big; st[4] += cm90*big; st[3] += cl90*big*np.sin(np.radians(a['be']))[None]
     w_ = {'along': 0., 'avg': .5, 'across': 1.}[prop]; psx = a['psx'][0]*(1-w_)+a['psx'][1]*w_*propx
     sc = np.ones(6) if aero_scale is None else np.array(aero_scale, float); r = CGREF-c; mvr = r*1e-3*np.array([-1, 1, -1])      # 공력 기준점 -> 지금 무게중심
     mf = MF.fit(); fx = (footx or MM.FEET['x']); fy = footy or MM.FEET['y']; feet = np.array([MM.frd((x, s*fy, MM.FEET['z']), c) for x in fx for s in (1, -1)])
@@ -70,7 +70,8 @@ def aero(P, v, w, sf, stopped):
     F = np.zeros(3); M = np.zeros(3); V2 = v[0]**2+v[1]**2+v[2]**2; V = np.sqrt(V2); D = P.qd
     M[0] -= D[0]*abs(w[0])*w[0]; M[1] -= D[1]*abs(w[1])*w[1]; M[2] -= D[2]*abs(w[2])*w[2]      # 제자리 돌 때 저항 (넓이 적분, 추정)
     if V < .05: return F, M
-    back = v[0] < 0; al = np.degrees(np.arctan2(v[2], abs(v[0]))); be = np.degrees(np.arcsin(max(-1., min(1., v[1]/V)))); i, fa = loc(P.al, al); j, fb = loc(P.be, be); C = np.zeros(6)
+    full = P.al[-1] > 179.; back = v[0] < 0 and not full; al = np.degrees(np.arctan2(v[2], v[0] if full else abs(v[0])))      # 3판부터 표가 받음각 ±180 까지 (뒤바람), 옛 표만 뒤집어 씀
+    be = np.degrees(np.arcsin(max(-1., min(1., v[1]/V)))); i, fa = loc(P.al, al); j, fb = loc(P.be, be); C = np.zeros(6)
     for k in range(6): s = P.st[k]; C[k] = ((1-fa)*((1-fb)*s[i, j]+fb*s[i, j+1])+fa*((1-fb)*s[i+1, j]+fb*s[i+1, j+1]))*P.scale[k]
     cb2 = 1-(v[1]/V)**2
     if back:      # 뒤에서 오는 바람: 앞뒤 힘 부호 바꿈, 압력 중심 3/4 시위 (추정). 조종면 효과 0

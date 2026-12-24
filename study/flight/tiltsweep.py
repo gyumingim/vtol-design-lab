@@ -1,10 +1,12 @@
-"""정적 풀이 (제어기 없음): 기울임 0~12도, 요 상한 80/90 %, 러더 도움, 요 계수 배율마다 버티는 옆바람. python tiltsweep.py [배율...] -> results/tiltsweep.json"""
+"""정적 풀이 (제어기 없음, 일정한 바람): 기울임 0~8도 x 바람 12방향 x 큰 각 요·옆힘 계수 배율 3개 x 요 상한 80/90 %. python tiltsweep.py -> results/tiltsweep.json"""
 import pin, sys, datetime; from tests import plant_; from sim import *; import trim as TR, multiprocessing as mp
-AN = (30, 45, 60, 90, 120, 150)      # 불어 오는 방향 (좌우 대칭에 가까움)
-def job(a): t, c, dy, V, pay, tf = a; P = plant_(tilt=t, tilt_fa=tf, cn90=c, payload=pay); return {g: TR.limit(P, g+180, V=V, vmax=16., dy=dy)[0]*3.6 for g in AN}
+AN = tuple(range(0, 360, 30)); CN = {'가운데': 1., '아래 끝': .71, '위 끝': 1.37}
+def job(a): t, kw, dy, V = a; P = plant_(tilt=t, **kw); r = {g: TR.limit(P, g+180, V=V, vmax=16., dy=dy) for g in AN}; s = TR.solve(P, np.zeros(3))[0]; m, h = TR.margin(P, s, dy=dy); return {g: round(v[0]*3.6, 1) for g, v in r.items()}, {g: v[1] for g, v in r.items()}, round(min(m), 2), round(h, 3)
 if __name__ == '__main__':
-    C = [float(x) for x in sys.argv[1:]] or [1.]; A = [(t, c, dy, 23., 0., 0.) for c in C for dy in (None, .9) for t in (0., 2., 3., 4., 5., 6., 7., 8., 10., 12.)]+[(t, C[0], dy, 21.5, .32, 0.) for dy in (None, .9) for t in (0., 4., 6., 8.)]+[(t, C[0], None, 23., 0., f) for t, f in ((4., 3.), (6., 3.), (4., 5.), (0., 5.))]
-    with mp.Pool(2) as p: r = p.map(job, A, chunksize=2)
-    a = load_aero(); R = []
-    for x, q in zip(A, r): P = plant_(tilt=x[0], tilt_fa=x[5]); s = TR.solve(P, np.zeros(3))[0]; m, h = TR.margin(P, s, dy=x[2]); R.append(dict(기울임=x[0], 앞뒤기울임=x[5], 요계수배율=x[1], 요상한=x[2] or .8, 전압=x[3], 짐=x[4], 가장약한kmh=round(min(q.values()), 1), 방향별kmh={k: round(v, 1) for k, v in q.items()}, 요여유Nm=round(min(m), 2), 호버모터몫=round(h, 3))); print(list(R[-1].values()), flush=True)
-    (H/'results/tiltsweep.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=a['sha'], 판=a['ver'], 표=R), ensure_ascii=False, indent=1), encoding='utf8')
+    A = [(float(t), dict(cn90=c), dy, 23., n) for n, c in CN.items() for dy in (None, .9) for t in range(9)]
+    A += [(float(t), dict(cn90=1., payload=.32), dy, 21.5, '가운데, 짐 320 g, 21.5 V') for dy in (None, .9) for t in (0, 3, 4, 5, 6, 8)]
+    A += [(float(t), dict(cn90=c, cm90=m, cl90=l), None, 23., f'{n}, Cm {m:+}, Cl {l:+}') for t in (0, 4, 5, 6) for n, c in (('가운데', 1.), ('위 끝', 1.37)) for m in (-.05, .05) for l in (-.015, .015)]
+    with mp.Pool(2) as p: r = p.map(job, [x[:4] for x in A], chunksize=2)
+    a = load_aero(); R = [dict(경우=x[4], 기울임=x[0], 요상한=x[2] or .8, 가장약한kmh=min(q[0].values()), 옆바람60_120kmh=min(q[0][g] for g in (60, 90, 120, 240, 270, 300)), 방향별kmh=q[0], 걸린것=q[1], 요여유Nm=q[2], 호버모터몫=q[3]) for x, q in zip(A, r)]
+    for x in R: print(x['경우'], x['기울임'], x['요상한'], '최소', x['가장약한kmh'], list(x['방향별kmh'].values()), x['요여유Nm'], x['호버모터몫'])
+    (H/'results/tiltsweep.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=a['sha'], 판=a['ver'][:3], 뜻='방향 = 불어 오는 쪽. 57.6 = 시험한 끝', 표=R), ensure_ascii=False, indent=1), encoding='utf8')
