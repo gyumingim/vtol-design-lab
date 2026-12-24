@@ -22,5 +22,5 @@ if __name__ == '__main__':
     R = {}
     for pn, pay in (('빈 기체', 0.), ('짐 320 g', C.PAY)):
         for nm, k in (('수평', {}), ('앞뒤 5도', dict(pitch=5.)), ('앞뒤 5도 (뒷발 먼저)', dict(pitch=-5.)), ('옆 5도', dict(roll=5.)), ('앞뒤 3도 + 옆 3도 (한 발 먼저)', dict(pitch=3., roll=3.)), ('앞뒤 5도 + 옆 5도 (한 발 먼저)', dict(pitch=5., roll=5.))):
-            R[f'{pn}, {nm}'] = r = dict(스프링_바닥까지_kmh=min(limit(pay=pay, **k), limit(pay=pay, ms=.1, ring=2., **k)), **{f'{v} km/h, 땅마찰 {mg}': sim(v/3.6, pay, mg, .2 if mg < .6 else .25, **k) for v in (3.6, 5.) for mg in (0., .3, .7)}); print(pn, nm, json.dumps(r, ensure_ascii=False), flush=True)
+            R[f'{pn}, {nm}'] = r = dict(스프링_바닥까지_kmh=min(limit(pay=pay, **k), limit(pay=pay, ms=.1, ring=2., **k)), **{f'{v} km/h, 땅마찰 {mg}': sim(v/3.6, pay, mg, .2 if mg < .6 else .25, **k) for v in (3.6, 5., 7.7) for mg in (0., .3, .7)}); print(pn, nm, json.dumps(r, ensure_ascii=False), flush=True)
     if len(sys.argv) > 1: json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻=__doc__, 경우=R), open(sys.argv[1], 'w', encoding='utf8'), ensure_ascii=False, indent=1)
