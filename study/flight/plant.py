@@ -19,7 +19,7 @@ def load_aero():
         for j in range(len(al)):
             if not -8 <= al[j] <= 11: D[i, j] = np.median(D0[i, max(0, j-2):j+3])
     for i in (2, 4, 8): D[i] = np.minimum(D[i], 0)
-    ps = np.stack([(np.array(d['props_stopped']['along'][k])+np.array(d['props_stopped']['across'][k]))/2 for k in ('CX', 'CZ', 'Cm')])
+    ps = np.stack([[np.array(d['props_stopped'][o][k]) for k in ('CX', 'CZ', 'Cm')] for o in ('along', 'across')])      # [나란히 / 가로][CX CZ Cm][받음각]
     return dict(al=al, be=np.array(d['beta_deg'], float), st=st, de=np.array(d['control']['ele']['delta_deg'], float), ele=ct('ele'), rud=ct('rud'), da=np.array(d['control']['ail']['delta_deg'], float), ail=ct('ail'), damp=D, psx=ps, ref=d['meta']['기준'], sha=hashlib.sha1(b).hexdigest()[:10], ver=d['meta']['판'], made=d['meta']['made'], stall=d.get('stall', {}))
 def prop_table():      # APC 10x7E: J < 0.44 는 6531 rpm, 그 위는 5001 rpm (UIUC Vol.1)
     f = lambda n: np.array([[float(v) for v in l.split()] for l in (H/f'inputs/apce_10x7_{n}.txt').read_text().splitlines()[1:] if l.strip()]); a, b, s = f('pg0817_6531'), f('pg0814_5001'), f('static_pg0811')
@@ -27,23 +27,26 @@ def prop_table():      # APC 10x7E: J < 0.44 는 6531 rpm, 그 위는 5001 rpm (
     J = np.concatenate([[0.], a[:, 0], b[:, 0], [1.1, 1.5]]); dJ = b[-1, 0]; sl = (b[-1, 1]-b[-4, 1])/(b[-1, 0]-b[-4, 0]); CT = np.concatenate([[s[-1, 1]], a[:, 1], b[:, 1]*k, [b[-1, 1]+sl*(1.1-dJ)*.6, b[-1, 1]+sl*(1.5-dJ)*.45]]); CP = np.concatenate([[s[-1, 2]], a[:, 2], b[:, 2]*kp, [-.012, -.03]])
     return np.stack([J, CT, CP])
 CGREF = np.array([216.05, 0., 57.4])
-def build(payload=0., px=202.5, tilt=0., tilt_fa=0., spin_in=False, dm=0., dcg=0., rho=1.225, aero=None, aero_scale=None, tail=1., footy=None, footx=None, qt=1., kt=1., mu=.35, slope=(0., 0.), soc=0., Rb=.030, Iscale=1., opt=(.03, 1., 0., 1., 1.), liftx=None, booml=None, wing_cn=0., cg_y=None, jr=3.6e-4, vfull=25.2):
-    """tilt = 리프트 모터를 붐 둘레로 바깥으로 기울인 각 (도), tilt_fa = 앞 쌍 뒤로·뒤 쌍 앞으로. dcg = 무게중심을 뒤로 옮긴 mm. aero_scale[6] = CX CY CZ Cl Cm Cn 배율. tail = 꼬리 넓이 배율 (안정·감쇠·조종 어림)."""
+def build(payload=0., px=202.5, tilt=0., tilt_fa=0., spin_in=False, dm=0., dcg=0., rho=1.225, aero=None, aero_scale=None, tail=1., footy=None, footx=None, qt=1., kt=1., mu=.35, slope=(0., 0.), soc=0., Rb=.030, Iscale=1., opt=(.03, 1., 0., 1., 1.), liftx=None, booml=None, terr=None, cn90=1., prop='avg', propx=1., wing_cn=0., cg_y=None, jr=3.6e-4, vfull=25.2):
+    """tilt = 리프트 모터를 붐 둘레로 바깥으로 기울인 각 (도), tilt_fa = 앞 쌍 뒤로·뒤 쌍 앞으로. cn90 = 옆미끄럼 45도 넘는 곳의 요 계수 배율 (30~45 도 사이 이어 줌). prop = 멈춘 리프트 프롭 방향 along·avg·across, propx = 가로 값 배율. terr[4 또는 8] = 모터마다 바깥 기울임 오차 (도), 뒤 4개는 앞뒤 기울임 오차. dcg = 무게중심을 뒤로 옮긴 mm. aero_scale[6] = CX CY CZ Cl Cm Cn 배율. tail = 꼬리 넓이 배율 (안정·감쇠·조종 어림)."""
     a = aero or load_aero(); P = MM.points(MM.items(), payload); m, c, I = MM.props(P); m = m+dm; c = c+np.array([dcg, 0, 0]); I = I*Iscale
     if cg_y is not None: c = np.array([c[0], cg_y, c[2]])
     lx = liftx or MM.LIFTX; yb = booml or MM.YB; pos = [(lx[0], yb), (lx[1], -yb), (lx[0], -yb), (lx[1], yb)]; mp = np.array([MM.frd((x, y, 99.), c) for x, y in pos]); sp = np.array([1., 1., -1., -1.])*(-1. if spin_in else 1.)      # sp = 기체가 받는 요 반토크 부호 (반시계 프롭 = +)
     mt = []; s1, s2 = np.sin(np.radians(tilt)), np.sin(np.radians(tilt_fa))
-    for i, (x, y) in enumerate(pos): f = 1. if x == lx[0] else -1.; v = np.array([-f*s2, np.sign(y)*s1, 0.])*(-1. if spin_in else 1.); v[2] = -np.sqrt(1-v@v); mt.append(v)
+    for i, (x, y) in enumerate(pos): f = 1. if x == lx[0] else -1.; e = 0. if terr is None else terr[i]; e2 = 0. if terr is None or len(terr) < 8 else np.sin(np.radians(terr[4+i])); s1 = np.sin(np.radians(tilt+e)); v = np.array([-f*s2+e2, np.sign(y)*s1, 0.])*(-1. if spin_in else 1.); v[2] = -np.sqrt(1-v@v); mt.append(v)
     st = a['st'].copy(); ele, rud, damp = a['ele'].copy(), a['rud'].copy(), a['damp'].copy(); al = a['al']
     if tail != 1.:      # 꼬리만의 몫 (어림): 승강 미계수 / 러더 미계수 / Cnb, Cma 에 꼬리 몫 = 조종 효과에 비례
         t = tail-1; ele *= tail; rud *= tail; a_ = np.radians(al); be = np.radians(a['be']); fa = np.sin(a_)*np.cos(a_); fb = np.sin(be)*np.cos(be); lin = np.clip(1-(np.abs(al)-12)/20, .35, 1)
         st[4] += t*(-1.55)*(fa*lin)[:, None]*np.cos(be)[None]**2+t*(-.30)*(np.sin(a_)*np.abs(np.sin(a_)))[:, None]*np.cos(be)[None]**2; st[2] += t*(-.45)*(fa*lin)[:, None]*np.cos(be)[None]**2; st[5] += t*(.105*fb+.022*np.sin(be)*np.abs(np.sin(be)))[None]; st[1] += t*(-.30*fb-.06*np.sin(be)*np.abs(np.sin(be)))[None]; damp[2] *= 1+.8*t; damp[8] *= 1+.75*t
+    if cn90 != 1.: st[5] *= (1+(cn90-1)*np.clip((np.abs(a['be'])-30)/15, 0, 1))[None]
+    w_ = {'along': 0., 'avg': .5, 'across': 1.}[prop]; psx = a['psx'][0]*(1-w_)+a['psx'][1]*w_*propx
     sc = np.ones(6) if aero_scale is None else np.array(aero_scale, float); r = CGREF-c; mvr = r*1e-3*np.array([-1, 1, -1])      # 공력 기준점 -> 지금 무게중심
     mf = MF.fit(); fx = (footx or MM.FEET['x']); fy = footy or MM.FEET['y']; feet = np.array([MM.frd((x, s*fy, MM.FEET['z']), c) for x in fx for s in (1, -1)])
     strike = np.array([MM.frd(q, c) for q in ((182, 1000, 78), (182, -1000, 78), (-94.75, 0, 43.1-127), (975, 252, 274), (975, -252, 274), (lx[0]-228, yb, 99), (lx[0]-228, -yb, 99), (lx[1]+228, yb, 99), (lx[1]+228, -yb, 99), (lx[0], yb+228, 99), (lx[0], -yb-228, 99), (900, 0, 25), (-63, 0, 20))]); f3 = MM.frd((-94.75, 0, 43.1), c)
-    leg = np.array([3.61e3, 16.0e-3, 8., .2, 25e-3, 400e3]); Kf = 60/(2*np.pi*550); fp = np.array([f3[0], f3[1], f3[2], 1.1e-4, Kf, .06, 2., .254, .0053])
+    leg = np.array([3.61e3, 16.0e-3, 8., .2, 25e-3, 400e3]); Kf = 60/(2*np.pi*550);      # 앞 모터 AT3520 KV550: 31 mOhm + 변속기·선 5 mOhm [추정], 무부하 1.1 A @10 V -> 23 V 1.5 A [추정] (T-Motor 표, props_alt.py 가 표 한 점과 비교)
+    fp = np.array([f3[0], f3[1], f3[2], 1.1e-4, Kf, .036, 1.5, .254, .0053])
     T, W = mf['전기W_표']; sl = np.array(slope, float); n = np.array([-np.tan(np.radians(sl[0])), -np.tan(np.radians(sl[1])), -1.]); n /= np.linalg.norm(n)
-    return Plant(float(m), I, np.linalg.inv(I), float(rho), a['ref']['S_m2'], a['ref']['c_m'], a['ref']['b_m'], al, a['be'], st, a['de'], ele, rud, a['da'], a['ail'], damp, a['psx'], np.array([.11, .03, .025]), np.concatenate([sc, mvr]), mp, np.array(mt), sp, mf['kT']*kt, mf['kQ']*kt*qt, mf['Kt'], mf['R'], mf['I0'], float(jr), .2286, .2565, fp, prop_table(), feet, leg, float(mu), n, strike, np.concatenate([[0.], W]), np.concatenate([[0.], T]), np.array([Rb, soc, 5.0, vfull/25.2]), np.array(opt, float))
+    return Plant(float(m), I, np.linalg.inv(I), float(rho), a['ref']['S_m2'], a['ref']['c_m'], a['ref']['b_m'], al, a['be'], st, a['de'], ele, rud, a['da'], a['ail'], damp, psx, np.array([.11, .03, .025]), np.concatenate([sc, mvr]), mp, np.array(mt), sp, mf['kT']*kt, mf['kQ']*kt*qt, mf['Kt'], mf['R'], mf['I0'], float(jr), .2286, .2565, fp, prop_table(), feet, leg, float(mu), n, strike, np.concatenate([[0.], W]), np.concatenate([[0.], T]), np.array([Rb, soc, 5.0, vfull/25.2]), np.array(opt, float))
 @jit
 def rotm(q):
     w, x, y, z = q[0], q[1], q[2], q[3]; R = np.empty((3, 3)); R[0, 0] = 1-2*(y*y+z*z); R[0, 1] = 2*(x*y-w*z); R[0, 2] = 2*(x*z+w*y); R[1, 0] = 2*(x*y+w*z); R[1, 1] = 1-2*(x*x+z*z); R[1, 2] = 2*(y*z-w*x); R[2, 0] = 2*(x*z-w*y); R[2, 1] = 2*(y*z+w*x); R[2, 2] = 1-2*(x*x+y*y); return R

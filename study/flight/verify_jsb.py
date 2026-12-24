@@ -8,7 +8,7 @@ def table(a, name):      # 받음각 x 옆미끄럼 (라디안)
     r = ['    '+' '.join(f'{np.radians(b):.8f}' for b in A['be'])]+[f'    {np.radians(x):.8f} '+' '.join(f'{v:.8f}' for v in row) for x, row in zip(A['al'], a)]; return '<table name="%s"><independentVar lookup="row">aero/alpha-rad</independentVar><independentVar lookup="column">aero/beta-rad</independentVar><tableData>\n%s\n</tableData></table>' % (name, '\n'.join(r))
 def tab1(v): return '<table><independentVar>aero/alpha-rad</independentVar><tableData>\n'+'\n'.join(f'{np.radians(x):.8f} {q:.8f}' for x, q in zip(A['al'], v))+'\n</tableData></table>'
 def xml(d, aero=True, el=0.):
-    ax = '<aerodynamics><axis name="X"><function name="aero/z"><product><value>0</value><value>1</value></product></function></axis><axis name="Y"/><axis name="Z"/></aerodynamics>'; j, f = [(i, t) for i, t in [B.loc(A['de'], el)]][0]; D = A['damp']; ps = A['psx']
+    ax = '<aerodynamics><axis name="X"><function name="aero/z"><product><value>0</value><value>1</value></product></function></axis><axis name="Y"/><axis name="Z"/></aerodynamics>'; j, f = [(i, t) for i, t in [B.loc(A['de'], el)]][0]; D = A['damp']; ps = A['psx'].mean(0)
     if aero:
         bb = lambda n: f'<property>{n}</property>'
         def fn(name, k, L, dm, extra=()):

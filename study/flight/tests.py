@@ -65,7 +65,7 @@ def cls5(x, t_ok=10.):
     if S[0] != 0 and not landed: return '잃음'
     if landed and TD[1] <= 2.13 and TD[3] <= 15 and S[0] == 0: return '다스려진 하강'
     if landed: return '땅에 부딪힘 (센 착지)'
-    return '회복 (떠 있음)'
+    return '떠 있음 (착지는 안 봄)'
 def F5():
     J = []; W = {'바람 0': (0, 0, 0, 0), '옆바람 5': (0, 5, 3.5, 1)}
     for wn, w in W.items():

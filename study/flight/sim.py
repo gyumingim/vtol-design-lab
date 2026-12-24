@@ -3,9 +3,9 @@
 모드: 0 호버, 1 가기 천이, 2 순항, 3 오기 천이, 4 착지, 5 끔."""
 from plant import *
 Ctl = collections.namedtuple('Ctl', 'g m I B Ainv A3 der Vs th0 kT')
-GN = dict(kph=.7, kvh=1.5, kih=.35, kpz=1.0, kvz=3.0, kiz=1.0, kat=3.2, kya=1.0, krp=7.0, kirp=4.0, krd=.0, kyr=2.2, kiyr=.8, ratem=1.8, yawm=.8, lean=30., wv=1.5, dutym=.8, kaf=2.2, krf=6.0, kif=4.0, vc=19.17, vas=14.0, tramp=5.0, thb=0., acch=2.5, lpf=30., yhead=.12, land=.5, desc=1.5, kvt=.12, kit=.05, bdec=2.0, fkr=10.0, fka=3.0)
+GN = dict(kph=.7, kvh=1.5, kih=.35, kpz=1.0, kvz=3.0, kiz=1.0, kat=3.2, kya=1.0, krp=7.0, kirp=4.0, krd=.0, kyr=2.2, kiyr=.8, ratem=1.8, yawm=.8, lean=30., wv=1.5, dutym=.8, kaf=2.2, krf=6.0, kif=4.0, vc=19.17, vas=14.0, tramp=5.0, thb=0., acch=2.5, lpf=30., yhead=.12, land=.5, desc=1.5, kvt=.12, kit=.05, bdec=2.0, fkr=10.0, fka=3.0, ktz=0.)
 GK = list(GN); GI = {k: i for i, k in enumerate(GK)}
-K_kph, K_kvh, K_kih, K_kpz, K_kvz, K_kiz, K_kat, K_kya, K_krp, K_kirp, K_krd, K_kyr, K_kiyr, K_ratem, K_yawm, K_lean, K_wv, K_dutym, K_kaf, K_krf, K_kif, K_vc, K_vas, K_tramp, K_thb, K_acch, K_lpf, K_yhead, K_land, K_desc, K_kvt, K_kit, K_bdec, K_fkr, K_fka = range(35)
+K_kph, K_kvh, K_kih, K_kpz, K_kvz, K_kiz, K_kat, K_kya, K_krp, K_kirp, K_krd, K_kyr, K_kiyr, K_ratem, K_yawm, K_lean, K_wv, K_dutym, K_kaf, K_krf, K_kif, K_vc, K_vas, K_tramp, K_thb, K_acch, K_lpf, K_yhead, K_land, K_desc, K_kvt, K_kit, K_bdec, K_fkr, K_fka, K_ktz = range(36)
 def ctl(P, aero, gains=None):
     """P = 제어기가 아는 (명목) 기체."""
     g = np.array([{**GN, **(gains or {})}[k] for k in GK], float); M = np.zeros((4, 4))
@@ -29,14 +29,15 @@ def rot2(ph, th, ps):
 def tmax(P, V, d):
     a = P.R*P.kQ/P.Kt; b = P.Kt; c = P.R*P.I0-d*V; w = (-b+np.sqrt(max(b*b-4*a*c, 0.)))/(2*a); return P.kT*w*w
 @jit
-def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, fl, log, every):
+def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, fl, log, every, est):
     """tr = [N, E, 높이 m, 기수 rad, 바람개비 0/1, 기수 고정 0/1]
     wind = [6 m 바람 N, E, 난류 기준 바람 W20 m/s (0 = 난류 없음), 높이 분포 1/0]; gust = [크기, N, E, 아래, 시작 s, 길이 s]
     bias = [기울기 x, y rad, 속도 N, E, D m/s]; noise = [자이로 rad/s, 자세 rad, 속도 m/s, 대기속도 m/s] ; delay, sdelay = 2.5 ms 칸 수
     prog = [시작 모드, 호버 시간, 순항 시간, 착지까지 호버 시간, 도움 켬 0/1, 착지 1/0]
     fl = [고장 모터 (-1 없음, 4 = 앞), 조건 종류 (0 시각, 1 대기속도 이상 (모드 1), 2 순항 뒤 시각), 값, 알아챔 지연 s (<0 = 모름), 방법 (0 호버 유지, 1 고정익으로)]
-    돌려줌: y, S (요약), TD (착지 기록)"""
-    np.random.seed(seed); g = C.g; h = .0025; n = int(Tend/h); S = np.zeros(40); TD = np.zeros(60); buf = np.zeros((128, 14)); cb = np.zeros((128, 8)); FN, comp = np.zeros(4), np.zeros(4); iv = np.zeros(3); ir = np.zeros(3); wf = np.zeros(3); wd = np.zeros(5); fail = np.zeros(5); ext = np.zeros(6)
+    est[12] = 추정기 오차: 0-1 자리 치우침 N, E m / 2 높이 치우침 m (+ = 실제보다 높게 봄) / 3 자리 떠돌이 m/√s / 4 높이 떠돌이 m/√s / 5 자리 튐 m / 6 높이 튐 m / 7 튀는 때 s (<0 없음, 1 s 로 사라짐) / 8 속도 튐 m/s (0.5 s 로 사라짐) / 9-11 자이로 치우침 rad/s
+    돌려줌: y, S (요약), TD (착지 기록). S[40..43] = 채점 구간 앞 절반·뒤 절반의 피치 흔들림 폭, 구름 흔들림 폭 (도)"""
+    np.random.seed(seed); g = C.g; h = .0025; n = int(Tend/h); S = np.zeros(48); pw = np.zeros(3); mm = np.array([1e9, -1e9]*4); tmid = .5*(tr[5]+Tend); eo = bool(np.any(est[:7] != 0) or np.any(est[8:] != 0)); TD = np.zeros(60); buf = np.zeros((128, 14)); cb = np.zeros((128, 8)); FN, comp = np.zeros(4), np.zeros(4); iv = np.zeros(3); ir = np.zeros(3); wf = np.zeros(3); wd = np.zeros(5); fail = np.zeros(5); ext = np.zeros(6)
     mode = int(prog[0]); tm = 0.; Vb = ocv(P.bat[1])*P.bat[3]; tgt = tr[:4].copy(); thI = C.th0; spI = .0; dfr = 0.; duty = np.zeros(4); srv = np.zeros(3); lr = 0; ramp = 1. if mode != 2 else 0.; tf = -1.; tdc = 0.; hit = False; psr = tgt[3]; wmin = 1e9; phr = 0.; t_no = 0.; det = False; iv[2] = 0.; lastF = np.zeros(3); hv = 0.; sat = False; hold = False; w20 = wind[2]; ay = 0.; Vf = max(rotm(y[6:10])[:, 0].copy()@(y[3:6]-np.array([wind[0], wind[1], 0.])), 0.)
     W0 = np.array([wind[0], wind[1], 0.]); Wm = np.sqrt(W0@W0); ud = W0/Wm if Wm > .01 else np.array([1., 0., 0.]); ld = np.array([-ud[1], ud[0], 0.]); st = np.zeros(8); hmin_t = 1e9; S[11] = 1e9; S[18] = 1e9; S[20] = 1e9
     for i in range(128): buf[i, 0:3] = y[0:3]; buf[i, 3:6] = y[3:6]; buf[i, 6:10] = y[6:10]; buf[i, 10:13] = y[10:13]; buf[i, 13] = 0.
@@ -52,7 +53,11 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
         if gust[0] != 0 and gust[4] <= t < gust[4]+gust[5]: w = w+gust[1:4]*gust[0]*.5*(1-np.cos(2*np.pi*(t-gust[4])/gust[5]))
         va = tv(R, y[3:6]-w); V = np.sqrt(d3(va, va)); alp = np.arctan2(va[2], va[0]) if V > 1 else 0.
         # ---- 재기 (치우침 + 잡음 + 지연)
-        b = buf[k % 128]; b[0:3] = y[0:3]; b[3:6] = y[3:6]+bias[2:5]+noise[2]*np.random.standard_normal(3); b[6:10] = y[6:10]; b[10:13] = y[10:13]+noise[0]*np.random.standard_normal(3); b[13] = max(va[0]+noise[3]*np.random.standard_normal(), 0.); e = buf[(k-delay) % 128] if k >= delay else buf[0]
+        b = buf[k % 128]; b[0:3] = y[0:3]; b[3:6] = y[3:6]+bias[2:5]+noise[2]*np.random.standard_normal(3); b[6:10] = y[6:10]; b[10:13] = y[10:13]+noise[0]*np.random.standard_normal(3); b[13] = max(va[0]+noise[3]*np.random.standard_normal(), 0.)
+        if eo:
+            for j in range(2): pw[j] += est[3]*np.sqrt(h)*np.random.standard_normal() if est[3] > 0 else 0.
+            pw[2] += est[4]*np.sqrt(h)*np.random.standard_normal() if est[4] > 0 else 0.; q1 = np.exp(-(t-est[7])) if est[7] >= 0 and t >= est[7] else 0.; b[0] += est[0]+pw[0]+q1*est[5]; b[1] += est[1]+pw[1]; b[2] -= est[2]+pw[2]+q1*est[6]; b[3] += q1*q1*est[8]; b[10:13] += est[9:12]
+        e = buf[(k-delay) % 128] if k >= delay else buf[0]
         Rm = rotm(e[6:10]); a, c = bias[0]+noise[1]*np.random.standard_normal(), bias[1]+noise[1]*np.random.standard_normal(); Rm = Rm@np.array([[1., 0., c], [0., 1., -a], [-c, a, 1.]]); wf += (e[10:13]-wf)*min(h*2*np.pi*g[K_lpf], 1.); Vf += (e[13]-Vf)*h/.3; pe, ve, Vm = e[0:3], e[3:6], Vf; phm, thm, psm = eul(Rm)
         # ---- 고장
         if fl[0] >= 0 and tf < 0 and ((fl[1] == 0 and t >= fl[2]) or (fl[1] == 1 and mode == 1 and V >= fl[2]) or (fl[1] == 2 and mode == 2 and tm >= fl[2])): tf = t; fail[int(fl[0])] = 1.; hv = -y[2]; S[30] = t; S[31] = hv; S[32] = V
@@ -89,9 +94,11 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
             if mode == 3 and not hold: ah = eh*.8; am = np.sqrt(ah@ah); lim = g[K_bdec]
             if am > lim: ah = ah*lim/am
             fa, fl_ = ah@Rh, ah@lat
-            if mode == 1 or mode == 2: thc = C.th0+g[K_thb]; phc = fl_/9.80665 if Vm < 9 else max(-.35, min(.35, 1.2*wrap(psr-psm))); phc = max(-.35, min(.35, phc))
+            cz = 0.
+            if g[K_ktz] > 0 and Vm > 10. and (mode == 1 or (mode == 3 and not hold)): cz = max(-.15, min(0., g[K_ktz]*(max(-2.5, min(2.5, .5*(tgt[2]+pe[2])))+ve[2])/Vm))      # 위로 솟으면 기수를 내림
+            if mode == 1 or mode == 2: thc = C.th0+g[K_thb]+cz; phc = fl_/9.80665 if Vm < 9 else max(-.35, min(.35, 1.2*wrap(psr-psm))); phc = max(-.35, min(.35, phc))
             else:
-                lt = np.radians(g[K_lean]) if hold or mode != 3 else np.radians(np.interp(Vm, np.array([5., 9., 14., 20.]), np.array([25., 14., 6., 4.]))); D = max(9.80665-az, 4.) if not (mode == 3 and not hold) else 9.80665; thc = max(-lt, min(lt, -np.arctan(fa/D)))
+                lt = np.radians(g[K_lean]) if hold or mode != 3 else np.radians(np.interp(Vm, np.array([5., 9., 14., 20.]), np.array([25., 14., 6., 4.]))); D = max(9.80665-az, 4.) if not (mode == 3 and not hold) else 9.80665; thc = max(-lt, min(lt, -np.arctan(fa/D)))+cz
                 phc = np.arctan(fl_/D*np.cos(thc))
             if mode == 3 and not hold and np.sqrt(ve[0]**2+ve[1]**2) < 2.: hold = True; tgt[0:2] = pe[0:2]; psr = psm; tm = 0.; iv[0:2] = 0.
             if tdc > .1 or kf >= 0: thc = 0.; phc = 0.; psr = psm if kf >= 0 else psr      # 모터 하나 잃으면 자리·기수 버리고 수평만
@@ -176,7 +183,7 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
             d = np.sqrt((y[0]-tgt[0])**2+(y[1]-tgt[1])**2) if (mode in (0, 4) or hold) else 0.; S[3] = max(S[3], d); S[4] = max(S[4], abs(y[2]+tgt[2]) if mode in (0, 1, 2) else 0.); S[5] = max(S[5], tilt); S[6] = max(S[6], abs(np.degrees(wrap(ps-psr)))); S[7] += h; dm = duty.max()/g[K_dutym]
             if dm > .95 and vtol: S[8] += h
             if sat: S[9] += h
-            S[10] += tilt*tilt*h; S[24] += dm*h
+            S[10] += tilt*tilt*h; S[24] += dm*h; j = 4 if t >= tmid else 0; a1, a2 = np.degrees(th), np.degrees(ph); mm[j] = min(mm[j], a1); mm[j+1] = max(mm[j+1], a1); mm[j+2] = min(mm[j+2], a2); mm[j+3] = max(mm[j+3], a2)
         if mode in (1, 2, 3) and not hold:
             S[11] = min(S[11], -y[2]-tgt[2]); S[12] = max(S[12], -y[2]-tgt[2])
             if V > .9*C.Vs: S[13] = max(S[13], np.degrees(alp))
@@ -189,6 +196,7 @@ def run(P, C, y, seed, Tend, tr, wind, gust, bias, noise, delay, sdelay, prog, f
         if tf >= 0: S[20] = min(S[20], -y[2]); S[35] = max(S[35], np.abs(y[12])); S[36] = max(S[36], tilt)
         if k % every == 0 and k//every < len(log):
             L = log[k//every]; L[0] = t; L[1:4] = y[0:3]; L[4:7] = y[3:6]; L[7] = np.degrees(ph); L[8] = np.degrees(th); L[9] = np.degrees(ps); L[10:13] = np.degrees(y[10:13]); L[13] = V; L[14] = np.degrees(alp); L[15:19] = duty; L[19] = dfr; L[20:23] = y[18:21]; L[23] = Vb; L[24] = I_; L[25] = mode; L[26] = FN.sum(); L[27:30] = w; L[30] = sat; L[31] = np.degrees(psr); S[37] = k//every
+    for j in range(2): S[40+j] = max(mm[4*j+1]-mm[4*j], 0.); S[42+j] = max(mm[4*j+3]-mm[4*j+2], 0.)
     S[38] = mode; S[39] = ay; return y, S, TD
 LOGC = 't N E D vN vE vD roll pitch yaw p q r Va alpha d0 d1 d2 d3 dfr ail rudR rudL Vb I mode FN wN wE wD sat yawref'.split()
 _AC = {}
@@ -199,10 +207,10 @@ def nominal(gains=None, **k):
 SENS0 = (np.zeros(5), np.zeros(4)); SENS = np.array([np.radians(.4), np.radians(.15), .05, .3])      # 잡음 (추정)
 def gains():
     f = H/'gains.json'; return json.loads(f.read_text(encoding='utf8'))['gains'] if f.exists() else None
-def fly(P, C, start='hover', h=10., yaw=0., T=30., wind=(0, 0, 0, 0), gust=(0, 0, 0, 0, 0, 1), bias=None, noise=None, delay=8, sdelay=4, prog=(0, -1, -1, 2, 1, 1), fl=(-1, 0, 0, 0, 0), seed=0, wv=0, score=0., every=0, target=None, y=None):
+def fly(P, C, start='hover', h=10., yaw=0., T=30., wind=(0, 0, 0, 0), gust=(0, 0, 0, 0, 0, 1), bias=None, noise=None, delay=8, sdelay=4, prog=(0, -1, -1, 2, 1, 1), fl=(-1, 0, 0, 0, 0), seed=0, wv=0, score=0., every=0, target=None, y=None, est=None):
     if y is None:
         if start == 'hover': y = y0(pos=(0, 0, -h), eul=(0, 0, yaw), lift=420.)
         else: V = 19.17; y = y0(pos=(0, 0, -h), vel=(V*np.cos(np.radians(yaw))+wind[0], V*np.sin(np.radians(yaw))+wind[1], 0), eul=(0, np.degrees(C.th0), yaw), front=1000.); y[19:21] = -2
     log = np.zeros((int(T/.0025/every)+2 if every else 1, 32)); tr = np.array([*(target or (0., 0.)), h, np.radians(yaw), wv, score], float)
-    y, S, TD = run(P, C, y, seed, T, tr, np.array(wind, float), np.array(gust, float), np.zeros(5) if bias is None else np.array(bias, float), np.zeros(4) if noise is None else np.array(noise, float), int(delay), int(sdelay), np.array(prog, float), np.array(fl, float), log, every or 10**9)
+    y, S, TD = run(P, C, y, seed, T, tr, np.array(wind, float), np.array(gust, float), np.zeros(5) if bias is None else np.array(bias, float), np.zeros(4) if noise is None else np.array(noise, float), int(delay), int(sdelay), np.array(prog, float), np.array(fl, float), log, every or 10**9, np.zeros(12) if est is None else np.array(est, float))
     return y, S, TD, log[:int(S[37])+1] if every else None
