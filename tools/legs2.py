@@ -21,7 +21,7 @@ CT = math.cos(math.radians(TILT)); UG = (BAR['z']-ZG)/CT-RUB['D']/2*math.tan(mat
 PLG = dict(D=11.7, u0=SUS['uc']+SPR['L'], ins=9.)      # 마개 36: 관 속에 붙임, 윗면 u = 스프링 아래 끝
 NCH = None      # 먼저 부러지게 판 V 홈은 없앰 (남는 벽 0.8 mm 는 뽑기도 셈하기도 못 믿음, 독립 검사). dict(u=, R=) 로 다시 켤 수 있음
 SOK = dict(L=26., wall=2.8, end=2.)      # 모서리 이음의 가로대 자리: 길이, 벽, 가로대 끝 막음
-GR = {'06': 63.6, '07': 31.8, '08': 24.9, '36': 5.9, '38': 3.2, '34': 29.5, 'bolt': 13.}      # 3mf 순무게 g (한 개)
+GR = {'06': 63.6, '07': 30.6, '08': 24.9, '36': 6.0, '38': 1.9, '34': 29.5, 'bolt': 13.}      # 3mf 순무게 g (한 개)
 _dx = -(ZG-BAR['z'])*math.tan(math.radians(TILT))
 BX, RX, TB, PXL = 121., 137.5, 104.5, 96.5; REAR = lambda x: 405.-x      # 앞 틀: 가로대 x (두 나사 줄 한가운데), 안쪽 / 바깥 나사 줄 x, 받침 앞 끝. 뒤 틀 = 같은 것을 타공판 가운데 (x 202.5) 둘레로 180도 돌림 -> 나사 줄이 267.5 (타공판 격자)
 LEG = dict(front=dict(bar=BX, pad=(PXL, 143.5), foot=BX-_dx, rows=(RX,), tb=TB, sg=1), rear=dict(bar=REAR(BX), pad=(261.5, REAR(PXL)), foot=REAR(BX-_dx), rows=(REAR(RX),), tb=REAR(TB), sg=-1))      # sg = -1 : 앞 틀을 z 둘레로 돌림
@@ -133,6 +133,7 @@ def save_all(dst, p, body=None, ring=None):
     return q
 # ---- 강도 (손 계산: 카본관. PLA 이음·받침은 fea_local 다리)
 WALL, INFILL = 2.2, .15      # 07·08 벽 5줄 = 2.2 mm, 채움
+MNT = GR['34']+4.5      # 짐을 달 때 더해지는 짐판 + 접시 M3x10 4개 + 인서트 4개, g (추정 4.5)
 MUG = .4      # 땅 마찰 (딱딱한 플라스틱 ↔ 마른 콘크리트 표 값 0.3 에 여유를 둔 값, 추정)
 def strength(m=6.6, ng=15.6):
     """관마다 가장 큰 응력 (MPa). 허용 = 굽힘 200, 비틀림 전단 50 (추정)."""
@@ -151,17 +152,18 @@ def payload():
     """짐 무게별 무게중심·추력·호버. x = 코끝 0 (페이지 x + 63.75)."""
     import cg_v3 as C, cg_2m as C2, contextlib, io; N = C2.N; J = json.loads((C.ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8')); it = J['items']; AFT, FWD = 309.2-16.32, 261.; R = {}; W0, x0 = C.tot(it); C.hover.__defaults__ = (22.2, 24.0, M.TRIM['Ah']*.8, .95)
     a, b = ENV['top'][:2]
-    for m in (0, 200, 500):
+    for m_ in (0, 200, 320):
+        m = m_+(MNT if m_ else 0)
         r = {}
         for n, x in (('앞 끝', a), ('가운데', (a+b)/2), ('뒤 끝', b)):
             q = it+([dict(n='짐', m=m, x=x-N, src='계산')] if m else []); W, cg = C.tot(q); xs, _ = C.mc(q); h = C.hover(W, cg, -131, 664); r[n] = dict(CG=round(cg, 1), CG95=xs[2], 뒤한계까지95=round(AFT-xs[2], 1), 앞한계까지=round(cg-FWD, 1), 호버분=h['분'], A=h['전체A'])
-        R[f'{m} g'] = dict(전체g=round(W, 1), 추력무게100=round(4*4644/W, 2), 추력무게80=round(4*3276/W, 2), 자리=r, 안쪽스파_3_8g_MPa=round(189*(1+1.35*m/W0)*W0/6707.9), 당길수있는g=round(3.8*200/(189*(1+1.35*m/W0)*W0/6707.9), 1))
+        R[f'{m_} g'] = dict(짐판까지g=round(m, 1), 전체g=round(W, 1), 추력무게100=round(4*4644/W, 2), 추력무게80=round(4*3276/W, 2), 자리=r, 안쪽스파_3_8g_MPa=round(189*(1+1.35*m/W0)*W0/6707.9), 당길수있는g=round(3.8*200/(189*(1+1.35*m/W0)*W0/6707.9), 1))
         if m:      # 짐 가운데가 갈 수 있는 앞뒤 (무게중심만 보면)
-            rear = ((W0+m)*AFT-(W0+m)*(C.mc(it)[0][2]-x0)-W0*x0)/m; fr = ((W0+m)*FWD-W0*x0)/m; R[f'{m} g']['무게중심만_보면_앞뒤범위_페이지x'] = [round(fr+N), round(rear+N)]
-    mx = 4*3276/1.8-W0; return dict(기준='뒤 = 95 % 무게중심이 중립점 - 8 % 시위 (292.9) 앞 / 앞 = 261 (25 % 시위, 예전 목표) / 추력무게 80 % 에서 1.8', 경우=R, 추력으로_최대짐g=round(mx), 짐자리_가운데_페이지x=(a+b)/2, 무게중심_페이지x=round(x0+N, 1))
+            rear = ((W0+m)*AFT-(W0+m)*(C.mc(it)[0][2]-x0)-W0*x0)/m; fr = ((W0+m)*FWD-W0*x0)/m; R[f'{m_} g']['무게중심만_보면_앞뒤범위_페이지x'] = [round(fr+N), round(rear+N)]
+    mx = 4*3276/1.8-W0; return dict(기준='뒤 = 95 % 무게중심이 중립점 - 8 % 시위 (292.9) 앞 / 앞 = 261 (25 % 시위, 예전 목표) / 추력무게 80 % 에서 1.8', 경우=R, 추력으로_최대짐g=round(mx-MNT), 추력으로_최대짐_뜻=f'순수한 짐 무게 (짐판 34 + 나사·인서트 = {MNT:.0f} g 은 이미 뺌). 안내 값 320 g', 짐자리_가운데_페이지x=(a+b)/2, 무게중심_페이지x=round(x0+N, 1))
 def main():
     import cg_v3 as C; J = json.loads((C.ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8')); W, x = C.tot(J['items']); m = W/1e3
-    R = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 가정=__doc__, 무게kg=round(m, 3), 강도=strength(m), 강도_짐500g=strength(m+.5), 서스펜션_발하나={f'땅마찰 {a}, 관마찰 {b}': dict(처음N=round(float(v[1][0])), 끝N=round(float(v[1][-1])), 안걸림여유=round(v[3], 2)) for a, b in ((0, .2), (.4, .2), (.7, .2), (.7, .25)) for v in [suscurve(a, b)]}, 짐=payload(), 넘어짐각도=tip(x-63.75, 59.0), 넘어짐각도_짐500g=tip((W*(x-63.75)+500*202.5)/(W+500), (W*59.0-500*50)/(W+500)), 빈자리=dict(받침사이=FREE, 짐들어갈자리=ENV))
+    R = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 가정=__doc__, 무게kg=round(m, 3), 강도=strength(m), 강도_짐320g=strength(m+.354), 서스펜션_발하나={f'땅마찰 {a}, 관마찰 {b}': dict(처음N=round(float(v[1][0])), 끝N=round(float(v[1][-1])), 안걸림여유=round(v[3], 2)) for a, b in ((0, .2), (.4, .2), (.7, .2), (.7, .25)) for v in [suscurve(a, b)]}, 짐=payload(), 넘어짐각도=tip(x-63.75, 57.6), 넘어짐각도_짐320g=tip((W*(x-63.75)+354*202.5)/(W+354), (W*57.6-354*50)/(W+354)), 빈자리=dict(받침사이=FREE, 짐들어갈자리=ENV))
     print(json.dumps(R, ensure_ascii=False, indent=1))
     if len(sys.argv) > 1: pathlib.Path(sys.argv[1]).write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf8')
 if __name__ == '__main__': main()
