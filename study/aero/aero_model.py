@@ -54,7 +54,7 @@ def bluff(cfg):
     return E
 def fus_ax(V, k=1.0):      # 몸통 축 방향 항력넓이: 젖은 넓이 마찰 x 모양 + 뚜껑 틈·나사 (10 %) + 앞 식힘 구멍 (추정)
     R = np.array(PG['rings']); x = R[:, 0]/1e3; a, b = R[:, 2]/1e3, (R[:, 4]-R[:, 3])/2e3; per = np.pi*(3*(a+b)-np.sqrt((3*a+b)*(a+3*b))); Sw = float(np.trapezoid(per, x)); L = x[-1]-x[0]+.02; f = L/(2*np.sqrt(R[:, 1].max()/1e6/np.pi)); return (Sw*cf_turb(V*L/NU)*(1+60/f**3+f/400)*1.10+.0008)*k
-BASE = dict(surf=.5, legfair=1., legshade=.65, motcd=.65, joint=1., propang=.5, propA=.0017, propA0=.0003, propN=.0128*1.15, misc=.0010, propCN=.3, fus=1., tailinc=0., kt=None, kd=None, kb=1., clb=0., wash=1., n=60)
+BASE = dict(surf=.5, legfair=1., legshade=.65, motcd=.65, joint=1., propang=.5, propA=.0035, propA0=.0003, propN=.0128*1.15, misc=.0010, propCN=.3, fus=1., tailinc=0., kt=None, kd=None, kb=1., clb=0., wash=1., n=60)
 CAL = json.loads((RES/'cal.json').read_text(encoding='utf8')) if (RES/'cal.json').exists() else {}
 for _k, _v in dict(kt=.715, ka=.47, ks=.8, kd=3.2, clb=0.).items(): CAL.setdefault(_k, _v)
 def tau(d, h, surf='sd'):      # 플랩 효과 (도 -> 받음각 도), NeuralFoil 점성, 받음각 4 도 근처
