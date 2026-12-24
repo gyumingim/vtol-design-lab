@@ -24,7 +24,7 @@ def uiuc(name, vol=3, kind='DRAG'):
     L = (DL/f'vol{vol}/volume0{vol}/{kind}0{vol}.TXT').read_text(errors='replace').splitlines(); i = L.index(name); out = []
     while i < len(L):
         i += 1
-        if L[i].startswith('File '+name): break
+        if i >= len(L) or L[i].startswith('File ') or L[i].strip().endswith(('.DRG', '.LFT')): break
         if L[i].startswith('Average Reynolds'):
             Re = float(L[i+1]); n = int(L[i+3]); R = np.array([[float(v) for v in q.split()[:3]] for q in L[i+5:i+5+n]]); out.append((Re, R)); i += 4+n
     m = {}      # 같은 Re 나눠 잰 것 합침

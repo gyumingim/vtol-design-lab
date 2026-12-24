@@ -28,6 +28,8 @@ def build(o):
             pt = [k.addPoint(x, a, b) for a, b in p]; W_.append(k.addWire([k.addBSpline(pt+[pt[0]])]))
         vol += [v for v in k.addThruSections(W_, makeSolid=True, continuity='C1', maxDegree=3) if v[0] == 3]
         vol.append((3, k.addCylinder(590, 0, 46.5, 260, 0, 0, 11))); s = k.addSphere(867.5, 0, 46.5, 24.); k.dilate([(3, s)], 867.5, 0, 46.5, 70/24, 1, 1); vol.append((3, s))
+    if o.get('body', 1) and o.get('wing', 1):      # 날개 뒤쪽 아랫면과 몸통 윗면 사이 1 mm 아래 쐐기 틈을 메움 (격자용, 실물 안장 자리)
+        up, lo = foil_pts(); r = -np.radians(2.); mz = lambda q: (lambda zu, zl: (146.625+204*(q*np.cos(r)-(.45*zu+.55*zl)*np.sin(r)), 78+204*(q*np.sin(r)+(.45*zu+.55*zl)*np.cos(r))))(np.interp(q, up[::-1, 0], up[::-1, 1]), np.interp(q, lo[:, 0], lo[:, 1])); pp = [mz(q) for q in (.70, .80, .90, .975)]+[(346.5, 58.), (289., 58.)]; pt = [k.addPoint(x, 0, z) for x, z in pp]; w_ = k.addWire([k.addLine(pt[i], pt[(i+1) % len(pt)]) for i in range(len(pt))]); vol += [v for v in k.extrude([(2, k.addPlaneSurface([w_]))], 0, 48.5, 0) if v[0] == 3]
     if o.get('tail', 1):
         up, lo = naca10(); c = 140.; g = np.radians(42); W_ = []; n = np.array([0, -np.sin(g), np.cos(g)]); e = np.array([0, np.cos(g), np.sin(g)])
         for s in (-20., 340.): f = lambda P: [tuple(np.array([850+c*p[0], 0, 46.5])+e*s+n*c*p[1]) for p in P]; W_.append(wire(f(up), f(lo)))
@@ -38,6 +40,18 @@ def build(o):
         b = k.addBox(152.5, 335.6, 29, 141, 43, 50); c1 = k.addCylinder(152.5, 357.1, 29, 0, 0, 50, 21.5); c2 = k.addCylinder(293.5, 357.1, 29, 0, 0, 50, 21.5); vol += [(3, b), (3, c1), (3, c2)]
         if o.get('joint', 1): vol += [(3, k.addCylinder(-7.3, Y, Z, 34.6, 0, 0, 20)), (3, k.addCylinder(390.7, Y, Z, 34.6, 0, 0, 20))]
         if o.get('motor', 1): vol += [(3, k.addCylinder(x, Y, 57., 0, 0, 40.4, 27.8)) for x in (-194.775, 600.225)]
+        if o.get('joint', 1) == 'cone':      # 접이 이음 앞뒤에 원뿔 경사 (앞 25, 뒤 50 mm)
+            for x in (-7.3, 390.7): vol += [(3, k.addCone(x-25, Y, Z, 25, 0, 0, 12.2, 20)), (3, k.addCone(x+34.6, Y, Z, 50, 0, 0, 20, 12.2)), (3, k.addCylinder(x, Y, Z, 34.6, 0, 0, 20))]
+        if o.get('block') == 'fair':      # 날개-붐 블록 뒤를 물방울로 (뒤 90 mm)
+            u, l = naca10(te=.004); cc = 290.; f = lambda P, z: [(128+cc*p[0], 357.1+cc*p[1]*1.55, z) for p in P]; vol += [v for v in k.addThruSections([wire(f(u, z), f(l, z)) for z in (29.5, 76.)], makeSolid=True, makeRuled=True) if v[0] == 3]
+        if o.get('prop'):      # 멈춘 18 인치 리프트 프롭: 날 = 납작한 8각 단면 (시위 38→20, 두께 4→2.5, 비틀림 12 도), along = 붐 방향, across = 가로
+            for xm in (-194.775, 600.225):
+                vol.append((3, k.addCylinder(xm, Y, 95., 0, 0, 14., 14.)))
+                for sg in (-1, 1):
+                    w_ = []
+                    for r_, c_, t_ in ((4., 22., 6.), (60., 38., 4.5), (228., 20., 2.5)):
+                        q = np.radians(12.)*sg; e1 = c_*np.array([.5, .25, -.25, -.5, -.5, -.25, .25, .5]); e2 = np.array([.35, .5, .5, .35, -.35, -.5, -.5, -.35])*t_; a1 = e1*np.cos(q)-e2*np.sin(q); a2 = 103.+e1*np.sin(q)+e2*np.cos(q); pt = [k.addPoint(xm+sg*r_, Y+a, b) if o['prop'] == 'along' else k.addPoint(xm+a, Y+sg*r_, b) for a, b in zip(a1, a2)]; w_.append(k.addWire([k.addLine(pt[i], pt[(i+1) % 8]) for i in range(8)]))
+                    vol += [v for v in k.addThruSections(w_, makeSolid=True, makeRuled=True) if v[0] == 3]
     L = o.get('legs', 1)
     if L:
         for i, x in enumerate((121., 284.)):
@@ -46,10 +60,10 @@ def build(o):
                 def tear(d, tc=.30): c_ = d/tc; u, l = naca10(te=.004); m = tc/.10; return c_, u*[1, m], l*[1, m]
                 c_, u, l = tear(26.); f = lambda P, y: [(x-.3*c_+c_*p[0], y, -14+c_*p[1]) for p in P]; q += [v for v in k.addThruSections([wire(f(u, y), f(l, y)) for y in (0., ys)], makeSolid=True, makeRuled=True) if v[0] == 3]
                 f = lambda P, z: [(x-.3*c_+c_*p[0], ys+c_*p[1], z) for p in P]; q += [v for v in k.addThruSections([wire(f(u, z), f(l, z)) for z in (-109.8, 0.)], makeSolid=True, makeRuled=True) if v[0] == 3]; q.append((3, k.addCylinder(x, ys, -125.8, 0, 0, 30, 8.5)))
-                b = k.addBox(x-20, 0, -27.2, 60, 40, 30); q.append((3, b))
+                b = k.addBox(x-20, 0, -27.2, 60, 40, 32); q.append((3, b))
             else:
                 q += [(3, k.addCylinder(x, 0, -14, 0, ys, 0, 10)), (3, k.addCylinder(x, 86.3, -14, 0, ys-86.3, 0, 13)), (3, k.addCylinder(x, ys, -70, 0, 0, 87.5, 10.4)), (3, k.addCylinder(x, ys, -125.8, 0, 0, 60, 7)), (3, k.addCylinder(x, ys, -125.8, 0, 0, 16, 8.5))]
-                x0 = 96.5 if i == 0 else 261.5; q.append((3, k.addBox(x0, 0, -20., 47, 46.5, 23))); q.append((3, k.addCylinder(x, 0, -14, 0, 44, 0, 13.2)))
+                x0 = 96.5 if i == 0 else 261.5; q.append((3, k.addBox(x0, 0, -20., 47, 40.5, 25))); q.append((3, k.addCylinder(x, 0, -14, 0, 44, 0, 13.2)))
             vol += q
     if len(vol) > 1: out, _ = k.fuse([vol[0]], vol[1:])
     else: out = vol
@@ -62,7 +76,40 @@ def label(c, o):      # 삼각형 가운데 -> 부품
     r = np.radians(2.+np.clip((y-408.75)/591.25, 0, 1)*o.get('wash', -2.)); xc = ((x-146.625)*np.cos(r)-(z-78)*np.sin(r))/204; zc = ((x-146.625)*np.sin(r)+(z-78)*np.cos(r))/204; up, lo = foil_pts(); u = np.interp(xc, up[::-1, 0], up[::-1, 1]); l = np.interp(xc, lo[:, 0], lo[:, 1]); L[w & (np.minimum(abs(zc-u), abs(zc-l)) < .006) & (xc > -.01) & (xc < 1.01)] = 'wing'; L[w & (xc > .97) & (abs(zc) < .02)] = 'wing'; L[(y > 999)] = 'wing'
     for xm in (-194.775, 600.225): L[(np.hypot(x-xm, y-352.5) < 28.3) & (z > 57) & (L == 'boom')] = 'motor'
     L[(z < -.5) & (y < 135)] = 'legs'; L[(y > 100) & (y < 140) & (z < 20) & (x < 330)] = 'legs'
+    if o.get('prop'): L[(z > 98) & (y > 100) & (y < 600) & ((x < 100) | (x > 360))] = 'prop'
     s = y*np.cos(g)+(z-46.5)*np.sin(g); nn = -y*np.sin(g)+(z-46.5)*np.cos(g); L[(x > 849) & (abs(nn) < 8) & (s > 27)] = 'tail'; return L
+def skip(P, uk, n):      # 몸통 뒤끝 마감 (작은 면이 겹치는 자리) 은 안 쪼갬
+    m = (P[uk//n]+P[uk % n])/2; return (m[:, 0] > 540) & (m[:, 0] < 640) & (np.abs(m[:, 1]) < 45)
+def curv_split(P, T_, tags, ix, deg, lmin, passes=14):
+    """굽은 곳 변만 쪼갬: 변 양 끝 겉면 법선이 deg 도보다 많이 꺾이면 가운데 점을 더하고 진짜 도형 (OCC) 위로 옮김 -> 앞전·관은 둘레 방향만 촘촘 (길이 방향은 그대로)."""
+    M = gmsh.model; F = np.vstack(T_); fc = np.concatenate([np.full(len(t), i) for i, t in enumerate(T_)]); P = [p for p in P]; cur = {}
+    for t in tags:
+        for d, c in M.getBoundary([(2, t)], oriented=False):
+            et, _, en = M.mesh.getElements(1, c)
+            if len(et): q = ix[en[0].astype(int)].reshape(-1, 2); cur.update({(min(a, b), max(a, b)): c for a, b in q})
+    NM = {}
+    def need(fi, vs):      # (면, 점) 법선
+        vs = [v for v in vs if (fi, v) not in NM]
+        if not vs: return
+        X = np.array([P[v] for v in vs]); uv = np.array(M.getParametrization(2, tags[fi], X.ravel())); n = np.array(M.getNormal(tags[fi], uv)).reshape(-1, 3); NM.update({(fi, v): q for v, q in zip(vs, n)})
+    for it in range(passes):
+        [need(fi, np.unique(F[fc == fi]).tolist()) for fi in range(len(tags))]; E = np.sort(np.stack([F[:, [1, 2]], F[:, [2, 0]], F[:, [0, 1]]], 1), 2); PA = np.array(P); ln = np.linalg.norm(PA[E[:, :, 0]]-PA[E[:, :, 1]], axis=2); an = np.array([[np.degrees(np.arccos(np.clip(NM[f, a] @ NM[f, b], -1, 1))) for a, b in e] for f, e in zip(fc.tolist(), E.tolist())])
+        key = E[:, :, 0].astype(np.int64)*(len(P)+1)+E[:, :, 1]; uk, inv = np.unique(key, return_inverse=True); inv = inv.reshape(-1, 3); A = np.zeros(len(uk)); np.maximum.at(A, inv, an); lk = np.zeros(len(uk)); np.maximum.at(lk, inv, ln); A[(A <= deg) | (lk < 2*lmin) | (A > 120)] = 0; A[skip(PA, uk, len(P)+1)] = 0; sc = A+1e-6*lk*(A > 0); used = np.zeros(len(F), bool); tri = [[] for _ in uk]; [tri[e].append(t) for t in range(len(F)) for e in inv[t]]; pick = []
+        for e in np.argsort(-sc):
+            if sc[e] <= 0: break
+            if any(used[t] for t in tri[e]): continue
+            used[tri[e]] = True; pick.append(e)
+        print('굽은 변 쪼갬', it, len(pick), '/', int((A > 0).sum()), flush=True)
+        if not pick: break
+        keep = np.ones(len(F), bool); nF, nc_ = [], []
+        for e in pick:
+            t0 = tri[e][0]; j = int(np.where(inv[t0] == e)[0][0]); a, b = E[t0, j]; mid = (P[a]+P[b])/2; c = cur.pop((a, b), None); q, _ = M.getClosestPoint(1, c, mid) if c is not None else M.getClosestPoint(2, tags[fc[t0]], mid); q = np.array(q)
+            if np.linalg.norm(q-mid) > .16*np.linalg.norm(P[a]-P[b]): q = mid
+            v = len(P); P.append(q)
+            if c is not None: cur[(a, v)] = c; cur[(b, v)] = c
+            for t in tri[e]: j = int(np.where(inv[t] == e)[0][0]); o_, p1, p2 = F[t, j], F[t, (j+1) % 3], F[t, (j+2) % 3]; keep[t] = False; nF += [[o_, p1, v], [o_, v, p2]]; nc_ += [fc[t]]*2
+        F = np.vstack([F[keep], nF]); fc = np.r_[fc[keep], nc_]
+    return np.array(P), [F]
 def surface(o, h):
     """겉면 삼각형. h = 크기 배율."""
     gmsh.initialize(); gmsh.option.setNumber('General.Terminal', 0); gmsh.model.add('s'); V = build(o); print('부피 개수', len(V), flush=True); S = gmsh.model.getBoundary(V, oriented=False); S = [abs(t) for d, t in S]; far = []
@@ -73,6 +120,7 @@ def surface(o, h):
         if y > 44 and 140 < x < 360 and 45 < z < 100 and not (abs(y-357) < 24 and z < 66):
             xc = (x-146.6)/204; v = 1.7+max(0, xc-.02)*38 if xc < .25 else 9.5; v = min(v, 2.6+max(0, .985-xc)*32); v = min(v, 2.6+.22*max(0, 1000-y))
         elif x > 845 and (y > 18 or z > 71): xc = (x-850)/140; v = min(1.6+max(0, xc-.02)*28, 7., 2.2+max(0, .985-xc)*24)
+        elif z > 96 and 100 < y < 600: v = 2.8
         elif z < 20 and y > 85: v = 2.4 if y < 140 else 9
         elif z < 1 and 90 < x < 320: v = 2.8
         elif y > 300: v = 3.0 if (abs(x+195) < 40 or abs(x-600) < 40) else 3.2 if abs(x-10) < 25 or abs(x-408) < 25 else 3.6
@@ -87,6 +135,7 @@ def surface(o, h):
     for t in wall:
         et, _, en = gmsh.model.mesh.getElements(2, t)
         if len(et): q = ix[en[0].astype(int)].reshape(-1, 3); T_.append(q)
+    if o.get('curv', 1): P, T_ = curv_split(P, T_, [t for t in wall if len(gmsh.model.mesh.getElements(2, t)[0])], ix, o.get('curv_deg', 8.)*h, .22*h)
     F = np.vstack(T_); gmsh.finalize(); u, inv = np.unique(F, return_inverse=True); P = P[u]; F = inv.reshape(-1, 3)
     # 같은 점 합치기, 방향 맞추기
     key = np.round(P/1e-5).astype(np.int64); _, a, b = np.unique(key, axis=0, return_index=True, return_inverse=True); P = P[a]; F = b.ravel()[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
