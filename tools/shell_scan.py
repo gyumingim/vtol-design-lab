@@ -19,7 +19,7 @@ def scan(f):
     z_ = r['z채워짐']; r['z채워짐'] = [min(z_), max(z_)] if z_ else []; r['채워짐_mm3'] = round(r['채워짐_mm3'], 1); r['겹친참_mm3'] = round(r['겹친참_mm3'], 1); return r
 def main():
     A = sys.argv[1:]; out = A.pop() if A[-1].endswith('.json') else None; F = [str(f) for d in A for f in sorted(pathlib.Path(d).glob('*.stl'))]
-    with ProcessPoolExecutor(10) as ex: R = list(ex.map(scan, F))
+    with ProcessPoolExecutor(2) as ex: R = list(ex.map(scan, F))
     bad = [r for r in R if r['채워짐_mm3'] > 0 or r['뒤집힌덩어리'] or not r['닫힘']]; print('파일', len(R), '위험', len(bad))
     for r in R:
         if r in bad or r['겹친참_mm3'] > 0: print('위험' if r in bad else '겹친 참 (모양 그대로)', json.dumps(r, ensure_ascii=False))

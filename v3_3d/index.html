@@ -37,7 +37,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 const G = {body:['몸통 (PLA)','#f2c48d'], wing:['날개 (PLA)','#9ec3ee'], tail:['꼬리·뚜껑 (PLA)','#c9b6e8'], petg:['붐 허브·고리·플러그·피토 꽂이','#35c08a'], wire:['모터선·신호선 (겹쳐 보임)','#f0a500'], wirep:['전원선 12 AWG (겹쳐 보임)','#d0021b'],
-  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리·레일·타공판 (12-24)','#8fb58a']};
+  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리·타공판 (12-24)','#8fb58a'], pay:['짐판 (카메라·집게, 12-24)','#e8903a'], foam:['발 스펀지 (EVA 25 mm)','#3d4a5c'], free:['짐 자리 (빈 곳)','#2bb3ff']};
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
 const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
 const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
@@ -59,7 +59,7 @@ for (let x = -600; x <= 1400; x += 500) dimG.add(tag(`${x} mm`, new THREE.Vector
 dim([1500/2+600, -1000, gz], [1500/2+600, -1000+1000, gz], '1 m', dimG, '#0b6e4f', 'dim m');
 const grpOf = {}; const lab = {}; const foldOf = {}; info.parts.forEach(p => { const k = THREE.PropertyBinding.sanitizeNodeName(p.name); grpOf[k] = p.grp; lab[k] = p.name; foldOf[p.name] = p.fold; });
 const mats = {}; for (const k in G) mats[k] = new THREE.MeshStandardMaterial({color:G[k][1], roughness:.6, metalness:k==='motor'?.5:0, side:THREE.DoubleSide,
-  transparent:k==='prop', opacity:k==='prop'?.25:1, depthWrite:k!=='prop'});
+  transparent:k==='prop'||k==='free', opacity:k==='prop'?.25:k==='free'?.22:1, depthWrite:k!=='prop'&&k!=='free'});
 for (const k of ['wire','wirep']) { mats[k].depthTest = false; mats[k].transparent = true; mats[k].opacity = .85; }      // 관 속에 있어도 보이게
 const byGrp = {}; const pick = [];
 new GLTFLoader().load('scene.glb', g => {

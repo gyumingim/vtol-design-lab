@@ -18,13 +18,19 @@ window.__v3=()=>{ const p=effW(hwP(P)), k=10*SC, sp=sparPos(p,p.sparX/100), pn=s
   wall:p.wall*k, insets:INS, rings:stations(p).map(x=>{ const s=section(x,p); return [NW(x,p)*k, INS.map(w=>ring(insetSec(s,w/k)).map(q=>[+(q[0]*k).toFixed(5),+(q[1]*k).toFixed(5)]))]; }), jointWall:RZ(0.4)*k, dih:p.dih, wash:p.wash, b:p.b*k, cr:p.cr*k }; };
 '''
 def read():
+    """같은 페이지 + 같은 JS 면 저장해 둔 값을 씀 (12-24: 창 없는 브라우저가 CPU 를 다 써서 한 번만 염). 지우려면 임시 폴더의 vtol_page_*.json."""
+    import hashlib, tempfile
+    h = hashlib.md5((REPO/'fuselage.html').read_bytes()+b''.join(f.read_bytes() for f in sorted(REPO.glob('*.js')))+JS.encode('utf8')).hexdigest(); c = pathlib.Path(tempfile.gettempdir())/f'vtol_page_{h}.json'
+    if c.exists(): return json.loads(c.read_text(encoding='utf8'))
+    d = _read(); c.write_text(json.dumps(d), encoding='utf8'); return json.loads(c.read_text(encoding='utf8'))
+def _read():
     exe = sorted(pathlib.Path.home().glob('AppData/Local/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-win64/chrome-headless-shell.exe'))
     html = (REPO/'fuselage.html').read_text(encoding='utf8')
     i = html.rindex('</script>'); html = html[:i] + JS + html[i:]      # 메모리에서만 덧붙임
     with sync_playwright() as pw:
         b = pw.chromium.launch(headless=True, executable_path=str(exe[-1]) if exe else None,
                                args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-        pg = b.new_page()
+        pg = b.new_page(); pg.add_init_script('window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),2000)')      # 3D 그리기는 2초에 한 번만
         def local(r):
             f = REPO/r.request.url.split('/', 3)[3].split('?')[0]
             if f.name == 'fuselage.html': r.fulfill(body=html, content_type='text/html; charset=utf-8')
