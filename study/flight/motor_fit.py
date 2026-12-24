@@ -1,6 +1,7 @@
 """리프트 모터·앞 모터 모형 맞춤. T = kT w^2, Q = kQ w^2, 정상 상태: duty*V = w/Kv + R I, Q = Kt (I - I0). python motor_fit.py -> results/motor_fit.json"""
-import json, pathlib, numpy as np; from scipy.optimize import least_squares
+import json, pathlib, functools, numpy as np; from scipy.optimize import least_squares
 H = pathlib.Path(__file__).resolve().parent; G = 9.80665; RHO0 = 1.225
+@functools.lru_cache(None)
 def fit():
     J = json.loads((H/'inputs/mn501s_kv360_p18x61.json').read_text(encoding='utf8')); A = np.array(J['rows'], float); w = A[:, 5]*2*np.pi/60; T = A[:, 2]/1e3*G; V = A[:, 1]; d = A[:, 0]/100
     kT = float((T*w**2).sum()/(w**4).sum()); qt = 0.90/(4.644*G); kQ = kT*qt; Kt = 60/(2*np.pi*360)
