@@ -61,15 +61,15 @@ DAF2 = dafmax(SPAR); BS = dict(np.load(IN['기저'])); CHK = J(IN['기저확인'
 HOLD = [c4(d) for d in DIR]      # 기저에 안 쓴 경우 -> 모자란 만큼 곱함
 def short(key): q = CHK[key]; t = max(q[c][1] for c in q); return max([1.]+[q[c][1]/max(q[c][0], 1e-6) for c in HOLD if q[c][1] > .3*t])
 KB = {k: short(k) for k in CHK}
-def kappa(m):      # 푼 착지 경우의 응력 / 정적 관절 굽힘 (N m) 또는 / 정적 꼬리관 응력 (MPa) 의 최대
+def kappa(m, mid=False):      # 푼 착지 경우의 응력 / 정적 관절 굽힘 (N m) 또는 / 정적 꼬리관 응력 (MPa) 의 최대
     if '허브' in m[0]: q = {c: max(FS[c].values()) for c in B if '끌림' in c or '곧게' in c or '마찰' in c}
     else: q = {c: GS[c]['관'][TAIL][0] for c in B if '끌림' in c or '곧게' in c or '마찰' in c}
-    t = max(q.values()); return max(B[c][m]/v for c, v in q.items() if v > .25*t)
+    t = max(q.values()); w = [B[c][m]/v for c, v in q.items() if v > .25*t]; return float(np.median(w)) if mid else max(w)
 PZ = {c: np.array(v) for c, v in J(IN['핀'])['핀z'].items()}
 def pinbasis():      # 기저마다 [오른쪽, 왼쪽] 핀 힘 N/N
     a, b = PZ['한 발 3 g + 옆 끌림 0.4 + 짐']/(3*WP), PZ['참고 한 발 먼저 3.1 g 마찰 0.7 옆 + 짐']/(3.1*WP); q = .4*100.75/117.75; V1 = (.7*a-q*b)/(.7-q); V4 = PZ[ST]/N4; f = [V1, (PZ['참고 한 발 먼저 3.1 g 마찰 0.7 앞으로 + 짐']/(3.1*WP)-V1)/-.7, (b-V1)/.7, V4, (PZ[F7 % '뒤로']/N7-V4)/.7, (PZ[F7 % '앞으로']/N7-V4)/-.7, (PZ[F7 % '옆으로']/N7-V4)/.7]; return np.array(f+[x[::-1] for x in f[:3]], np.float32)
 PB = pinbasis(); WR = {k: max(B[c]['날개 뿌리 (핀·껍질)', k]/abs(PZ[c][0]) for c in B if abs(PZ[c][0]) > 90 and '모터' not in c) for k in ('층 안', '층 사이')}; WB = {k: max(B[c]['날개 뿌리 휨 (스파 따라)', k]/GS[c]['관'][SPAR][0] for c in B if '끌림' in c or '곧게' in c or '마찰' in c) for k in ('층 안', '층 사이')}
-TAILM = [m for m in MODES if m[0].startswith(('몸통 3', '몸통 4', 'V 꼬리')) or '허브' in m[0]]; KA = {m: kappa(m) for m in TAILM}
+TAILM = [m for m in MODES if m[0].startswith(('몸통 3', '몸통 4', 'V 꼬리')) or '허브' in m[0]]; KA = {m: kappa(m) for m in TAILM}; KM = {m: kappa(m, True) for m in TAILM}
 def coef(f, qx, qy): a, b, r, D = f[:, 0], f[:, 1], (f[:, 2]+f[:, 3])/2, (f[:, 2]-f[:, 3])/2; return np.stack([a-r+D, qx*(a-r+D), qy*(a-r+D), 4*r, 4*r*np.maximum(qx, 0), 4*r*np.minimum(qx, 0), 4*r*qy, b-r-D, qx*(b-r-D), qy*(-b+r+D)], 1).astype(np.float32)
 def comb(key, c):      # 착지마다 되살린 텐서의 최대 응력
     Z = BS[key]; n = BS.get(key+'|n'); out = np.empty(len(c), np.float32); ZZ = Z.transpose(1, 0, 2).reshape(10, -1); st = max(20, 600000//len(Z))
@@ -81,18 +81,18 @@ def comb(key, c):      # 착지마다 되살린 텐서의 최대 응력
         else:
             t = [sum(T[..., k]*n[:, b if a == j else a] for k, (a, b) in enumerate(VOI) if j in (a, b)) for j in range(3)]; x = sum(t[j]*n[:, j] for j in range(3)); q = np.sqrt(np.maximum(sum(t[j]**2 for j in range(3))-x*x, 0)); out[i:i+st] = (x/2+np.hypot(x/2, q)).max(1)
     return out
-def stress(L, opt='지금'):      # 추가 1 의 방법
+def stress(L, opt='지금', mid=False):      # 추가 1 의 방법
     v = L['v']; o, fold, (jo, tl) = stress_old(L, opt, True); D = np.interp(v, V, DAF2)
     for j, m in enumerate(MODES):
         key = '|'.join(m); s = np.zeros(len(v))
         if key in KB or m[0] == '이음 2-3 맞춤 봉':
             for F, qx, qy in L['I']:
                 G = F.copy(); G[:, 2:] = F[:, 2:].max(1)[:, None]
-                for f in (F, G): c = coef(f, qx, qy); s = np.maximum(s, comb(key, c)*KB[key] if key in KB else np.abs(c@BS['맞춤 봉']).max(1)/(4*np.pi*float(BS['봉 길이'])))
+                for f in (F, G): c = coef(f, qx, qy); s = np.maximum(s, comb(key, c)*(1 if mid else KB[key]) if key in KB else np.abs(c@BS['맞춤 봉']).max(1)/(4*np.pi*float(BS['봉 길이'])))
             s = s*D*fine[m]
-        if m[0].startswith('날개 뿌리 (핀'): s = np.maximum.reduce([np.abs(coef(F, qx, qy)@PB).max(1) for F, qx, qy in L['I']])*WR[m[1]]*KSUP*np.interp(v, V, np.maximum(DAF2, np.maximum(dafmax('관절 앞'), dafmax('관절 뒤'))))
+        if m[0].startswith('날개 뿌리 (핀'): s = np.maximum.reduce([np.abs(coef(F, qx, qy)@PB).max(1) for F, qx, qy in L['I']])*WR[m[1]]*(1 if mid else KSUP)*np.interp(v, V, DAF2 if mid else np.maximum(DAF2, np.maximum(dafmax('관절 앞'), dafmax('관절 뒤'))))
         if m[0].startswith('날개 뿌리 휨'): s = o[:, ALL.index((SPAR, '카본'))]*WB[m[1]]
-        if m in KA: s = np.maximum(s, KA[m]*(jo if '허브' in m[0] else tl)*fine[m])
+        if m in KA: s = np.maximum(s, (KM if mid else KA)[m]*(jo if '허브' in m[0] else tl)*fine[m])
         if s.any(): o[:, j] = s
         else: o[:, j] *= D/np.interp(v, V, DAF[grp(m)])      # 볼록 한계 그대로 (날개 뿌리, 뚜껑), 흔들림 비만 바꿈
     return o, fold
@@ -146,6 +146,12 @@ if __name__ == '__main__':
         sens('기준 (뽑기 30000)', S, q0)
         for k in ('층 안', '층 사이', '접착', '카본'): sens(f'{k} 중앙값 -1 시그마', S, strength(NS, shift=k)); sens(f'{k} 흩어짐 없앰', S, strength(NS, noscat=(k,)))
         sens('응력 x 1.3', S*1.3, q0); sens('응력 x 0.8', S*.8, q0); sens('40 도', S, strength(NS, temp=.68)); sens('50 도', S, strength(NS, temp=.14)); sens('층 사이 = 당김 세기만', S, strength(NS, ten=True))
+        Sm = stress(L, mid=True)[0]; qt = strength(NS, ten=True); sens('덜 나쁜 쪽 모음 (가운데 비례계수·배수 없음, 층 사이 = 당김 세기)', Sm, qt); sens('덜 나쁜 쪽 응력만', Sm, q0)
+        def need(s, q, key):      # 전체 확률이 1 % 가 되는 응력 배수
+            a, b = .1, 2.
+            for _ in range(9): c = (a+b)/2; a, b = (c, b) if prob(s*c, q[:5000], False)[0][key] < .01 else (a, c)
+            return round(a, 2)
+        o['1 % 가 되는 응력 배수'] = {'P1': need(S, q0, 'P1'), 'P100': need(S, q0, 'P100'), 'P1 덜 나쁜 쪽': need(Sm, qt, 'P1')}
         if '1.4' not in l: f = '착지' if '표본' in l else '거친'; sens('내려오는 속도 x 1.2', stress(land(f, kv=1.2))[0], q0)
         sens('마찰 x 1.4', stress(land('착지+거친' if '참고' in l else '거친' if '거친' in l else '착지', v14='1.4' in l, kmu=1.4, vmin=.7 if '참고' in l else 0.))[0], q0); o['민감도'] = dict(sorted(se.items(), key=lambda t: -t[1]['P1'])); print(l, round(time.time()-T0), '초', flush=True)
         json.dump(O, open(H/'s7.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=lambda x: x.item() if hasattr(x, 'item') else str(x))
@@ -155,4 +161,4 @@ if __name__ == '__main__':
         print('\n==', l, o['착지수'])
         for k in [*Q, '잠정 부품 뺀 전체', '첫 방법 (못 씀)']: print(k, {a: ([e(i) for i in b] if isinstance(b, list) else e(b)) for a, b in o[k].items()})
         for p in o['부품'][:14]: print('  ', p['곳'], p['종류'], e(p['P1']), e(p['P100']), p['응력99'], p['응력최대'], p['세기중앙'], '잠정' if p['잠정'] else '')
-        print('보강', {k: (e(b['P1']), e(b['P100'])) for k, b in o['스파 보강'].items()}, {k: (e(b['P1']), e(b['P100'])) for k, b in o['스파만'].items()}, o['스파응력']); print('접이', o['접이 이음 필요 굽힘 Nm']); print('민감도', {k: (e(b['P1']), e(b['P100'])) for k, b in o['민감도'].items()})
+        print('보강', {k: (e(b['P1']), e(b['P100'])) for k, b in o['스파 보강'].items()}, {k: (e(b['P1']), e(b['P100'])) for k, b in o['스파만'].items()}, o['스파응력']); print('접이', o['접이 이음 필요 굽힘 Nm'], o['1 % 가 되는 응력 배수']); print('민감도', {k: (e(b['P1']), e(b['P100'])) for k, b in o['민감도'].items()})
