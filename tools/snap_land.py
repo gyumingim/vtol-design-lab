@@ -1,7 +1,7 @@
 """순간 하중: 착지를 시간에 따라 풀어 (fea_global.drop_sus) 몸통 단면 휨 / 허브 휨이 가장 큰 순간의 하중을 뽑음. python tools/snap_land.py -> $FEA_WORK/snap.pkl, results_2m/snap_land.json
 정적 15.6 g 표에는 꼬리·붐이 흔들려 커지는 몫이 없음 (12-25 독립 검사). 경우: 5 km/h, 짐, 마찰 0.7, 땅에 3 m/s 로 끝까지 미끄러짐 (나쁜 쪽 가정) + 참고 (실제 표본의 99 % 미끄럼 0.18 m/s)."""
-import fea_core as C, fea_global as F, legs2 as L, numpy as np, json, pickle, datetime, math
-SECX = (80., 311.6, 361.); SXA = (-29., 21., 61., 80., 151., 201., 236., 267., 311.6, 361., 421.); CS = {}
+import fea_core as C, fea_global as F, legs2 as L, numpy as np, json, pickle, datetime, math, os, sys
+SNP = 'snap_표본.pkl' if os.environ.get('SNAP') == '표본' else 'snap.pkl'; SECX = (80., 311.6, 361.); SXA = (-29., 21., 61., 80., 151., 201., 236., 267., 311.6, 361., 421.); CS = {}
 for d, w in (((-1, 0), '앞으로 미끄러짐'), ((1, 0), '뒤로 미끄러짐'), ((0, -1), '옆으로 미끄러짐')):
     CS[f'순간 5 km/h 마찰 0.7 {w}'] = (d, 3., .7); CS[f'참고 순간 5 km/h 마찰 0.7 {w} 0.18 m/s'] = (d, .18, .7)
 def at(E, el, X, x, Q_=(4, 5)):      # 몸통 단면 휨 (My, Mz) N m
@@ -16,6 +16,8 @@ def main():
             for x in SECX:
                 m = at(E, f.el, f.X, x); s = float(np.hypot(*m))
                 if s > best.get(x, (0,))[0]: best[x] = (s, m, t, u, V@za, fc, ft)
+            s = float(abs(at(E, f.el, f.X, 151., (3,))[0]))
+            if s > best.get('비틀림', (0,))[0]: best['비틀림'] = (s, at(E, f.el, f.X, 151.), t, u, V@za, fc, ft)      # 몸통 비틀림이 가장 큰 순간
             for (s, x), i in HB.items():
                 m = math.hypot(*E[i][0][4:6])/1e3
                 if m > hub.get('M', 0): hub = dict(M=m, s=s, x=x, t=t, u=u)
@@ -27,22 +29,36 @@ def main():
     for nm, c in O.items():
         for x, s in c['몸통'].items(): R[nm]['단면휨Nm'][str(x)]['모든단면'] = {str(q): round(float(np.hypot(*at(f.forces(s['u']), f.el, f.X, q))), 2) for q in SXA}; R[nm]['단면휨Nm'][str(x)]['비틀림'] = {str(q): round(abs(float(at(f.forces(s['u']), f.el, f.X, q, (3,))[0])), 2) for q in SXA}
     pickle.dump(dict(O=O, M=M), open(C.WORK/'snap.pkl', 'wb')); (C.ROOT/'results_2m/snap_land.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻=__doc__, 경우=R), ensure_ascii=False, indent=1), encoding='utf8')
+def samples():      # S7 확인용: 실제 표본 착지 몇 개에서 단면 힘이 가장 큰 순간들 -> $FEA_WORK/snap_표본.pkl (fea_body 에 SNAP=표본 으로)
+    import sys; sys.path.insert(0, str(C.ROOT/'study_s7')); import dyn_all as DA; f, _ = F.model(); M0 = F.masses(f); Mp = M0+[(('f', 235), (202.5, 0, -22.), .32)]; Z = np.load(C.ROOT/'study_s7/dyn_all.npz'); c = {n: i for i, n in enumerate(Z['이름'])}; O, R = {}, {}
+    for lab, k, by, q in (('가운데', 'n', 'M21', 50), ('M21 95 %', 'n', 'M21', 95), ('비틀림 99 %', 'n', 'T151', 99), ('M312 99 %', 'n', 'M312', 99), ('1.4 m/s M21 90 %', 'v', 'M21', 90)):
+        z = Z[k]; i = np.argsort(z[:, c[by]])[int(len(z)*q/100)]; T = DA.table(k); r = next(T[(T.src == z[i, 0]) & (T.i == z[i, 1])].itertuples()); M = Mp if r.payload_kg > 0 else M0; H = []; best = {}
+        F.drop_sus(f, M, r.v_down, L.suscurve(r.mu, .2, 8.), T=.3, slide=(-r.v_fwd_body, r.v_right_body), mu=r.mu, roll=r.roll_rel_deg, pitch=-r.pitch_rel_deg, hist=H); V = H.pop(0)
+        for t, y, za, fc, ft in H:
+            E = f.forces(V@y)
+            for n, x, Q_ in (('M21', 21., (4, 5)), ('M151', 151., (4, 5)), ('T151', 151., (3,)), ('M312', 311.6, (4, 5)), ('M361', 361., (4, 5))):
+                s = float(np.linalg.norm(at(E, f.el, f.X, x, Q_)))
+                if s > best.get(n, (0,))[0]: best[n] = (s, t, V@y, V@za, fc, ft)
+        nm = f'순간 표본 {lab} ({int(r.src)}-{int(r.i)})'; O[nm] = dict(몸통={n: dict(t=b[1], u=b[2], acc=b[3].reshape(-1, 6)/1e3, F=b[4], fr=b[5], M=np.array([b[0], 0])) for n, b in best.items()}, 짐=bool(r.payload_kg > 0))
+        R[nm] = dict(착지=dict(묶음=k, src=int(r.src), i=int(r.i), 내려옴=round(float(r.v_down), 2), 마찰=round(float(r.mu), 2), 좌우=round(float(r.roll_rel_deg), 1), 앞뒤=round(float(r.pitch_rel_deg), 1)), 단면휨Nm={n: dict(값=round(b[0], 2), 때ms=round(b[1]*1e3, 1), 발N=b[4].round().tolist(), 모든단면={str(x): round(float(np.hypot(*at(f.forces(b[2]), f.el, f.X, x))), 2) for x in SXA}, 비틀림={str(x): round(abs(float(at(f.forces(b[2]), f.el, f.X, x, (3,))[0])), 2) for x in SXA}) for n, b in best.items()}); print(nm, json.dumps(R[nm]['착지'], ensure_ascii=False), {n: round(b[0], 1) for n, b in best.items()}, flush=True)
+    pickle.dump(dict(O=O, M=M0, Mp=Mp), open(C.WORK/'snap_표본.pkl', 'wb')); (C.ROOT/'results_2m/snap_samples.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻='S7 표본 착지의 센 순간', 경우=R), ensure_ascii=False, indent=1), encoding='utf8')
 def bodycases(D, f, BD):      # fea_body 에 경우로 넣기: 마디마다 다른 가속도, 발마다 다른 힘 (다리 힘은 좌우 평균, 앞뒤 따로)
-    d = pickle.load(open(C.WORK/'snap.pkl', 'rb')); M = d['M']; G0 = C.G0; N = []; seen = {}; dm, MI = C.cKDTree(f.X).query(f.X*[1, -1, 1]); assert dm.max() < 13.1 and len(set(MI)) == len(MI)
+    d = pickle.load(open(C.WORK/SNP, 'rb')); M = d['M']; G0 = C.G0; N = []; seen = {}; dm, MI = C.cKDTree(f.X).query(f.X*[1, -1, 1]); assert dm.max() < 13.1 and len(set(MI)) == len(MI)
     for nm, c in d['O'].items():
+        M = d['Mp'] if c.get('짐') else d['M']; sm = '표본' in nm
         if '참고' in nm and '옆' in nm: continue      # 옆 끌림이 되튄 뒤 반대로 바뀐 순간 = 다리 풀이가 없음
         for x, s in c['몸통'].items():
-            if any(n0 == nm and abs(t-s['t']) < 1.5e-3 for n0, t in seen.items()) or (x == 80. and '옆' not in nm): continue
-            seen[nm] = s['t']; k = f'{nm} @x{x:.0f}'; ac, us = s['acc'], s['u'].reshape(-1, 6)
-            if '옆' not in nm: ac, us = [(q+q[MI]*np.array([1, -1, 1, -1, 1, -1.]))/2 for q in (ac, us)]      # 앞뒤 경우: 자기와 거울상의 평균 (좌우 발이 번갈아 튀는 몫을 뺌, 둘 다 평형이라 평균도 평형)
+            if any(n0 == nm and abs(t-s['t']) < 1.5e-3 for n0, t in seen.items()) or (x in (80., '비틀림') and '옆' not in nm): continue      # 표본은 x 가 글자
+            seen[nm] = s['t']; k = f'{nm} @{x}' if isinstance(x, str) else f'{nm} @x{x:.0f}'; ac, us = s['acc'], s['u'].reshape(-1, 6)
+            if '옆' not in nm and not sm: ac, us = [(q+q[MI]*np.array([1, -1, 1, -1, 1, -1.]))/2 for q in (ac, us)]      # 앞뒤 경우: 자기와 거울상의 평균 (좌우 발이 번갈아 튀는 몫을 뺌, 둘 다 평형이라 평균도 평형)
             us = us.reshape(-1); tab = {}
             for kk, r, m in M: i = f.key[kk]; tab[tuple(np.round(r, 3))] = -(ac[i, :3]+np.cross(ac[i, 3:], np.array(r)-f.X[i])+[0, 0, G0])
             def fn(r, tab=tab, ac=ac):
                 q = tab.get(tuple(np.round(r, 3)))
                 if q is not None: return q
                 i = f.key[('f', 235)]; return -(ac[i, :3]+np.cross(ac[i, 3:], np.array(r)-f.X[i])+[0, 0, G0])
-            D['cases'][k] = dict(fn=fn, L=[], link=f.links(us), extra=[M[-1]], a=0, al=0, c=0); N.append(k); Fz = s['F'].reshape(2, 2).mean(1); fr = -s['fr'].reshape(2, 2, 2).mean(1);
-            a = int('옆' in nm); BD.SNAP[k] = dict(부분=[])
+            D['cases'][k] = dict(fn=fn, L=[], link=f.links(us), extra=[M[-1]] if not sm or c['짐'] else [], a=0, al=0, c=0); N.append(k); Fz = s['F'].reshape(2, 2).mean(1); fr = -s['fr'].reshape(2, 2, 2).mean(1);
+            a = int('옆' in nm or sm and np.abs(fr[:, 1]).sum() > np.abs(fr[:, 0]).sum()); BD.SNAP[k] = dict(부분=[])
             for i in (0, 1):      # 틀마다: 끌림 0.7 풀이 (방향 맞춰) 와 곧은 풀이를 실제 끌림 비로 섞음
                 sg = 1. if a or fr[i, a] >= 0 else -1.; w = float(np.clip(sg*fr[i, a]/max(Fz[i], 1e-6)/.7, 0, 1)); on = np.arange(2) == i
                 BD.SNAP[k]['부분'] += [dict(c=(1., 0. if a else sg*.7, .7 if a else 0., '4', 8., C.PAY), Fz=(Fz*w*on).tolist()), dict(c=(1., 0., 0., '4', 25., C.PAY), Fz=(Fz*(1-w)*on).tolist())]
@@ -51,4 +67,4 @@ def bodycases(D, f, BD):      # fea_body 에 경우로 넣기: 마디마다 다�
             T_ = T_+sum(np.cross(np.array([CP['x'], 0, CP['z']])-os_, lk[q_][0]*[1, 0, 1]) for q_ in pq); dz = T_[1]/2/(CP['x']-os_[0]); [lk.__setitem__(q_, (lk[q_][0]+[0, 0, dz], lk[q_][1])) for q_ in pq]; print('  스파 둘레 피치 나머지 N m', round(T_[1]/1e3, 2), '-> 핀마다 N', round(dz, 1))      # 모드 자르기로 남은 몫 (몸통 격자에서는 핀만 이 회전을 막음)
             print('순간', k, 't', round(s['t']*1e3, 1), 'Fz 앞/뒤', Fz.round(1), '끌림/누름 앞·뒤', (fr[:, a]/np.maximum(Fz, 1)).round(2), 'M', s['M'].round(1))
     return N
-if __name__ == '__main__': main()
+if __name__ == '__main__': samples() if '표본' in sys.argv else main()
