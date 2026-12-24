@@ -38,7 +38,7 @@ MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 
 TR_D, TR_L = 43.0, 32.0                         # 트랙터 AT3520 Long Shaft KV550: Ø43 (제조사), 길이는 페이지 모터 칸 32 mm (실물 몸통 길이 재기, 축 포함 65 mm 라는 값은 확인 필요). 예전 AT2814 Ø35
 put(f"카본 스파 Ø20 x {2*p['sparEnd']:.0f}", tube((X, -p['sparEnd'], Z), (X, p['sparEnd'], Z), 20), 'carbon')
 for s in (1, -1):
-    put(f'바깥 스파 Ø12 {"오른쪽" if s > 0 else "왼쪽"}', tube(p['oA'][:1]+[s*p['oA'][1]]+p['oA'][2:], p['oB'][:1]+[s*p['oB'][1]]+p['oB'][2:], 12), 'carbon')
+    put(f'바깥 스파 Ø14 {"오른쪽" if s > 0 else "왼쪽"}', tube(p['oA'][:1]+[s*p['oA'][1]]+p['oA'][2:], p['oB'][:1]+[s*p['oB'][1]]+p['oB'][2:], p['oSparD']), 'carbon')
     for q_, k_ in (('앞', 0), ('뒤', 1)):
         sd_ = '오른쪽' if s > 0 else '왼쪽'; (a_, b_), (c_, d_) = FO.tubes(p, k_); f_ = lambda m: m if s > 0 else M.mir(m)
         put(f'붐 짧은 관 {sd_} {q_} ({b_-a_:.0f} mm)', tube((a_, s*Y, BZ), (b_, s*Y, BZ), 25), 'carbon'); put(f'붐 바깥 관 {sd_} {q_} ({d_-c_:.0f} mm)', tube((c_, s*Y, BZ), (d_, s*Y, BZ), 25), 'carbon', (s, k_))

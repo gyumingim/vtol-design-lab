@@ -210,7 +210,7 @@ const DEF = [
   ['sparX','파이프 위치 (뿌리 시위 %)',10,40,0.1,17.5],
   ['sparL','안쪽 Ø 파이프 전체 길이 (양쪽, 몸통 가로지름. 날개폭 2 m 에서도 108 그대로. 2026-12-19 여유안: 100 → 108, 붐이 바깥으로 가서 클램프를 4.9 cm 넘게 지나게)',30,150,1,108],
   ['kinkD','꺾임 위치: 붐 바깥으로 (cm, 안쪽 관이 붐 클램프를 지나 꺾임 앞에서 끝남)',0,15,0.5,7.5],
-  ['oSparD','바깥 패널 카본 관 바깥지름 (cm, 벽 1 mm 가정)',0.6,2,0.1,1.2],
+  ['oSparD','바깥 패널 카본 관 바깥지름 (cm, 벽 1 mm 가정. 2026-12-24: 1.2 → 1.4, 이음 Al 봉 Ø10 → Ø12)',0.6,2,0.1,1.4],
   ['oSparF','바깥 관 길이 (바깥 반스팬의 %. 2026-12-20: 85 → 84 = 실제 497 mm → 1 m 관 하나에서 2개)',50,95,1,84],
   ['pinX','뒤쪽 고정 핀 위치 (뿌리 시위 %)',50,90,0.5,79.5],
   ['sec','붐 · 리프트 모터'],
@@ -1089,10 +1089,10 @@ function render(){
       const oD=p.oSparD*10, oI=oD-2, need=p.oSparD+0.3;
       const fitA=SPAR2.oA.th>=need, fitB=SPAR2.oB.th>=need;
       msgs.push([fitA&&fitB?'ok':'bad', `바깥 패널 Ø${oD}/${oI} 카본 관 (가정): y ${kY.toFixed(1)} ~ ${SPAR2.yO1.toFixed(1)} cm (바깥 반스팬의 ${p.oSparF}%, 길이 ${(SPAR2.yO1-kY).toFixed(0)} cm + 꺾임 봉에 10 cm 겹침), 시위 ${(SPAR2.oA.xc*100).toFixed(0)}~${(SPAR2.oB.xc*100).toFixed(0)}% → 두께 ${SPAR2.oA.th.toFixed(2)} / ${SPAR2.oB.th.toFixed(2)} cm ${fitA&&fitB?'≥':'<'} 필요 ${need.toFixed(2)} cm (관 + PLA 벽 1.5 mm×2)`]);
-      msgs.push(['ok',`꺾임 이음 (y ${kY.toFixed(1)} cm, 상반각 ${p.dih}°): Al 6061 Ø10 봉 20 cm를 바이스에서 ${p.dih}° 굽힘 → 안쪽 반 10 cm는 안쪽 관 속 PETG 부싱(OD 17.9 / ID 10.1, 10 cm, 출력)에, 바깥 반 10 cm는 바깥 관(ID 10) 속에 에폭시. 바깥 패널은 봉에 끼우고 M3 1개로 고정 → 떼었다 붙이기 가능`]);
+      msgs.push(['ok',`꺾임 이음 (y ${kY.toFixed(1)} cm, 상반각 ${p.dih}°): Al 7075 Ø${oI} 봉 20 cm를 바이스에서 ${p.dih}° 굽힘 → 안쪽 반 10 cm는 안쪽 관 속 PETG 부싱(OD 17.7 / ID ${oI+0.3}, 10 cm, 출력)에, 바깥 반 10 cm는 바깥 관(ID ${oI}) 속에 에폭시. 바깥 패널은 봉에 끼우고 M3 1개로 고정 → 떼었다 붙이기 가능`]);
       const L1=sparLoads(p,1), L25=sparLoads(p,2.5), yR=p.W/2, Mr1=L1.Mat(yR), Mr=L25.Mat(yR), Mk=L25.Mat(kY);
       const Zt=(D,d)=>Math.PI/32*(D**4-d**4)/D, Iy=(D,d)=>Math.PI/64*(D**4-d**4);
-      const ZI=Zt(p.sparD*10,p.sparD*10-2), ZO=Zt(oD,oI), ZAl=Math.PI/32*1000;
+      const ZI=Zt(p.sparD*10,p.sparD*10-2), ZO=Zt(oD,oI), ZAl=Math.PI/32*oI**3;
       const sR=Mr*1e3/ZI, sKo=Mk*1e3/ZO, sKa=Mk*1e3/ZAl, allowC=200, allowAl=180;
       const hov=p.mass*9.80665/2*(p.boomY-yR)/100;
       msgs.push([sR<=allowC&&sKo<=allowC&&sKa<=allowAl?'ok':'bad', `굽힘 2.5 g (Schrenk 하중, 추정): 뿌리(y ${yR} cm) ${Mr.toFixed(1)} N·m → 안쪽 관 ${sR.toFixed(0)} MPa / 꺾임 ${Mk.toFixed(1)} N·m → 바깥 관 ${sKo.toFixed(0)} MPa, Al 봉 ${sKa.toFixed(0)} MPa (허용: 카본 200 = 약 400÷2, Al 180 = 항복 275÷1.5, 가정). 1 g 뿌리 ${Mr1.toFixed(1)} N·m. 호버 때는 붐 추력이 같은 방향(위로)으로 굽힘, 붐 안쪽 구간만: 1 g ${hov.toFixed(1)} N·m, 추력 2배 ${(2*hov).toFixed(1)} N·m → ${(2*hov*1e3/ZI).toFixed(0)} MPa`]);

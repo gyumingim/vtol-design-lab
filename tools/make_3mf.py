@@ -52,7 +52,7 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
                        ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL)]
     if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(HX0-6, HX1+6, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
                        ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, c-4.3, c+5.7), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, E-15, E+6), SHELL),
-                       ('바깥 관 끝 고리 껍질', cy(SX, SZ, M.RING_O[0], W1, E+3.5, E+3.75+M.RING_O[1]+1), SHELL), ('바깥 관 시작 껍질', cy(SX, SZ, 12.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, M.CUTS[2]), SHELL)]
+                       ('바깥 관 끝 고리 껍질', cy(SX, SZ, M.RING_O[0], W1, E+3.5, E+3.75+M.RING_O[1]+1), SHELL), ('바깥 관 시작 껍질', cy(SX, SZ, 14.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, M.CUTS[2]), SHELL)]
     if i == 4: return [('피토 칸 둘레', bx(144, 182, 588, 672), fill(40))]      # 12-19 오른쪽만: 덮개 나사·꽂이 자리
     return []
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)

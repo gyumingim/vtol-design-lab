@@ -8,13 +8,13 @@ L, W, H = p['bat']; Y, BZ = p['boomY'], p['boomZ']
 def box(name, g, w, xc, size, yc=0.0, z0=0.0, note=''):
     return dict(name=name, g=w and g, w=w, x=R(xc), y=yc, z0=z0, size=size, xr=xc, note=note)
 B = []; import trimesh; SY = float(trimesh.load(next(MV.SRC.glob('04_*+Y*'))).bounds[:, 1].mean())      # 에일러론 서보 y (04 음수에서)
-BA, EC = MV.BAT, MV.ELEC; BX = BA['x0']+BA['pack']/2-N; PX = BA['x0']+BA['pack']+3+73.5-N      # 12-20: 코끝 기준 가운데 (배터리 = 칸 앞 끝에 붙인 160 mm 짜리, 폰 = 그 뒤 3 mm)
-B.append(box(f"배터리 6S (칸 {BA['L']:.0f}×{BA['W']:.0f}×{BA['H']:.0f}, 셈은 {BA['pack']:.0f} mm)", '#3d7bd9', 755, BX, [BA['pack'], BA['W'], BA['H']], z0=BA['z0'], note='12-20 임시: 들어가는 가장 큰 칸 170×50×50 (뒤 뚜껑으로 넣는 길 있음). 실물을 재서 다시. 예전 153×45×34 는 755 g 6S 로 너무 작음'))
+BA, EC = MV.BAT, MV.ELEC; TR = MV.TRIM; BX = TR['x']+TR['L']/2-N; PX = BA['x0']+BA['pack']+3+73.5-N      # 12-20: 코끝 기준 가운데 (배터리 = 칸 앞 끝에 붙인 160 mm 짜리, 폰 = 그 뒤 3 mm)
+B.append(box(f"배터리 6S {TR['L']:.0f}×{TR['W']:.0f}×{TR['H']:.0f} (앞뒤 {TR['xmax']-TR['xmin']:.1f} mm 조절, 그림 = 맨 앞)", '#3d7bd9', TR['g'], BX, [TR['L'], TR['W'], TR['H']], z0=BA['z0'], note='12-24: 끈 다리는 그대로, 배터리를 끈 밑에서 밀어 무게중심을 맞춤. 넣고 뺄 때는 약 9 mm 뒤로 당긴 뒤 위로'))
 B.append(box('폰 Galaxy S24', '#222', 177, PX, [147, 70.6, 7.6], z0=17.63, note='12-20 임시: 배터리 뒤 3 mm, 보스 높이. 배터리 길이가 바뀌면 같이 옮김. 받침 STL 아직 없음'))
 B.append(box('전장 4개 (STM32·분배판·BEC·수신기)', '#e08a1e', 95, EC['x0']+EC['L']/2-N, [EC['L'], EC['W'], EC['H']], yc=EC.get('y0', -EC['W']/2)+EC['W']/2, z0=EC['z0'], note='12-23 임시: 오른쪽 옆벽에 세움 (y 28~43, z 20~60) — 배터리를 윗뚜껑으로 곧게 들 길을 비움. 예전 = 배터리 위 천장'))
 XT = MV.XT90; B.append(box('배터리 커넥터 XT90 한 쌍', '#555', 0, XT['x0']+XT['L']/2-N, [XT['L'], XT['W'], XT['H']], z0=XT['z0'], note='12-23 배터리 위 뒤쪽 (크기 추정). 무게는 전선 줄에 들어 있음'))
 B.append(box('GPS + 나침반', '#9b59b6', 35, 476, [50, 50, 15], z0=41, note='몸통 받침판 (원래 자리, 판 위 z 41). ④ (300 으로 옮김) 안 함 → 무게중심 +1.2 mm (추정). 전원선과 멀어 나침반에 유리'))
-B.append(box('앞 ESC (트랙터)', '#c0392b', 35, 93, [50, 30, 12], z0=p['trZ']-6, note='위치·크기 추정 (6S ESC 미정). 12-21: 높이 = 추력축 가운데 (예전 z0 49.5 손값 = 옛 축 56.25 - 6.75)'))
+B.append(box('앞 ESC (트랙터)', '#c0392b', 35, MV.FESC['x0']+MV.FESC['L']/2-N, [MV.FESC['L'], MV.FESC['W'], MV.FESC['H']], yc=MV.FESC['y0']+MV.FESC['W']/2, z0=MV.FESC['z0'], note='크기 추정 (6S ESC 미정). 12-24: 왼쪽 옆벽으로 옮김 (예전 가운데 자리는 배터리와 겹쳤음)'))
 for s in (1, -1):
     sd = '오른쪽' if s > 0 else '왼쪽'
     B.append(box(f'리프트 ESC 앞 {sd}', '#c0392b', 26, BM.ESC_X[0]-N, BM.ESC, yc=s*(Y+BM.M.HUB['escY']), z0=BZ+BM.FLOOR-BM.ESC[2], note='허브 앞쪽 밑, 타이 2개. Air 40A 크기'))

@@ -29,7 +29,7 @@ def new(a, d, W, cfg):
     a = [q for q in a if not any(q['n'].startswith('출력 '+k) for k in ('날개 1', '날개 1~4', '날개 2', '날개 3', '날개 4', '날개 5', '에일러론', '수평 꼬리', '수직 꼬리', '몸통 3', '몸통 4 ', '꼬리 페어링', '꼬리 서보 덮개'))]
     for n, (m, x) in W.items(): a.append(dict(n='출력 '+n, m=m, x=x, src='3mf 순무게' if not cfg.get('guess') else '어림 (넓이 비례)'))
     a = [q for q in a if not q['n'].startswith(('날개 바깥 스파', '꼬리관 Ø22', '수평 꼬리 스파', '수직 꼬리 스파', 'V 판'))]; o = cfg['outer']
-    a.append(dict(n=f"날개 바깥 스파 Ø{o[0]}/{o[1]} × {o[2]:.0f} mm ×2", m=2*tube(*o), x=246.3, src='계산')); rep(a, '^날개 안쪽 스파', n=f"날개 안쪽 스파 Ø20/18 × {cfg['inner']:.0f} mm", m=tube(20, 18, cfg['inner']))
+    a.append(dict(n=f"날개 바깥 스파 Ø{o[0]}/{o[1]} × {o[2]:.0f} mm ×2", m=2*tube(*o), x=246.3, src='계산')); rep(a, '^꺾임 이음', n=f'꺾임 이음 알루미늄 봉 Ø{o[1]} 7075 × 200 mm ×2', m=2*np.pi/4*o[1]**2*200*2.7e-3); rep(a, '^출력 스파 부싱', m=W_BUSH(a)); rep(a, '^날개 안쪽 스파', n=f"날개 안쪽 스파 Ø20/18 × {cfg['inner']:.0f} mm", m=tube(20, 18, cfg['inner']))
     import vtail as VTL; V = VTL.VT; xT = V['x1T']      # 12-23 V 꼬리: 꼬리관은 블록 안 x1T 까지, 수평·수직 스파 없음
     L = xT-d['x0B']; a.append(dict(n=f'꼬리관 Ø22/20 × {L:.0f} mm', m=tube(22, 20, L), x=(xT+d['x0B'])/2-N, src='계산'))
     hx = lambda k: float(np.mean([np.mean([VTL.at(s, *q)[0] for q in v[:2]]) for s in (1, -1) for n, v in VTL.rods_local(s).items() if n.startswith(k)]))-N
@@ -56,7 +56,11 @@ def new(a, d, W, cfg):
             for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
         for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src='3mf 순무게' if k.startswith('출력') else '계산'))
         a.append(dict(n='배터리 벨크로 끈 20 mm ×2 + 당김 고리 + 바닥 폼 3 mm', m=12.0, x=M.BAT['x0']+M.BAT['pack']/2-N, src='추정'))
+    T = dict(M.TRIM, x=cfg.get('batx', M.TRIM['x'])); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} (157×44×43)", m=T['g'], x=T['x']+T['L']/2-N, src='판매처 값 710 g (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
+    rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
     return a
+def W_BUSH(a):      # 부싱 순무게: 다시 슬라이스한 값 (weights_2m raw)
+    return json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['raw']['21_스파부싱_PETG_같은것2개_x0.75']*2      # raw = 한 개 값
 def guess(d):
     """슬라이스 전 어림: 예전 3mf 순무게 x 넓이·길이 비. 날개 g/mm = 예전 조각 4·5 (61 g / 125.6 mm)."""
     I = d['in']; half = I['b']*7.5/2; dTE = d['xTE']-915.; sh, sv = I['hsB']*I['hsC']/756, I['vfH']*I['vfC']/420
@@ -65,13 +69,15 @@ def guess(d):
 def report(name, a, np_, xf=-131., xr=664.):
     C.NP = np_; C.AFT = np_-16.32; d = C.report(name, a, xf, xr); d['뒤한계'] = round(C.AFT, 1); d['한계까지'] = round(C.AFT-d['CG'], 1); d['95%뒤에서_정적여유'] = round((np_-d['CG_5_50_95'][2])/204*100, 1); return d
 if __name__ == '__main__':
-    d = json.loads((C.ROOT/'results_2m/page_2m.json').read_text(encoding='utf8'))[0]; W = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['parts']; PICK = int(sys.argv[1]) if len(sys.argv) > 1 else 140; NPA = 309.2      # 12-23 V 꼬리: 중립점 = AVL (vtail_np.json np_나쁜쪽 309.24, VLM 313.09). 예전 ㅗ 306.0
+    d = json.loads((C.ROOT/'results_2m/page_2m.json').read_text(encoding='utf8'))[0]; W = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['parts']; PICK = int(sys.argv[1]) if len(sys.argv) > 1 else 150; NPA = 309.2      # 12-23 V 꼬리: 중립점 = AVL (vtail_np.json np_나쁜쪽 309.24, VLM 313.09). 예전 ㅗ 306.0
     a, t = old(); print('12-19 다시 셈', np.round(t, 1), '(5180 / 268.1)'); print('12-20 다시 셈', np.round(C.tot(a), 1), '(5940 / 273.3)')
     import v3_params, make_v3 as M; RO = M.rods(v3_params.read()); ln = lambda k: next(v[3]-v[2] for n, v in RO.items() if n.startswith(k))
-    base = dict(outer=(12, 10, ln('바깥')), inner=ln('안쪽'), rods=12); R = dict(old=report('예전 1425', a, 293.3))
-    for g in (0, 40, 80, 100, 120, 140): R[f'붐앞끝_{g}g'] = report(f'2000, 붐 앞 끝 무게추 {g} g', new(a, d, W, dict(base, nose=g, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA)
+    base = dict(outer=(14, 12, ln('바깥')), inner=ln('안쪽'), rods=12); R = dict(old=report('예전 1425', a, 293.3))
+    for g in (0, 40, 80, 100, 120, 140, 150, 160, 200, 240): R[f'붐앞끝_{g}g'] = report(f'2000, 붐 앞 끝 무게추 {g} g', new(a, d, W, dict(base, nose=g, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA)
     for g in (60, 120): R[f'코_{g}g'] = report(f'2000, 코 무게추 {g} g', new(a, d, W, dict(base, nose=g)), NPA)
     R['chosen'] = dict(R[f'붐앞끝_{PICK}g'], 무게추g=PICK, 무게추x=-150); R['items'] = new(a, d, W, dict(base, nose=PICK, noseX=-150, noseN='붐 앞 끝 무게추 ×2'))
+    for n_, x_ in (('맨앞', M.TRIM['xmin']), ('맨뒤', M.TRIM['xmax'])): R['배터리_'+n_] = dict(report(f'배터리 {n_} (x0 {x_})', new(a, d, W, dict(base, batx=x_, nose=PICK, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA), 배터리앞끝x=x_)
+    q1, q2 = R['배터리_맨앞'], R['배터리_맨뒤']; R['배터리조절'] = dict(이동mm=M.TRIM['xmax']-M.TRIM['xmin'], CG범위=[q1['CG'], q2['CG']], mm당CG=round(M.TRIM['g']/q1['무게g'], 4)); print(R['배터리조절'])
     for k in R:
         if k.startswith(('붐앞끝', 'chosen')): q = R[k]; q['중립점305_한계까지_95'] = round(305-16.32-q['CG_5_50_95'][2], 1); q['한계까지_95'] = round(NPA-16.32-q['CG_5_50_95'][2], 1); q['중립점305_95정적여유'] = round((305-q['CG_5_50_95'][2])/2.04, 1); print(k, q['CG'], q['CG_5_50_95'], '95 % 에서 한계까지', q['한계까지_95'], '/ 중립점 305:', q['중립점305_한계까지_95'], q['95%뒤에서_정적여유'], q['중립점305_95정적여유'])
     (C.ROOT/'results_2m/cg_2m.json').write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf8')
