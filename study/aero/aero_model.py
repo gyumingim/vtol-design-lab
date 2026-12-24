@@ -116,6 +116,8 @@ def total(alpha, beta=0., V=19.17, om=(0, 0, 0), ail=0., ele=0., rud=0., parts=F
         add(e['grp'], F, e['r'])
     F = np.array([-q0*np.cos(a)*abs(np.cos(a))*fus_ax(V, k['fus'])*(1.4 if np.cos(a) < 0 else 1.), 0, 0]); add('몸통·꼬리관', F, frd(.25, 0, .043))
     cb, nb = CAL.get('cma_body', .2)*k['kb'], CAL.get('cnb_body', -.01)*k['kb']; add('몸통·꼬리관', np.zeros(3), np.zeros(3), np.array([0, cb*np.sin(a)*np.cos(a)*np.cos(b)**2*q0*S_*C_, nb*np.sin(b)*np.cos(b)*np.cos(a)*abs(np.cos(a))*q0*S_*B_]))
+    ux, uy = U[0]/V, U[1]/V; w_ = float(np.clip((abs(uy)-.3)/.4, 0, 1)); w_ = w_*w_*(3-2*w_)*k.get('side', 1.)      # 큰 옆미끄럼 (18도 아래 0): 상자 모델에 없는 몸통·날개 피치/롤. 기체 RANS psi 60·90·120·150 에 맞춘 식 (물리식 아님)
+    if w_ > 0: add('옆바람 보정 (RANS)', np.zeros(3), np.zeros(3), w_*q0*S_*np.array([-.012*np.sign(uy)*B_*(1 if ux > -.7 else max(0., 1+(ux+.7)/.3)), (.044-.060*ux)*C_, 0]))
     for sd in (1, -1):      # 멈춘 리프트 프롭 (propang 0 = 날이 앞뒤로 나란히, 1 = 가로로)
         for x in (-.194775, .600225):
             rr = frd(x, sd*.3525, .102); v = U+np.cross(om, rr); s = np.linalg.norm(v); pa = k['propang']; Ax, Ay = k['propA']*pa+k['propA0']*(1-pa), k['propA']*(1-pa)+k['propA0']*pa; add('멈춘 프롭', -.5*RHO*s*np.array([Ax*v[0], Ay*v[1], k['propN']*v[2]]), rr)
