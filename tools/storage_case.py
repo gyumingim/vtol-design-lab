@@ -396,7 +396,7 @@ def slice_all(stl, jobs):
     for job, plates in jobs.items(): MF.build(stl, d/f'{job}.in.3mf', plates, PR)
     def go(n):
         o = d/f'{n}.3mf'; o.unlink(missing_ok=True); r = MF.cli(['--slice', '0', '--arrange', '0', '--orient', '0', '--export-3mf', o.name, f'{n}.in.3mf'], d); (d/f'{n}.log').write_bytes(r.stdout+r.stderr); return n, r.returncode, o.exists()
-    with ThreadPoolExecutor(3) as ex: done = list(ex.map(go, jobs))
+    with ThreadPoolExecutor(2) as ex: done = list(ex.map(go, jobs))
     for n, rc, ok in done:
         if not ok: out[n] = dict(실패=rc); continue
         s = zipfile.ZipFile(d/f'{n}.3mf').read('Metadata/slice_info.config').decode()
