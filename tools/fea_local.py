@@ -10,7 +10,9 @@ def cut(case, pred, o):      # pred(마디 이름, 자리) 바깥쪽 전부의 �
     for n, r, f, m in c['L']:
         if pred(inv[n], r): F += f; M += np.cross(r-o, f)+m
     return F, M
+TAG = next((' ('+a[4:]+')' for a in sys.argv if a.startswith('tag=')), '')
 def save(name, h, R, extra):
+    name += TAG
     f = C.ROOT/'results_2m/fea_local.json'; J = json.loads(f.read_text(encoding='utf8')) if f.exists() else {'뜻': __doc__}; J.setdefault(name, {})[f'칸 {h} mm'] = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), git=P['git'], **extra, 경우=R); f.write_text(json.dumps(C.clean(J), ensure_ascii=False, indent=1), encoding='utf8')
 def page(name, g, h, SS, U, nL, si, sl):
     m = g.skin & (g.cov > .6); q = g.pts()[m].astype(np.float32); o = {}
@@ -26,8 +28,13 @@ def hub(h):
         for nm, x0, x1, xm, sg in (('앞', B['x0'], B['xa'], B['x0'], -1), ('뒤', B['xb'], B['x1'], B['x1'], 1)):
             cm = np.array([(x0+x1)/2, Y, BZ]); F_, M_ = cut(c, lambda k, r: k[0] == 'b' and k[1] == 1 and (r[0]-xm)*sg > 0, cm); a, _ = g.bore(0, (Y, BZ), 12.65, x0, x1, F_, M_, tol=.5); f = f+a; Mm = M_+np.cross(cm-[xm, Y, BZ], F_); L[c][nm] = dict(힘N=F_.round(1).tolist(), 입구굽힘Nm=round(float(np.hypot(Mm[1], Mm[2]))/1e3, 2), 비틀림Nm=round(float(M_[0])/1e3, 2))
         FF.append(f)
+    SN = pickle.load(open(C.WORK/'snap.pkl', 'rb'))['O'] if (C.WORK/'snap.pkl').exists() else {}; names = CASES+list(SN)
+    for c, o in SN.items():      # 순간 하중 (snap_land): 붐이 허브 입구를 미는 힘
+        f = 0; L[c] = {}
+        for nm, x0, x1, xm, k_ in (('앞', B['x0'], B['xa'], B['x0'], 131), ('뒤', B['xb'], B['x1'], B['x1'], 315)): cm = np.array([(x0+x1)/2, Y, BZ]); F_, M0 = o['허브'][k_]; a, _ = g.bore(0, (Y, BZ), 12.65, x0, x1, F_, M0+np.cross(np.array([xm, Y, BZ])-cm, F_), tol=.5); f = f+a; L[c][nm] = dict(힘N=F_.round(1).tolist(), 입구굽힘Nm=round(float(np.hypot(M0[1], M0[2]))/1e3, 2), 비틀림Nm=round(float(M0[0])/1e3, 2))
+        FF.append(f)
     U = g.solve(np.array(FF)); R = {}; SS = {}; ex = lambda x: (dS(x) < 4.5) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2)
-    for c, u in zip(CASES, U): S = g.stress(u); SS[c] = S; R[c] = dict(하중=L[c], **Q.hot(g, S, (0, 1, 0), ex), 처짐mm=round(float(np.abs(u).max()), 3)); show(c, R[c])
+    for c, u in zip(names, U): S = g.stress(u); SS[c] = S; R[c] = dict(하중=L[c], **Q.hot(g, S, (0, 1, 0), ex), 처짐mm=round(float(np.abs(u).max()), 3), 세워뽑으면_층사이=Q.hot(g, S, (1, 0, 0), ex)['층 사이']['안전율']); show(c, R[c]); print('      세워', R[c]['세워뽑으면_층사이'], L[c]['앞']['입구굽힘Nm'], L[c]['뒤']['입구굽힘Nm'])
     save('붐 허브', h, R, dict(재료='PLA 100 %, 층 = 붐 옆 방향')); page('hub', g, h, SS, U, (0, 1, 0), C.S_IN, C.S_LAY)
 def vblock(h):
     VT = P['VT']; ZT = VT['ZT']; import math; gm = math.radians(VT['G']); g = Q.Grid(*GE['vblock'], h=h, walls=3, rho=.15, name='V 블록'); r = np.hypot(g.P[:, 1], g.P[:, 2]-ZT); k = (np.abs(r-11.2) < .3) & (g.P[:, 0] < VT['x1T']) & (g.P[:, 1]*g.N[:, 1]+(g.P[:, 2]-ZT)*g.N[:, 2] < 0); g.spring(g.P[k], 200*g.W[k]); g.solve_setup(); FF, L = [], {}
@@ -124,5 +131,5 @@ def wbend(h):
     for c, u in zip(cs, U): S = g.stress(u); SS[c] = S; R[c] = dict(스파곡률_1_m=round(ku[c]*1e3, 3), **Q.hot(g, S, (0, 1, 0), ex)); show(c, R[c])
     save('날개 뿌리 휨 (스파 따라)', h, R, dict(재료='PLA 벽 1줄, 층 = 날개 길이 방향')); page('wbend', g, h, SS, U, (0, 1, 0), C.S_IN, C.S_LAY)
 if __name__ == '__main__':
-    a = sys.argv[1:]; hh = float(next((x[2:] for x in a if x.startswith('h=')), 0)); w = [x for x in a if not x.startswith(('h=', '--'))] or ['hub', 'vblock', 'adapter', 'plug']
+    a = sys.argv[1:]; hh = float(next((x[2:] for x in a if x.startswith('h=')), 0)); w = [x for x in a if not x.startswith(('h=', '--', 'tag='))] or ['hub', 'vblock', 'adapter', 'plug']
     for x in w: print('\n==', x); dict(hub=lambda: hub(hh or 2.), vblock=lambda: vblock(hh or 2.), adapter=lambda: nose('adapter', hh or 1.5), plug=lambda: nose('plug', hh or 2.), leg=lambda: leg(hh or 3.), corner=lambda: corner(hh or 1.5), wroot=lambda: wroot(hh or 3.), wbend=lambda: wbend(hh or 3.))[x]()

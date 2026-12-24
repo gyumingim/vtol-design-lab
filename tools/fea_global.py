@@ -193,7 +193,7 @@ def cases(f, M):
     return {k: v.run() for k, v in O.items() if v is not None}, dict(W=W, 판힘N=Fp)
 def hand_check(M):      # 손 계산과 같은 가정: 껍질 0, 붐 무게가 덜어 주지 않음, 몸통 반폭 52.5
     import spar_2m as SP; W = sum(q[2] for q in M); a = SP.calc(1000., W, 0., D=14., d=12., yo=905.4, n=3.8); f, _ = model(skin=False); m = [q for q in M if q[0][0] != 'b' and q[0][0] != 'w']; k = W/sum(q[2] for q in m); m = [(x, r, w*k) for x, r, w in m]; c = Case(f, m).wing(3.8*W*G0).run(); return a, c.stress(), c
-def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=4e-5, zeta=.03, nm_=60, slide=None, mu=0., roll=0., pitch=0.):
+def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=4e-5, zeta=.03, nm_=60, slide=None, mu=0., roll=0., pitch=0., hist=None):
     """slide = (vx, vy) m/s 로 미끄러지며 닿음: 발마다 마찰 mu x 누르는 힘, 미끄러지는 반대쪽 (빠르기 30 mm/s 밑은 부드럽게 줄임). roll·pitch 도 = 땅이 그만큼 기울어 먼저 닿는 발이 생김 (roll +: -Y 쪽 먼저, pitch +: 뒤 먼저). 서스펜션 착지: 발마다 cv = legs2.suscurve (눌림 mm, 누를 때 N, 펴질 때 N, _). 다 눌린 뒤 = kbump N/mm (모서리 지붕 + 틀 휨, 추정). 휘는 모드 nm_ 개를 시간에 따라. 튐 = 발이 떨어질 때 온 기체가 위로 가는 빠르기로 오르는 높이."""
     import scipy.linalg as sl; X, Fu, Fd, _ = cv; N = len(f.X); Mm = np.zeros((6*N, 6*N)); hs = []
     for k, r, m in M: i = f.key[k]; d = np.array(r)-f.X[i]; H = np.zeros((3, 6)); H[:, :3] = np.eye(3); H[:, 3:] = -np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]]); Mm[6*i:6*i+6, 6*i:6*i+6] += m*H.T@H
@@ -214,7 +214,9 @@ def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=4e-5, zeta=.03, nm_=60, slide=No
         if slide: vt = T_@qd; R = R-np.einsum('i,ij,ijk->k', mu*fc, vt/np.maximum(np.hypot(vt[:, 0], vt[:, 1]), 30.)[:, None], T_)
         qs = R/np.maximum(w, 1e-3)**2; a = q-qs; b = (qd+zeta*w*a)/wd; q = qs+ex*(a*cs+b*sn); qd = ex*((b*wd-zeta*w*a)*cs-(a*wd+zeta*w*b)*sn)
         if i % 20 == 0: Q.append(q.copy())
+        if hist is not None and i % 5 == 0: hist.append((i*dt, q.copy(), R-w2*q-2*zeta*w*qd, fc.copy(), (mu*fc[:, None]*vt/np.maximum(np.hypot(vt[:, 0], vt[:, 1]), 30.)[:, None]) if slide else np.zeros((4, 2))))      # 순간 하중 (snap_land) 용
         if i > 500 and fc.max() <= 0 and (gap.max() == 0 or i*dt > .08): up = True; break
+    if hist is not None: hist.insert(0, V)
     pk = {}
     for q_ in Q:
         for (a, b, s_, m, nm), (fa, fb) in zip(f.el, f.forces(V@q_)):

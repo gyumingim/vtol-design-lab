@@ -34,8 +34,9 @@ def supports(g):
     q = g.P; r = np.hypot(q[:, 0]-X, q[:, 2]-Z); d = np.stack([q[:, 0]-X, 0*r, q[:, 2]-Z], 1)/r[:, None]; k = (np.abs(r-10.2) < .3) & ((d*g.N).sum(1) < -.7) & (np.abs(q[:, 1]) < 52.6); print('  스파 통 점', k.sum()); g.spring(q[k], 300*g.W[k], d[k]); g.spring(q[k], .5*g.W[k]); return k
 def under(g, cp):      # 받침이 미는 점 -> 몸통의 아래 보는 겉면. 타공판에 닿는 점은 판을 거쳐 판이 앉은 홈 바닥 (z 약 9.7) 으로 (전에는 빈 곳 z 0 에 힘을 줬음)
     k = np.where((g.N[:, 2] < -.9) & (g.P[:, 2] < 14) & (np.abs(g.P[:, 1]) < 50))[0]; d, i = C.cKDTree(g.P[k][:, :2]).query(cp[:, :2]); q = g.P[k][i]; assert np.percentile(d, 95) < 4, np.percentile(d, 95); o['다리 누름 점'] = dict(배밑=int((q[:, 2] < 2).sum()), 홈바닥=int((q[:, 2] >= 2).sum())); return q
+SNAP = {}      # 순간 하중 (snap_land.bodycases)
 def loads(g, case, wt=None):
-    c = D['cases'][case]; F = np.zeros((g.nn, 3)); key = D['key']; inv = {v: k for k, v in key.items()}; a0 = lambda r: -(c['a']+np.cross(c['al'], np.asarray(r)-c['c'])); q, N = g.P, g.N; tail_F, tail_M = np.zeros(3), np.zeros(3); T0 = np.array([700., 0, ZT]); bat = [np.zeros(3), np.zeros(3)]; o_b = np.array([66., 0, 34.]); nose = [np.zeros(3), np.zeros(3)]; o_n = np.array([-21.25, 0, H]); un = 0
+    c = D['cases'][case]; F = np.zeros((g.nn, 3)); key = D['key']; inv = {v: k for k, v in key.items()}; a0 = c['fn'] if 'fn' in c else lambda r: -(c['a']+np.cross(c['al'], np.asarray(r)-c['c'])); q, N = g.P, g.N; tail_F, tail_M = np.zeros(3), np.zeros(3); T0 = np.array([700., 0, ZT]); bat = [np.zeros(3), np.zeros(3)]; o_b = np.array([66., 0, 34.]); nose = [np.zeros(3), np.zeros(3)]; o_n = np.array([-21.25, 0, H]); un = 0
     floor = lambda x, w=13.: (N[:, 2] > .5) & (np.abs(q[:, 0]-x) < w) & (np.abs(q[:, 1]) < 40) & (q[:, 2] < (14 if x < 375 else 45))
     body_m = .3785; F += g.body(body_m/g.mass, a0((250, 0, 43))); g.acc = (body_m/g.mass, a0((250, 0, 43)))
     skip = {k: 0 for k in ()}
@@ -53,7 +54,7 @@ def loads(g, case, wt=None):
         if k[0] in 'tv': tail_F += f; tail_M += np.cross(r-T0, f)+m
         elif k == ('f', -30): nose[0] += f; nose[1] += np.cross(r-o_n, f)+m
         elif k[0] == 'f' and case not in LAND: x0, x1 = P['LEG']['front' if r[0] < 200 else 'rear']['pad']; F += g.patch((N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1), f, m, r)
-    if case in LAND: F += legs(g, case)
+    if case in LAND or max(SNAP.get(case, {'Fz': [0]})['Fz']) > 1: F += legs(g, case)
     for k, r, m in c['extra']: f = m*a0(r); F += g.patch((N[:, 2] < -.9) & (np.abs(q[:, 0]-202) < 47) & (np.abs(q[:, 1]) < 33) & (q[:, 2] < 14), f, (0, 0, 0), r)      # 짐
     e = (q[:, 0] > 672) & (N[:, 0] < .5); F += g.patch(e, tail_F, tail_M, T0)
     for s_ in (22., 86.): w = (86-66)/64 if s_ == 22 else (66-22)/64; F += g.patch((N[:, 2] > .5) & (np.abs(q[:, 0]-s_) < 10) & (np.abs(q[:, 1]) < 26) & (q[:, 2] < 14), bat[0]*w, bat[1]*0, (s_, 0, 34.))
@@ -89,12 +90,13 @@ def gapcheck(g):      # 떨어져 있어야 할 두 곳이 한 칸에 같이 들
     a = J12+MV.RING12['b']; z = 4.4; b = MV.EARO['x'][0]-5.5-(MV.EARO['top']-2)+(z-2); i, j = [int(np.floor((v-g.lo[0])/g.h)) for v in (a-.2, b+.2)]; print(f'  틈 점검: 고리 끝 x {a:.1f} ↔ 덩이 x {b:.1f} (틈 {b-a:.1f} mm, z {z}), 칸 번호 {i} / {j}'); assert j > i
 def legs(g, case):
     """착지 경우의 다리 힘: 틀 해석 (fea_local 다리) 의 누름·나사 힘을 몸통 자리에. 넣은 힘의 합·모멘트를 발 힘과 견줌 (어긋나면 멈춤)."""
-    c = LAND[case]; ng, mx, my, ft, sl, pay = c; LG = pickle.load(open(C.WORK/'legs.pkl', 'rb')); q, N = g.P, g.N; W0 = sum(m for *_, m in D['masses'])*C.G0; W = W0+pay*C.G0; ff = C.landfeet(c); Fz = ng*W/len(ff); F = np.zeros((g.nn, 3)); tot = np.zeros(3); mom = np.zeros(3); tm = np.zeros(3); tf = np.zeros(3)
+    c = SNAP[case]['c'] if case in SNAP else LAND[case]; ng, mx, my, ft, sl, pay = c; LG = pickle.load(open(C.WORK/'legs.pkl', 'rb')); q, N = g.P, g.N; W0 = sum(m for *_, m in D['masses'])*C.G0; W = W0+pay*C.G0; ff = C.landfeet(c); Fz = ng*W/len(ff); F = np.zeros((g.nn, 3)); tot = np.zeros(3); mom = np.zeros(3); tm = np.zeros(3); tf = np.zeros(3)
     def add(p_, f):
         nonlocal tot, mom; p_ = np.atleast_2d(p_); f = np.broadcast_to(np.atleast_2d(f), p_.shape); tot = tot+f.sum(0); mom = mom+np.cross(p_, f).sum(0); return g.fpoint(p_, f)
     for i, fr in enumerate(('front', 'rear')):
+        if case in SNAP: Fz = SNAP[case]['Fz'][i]
         ss = [s for j, s in ff if j == i]
-        if not ss: continue
+        if not ss or Fz < 1: continue
         m_ = C.landmx(c, i); J = LG[fr, (m_, my, len(ss), sl)]; sc = Fz/W0; Lg = P['LEG'][fr]; x0, x1 = Lg['pad']; k = J['cf'] > 0; cf = J['cf'][k]*sc; F += add(under(g, J['cp'][k]), np.stack([0*cf, 0*cf, cf], 1)); fz = cf.sum()
         for s in (1, -1):
             for bn, bx, by, z0 in ((f'바깥 나사 {s}', Lg['tb'], s*P['YB'], MV.EARO['ins']), (f'안쪽 나사 {s}', Lg['rows'][0], s*P['YS'], MV.EAR['ins'])):
@@ -132,7 +134,7 @@ def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
     return out
 if __name__ == '__main__':
     h = float(sys.argv[1]) if len(sys.argv) > 1 else 3.; import fea_global as FG; D['names'] = FG.names(); assert len(D['names']) == len(D['masses']), (len(D['names']), len(D['masses']))
-    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); names = list(D['cases']); FF = []; OO = {}
+    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k]; FF = []; OO = {}
     REC = {}
     for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec]), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     U = g.solve(np.array(FF)); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
