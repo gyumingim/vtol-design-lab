@@ -145,6 +145,7 @@ def save(m, path, ax=None, k=0):
     if not t.is_watertight or t.volume <= 0 or np.linalg.det(np.array(ax) if ax is not None else np.eye(3)) < 0: raise SystemExit(f'나쁜 메시 {path}')
     t.export(path); q = trimesh.load(path)
     if not (q.is_watertight and q.is_winding_consistent) and k < 1e-2: return save(m, path, ax, {0: 1e-3, 1e-3: 3e-3, 3e-3: 1e-2}[k])      # 12-24: STL 반올림으로 안 닫히면 조금 정리해서 다시
+    if not (q.is_watertight and q.is_winding_consistent): raise SystemExit(f'저장한 STL 이 안 닫힘 {path}')      # 12-25: 전에는 그냥 지나갔음
     print(f'{path.name:44s}', np.round(t.extents, 1), f'{t.volume/1000:8.2f} cm3')
 def save_safe(m, path):      # 저장했다 다시 읽어도 닫혀 있게 (STL 반올림)
     for k in (0, 1e-3, 3e-3, 1e-2, 2e-2):
@@ -260,15 +261,16 @@ def aileron(src):
     a -= add(*[rod.translate([x, y, z]) for x, z in AIL['rods']])
     return a ^ box(0, 600, 0, y, -50, 200), a ^ box(0, 600, y, 2000, -50, 200)
 
-def loft(p, w, x0=-1e9, x1=1e9):
-    """페이지 몸통 단면을 w mm 안으로 줄인 덩어리. w = 숫자 또는 x 의 함수."""
+def loft(p, w, x0=-1e9, x1=1e9, hold=None):
+    """페이지 몸통 단면을 w mm 안으로 줄인 덩어리. w = 숫자 또는 x 의 함수. hold = (xc, +-1): xc 에서 그 방향 (+1 꼬리 쪽) 으로는 xc 단면 그대로 곧게."""
     I = p['insets']; R = p['rings']; xs = np.array([r[0] for r in R]); A = np.array([r[1] for r in R])   # [x, w, 점, (y,z)]
     f = w if callable(w) else (lambda x: w)
     q = sorted({float(x) for x in xs if x0 < x < x1} | {max(x0, xs[0]), min(x1, xs[-1])})
+    if hold and max(x0, xs[0]) < hold[0] < min(x1, xs[-1]): q = sorted(set(q) | {float(hold[0])})
     if callable(w): q = sorted(set(q) | {float(v) for v in np.arange(max(x0, xs[0]), min(x1, xs[-1]), 0.5)})
     V = []
     for x in q:
-        i = min(max(int(np.searchsorted(xs, x)), 1), len(xs)-1); t = (x-xs[i-1])/(xs[i]-xs[i-1]); B = A[i-1]*(1-t)+A[i]*t
+        xo = hold[0] if hold and (x-hold[0])*hold[1] > 0 else x; i = min(max(int(np.searchsorted(xs, xo)), 1), len(xs)-1); t = (xo-xs[i-1])/(xs[i]-xs[i-1]); B = A[i-1]*(1-t)+A[i]*t
         j = min(max(int(np.searchsorted(I, f(x))), 1), len(I)-1); u = (f(x)-I[j-1])/(I[j]-I[j-1]); c = B[j-1]*(1-u)+B[j]*u
         V += [(x, y, z) for y, z in c]
     n = A.shape[2]; m = len(q); F = [[a, b+0, c] for i in range(m-1) for k in range(n) for a, b, c in
@@ -279,10 +281,7 @@ def loft(p, w, x0=-1e9, x1=1e9):
         g = m3.Manifold(m3.Mesh(np.array(V, np.float32), np.array(FF, np.uint32)))
         if g.status() == m3.Error.NoError and g.volume() > 0: return g
     raise SystemExit(f'단면 잇기 실패 {g.status()}')
-def straight(p, w, xc, x0, x1):      # 12-25: 몸통 단면 (x = xc 자리, w mm 안) 을 x0~x1 로 곧게 뻗은 기둥. 이음고리가 그 입구를 그대로 지나감
-    q = loft(p, w, xc-.02, xc+.02).transform(np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float)).project()      # (x, y, z) -> (y, z, x)
-    return m3.Manifold.extrude(q, x1-x0).transform(np.array([[0, 0, 1, x0], [1, 0, 0, 0], [0, 1, 0, 0]], float))
-def collar(p, xc, a, b, t=2.0): return (loft(p, 3.15, xc-a, xc+b) ^ straight(p, 3.15, xc, xc-a-1, xc+b+1))-(loft(p, 3.15+t, xc-a-1, xc+b+1) ^ straight(p, 3.15+t, xc, xc-a-1, xc+b+1))      # 이음고리: 겉 = 몸통 속면과 이음 입구 (xc) 단면 둘 다의 0.15 안쪽
+def collar(p, xc, a, b, hold, t=2.0): return loft(p, lambda x: 3.15+.02*((x-xc)*hold > 0), xc-a, xc+b, (xc, hold))-loft(p, 3.15+t, xc-a-1, xc+b+1, (xc, hold))      # 12-25 이음고리: 이음 입구 (xc) 에서 몸통이 넓어지는 쪽은 입구 단면 그대로 곧게 (좁은 입구를 지나가게)
 # ---- 12-23 배터리 윗뚜껑 (LID). 좌표 = 비행기 자리 (페이지 x, 실제 mm)
 def _rr(x0, x1, h, r):      # 평면 둥근 네모 (shapely)
     from shapely.geometry import box as sb
@@ -370,7 +369,7 @@ def strap_legs(p):
     S = STRAP; out = []; tw = S['w']/2+1; a = tw+S['leg']; H = S['top']+10; zt, zb = S['top'], S['top']-S['t']
     for c in S['x']:
         o = prism_y([(c-a-H, zt-H), (c-a, zt), (c+a, zt), (c+a+H, zt-H)], -S['hy'], S['hy']); i = prism_y([(c-tw-H, zb-H), (c-tw, zb), (c+tw, zb), (c+tw+H, zb-H)], -S['hy']-1, S['hy']+1)
-        c1, R_ = BCUT[1], RING12; q = (o-i) ^ loft(p, p['wall']+.1, c-a-H, c+a+H); q = q-(box(c1-R_['a']-.3, c1+R_['b']+.3, -60, 60, -5, 40)-(loft(p, 3.15+R_['t']+.1, c1-R_['a']-1, c1+R_['b']+1) ^ straight(p, 3.15+R_['t']+.1, c1, c1-R_['a']-1, c1+R_['b']+1))); out.append(max(q.decompose(), key=lambda t: t.volume()))      # 뒤 다리 발은 이음고리 1-2 위에 얹힘
+        c1, R_ = BCUT[1], RING12; q = (o-i) ^ loft(p, p['wall']+.1, c-a-H, c+a+H); q = q-(box(c1-R_['a']-.3, c1+R_['b']+.3, -60, 60, -5, 40)-loft(p, 3.15+R_['t']+.1, c1-R_['a']-1, c1+R_['b']+1, (c1, 1))); out.append(max(q.decompose(), key=lambda t: t.volume()))      # 뒤 다리 발은 이음고리 1-2 위에 얹힘
     return out
 def battery_stop(p):
     """배터리 뒤 멈춤 (비행기 자리): 받침 1개, 꽂는 판 (맨 앞 칸 자리) 1개."""
@@ -453,7 +452,7 @@ def fuselage(p, src):
     seat = RC.wing_cut()    # 날개 쪽 커넥터 자리 (12-19 전: 05 에 있던 XT60·6핀)
     # 이음: 조각 2 -> 3 은 조각 2 에 붙은 입술, 1|2 와 3|4 는 둘 다 바닥 면이라 따로 뽑는 고리
     # 꼬리 칸막이를 조각 3 바닥까지 두껍게 (안 하면 4.5 mm 떠서 뽑힘), 고리 들어갈 홈은 남김
-    body += (loft(p, 5.3, c3-5, c3) ^ straight(p, 5.3, c3, c3-6, c3+1))-cyl((c3-9, 0, tz), (c3+9, 0, tz), 22.4)
+    body += loft(p, 5.3, c3-5, c3, (c3, -1))-cyl((c3-9, 0, tz), (c3+9, 0, tz), 22.4)
     c2 = BCUT[2]; lid = box(200, 400, -47.6, 47.6, 52, 120)
     lip = (loft(p, W-0.3, c2-9, c2-0.05)+loft(p, 3.15, c2-2, c2+8))-loft(p, lambda x: W+min(2.15, max(-0.2, x-(c2-7.87))), c2-9.5, c2+9)
     lip = lip-neg-lid-add(HG, HG.translate([0, 0, -.3]), both((HG ^ box(200, 400, 0, 80, 0, 150)).translate([0, .3, 0])))      # 12-24 뒤 뚜껑 테두리가 조각 3 에도 있어 그 자리 입술은 뺌
@@ -461,11 +460,11 @@ def fuselage(p, src):
     body -= add(*[cyl((x, s*30., 9.4), (x, s*30., 17.6), D_INS) for x in (157.5, 247.5) for s in (1, -1)])      # 타공판 장착 구멍 4개: 귀 덩이가 메운 것을 다시 뚫음 (12-24 출력 검사)
     body -= j23_rods()
     c1 = BCUT[1]; w1, w3 = c1+RING12['b']+.4, c3-4.4      # 12-25 출력 파일 검사: 몸통이 이음 뒤 (1-2) / 앞 (3-4) 로 넓어져 고리 끝이 좁은 입구를 못 지나갔음 (모서리 0.72 mm) -> 넓어진 만큼 몸통 속에 살을 채워 고리 길이만큼 곧게 (접착 틈 0.15 그대로)
-    body += ((loft(p, W-.5, c1, w1)-straight(p, W, c1, c1-1, w1+1))-LC)+((loft(p, W-.5, w3, c3)-straight(p, W, c3, w3-1, c3+1))-tail)
+    body += ((loft(p, W-.5, c1, w1)-loft(p, W+.02, c1-1, w1+1, (c1, 1)))-LC)+((loft(p, W-.5, w3, c3)-loft(p, W+.02, w3-1, c3+1, (c3, -1)))-tail)      # 0.02 = 면이 겹치지 않게 (고리도 그쪽은 0.02 더 안쪽)
     P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
     P[1] = P[1]+lip
-    col1 = collar(p, c1, RING12['a'], RING12['b'], RING12['t'])-LC      # 바닥까지 한 바퀴 (끈 다리는 고리 위에 붙음)
-    col2 = collar(p, c3, 4, 8)-cyl((c3-10, 0, tz), (c3+9, 0, tz), 28.6)-tail      # 12-25: 꼬리관 통 자리를 고리 끝까지 비움 (뒤 4 mm 가 이어져 있어 통에 걸려 안 들어갔음)
+    col1 = collar(p, c1, RING12['a'], RING12['b'], 1, RING12['t'])-LC      # 바닥까지 한 바퀴 (끈 다리는 고리 위에 붙음)
+    col2 = collar(p, c3, 4, 8, -1)-cyl((c3-10, 0, tz), (c3+9, 0, tz), 28.6)-tail      # 12-25: 꼬리관 통 자리를 고리 끝까지 비움 (뒤 4 mm 가 이어져 있어 통에 걸려 안 들어갔음)
     return [clean(m) for m in P], [clean(col1), clean(col2)], plug, seat
 
 def main():

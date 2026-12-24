@@ -8,8 +8,7 @@ if __name__ == '__main__':
     # 이음 고리·입술의 0.15~0.3 mm 접착 틈을 살로 채워 하나로 이음 (접착 힘은 그 면에서 따로 잼)
     zone = M.box(c1-ra, c1+rb, -60, 60, -10, 120) + M.box(c2-9, c2+8, -60, 60, -10, 120)
     solids = M.add(*FP, *COL); near = M.add(*COL).bounding_box()
-    st = lambda w_, xc: M.straight(p, w_, xc, xc-20, xc+20)      # 12-25: 고리가 이음 입구 단면으로 곧게 됨 (make_v3.collar) -> 접착 틈도 같은 자리에서 채움
-    gap1 = ((M.loft(p, 2.95, c1-ra, c1+rb) ^ st(2.95, c1))-(M.loft(p, 3.2, c1-ra-1, c1+rb+1) ^ st(3.2, c1))); gap2 = (M.loft(p, 2.95, c2-.05, c2+8)-M.loft(p, 3.2, c2-1, c2+9)); gap3 = (M.loft(p, 2.95, c3-4, c3+8) ^ st(2.95, c3))-(M.loft(p, 3.2, c3-5, c3+9) ^ st(3.2, c3))
+    gap1 = (M.loft(p, 2.95, c1-ra, c1+rb, (c1, 1))-M.loft(p, 3.2, c1-ra-1, c1+rb+1, (c1, 1))); gap2 = (M.loft(p, 2.95, c2-.05, c2+8)-M.loft(p, 3.2, c2-1, c2+9)); gap3 = M.loft(p, 2.95, c3-4, c3+8, (c3, -1))-M.loft(p, 3.2, c3-5, c3+9, (c3, -1))      # 12-25: 고리가 이음 입구 단면으로 곧게 됨 (make_v3.collar) -> 접착 틈도 같은 자리에서 채움
     # 채움은 고리가 있는 곳만: 고리를 안쪽으로 0.3 옮긴 그림자와 겹치는 곳
     def shadow(ring, g): return g ^ M.add(*[ring.translate([0, a, b]) for a, b in ((.25, 0), (-.25, 0), (0, .25), (0, -.25))])
     lip = FP[1] ^ M.box(c2, c2+9, -60, 60, -10, 120)
