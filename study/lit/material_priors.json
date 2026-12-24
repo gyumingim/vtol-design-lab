@@ -1,0 +1,199 @@
+{
+ "_meta": {
+  "made": "2026-12-25",
+  "by": "study/lit",
+  "units": "MPa, GPa, degC, -",
+  "how": "Draw ONE between factor per simulated aircraft (same filament/printer) and an independent within factor per part/joint: X = median*LN(cov_between)*LN(cov_within). LN(c)=exp(N(0,s)), s=sqrt(ln(1+c^2)).",
+  "warning": "Medians/CoVs are our synthesis of few papers, NOT measured on our filament. Replace after coupon tests (P1). Reference ids: REFERENCES.md"
+ },
+ "inlayer_tension_MPa": {
+  "dist": "lognormal",
+  "median": 48,
+  "cov_between_filament_printer": 0.12,
+  "cov_within_part": 0.04,
+  "truncate": [
+   25,
+   70
+  ],
+  "sources": {
+   "R21 flat": "47.8 (SD 1.1)",
+   "R21 on-edge": "55.7 (0.3)",
+   "R20 0 deg (fit)": "47.7-48.8",
+   "R22 XY max/min of 4 settings": "53.9 / 41.9 (n=4 each)"
+  },
+  "project_value": 45
+ },
+ "interlayer_tension_MPa": {
+  "dist": "lognormal",
+  "median": 22,
+  "cov_between_filament_printer": 0.4,
+  "cov_within_part": 0.14,
+  "truncate": [
+   5,
+   45
+  ],
+  "sources": {
+   "R21 upright": "11.5 (1.6)",
+   "R20 T3 (fit)": "30.7 / 29.4",
+   "R20 perpendicular in plane 2-3, print defects": "8.7 -> 17.8 -> 30.3 as path is improved",
+   "R22 YZ 4 settings": "33.8 max / 20.1 min (n=4)"
+  },
+  "project_value": 20,
+  "worst_case_run": 11.5
+ },
+ "interlayer_shear_MPa": {
+  "dist": "lognormal",
+  "median": 16,
+  "cov_between_filament_printer": 0.35,
+  "cov_within_part": 0.2,
+  "truncate": [
+   4,
+   30
+  ],
+  "sources": {
+   "R21 ILSS": "11.4 (2.5)",
+   "R20 S31 (fit)": "22.1"
+  },
+  "project_value": 11.4,
+  "worst_case_run": 7.3
+ },
+ "interlayer_bending_MPa_not_tension": {
+  "use": "do not mix with tension",
+  "sources": {
+   "R23 nozzle0.4 layer0.2": "50.8 (SD about 7.6 % of force)",
+   "R23 nozzle0.4 layer0.4": 17.5
+  }
+ },
+ "E_inlayer_GPa": {
+  "dist": "normal",
+  "mean": 2.8,
+  "sd": 0.3,
+  "sources": {
+   "R20": "2.67-2.79",
+   "R21": "3.35 (0.09)"
+  }
+ },
+ "E_interlayer_GPa": {
+  "dist": "normal",
+  "mean": 2.4,
+  "sd": 0.35,
+  "sources": {
+   "R20": "2.21-2.25",
+   "R21": "3.05 (0.60)"
+  }
+ },
+ "G12_G31_GPa": {
+  "G12": 0.92,
+  "G31": 0.85,
+  "sources": {
+   "R20": "0.919 / 0.844"
+  }
+ },
+ "temperature_factor_strength": {
+  "interp_T": [
+   20,
+   30,
+   40,
+   50,
+   60
+  ],
+  "factor": [
+   1,
+   0.85,
+   0.68,
+   0.14,
+   0.02
+  ],
+  "source": "R24 Fig.6, read off a bar chart (+-0.03); in-layer rasters only; applying to interlayer is an ASSUMPTION"
+ },
+ "temperature_factor_E": {
+  "interp_T": [
+   20,
+   30,
+   40,
+   50,
+   60
+  ],
+  "factor": [
+   1,
+   0.99,
+   1.0,
+   0.6,
+   0.04
+  ],
+  "source": "R24 Fig.6 read off chart"
+ },
+ "epoxy_PLA_pull_off_MPa": {
+  "dist": "lognormal",
+  "median": 5.6,
+  "cov_between_filament_printer": 0.3,
+  "cov_within_part": 0.15,
+  "truncate": [
+   1.5,
+   12
+  ],
+  "sources": {
+   "R26 untreated / abraded / isopropanol / acetone": "5.6 / 6 / >8.5 / 3.5 (n=5, SD not reported)"
+  },
+  "note": "CoVs are assumed. Pull-off, not shear",
+  "project_value": 5
+ },
+ "epoxy_PLA_shear_MPa": {
+  "status": "NOT FOUND with mean and SD in MPa. Use interlayer_shear or pull-off as proxy, min of the two",
+  "note": "R27, R28: joints often fail in the PLA adherend, not in the glue"
+ },
+ "charpy_kJ_m2": {
+  "notched_flat": [
+   3.13,
+   6.25
+  ],
+  "orientation_effect": "upright lowest (search summary only)",
+  "sources": {
+   "R29": "3.13-6.25, energy read to 0.1 J only"
+  },
+  "use": "ranking only, no impact pass/fail"
+ },
+ "fatigue_uniaxial": {
+  "inverse_slope_k": 5.5,
+  "ref_cycles": 2000000.0,
+  "ref_stress_over_UTS": 0.1,
+  "survival": 0.95,
+  "scatter_T": 1.596,
+  "source": "R25",
+  "note": "flat-printed 100 % infill; not interlayer"
+ },
+ "ground_friction": {
+  "rubber_dry_asphalt": {
+   "dist": "uniform",
+   "lo": 0.5,
+   "hi": 0.9
+  },
+  "rubber_dry_concrete": {
+   "dist": "uniform",
+   "lo": 0.6,
+   "hi": 0.85
+  },
+  "rubber_wet": {
+   "dist": "uniform",
+   "lo": 0.25,
+   "hi": 0.75
+  },
+  "tyre_grass": 0.35,
+  "soft_plastic_dry_concrete": 0.6,
+  "hard_plastic_dry_concrete": 0.3,
+  "HDPE_or_nylon_on_ground": {
+   "dist": "uniform",
+   "lo": 0.2,
+   "hi": 0.5,
+   "status": "ASSUMPTION, no measured source found"
+  },
+  "source": "R34, R35 teaching tables (search summary only)",
+  "code_values": "drag 0.25 (CS-VLA 479), 0.50 drag and 0.25 side for skids (14 CFR 27.501)"
+ },
+ "touchdown_speed_m_s": {
+  "design": 1.4,
+  "cs_vla_floor": 2.13,
+  "cfr27_min": 2.0,
+  "note": "use distribution from flight simulation F7"
+ }
+}
