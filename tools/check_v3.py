@@ -522,7 +522,6 @@ R['몸통 벽 커넥터 구멍'] = dict(구멍수=len(hc_), 다른구멍까지=r
 sc_ = [cyl((RC.CX+s_*RC.PS, RC.FB+.5, RC.CZ), (RC.CX+s_*RC.PS, RC.FB+8.5, RC.CZ), 4.6)-cyl((RC.CX+s_*RC.PS, RC.FB, RC.CZ), (RC.CX+s_*RC.PS, RC.FB+9, RC.CZ), 2.1) for s_ in (-1, 1)]; vs_ = [round((q-w).volume(), 2) for q in sc_]
 ok('날개 쪽 꽂이 나사 M2.5 둘레 Ø4.6 x 8 이 모두 날개 살 (전선 길·빈곳으로 안 뚫림)', max(vs_) < .5, f'빈 곳 {vs_} mm3')
 bw_ = tube_([(RC.CX, RC.F-RC.FEM['fl']-RC.FEM['tail']-.5, RC.CZ), (RC.CX, 40, RC.CZ-4), (RC.CX, 40, 48)], 6); ok('몸통 쪽 선 Ø6: 암 뒤 → 옆벽 따라 아래로 (배터리·폰·클램프·뚜껑과 겹침 0)', (bw_^un([BD, bat0, ph0, K2(ST), LDc])).volume() < .05, f'{(bw_^un([BD, bat0, ph0, K2(ST), LDc])).volume():.3f}')
-print('실패', bad); R['실패'] = bad
 nd_ = {a: round((p['trZ']-127-L2.ZG-L2.SUS['st'])*math.cos(math.radians(a))-(L2.LEG['front']['foot']-L2.RUB['D']/2-NM.XPROP+6)*math.sin(math.radians(a)), 1) for a in (0, 3, 5)}; R['코 숙임: 앞 프롭 (날이 아래로 섬) ↔ 땅, 앞다리 25 다 눌림'] = nd_
 ok('코 3도 숙이고 앞다리가 다 눌려도 앞 프롭 ↔ 땅 5 mm 이상 (5도는 닿음 → 코 숙인 착지 한계 3도)', nd_[3] >= 5, f'{nd_} mm')
 # ---- 12-25 끼우는 길: 다 끼운 자리만 보면 놓치는 것 (이음고리 끝이 좁은 입구를 못 지나갔음) -> 저장된 STL 을 0.5 mm 씩 밀어 봄. (부품, 걸리는 것, 빼는 방향, 거리)
@@ -537,4 +536,5 @@ SW = [('이음고리 1-2 ↔ 몸통 1 (뒤에서)', R1_, B1, (1, 0, 0), 30), ('�
 SWR = {n: max((round((a.translate([d*v for v in u])^b).volume(), 3), float(d)) for d in np.arange(0, L_+.1, .5)) for n, a, b, u, L_ in SW}; R['끼우는 길 (최대 겹침 mm3, 뺀 거리 mm)'] = SWR
 for n, (v_, d_) in SWR.items(): ok('끼우는 길 0.5 mm 씩: '+n, v_ < .05, f'최대 {v_:.3f} mm3'+(f' (뺀 거리 {d_})' if v_ >= .05 else ''))
 ok('이음고리 ↔ 몸통 접착 틈이 이음 앞뒤 모두 0.2 안 (고리 겉을 0.25 밀면 닿음)', min(min((g^box_).translate([0, s_*.25, 0]).__xor__(b).volume() for s_ in (1, -1)) for g, box_, b in ((R1_, NM.M.box(67, 79, -60, 60, 10, 70), B1), (R1_, NM.M.box(81, 87, -60, 60, 10, 70), B2), (R3_, NM.M.box(461, 465, -60, 60, 30, 50), B3), (R3_, NM.M.box(465, 472, -60, 60, 30, 50), B4))) > .5)
+print('실패', bad); R['실패'] = bad
 if len(A) > 2: json.dump(R, open(A[2], 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=float)
