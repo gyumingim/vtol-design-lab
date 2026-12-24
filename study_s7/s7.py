@@ -2,7 +2,7 @@
 python study_s7/beam_table.py; python study_s7/superpos.py <pkl>; python study_s7/basis.py <pkl> 3 --var=카본다리; python study_s7/s7.py -> study_s7/s7.json"""
 import json, datetime, hashlib, pathlib, subprocess, sys, time, numpy as np, pandas as pd
 H = pathlib.Path(__file__).resolve().parent; R = H.parent; A = R.parent/'vtol-design-lab-aero/study'; J = lambda p: json.load(open(p, encoding='utf8')); T0 = time.time(); NA = 100000; NS = 30000; rng0 = 20261225
-IN = dict(몸통=R/'results_2m/fea_body.json', 작은부품=R/'results_2m/fea_local.json', 보=H/'beam_table.json', 겹침=H/'superpos.json', 기저=H/'basis.npz', 기저확인=H/'basis_check.json', 관절정적=R/'results_2m/fold_land.json', 온기체=R/'results_2m/fea_global.json', 세기=A/'lit/material_priors.json', 착지요약=A/'flight/landing_loads.json', 착지=A/'flight/results/landing_samples.csv.gz', 거친=A/'flight/results/landing_samples_rough.csv.gz')
+IN = dict(몸통=R/'results_2m/fea_body.json', 작은부품=R/'results_2m/fea_local.json', 보=H/'beam_table.json', 겹침=H/'superpos.json', 기저=H/'basis.npz', 핀=H/'pins.json', 기저확인=H/'basis_check.json', 관절정적=R/'results_2m/fold_land.json', 온기체=R/'results_2m/fea_global.json', 세기=A/'lit/material_priors.json', 착지요약=A/'flight/landing_loads.json', 착지=A/'flight/results/landing_samples.csv.gz', 거친=A/'flight/results/landing_samples_rough.csv.gz')
 FB, FL, BT, SP, PR, LL = (J(IN[k]) for k in ('몸통', '작은부품', '보', '겹침', '세기', '착지요약')); KEY = '칸 3.0 mm 고침: 카본다리'; WP, WN = 1113.1/15.6, 203.6/3      # 짐 있는 / 없는 무게 N (해석이 넣은 발 힘에서)
 ST = '네 발 15.6 g 곧게 + 짐'; F4, F7 = '네 발 15.6 g + %s 끌림 0.4 + 짐', '참고 5 km/h 마찰 0.7 %s (10.6 g) + 짐'; N4, N7 = 15.6*WP, 10.6*WP
 ONE = {'한 발 3 g + 옆 끌림 0.4': 3*WN, '한 발 3 g + 옆 끌림 0.4 + 짐': 3*WP, '참고 한 발 먼저 3.1 g 마찰 0.7 앞으로 + 짐': 3.1*WP, '참고 한 발 먼저 3.1 g 마찰 0.7 옆 + 짐': 3.1*WP}; DIR = ('뒤로', '앞으로', '옆으로')
@@ -52,8 +52,8 @@ def lift14():      # 착지 모델의 곧은 착지 최대 땅반력 (짐 0, 양
     q = sorted({(p['내려오는속도'], p['최대땅반력_N']) for p in LL['따로점'] if not p['짐g'] and p['양력몫'] == .67 and not (p['앞들림deg'] or p['앞발먼저deg'] or p['구름deg'] or p['앞속도'] or p['오른쪽속도'])}); return np.array(q, float).T
 VF = lift14()
 def fv(v): x, y = VF; return np.where(v < x[0], y[0]*np.maximum(v, .2)/x[0], np.interp(v, x, y))
-def land(f, v14=False, kv=1., kmu=1.):
-    d = pd.read_csv(IN[f]); n0 = len(d); d = d[d.foot_peak_N > 0]; v = d.v_down.values*kv; k = fv(np.full(len(v), 1.4))/fv(d.v_down.values) if v14 else fv(v)/fv(d.v_down.values); v = np.full(len(v), 1.4) if v14 else v; g = lambda *c: d[list(c)].values; I = []
+def land(f, v14=False, kv=1., kmu=1., vmin=0.):
+    d = pd.concat([pd.read_csv(IN[x]) for x in f.split('+')]); n0 = len(d); d = d[(d.foot_peak_N > 0) & (d.v_down >= vmin)]; v = d.v_down.values*kv; k = fv(np.full(len(v), 1.4))/fv(d.v_down.values) if v14 else fv(v)/fv(d.v_down.values); v = np.full(len(v), 1.4) if v14 else v; g = lambda *c: d[list(c)].values; I = []
     for ff, b in ((g('F_FR', 'F_FL', 'F_RR', 'F_RL'), g('Fx_body', 'Fy_body', 'Fz_body')), (g('f1_FR', 'f1_FL', 'f1_RR', 'f1_RL'), g('f1_Fx', 'f1_Fy', 'f1_Fz'))): n = np.maximum(np.abs(b[:, 2]), 1); I.append((np.maximum(ff, 0)*k[:, None], np.clip(-b[:, 0]/n, -1, 1)*kmu, np.clip(b[:, 1]/n, -1, 1)*kmu))
     return dict(v=v, I=I, tilt=np.maximum(np.abs(d.pitch_rel_deg.values), np.abs(d.roll_rel_deg.values)), 안닿음=n0-len(d), k=k)
 def dafmax(t): a = np.max([tube('지금', w, t) for w in ('곧게', '옆', '앞', '뒤')], 0); b = np.max([SS[f'지금|{w}'][t]*gg('지금', w)*BT['총N'] for w in ('곧게', '옆', '앞', '뒤')], 0); return np.maximum(1, a/b)
@@ -65,6 +65,10 @@ def kappa(m):      # 푼 착지 경우의 응력 / 정적 관절 굽힘 (N m) �
     if '허브' in m[0]: q = {c: max(FS[c].values()) for c in B if '끌림' in c or '곧게' in c or '마찰' in c}
     else: q = {c: GS[c]['관'][TAIL][0] for c in B if '끌림' in c or '곧게' in c or '마찰' in c}
     t = max(q.values()); return max(B[c][m]/v for c, v in q.items() if v > .25*t)
+PZ = {c: np.array(v) for c, v in J(IN['핀'])['핀z'].items()}
+def pinbasis():      # 기저마다 [오른쪽, 왼쪽] 핀 힘 N/N
+    a, b = PZ['한 발 3 g + 옆 끌림 0.4 + 짐']/(3*WP), PZ['참고 한 발 먼저 3.1 g 마찰 0.7 옆 + 짐']/(3.1*WP); q = .4*100.75/117.75; V1 = (.7*a-q*b)/(.7-q); V4 = PZ[ST]/N4; f = [V1, (PZ['참고 한 발 먼저 3.1 g 마찰 0.7 앞으로 + 짐']/(3.1*WP)-V1)/-.7, (b-V1)/.7, V4, (PZ[F7 % '뒤로']/N7-V4)/.7, (PZ[F7 % '앞으로']/N7-V4)/-.7, (PZ[F7 % '옆으로']/N7-V4)/.7]; return np.array(f+[x[::-1] for x in f[:3]], np.float32)
+PB = pinbasis(); WR = {k: max(B[c]['날개 뿌리 (핀·껍질)', k]/abs(PZ[c][0]) for c in B if abs(PZ[c][0]) > 90 and '모터' not in c) for k in ('층 안', '층 사이')}; WB = {k: max(B[c]['날개 뿌리 휨 (스파 따라)', k]/GS[c]['관'][SPAR][0] for c in B if '끌림' in c or '곧게' in c or '마찰' in c) for k in ('층 안', '층 사이')}
 TAILM = [m for m in MODES if m[0].startswith(('몸통 3', '몸통 4', 'V 꼬리')) or '허브' in m[0]]; KA = {m: kappa(m) for m in TAILM}
 def coef(f, qx, qy): a, b, r, D = f[:, 0], f[:, 1], (f[:, 2]+f[:, 3])/2, (f[:, 2]-f[:, 3])/2; return np.stack([a-r+D, qx*(a-r+D), qy*(a-r+D), 4*r, 4*r*np.maximum(qx, 0), 4*r*np.minimum(qx, 0), 4*r*qy, b-r-D, qx*(b-r-D), qy*(-b+r+D)], 1).astype(np.float32)
 def comb(key, c):      # 착지마다 되살린 텐서의 최대 응력
@@ -86,6 +90,8 @@ def stress(L, opt='지금'):      # 추가 1 의 방법
                 G = F.copy(); G[:, 2:] = F[:, 2:].max(1)[:, None]
                 for f in (F, G): c = coef(f, qx, qy); s = np.maximum(s, comb(key, c)*KB[key] if key in KB else np.abs(c@BS['맞춤 봉']).max(1)/(4*np.pi*float(BS['봉 길이'])))
             s = s*D*fine[m]
+        if m[0].startswith('날개 뿌리 (핀'): s = np.maximum.reduce([np.abs(coef(F, qx, qy)@PB).max(1) for F, qx, qy in L['I']])*WR[m[1]]*KSUP*np.interp(v, V, np.maximum(DAF2, np.maximum(dafmax('관절 앞'), dafmax('관절 뒤'))))
+        if m[0].startswith('날개 뿌리 휨'): s = o[:, ALL.index((SPAR, '카본'))]*WB[m[1]]
         if m in KA: s = np.maximum(s, KA[m]*(jo if '허브' in m[0] else tl)*fine[m])
         if s.any(): o[:, j] = s
         else: o[:, j] *= D/np.interp(v, V, DAF[grp(m)])      # 볼록 한계 그대로 (날개 뿌리, 뚜껑), 흔들림 비만 바꿈
@@ -129,7 +135,7 @@ def prob(S, Q, ci=True, boot=200):
     return o, dict(P1=pj.mean(0), P100=f100(pj).mean(0))
 if __name__ == '__main__':
     O = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), git=subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=R, capture_output=True, text=True).stdout.strip(), 뜻=__doc__, 입력={k: hashlib.sha256(p.read_bytes()).hexdigest()[:12] for k, p in IN.items()}, 기체수=NA, 겹침오차_최대=sup, 겹침배수=KSUP, 흔들림={a: dict(zip(map(str, V), q.round(2))) for a, q in DAF.items()}, 흔들림_쓴값=dict(zip(map(str, V), DAF2.round(2))), 겹침모자람배수={k: round(v, 2) for k, v in KB.items()}, 비례계수={'|'.join(k): round(v, 3) for k, v in KA.items()}, 볼록확인={'|'.join(m): round(v, 2) for m, v in UND.items() if v > 1.05}, 잔칸비={'|'.join(m): round(v, 2) for m, v in fine.items() if v > 1}, 속도별힘=VF.tolist())
-    LS = {'표본 착지': land('착지'), '거친 착지': land('거친'), '1.4 m/s (비율로 키움)': land('착지', v14=True)}; Q = {k: strength(NA, **a) for k, a in {'정본': {}, '비관 카본': dict(carbon='비관'), '낙관 카본': dict(carbon='낙관'), '모두 독립': dict(corr='독립'), '모두 완전상관': dict(corr='상관')}.items()}; O['결과'] = {}
+    LS = {'표본 착지': land('착지'), '거친 착지': land('거친'), '1.4 m/s (비율로 키움)': land('착지', v14=True), '1.4 m/s 참고 (0.7 m/s 이상만 키움)': land('착지+거친', v14=True, vmin=.7)}; Q = {k: strength(NA, **a) for k, a in {'정본': {}, '비관 카본': dict(carbon='비관'), '낙관 카본': dict(carbon='낙관'), '모두 독립': dict(corr='독립'), '모두 완전상관': dict(corr='상관')}.items()}; O['결과'] = {}
     for l, L in LS.items():
         o = O['결과'][l] = dict(착지수=len(L['v']), 안닿음=L['안닿음']); S, fold = stress(L); S2, fold2 = stress(L, '보강 +27 g')
         for k, q in Q.items(): o[k], pp = prob(S, q); (o.update(부품=sorted([dict(곳=m[0], 종류=m[1], P1=float(a), P100=float(b), 응력99=round(float(np.percentile(s, 99)), 2), 응력최대=round(float(s.max()), 2), 세기중앙=round(float(np.median(q[:, j])), 1), 잠정=bool(PROV(m))) for j, (m, a, b, s) in enumerate(zip(ALL, pp['P1'], pp['P100'], S.T))], key=lambda x: (-x['P1'], x['세기중앙']/max(x['응력최대'], .01)))) if k == '정본' else None)
@@ -141,7 +147,7 @@ if __name__ == '__main__':
         for k in ('층 안', '층 사이', '접착', '카본'): sens(f'{k} 중앙값 -1 시그마', S, strength(NS, shift=k)); sens(f'{k} 흩어짐 없앰', S, strength(NS, noscat=(k,)))
         sens('응력 x 1.3', S*1.3, q0); sens('응력 x 0.8', S*.8, q0); sens('40 도', S, strength(NS, temp=.68)); sens('50 도', S, strength(NS, temp=.14)); sens('층 사이 = 당김 세기만', S, strength(NS, ten=True))
         if '1.4' not in l: f = '착지' if '표본' in l else '거친'; sens('내려오는 속도 x 1.2', stress(land(f, kv=1.2))[0], q0)
-        sens('마찰 x 1.4', stress(land('거친' if '거친' in l else '착지', v14='1.4' in l, kmu=1.4))[0], q0); o['민감도'] = dict(sorted(se.items(), key=lambda t: -t[1]['P1'])); print(l, round(time.time()-T0), '초', flush=True)
+        sens('마찰 x 1.4', stress(land('착지+거친' if '참고' in l else '거친' if '거친' in l else '착지', v14='1.4' in l, kmu=1.4, vmin=.7 if '참고' in l else 0.))[0], q0); o['민감도'] = dict(sorted(se.items(), key=lambda t: -t[1]['P1'])); print(l, round(time.time()-T0), '초', flush=True)
         json.dump(O, open(H/'s7.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=lambda x: x.item() if hasattr(x, 'item') else str(x))
     e = lambda x: f'{x:.2g}'
     print({k: O[k] for k in ('겹침배수', '흔들림_쓴값', '겹침모자람배수', '비례계수', '속도별힘')})
