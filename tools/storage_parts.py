@@ -29,6 +29,7 @@ def main():
     W['앞 프롭+스피너'] = g('^앞 프롭', '^스피너')
     W['몸통'] = round(sum(q['m'] for i, q in enumerate(it) if i not in used)+rest[0], 1)
     tot = round(sum(q['m'] for q in it), 1)
+    import legs2 as L2; lb_ = M.add(L2.legtube('front', 1), L2.legtube('front', -1), *L2.frame('front').values(), *[L2.put(L2.foot().translate([0, 0, -L2.UG]), 'front', s) for s in (1, -1)], *[L2.stopbolt('front', s) for s in (1, -1)]).bounding_box(); LB = sorted([round(lb_[i+3]-lb_[i], 1) for i in range(3)], reverse=True)
     P = [
         dict(이름='몸통 묶음 (몸통 + 코 모터 + 꼬리관 + V 꼬리 가운데 블록)', 개수=1, 상자_mm=bb, 무게_g=W['몸통'], 비고='전장·GPS·타공판·뒤 뚜껑·윗뚜껑·클램프 포함. 다리·배터리·폰·앞 프롭 뺌',
              깨지기_쉬운곳=['꼬리관 Ø22 끝의 가운데 블록 (몸통 뒤 끝 약 300 mm 앞으로 튀어나온 외팔보, 블록 양옆 혀 20 mm·관 소켓)', '블록 속 서보 플러그 (수) 자리', '코 모터 축·앞 모터 받침', '날개 뿌리 커넥터 (암)·클램프 레버', '배터리 윗뚜껑 앞 혀'],

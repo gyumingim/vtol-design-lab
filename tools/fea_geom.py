@@ -23,7 +23,7 @@ if __name__ == '__main__':
     for n, m in lg.items(): O['leg_'+n] = arr(m)
     for k_ in ('front', 'rear'):      # 다리 틀 한 덩어리 (가로대는 접착 틈 0.1 을 메워 붙음, 안은 빈 관)
         fr_ = L2.frame(k_); x_ = L2.LEG[k_]['bar']; L_ = L2.BAR['L']/2; O['frame_'+k_] = arr(M.add(fr_['saddle'], fr_['corner_1'], fr_['corner_-1'], M.cyl((x_, -L_, L2.BAR['z']), (x_, L_, L2.BAR['z']), L2.BAR['D']+L2.BAR['gap']+.1)-M.cyl((x_, -L_-1, L2.BAR['z']), (x_, L_+1, L2.BAR['z']), L2.BAR['d'])))
-    O['body_pads'] = O['body']; O['lip'] = arr(lip)      # 12-24 밤: 안쪽 받침 35 가 없어져 몸통 = 해석 모양. 부품 사이 빈틈을 메우는 칸이 없는지는 fea_body 가 잼
+    O['body_pads'] = arr(M.add(body, tube, M.j23_rods(M.J23['D']+.1))); O['lip'] = arr(lip)      # 12-24 밤: 안쪽 받침 35 가 없어져 몸통 = 해석 모양. 부품 사이 빈틈을 메우는 칸이 없는지는 fea_body 가 잼
     for n, m in zip(('base', 'jaw', 'lever'), M.clamp()): O['cl_'+n] = arr(m)
     for n, m in VT.parts().items(): O['vt_'+n] = arr(m)
     for s, d in ((1, 'R'), (-1, 'L')):

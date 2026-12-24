@@ -349,7 +349,7 @@ def hatch_body(p, outer=None):
     low = lambda k: top-top.translate([0, 0, -k-.5]); d, dep = H['boss']      # 천장에서 아래로 k mm 만 (옆벽을 타고 내려가지 않게)
     frame = (low(H['ft']+3)-loft(p, ramp(H['ft']), a-1, b+1)) ^ _pr(band, 30)
     bos = low(dep) ^ add(*[both(scr_axis(outer, cyl((0, 0, -20), (0, 0, 20), d), x, y)) for x, y in H['scr']])
-    gain = add(frame, bos)-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
+    gain = add(frame, bos, j23_block(p))-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
     return add(cut, *[both(scr_axis(outer, cyl((0, 0, -14), (0, 0, 10), H['ins']), x, y)) for x, y in H['scr']]), gain
 def rear_lid(p, src=None, outer=None):
     """뒤 뚜껑 (비행기 자리). 겉 = 몸통 겉모양 그대로 (틈 0.3), 접시머리 M3x8 로 몸통 테두리 인서트에. 옆 턱이 닫힌 클램프 레버를 막음."""
@@ -386,6 +386,11 @@ def clean(m, v=60):      # 부스러기 (60 mm3 아래) 버림
 
 EARO = dict(x=(104.5, 300.5), y=37., top=11., ins=6.)      # 12-24 밤 다리 바깥 나사 자리: 조각 2 바닥 덩이 + 인서트 (예전: 안에 에폭시로 붙이던 받침 35 + 너트)
 EAR = dict(x=(137.5, 267.5), y=30., post=5.98, top=16.6, ins=9.5)      # 12-24 다리 귀 나사 자리 (legs2 와 같은 값): 타공판 구멍을 그냥 지나 몸통 바닥 모서리 덩이의 인서트에. post = 타공판 윗면까지 내려온 기둥 밑, ins = 인서트가 앉는 턱 (밑은 Ø3.4)
+J23 = dict(x=(298.5, 326.5), x0=281., z=57., y=38., rod=(46.5, 65.0), hx=(295.5, 326.0), D=4.3, L=29.0)      # 12-25 이음 2-3 위쪽: 덩이 + 맞춤 봉 카본 Ø4 x 29 (좌우 하나씩, 에폭시). 꼬리가 아래로 처지는 착지에서 뚜껑 테두리 모서리의 맞댄 접착이 1.55 였음 (살만 늘리면 1.8 그대로 → 봉이 당김을 넘김). 양 끝 45도 (서포트 없음). 뒤쪽이 짧은 까닭 = 뚜껑 나사 인서트 (x 330.5)
+SOLID23 = (290.0, 330.0, 37.5, 55.0, 76.0)      # 덩이 속을 꽉 채우는 자리 (x0, x1, 안쪽 y, z0, z1). make_3mf 와 fea_body 가 같이 씀
+def j23_block(p):
+    (a, b), z, y = J23['x'], J23['z'], J23['y']; k = 95-z; return both(prism_y([(a-k, 95), (a, z), (b, z), (b+k, 95)], y, 60)) ^ loft(p, p['wall']-.5, J23['x0'], b+25)
+def j23_rods(D=None, x=None): y, z = J23['rod']; x = x or J23['hx']; return both(cyl((x[0], y, z), (x[1], y, z), D or J23['D']))
 def ear_blocks():
     """바닥 안쪽 모서리 덩이 4개 + 타공판까지 내려온 기둥. 전에는 귀 나사가 두께 6 타공판에만 걸려 몸통까지 20 mm 외팔보였음 (끌리는 착지에서 판 안전율 약 1.1). 조각 2 는 코 쪽이 바닥 -> 코 쪽 면은 45도. 꼬리 쪽은 길게 비스듬히 낮춤 (딱 끊으면 옆벽 x 283 에 힘이 몰려 1.0)."""
     a = EAR; o = []; c = []
@@ -402,6 +407,8 @@ def ear_outer(p):
         xe = min(x+18, BCUT[2]-.5)
         for s in (1, -1):
             y0, y1 = sorted((s*(a['y']-7), s*(a['y']+20))); o.append(m3.Manifold.hull_points([(X, Y_, Z_) for Y_ in (y0, y1) for X, Z_ in ((x-5.5-(t-2), 2.), (x-5.5, t), (x+min(8, xe-x-8), t), (xe, 2.))])); c.append(cyl((x, s*a['y'], -5), (x, s*a['y'], a['ins']+.1), D_CLR)+cyl((x, s*a['y'], a['ins']), (x, s*a['y'], t+1), D_INS))
+    for q in ([(112., 3.), (112., 11.), (117.6, 16.6), (123., 16.6), (123., 3.)], [(122.9, 9.6), (122.9, 16.6), (143.5, 16.6), (143.5, 9.6)], [(284., 2.), (284., 13.), (291.6, 12.), (296., 11.), (296., 2.)]):      # 12-25 안쪽·바깥 덩이를 하나로 (사이 바닥 2.4 mm 가 뒤로 끌릴 때 1.43 이었음)
+        o += [prism_y(q, *sorted((s*(EAR['y']-3.8), s*55))) for s in (1, -1)]
     return (add(*o) ^ box(BCUT[1]+RING12['b']+.4, BCUT[2], -60, 60, 0, 30)) ^ loft(p, .8, 85, BCUT[2]), add(*c)
 def fuselage(p, src):
     """속 빈 몸통 4조각 + 이음 고리 2개 + 플러그. 음수 05 까지 뺀 것."""
@@ -446,8 +453,9 @@ def fuselage(p, src):
     lip = (loft(p, W-0.3, c2-9, c2-0.05)+loft(p, 3.15, c2-2, c2+8))-loft(p, lambda x: W+min(2.15, max(-0.2, x-(c2-7.87))), c2-9.5, c2+9)
     lip = lip-neg-lid-add(HG, HG.translate([0, 0, -.3]), both((HG ^ box(200, 400, 0, 80, 0, 150)).translate([0, .3, 0])))      # 12-24 뒤 뚜껑 테두리가 조각 3 에도 있어 그 자리 입술은 뺌
     coll = lambda a, b: loft(p, 3.15, a, b)-loft(p, 5.15, a-1, b+1)
-    eb, ec = ear_blocks(); eb -= box(BSTOP['x1']-14.3, 170, -BSTOP['y1']-.5, BSTOP['y1']+.5, 12, 30); body = (body+(eb ^ loft(p, .8, 100, 300)))-(ec ^ box(100, 300, -40, 40, 0, 40)); body = body+(eb ^ box(100, 300, -40.5, 40.5, 5, 9.7))-ec; ob, oc = ear_outer(p); body = body+ob-oc
+    eb, ec = ear_blocks(); bs_ = box(BSTOP['x1']-14.3, 170, -BSTOP['y1']-.5, BSTOP['y1']+.5, 12, 30); eb -= bs_; body = (body+(eb ^ loft(p, .8, 100, 300)))-(ec ^ box(100, 300, -40, 40, 0, 40)); body = body+(eb ^ box(100, 300, -40.5, 40.5, 5, 9.7))-ec; ob, oc = ear_outer(p); body = body+(ob-bs_)-oc-ec      # ec 다시: 12-25 안쪽·바깥 덩이를 이은 살이 안쪽 인서트 구멍을 메우지 않게
     body -= add(*[cyl((x, s*30., 9.4), (x, s*30., 17.6), D_INS) for x in (157.5, 247.5) for s in (1, -1)])      # 타공판 장착 구멍 4개: 귀 덩이가 메운 것을 다시 뚫음 (12-24 출력 검사)
+    body -= j23_rods()
     P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
     P[1] = P[1]+lip
     ra, rb_, rt = RING12['a'], RING12['b'], RING12['t']; col1 = (loft(p, 3.15, BCUT[1]-ra, BCUT[1]+rb_)-loft(p, 3.15+rt, BCUT[1]-ra-1, BCUT[1]+rb_+1))-LC      # 바닥까지 한 바퀴 (끈 다리는 고리 위에 붙음)

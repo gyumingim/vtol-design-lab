@@ -48,7 +48,7 @@ plt.tight_layout(); plt.savefig(O/'v3_모습.png', dpi=110)
 
 plt.close()
 # ---- 몸통: 조각을 비행기 자리로
-XC = [-63.75, 114, 291.75, 465, 630]; V2 = V3.parent/'출력_STL_075_v2' if (V3.parent/'출력_STL_075_v2').exists() else pathlib.Path.home()/'Desktop'/'출력_STL_075_v2'
+XC = [-63.75, *make_v3.BCUT[1:4], 630]; V2 = V3.parent/'출력_STL_075_v2' if (V3.parent/'출력_STL_075_v2').exists() else pathlib.Path.home()/'Desktop'/'출력_STL_075_v2'
 zmin = [0.2, 0.02, 0.08, 20.7]; BP = []
 for i, dn in enumerate((1, 0, 1, 0)):
     t = one(f'01_몸통조각_{i+1}of4*'); v = t.vertices; q = np.c_[(XC[i+1]-v[:, 2]) if dn else (XC[i]+v[:, 2]), v[:, 1] if dn else v[:, 0], v[:, 0] if dn else v[:, 1]]

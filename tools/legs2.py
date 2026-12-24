@@ -152,7 +152,7 @@ def payload():
     """짐 무게별 무게중심·추력·호버. x = 코끝 0 (페이지 x + 63.75)."""
     import cg_v3 as C, cg_2m as C2, contextlib, io; N = C2.N; J = json.loads((C.ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8')); it = J['items']; AFT, FWD = 309.2-16.32, 261.; R = {}; W0, x0 = C.tot(it); C.hover.__defaults__ = (22.2, 24.0, M.TRIM['Ah']*.8, .95)
     a, b = ENV['top'][:2]
-    for m_ in (0, 200, 320):
+    for m_ in (0, 200, 300, 320):
         m = m_+(MNT if m_ else 0)
         r = {}
         for n, x in (('앞 끝', a), ('가운데', (a+b)/2), ('뒤 끝', b)):
@@ -160,7 +160,7 @@ def payload():
         R[f'{m_} g'] = dict(짐판까지g=round(m, 1), 전체g=round(W, 1), 추력무게100=round(4*4644/W, 2), 추력무게80=round(4*3276/W, 2), 자리=r, 안쪽스파_3_8g_MPa=round(189*(1+1.35*m/W0)*W0/6707.9), 당길수있는g=round(3.8*200/(189*(1+1.35*m/W0)*W0/6707.9), 1))
         if m:      # 짐 가운데가 갈 수 있는 앞뒤 (무게중심만 보면)
             rear = ((W0+m)*AFT-(W0+m)*(C.mc(it)[0][2]-x0)-W0*x0)/m; fr = ((W0+m)*FWD-W0*x0)/m; R[f'{m_} g']['무게중심만_보면_앞뒤범위_페이지x'] = [round(fr+N), round(rear+N)]
-    mx = 4*3276/1.8-W0; return dict(기준='뒤 = 95 % 무게중심이 중립점 - 8 % 시위 (292.9) 앞 / 앞 = 261 (25 % 시위, 예전 목표) / 추력무게 80 % 에서 1.8', 경우=R, 추력으로_최대짐g=round(mx-MNT), 추력으로_최대짐_뜻=f'순수한 짐 무게 (짐판 34 + 나사·인서트 = {MNT:.0f} g 은 이미 뺌). 안내 값 320 g', 짐자리_가운데_페이지x=(a+b)/2, 무게중심_페이지x=round(x0+N, 1))
+    mx = 4*3276/1.8-W0; return dict(기준='뒤 = 95 % 무게중심이 중립점 - 8 % 시위 (292.9) 앞 / 앞 = 261 (25 % 시위, 예전 목표) / 추력무게 80 % 에서 1.8', 경우=R, 추력으로_최대짐g=round(mx-MNT), 추력으로_최대짐_뜻=f'순수한 짐 무게 (짐판 34 + 나사·인서트 = {MNT:.0f} g 은 이미 뺌). 안내 값 300 g (해석은 320 g 으로)', 짐자리_가운데_페이지x=(a+b)/2, 무게중심_페이지x=round(x0+N, 1))
 def main():
     import cg_v3 as C; J = json.loads((C.ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8')); W, x = C.tot(J['items']); m = W/1e3
     R = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 가정=__doc__, 무게kg=round(m, 3), 강도=strength(m), 강도_짐320g=strength(m+.354), 서스펜션_발하나={f'땅마찰 {a}, 관마찰 {b}': dict(처음N=round(float(v[1][0])), 끝N=round(float(v[1][-1])), 안걸림여유=round(v[3], 2)) for a, b in ((0, .2), (.4, .2), (.7, .2), (.7, .25)) for v in [suscurve(a, b)]}, 짐=payload(), 넘어짐각도=tip(x-63.75, 57.6), 넘어짐각도_짐320g=tip((W*(x-63.75)+354*202.5)/(W+354), (W*57.6-354*50)/(W+354)), 빈자리=dict(받침사이=FREE, 짐들어갈자리=ENV))

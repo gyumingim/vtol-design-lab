@@ -30,7 +30,7 @@ def inside(V, F, xs, ys, zs):      # 점 격자가 도형 안인지 (x 마다 �
     return out
 class Grid:
     def __init__(g, V, F, h=3., n=6, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), org=None, name='', emod=None):
-        """walls, rho = 수 또는 f(점) → 벽 줄 수, 채움. solid = f(점) → 참이면 속이 참. tubes = [(축 0/1/2, 가운데 두 좌표, 안, 바깥 반지름)] 카본."""
+        """walls, rho = 수 또는 f(점) → 벽 줄 수, 채움. solid = f(점) → 참이면 속이 참. tubes = [(축 0/1/2, 가운데 두 좌표, 안, 바깥 반지름, (자리 처음, 끝))] 카본."""
         t0 = time.time(); V = np.asarray(V, float); F = np.asarray(F); g.h, g.n = h, n; lo = V.min(0)-1e-3 if org is None else np.asarray(org, float)-h*np.ceil((np.asarray(org)-V.min(0))/h+.01); D = np.maximum(1, np.ceil((V.max(0)-lo)/h+1e-6)).astype(int); g.lo, g.D = lo, D; d = h/n; g.d = d
         ax = [lo[i]+(np.arange(D[i]*n)+.5)*d for i in range(3)]; I = inside(V, F, *ax); g.P, g.N, g.W = surf_samples(V, F, .6); tr = cKDTree(g.P)
         near = np.zeros_like(I); ip = np.floor((g.P-lo)/d).astype(int); ip = np.clip(ip, 0, np.array(I.shape)-1); near[tuple(ip.T)] = True
@@ -41,7 +41,7 @@ class Grid:
         cov = np.clip(sd/d+.5, 0, 1); skin = cov-np.clip((sd-tm)/d+.5, 0, 1)
         if solid is not None: k = solid(p); skin = np.where(k, cov, skin)
         ti = np.zeros(len(p), int)
-        for m, (axi, c0, r0, r1) in enumerate(tubes): o = [i for i in range(3) if i != axi]; rr = np.hypot(p[:, o[0]]-c0[0], p[:, o[1]]-c0[1]); on = (rr > r0-d/2) & (rr < r1+d/2) & (cov > 0); ti[on] = m+1; skin[on] = 0
+        for m, (axi, c0, r0, r1, *lim) in enumerate(tubes): o = [i for i in range(3) if i != axi]; rr = np.hypot(p[:, o[0]]-c0[0], p[:, o[1]]-c0[1]); on = (rr > r0-d/2) & (rr < r1+d/2) & (cov > 0) & ((p[:, axi] > lim[0]) & (p[:, axi] < lim[1]) if lim else True); ti[on] = m+1; skin[on] = 0
         e = E*skin+C.core_E(r_, E)*(cov-skin); e[ti > 0] = 0; e = e if emod is None else emod(p, e, cov); cell = ix//n; sub = ix % n; key = np.ravel_multi_index(cell.T, D); g.ck, inv = np.unique(key, return_inverse=True); vol = np.bincount(inv, cov); good = vol > .004*n**3; m_ = np.cumsum(good)-1; g.ck = g.ck[good]; keep = good[inv]; inv = m_[inv[keep]]; sb = np.ravel_multi_index(sub[keep].T, (n,)*3); nc = len(g.ck); g.cell = np.stack(np.unravel_index(g.ck, D), 1)
         g.Ee = np.zeros((nc, n**3), np.float32); g.Ee[inv, sb] = e[keep]; g.cov = np.zeros((nc, n**3), np.float32); g.cov[inv, sb] = cov[keep]; g.skin = np.zeros((nc, n**3), bool); g.skin[inv, sb] = (skin[keep] > .5); g.tb = np.zeros((nc, n**3), np.int8); g.tb[inv, sb] = ti[keep]*(cov[keep] > .3); g.tubes = tubes; g.E = E
         r3 = D*2+1; nid = ((g.cell[:, None]*2)+(ND[None]+1)).astype(np.int64); k = np.ravel_multi_index(nid.reshape(-1, 3).T, r3); u, i = np.unique(k, return_inverse=True); g.con = i.reshape(nc, 20); g.nn = len(u); g.X = np.stack(np.unravel_index(u, r3), 1)*h/2+lo; c1 = (np.arange(n)+.5)/n*2-1; g.sub = np.array([(a, b, c) for a in c1 for b in c1 for c in c1]); g.cx = lo+(g.cell+.5)*h; g.look = {int(q): i for i, q in enumerate(g.ck)}
