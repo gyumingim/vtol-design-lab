@@ -426,7 +426,7 @@ def hatch_body(p, outer=None):
         frame = add(frame, both(m3.Manifold.hull_points([(377.5, 25, 60.5), (377.5, 25, 53.9), (394.3, 25, 53.9), (401, 25, 60.5), (377.5, 13, 60.5), (377.5, 14, 58.1), (394, 14, 58.1), (394, 13, 60.5)])), m3.Manifold.hull_points([(x, y, z) for y in (-24.6, 24.6) for x, z in ((377.5, 60.5), (377.5, 51.), (378.4, 50.9), (393.2, 58.3), (393.2, 60.5))]))      # 뒤 것 = 받침 판 뒤 비탈 1:2 (예전 45도)
     r0, r1, rt = H['rib']; frame = add(frame, (low(H['ft']+3)-loft(p, lambda x: W+H['ft']+max(.01, min(rt, x-r0, r1-x)), r0-2, r1+2)) ^ _pr(band.intersection(Polygon([(r0, -44.4), (r1, -44.4), (r1, 44.4), (r0, 44.4)])), 30))      # 클램프 둘레 두꺼운 테두리, 앞뒤 45도
     bos = low(dep) ^ add(*[scr_axis(outer, cyl((0, 0, -20), (0, 0, 20), d), x, y) for x, y in hatch_scr()])
-    gain = add(frame, bos, j23_block(p))-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
+    gain = add(frame, bos, j23_block(p))-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 79.2)+box(198.6, 242.2, 30, 60, 79.1, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
     return add(cut, *[scr_axis(outer, cyl((0, 0, -14), (0, 0, 10), H['ins']), x, y) for x, y in hatch_scr()]), gain
 def rear_lid(p, src=None, outer=None):
     """뒤 뚜껑 (비행기 자리). 겉 = 몸통 겉모양 그대로 (틈 0.3), 접시머리 M3x8 로 몸통 테두리 인서트에. 옆 턱이 닫힌 클램프 레버를 막음."""

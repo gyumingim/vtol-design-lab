@@ -36,6 +36,7 @@ def wing_cut():
     return add(*k, *[cy(s*PS, FB-1, FB+9, 2.1) for s in (-1, 1)])        # 꽂이 나사 M2.5x10 (Ø2.1 에 바로 틀어 넣음)
 def holder_body():       # 벽 안쪽. 접시머리 M2.5x8 을 겉에서 조임. 암 판을 벽과 사이에 가둠
     o = b(HW, HH, WIN-TB, WIN)-add(b(FLW/2+.15, FLH/2+.15, WIN-FEM['fl']-.1, WIN+1), b(11.5, 4.9, 30, 60))
+    o -= add(*[M.box(*sorted((CX+sx*(HW-1.2), CX+sx*(HW+1))), 30, 60, *sorted((CZ+sz*3.3, CZ+sz*(HH+1)))) for sx in (-1, 1) for sz in (-1, 1)])      # 12-26 네 귀를 1.2 덜어냄 (좌우·위아래 같게): 뒤 뚜껑 앞쪽 나사 (247.2, 43) 인서트 옆 살을 0.7 → 1.9 로
     return o-add(*[cy(s*PS, 30, 60, 2.1) for s in (-1, 1)])
 def holder_wing():       # 날개 주머니 앞. 수 커넥터는 뒤에서 M2 나사 + 잠금너트로 헐겁게 (±0.5 놂)
     wx, wz = MAL['shroud'][0]/2+FLOAT-.1, MAL['shroud'][1]/2+FLOAT
