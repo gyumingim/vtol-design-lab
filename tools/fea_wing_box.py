@@ -65,6 +65,7 @@ if 'lw' in opt:      # 비행 경우 + 새 착지 순간 (land_wing.py)
         return CH(y, u[:, 0], -u[:, 5]), CH(y, u[:, 2], u[:, 3])
     for lab, n_ in (('비틀림 -', 3), ('비틀림 +', 3), ('허브 옆휨', 2), ('뿌리 휨', 2), ('당김+전단 y160', 6), ('당김+전단 y300', 6)):      # 당김+전단 = 가장 큰 값의 70 % 넘는 것 모두 (y225 는 이 둘과 같은 순간)
         for c in sorted((c for c in LW['O'] if lab in c), key=lambda c: -LW['O'][c]['v'])[:n_]: o = LW['O'][c]; JB[c] = (o['H'], o['out'][int(5*round(yb/5))], sp2(o['u'], o['s']), o['Fa'], o['Ma'])
+if 'cf' in opt: JB = {c: v for c, v in JB.items() if any(q in c for q in opt['cf'].replace('_', ' ').split(','))}; print('고른 경우', list(JB))
 if 'part' in opt: i_, n_ = map(int, opt['part'].split('/')); JB = dict(list(JB.items())[i_::n_])      # 경우를 나눠 풀기 (메모리)
 print('경우', list(JB))
 import types; SN_ = opt.get('sub') or opt.get('subin'); SUB = pickle.load(open(C.WORK/f"pocket_{SN_}.pkl", 'rb')) if SN_ else None      # sub = 두 끝 모두, subin = 안쪽 끝만 더 넓은 풀이의 변위를 따라감
@@ -141,7 +142,7 @@ for var in opt.get('ab', 'AB'):
             for nm_, sel in (RZ.items() if S0_ == 'map' else ()):
                 e_ = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG) | (x[:, 0] < xa_+MG) | (x[:, 0] > xb_-MG) | (np.any([(x[:, a_] < RB_[2*a_]) | (x[:, a_] > RB_[2*a_+1]) for a_ in range(3)], 0) if RB_ else False)      # rb = x0:x1:y0:y1:z0:z1 이 안만 읽음
                 if (sel(P) & ~e_(P)).sum() < 50: continue
-                o_[nm_] = {a: dict(안전율=b['안전율'], MPa=b['MPa'], 막MPa=b['막MPa'], 자리=b['자리'], 성분=b.get('성분')) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
+                o_[nm_] = {a: dict(안전율=b['안전율'], MPa=b['MPa'], 막MPa=b['막MPa'], 자리=b['자리'], 성분=b.get('성분'), 무리넓이=b.get('무리넓이'), 뺀조각=b.get('뺀조각')) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
             og_[c] = o_; print('읽기', var, c, json.dumps(C.clean(o_), ensure_ascii=False), flush=True)
         (C.WORK/f"pocket_fs_{opt.get('n', 'a')}_{var}.json").write_text(json.dumps(C.clean(og_), ensure_ascii=False), encoding='utf8'); pickle.dump(dict(P=P, N=N, W=W, F=FLD, names=list(JB)), open(C.WORK/f"fld_{opt['n']}{'_'+var if len(opt.get('ab', 'AB')) > 1 else ''}.pkl", 'wb')) if 'dump' in opt else None; continue
     for (c, _), u, t in zip(JB.items(), U, TG):

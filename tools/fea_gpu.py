@@ -80,7 +80,9 @@ class Solver:
         for o in np.ndindex(3, 3, 3):
             o = np.array(o)-1; q = [(k, look[t]) for k, v in enumerate(nd) if (t := tuple(v-2*o)) in look]
             if q: q = np.array(q); d = lambda v: (v[:, None]*3+np.arange(3)).ravel(); A, B = d(q[:, 0]), d(q[:, 1]); Of.append((o, T((A[:, None]*60+A).ravel()), T(IXn[np.ix_(B, B)].ravel()), T((B[:, None]*60+B).ravel())))
-        sm = torch.full((s.nc,), -1, dtype=torch.int64, device=DEV); sm[s.si] = torch.arange(len(s.si), device=DEV); s.M = torch.empty((s.nc, 1830 if s.pack else 3600), dtype=torch.float16 if M16 else F4, device=DEV); s.Ms = torch.ones(s.nc, dtype=F4, device=DEV); e = torch.eye(60, dtype=F8, device=DEV); iu = [T(q.astype(np.int64)) for q in IU]
+        sm = torch.full((s.nc,), -1, dtype=torch.int64, device=DEV); sm[s.si] = torch.arange(len(s.si), device=DEV); s.M = torch.empty((s.nc, 1830 if s.pack else 3600), dtype=torch.float16 if M16 else F4, device=DEV); s.Ms = torch.ones(s.nc, dtype=F4, device=DEV); s.Wd = torch.empty((s.nc, 60), dtype=F4, device=DEV) if M16 else None      # 반정밀은 대각을 1 로 맞춘 행렬만 (12-26: 빈 칸과 붙은 칸은 자유도마다 크기가 1e4 배 달라 반정밀에서 사라짐)
+        e = torch.eye(60, dtype=F8, device=DEV); iu = [T(q.astype(np.int64)) for q in IU]
+        bi, bm = [], []
         for p, o0 in zip(s.pt, s.off):
             o0 = int(o0)
             for a in range(0, p.nc, 2048):
@@ -89,9 +91,13 @@ class Solver:
                     nb = p.t[k0+int((o[0]*p.D[1]+o[1])*p.D[2]+o[2])]; r = torch.nonzero(nb >= 0)[:, 0]; nb = nb[r]+o0; v = p.K(nb-o0)[:, tri] if M16 else s.kt[nb][:, tri if s.pack else ful].to(F8); j = sm[nb]; h = torch.nonzero(j >= 0)[:, 0]
                     if len(h): v[h] += s.ks[j[h]][:, tri]
                     A[r[:, None], to[None]] += v
-                q = A.view(-1, 60, 60); d = q.diagonal(dim1=1, dim2=2).clone().pow(-.5); q = q*d[:, :, None]*d[:, None]; l, info = torch.linalg.cholesky_ex(q+3e-7*e); assert not info.any(), '칸 역행렬'; W = d*w[c[o0+a:o0+a+len(k0)]].repeat_interleave(3, 1); q = (torch.cholesky_inverse(l)*W[:, :, None]*W[:, None]).to(F4); q = q[:, iu[0], iu[1]] if s.pack else q.reshape(-1, 3600)
-                if M16: s.Ms[o0+a:o0+a+len(k0)] = m_ = q.abs().amax(1).clamp_min(1e-30); q = q/m_[:, None]      # 앞처리만 반정밀 (답은 참 나머지로 재므로 그대로): 큰 칸 수에서 그래픽 메모리 1/4 줄임
+                q = A.view(-1, 60, 60); d = q.diagonal(dim1=1, dim2=2).clone().pow(-.5); q = q*d[:, :, None]*d[:, None]; l, info = torch.linalg.cholesky_ex(q+3e-7*e); assert not info.any(), '칸 역행렬'; W = d*w[c[o0+a:o0+a+len(k0)]].repeat_interleave(3, 1); q = torch.cholesky_inverse(l) if M16 else torch.cholesky_inverse(l)*W[:, :, None]*W[:, None]
+                if M16:      # 점 몇 개만 찬 칸은 역행렬 대각이 1e5 배까지 벌어져 반정밀에서 단단한 쪽이 사라짐 (12-26 허브 줄이 나머지 3e-3 에서 멈춘 까닭): 그런 칸만 float32 로 따로
+                    dg = q.diagonal(dim1=1, dim2=2); j_ = torch.nonzero(dg.amax(1) > 100*dg.amin(1))[:, 0]; bi.append(j_+o0+a); bm.append(q[j_].to(F4)[:, iu[0], iu[1]]); q = q.clone(); q[j_] = 0
+                q = q.to(F4); q = q[:, iu[0], iu[1]] if s.pack else q.reshape(-1, 3600)
+                if M16: s.Ms[o0+a:o0+a+len(k0)] = m_ = q.abs().amax(1).clamp_min(1e-30); q = q/m_[:, None]; s.Wd[o0+a:o0+a+len(k0)] = W.to(F4)      # 앞처리만 반정밀 (답은 참 나머지로 재므로 그대로): 큰 칸 수에서 그래픽 메모리 1/4 줄임
                 s.M[o0+a:o0+a+len(k0)] = q
+        if M16: s.bi, s.bm = torch.cat(bi), torch.cat(bm); VERB and print('  float32 로 따로 둔 칸', len(s.bi), '/', s.nc, flush=True)
         torch.cuda.empty_cache()
     def coarse(s, X, con, h, g, L):      # 상자마다 (이어진 조각끼리) 강체 움직임 6개
         part = np.r_[np.zeros(g.nn, int), np.ones(s.nn-g.nn, int)]; lo = X.min(0)-1e-6
@@ -127,7 +133,12 @@ class Solver:
         return (s.P@(s.Ai@(s.Pt@r.reshape(-1, m)))).view(s.nn, 3, m)
     def S(s, r):
         m = r.shape[2]; y = torch.zeros_like(r); st = s.step(m)
-        for a in range(0, s.nc, st): c = s.con[a:a+st]; y.index_add_(0, c.reshape(-1), torch.bmm(s.get(s.M, a, a+st).to(F4)*s.Ms[a:a+st, None, None], r[c].reshape(-1, 60, m)).reshape(-1, 3, m))
+        for a in range(0, s.nc, st):
+            c = s.con[a:a+st]; v = r[c].reshape(-1, 60, m)
+            if M16: w = s.Wd[a:a+st, :, None]; v = torch.bmm(s.get(s.M, a, a+st).to(F4), v*w)*w*s.Ms[a:a+st, None, None]
+            else: v = torch.bmm(s.get(s.M, a, a+st), v)
+            y.index_add_(0, c.reshape(-1), v.reshape(-1, 3, m))
+        for a in range(0, len(s.bi) if M16 else 0, st): i = s.bi[a:a+st]; c = s.con[i]; w = s.Wd[i][:, :, None]; y.index_add_(0, c.reshape(-1), (torch.bmm(s.get(s.bm, a, a+st), r[c].reshape(-1, 60, m)*w)*w).reshape(-1, 3, m))
         return y
     def pre(s, r):      # 매끄럽게 한 뒤 거친 문제로 남은 것 (A-DEF2): z = (I - QK) S r + Q r
         z = s.S(r); return z.add_(s.Q(r-s.mul(z)))
@@ -141,6 +152,8 @@ class Solver:
             q = s.mul(p); pq = dot(p, q); al = torch.where(pq > 0, rz/pq, 0.); x.addcmul_(p.to(F8), al*nb); r1 = torch.addcmul(r, q, (-al).to(F4).expand_as(q)); s.it += 1; del q
             if it % 5 == 4:
                 e = float(dot(r1, r1).max())**.5
+                if it == 299 and e > 1e-3 and os.environ.get('FEA_GPU_DBG'): np.savez(os.environ['FEA_GPU_DBG'], r=r1.cpu().numpy(), x=x.cpu().numpy(), b=b.cpu().numpy(), z=s.pre(r1).cpu().numpy(), con=s.con.cpu().numpy(), si=s.si.cpu().numpy(), E=s.pt[0].E.to(F4).mean(1).cpu().numpy()); raise SystemExit('안 줄어듦: 나머지 저장')
+                if VERB and it % 100 == 99: print(f'      .. {s.it}: 어림 {e:.1e}, {time.time()-s.t0:.0f}s, 경우마다', [f'{float(v_):.0e}' for v_ in dot(r1, r1).sqrt()], flush=True)
                 if e < max(tol*.7, INNER*last):      # 참 나머지
                     r1 = ((b-s.mul8(x))/nb).to(F4); last = float(dot(r1, r1).max())**.5; H.append((s.it, last)); VERB and print(f'    되풀이 {s.it}: 참 나머지 {last:.1e} (어림 {e:.1e}), {time.time()-s.t0:.0f}s', flush=True)
                     if last < tol: break
@@ -149,7 +162,7 @@ class Solver:
             z = s.pre(r1); r -= r1; be = torch.where(rz.abs() > 0, -dot(z, r)/rz, 0.).clamp_min(0.).to(F4); r = r1; rz = dot(r, z); p.mul_(be).add_(z)
         s.hist.append(H); s.res = max(s.res, last); return x.reshape(3*s.nn, -1).cpu().numpy()
     def free(s):
-        for k in ('kt', 'M', 'Ms', 'R', 'Ai', 'P', 'Pt', 'con', 'ag', 'tie', 'ks', 'ks4', 'si', 'pt'): s.__dict__.pop(k, None)
+        for k in ('kt', 'M', 'Ms', 'Wd', 'bi', 'bm', 'R', 'Ai', 'P', 'Pt', 'con', 'ag', 'tie', 'ks', 'ks4', 'si', 'pt'): s.__dict__.pop(k, None)
         torch.cuda.empty_cache()
 def shpN(s):      # fea_grid.shp 의 N 만, GPU 로
     import fea_grid as Q; nd = T(Q.ND); a = 1+s[:, None]*nd[None]; c = a[:, :8]; N = torch.empty((len(s), 20), dtype=F8, device=DEV); N[:, :8] = c.prod(-1)*((s[:, None]*nd[None, :8]).sum(-1)-2)/8; e = a[:, 8:]; z = nd[8:] == 0; b = 1-(s[:, None]*z).sum(-1)**2; N[:, 8:] = b*torch.where(z, 1., e).prod(-1)/4; return N
