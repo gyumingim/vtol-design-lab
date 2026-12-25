@@ -1,6 +1,6 @@
 """12-25 다리 틀의 센 자리만 1 mm 칸으로 따로 풀어 3 mm 칸 읽기가 맞는지 봄. 자른 면 = 3 mm 풀이의 변위 (fea_keep 저장), 상자 속 닿음·나사 스프링과 재료 (G-code 채움) 는 온 모델과 같은 것.
-python tools/fea_leg_sub.py leg h=3 → FEA_WORK/leg_sub.json (경우 = 단위 힘마다, 값은 몸무게 1 g 일 때). BOX=이름:x0:x1:y0:y1:z0:z1,... HF=1 KEYS=0,1"""
-import os, sys, json, runpy, pathlib, contextlib, io; sys.path.insert(0, str(pathlib.Path(__file__).parent))
+python tools/fea_leg_sub.py leg h=3 → FEA_WORK/leg_sub.json (경우 = 단위 힘마다, 값은 몸무게 1 g 일 때). BOX=이름:x0:x1:y0:y1:z0:z1,... HF=1 KEYS=0,1. 상자 이름 뒤에 @파일.pkl = 그 모양으로 바꿔 꽉 찬 살로 풂 (끝 모양 견줌)"""
+import os, sys, json, pickle, runpy, pathlib, contextlib, io; sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fea_core as C, fea_grid as Q, fea_surf as FS, numpy as np, manifold3d as m3
 def cut(V, F, bx): m = m3.Manifold(m3.Mesh(np.asarray(V, np.float32), np.asarray(F, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); q = (m ^ m3.Manifold.cube(list(bx[:, 1]-bx[:, 0])).translate(list(bx[:, 0]))).to_mesh(); return np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts).astype(int)
 I0, S0, P0, R0 = Q.Grid.__init__, Q.Grid.spring, Q.Grid.solve_setup, Q.refill; TR0, SV0 = Q.Grid.stress, Q.Grid.solve
@@ -50,7 +50,7 @@ def stress(g, u, cells=None):
     for b, bx in BX:
         if not b.startswith(nm): continue
         if (nm, b) not in FINE:
-            a, k = g.kw; k = dict(k, h=HF, n=int(os.environ.get('NF') or round(HF/.5)), name=f'{b} {HF} mm'); f = Q.Grid(*cut(*a[:2], bx), **k); refill_part(f, *g.rf); on = np.zeros(len(f.P), bool)
+            a, k = g.kw; k = dict(k, h=HF, n=int(os.environ.get('NF') or round(HF/.5)), name=f'{b} {HF} mm'); v_ = b.split('@')[1:]; f = Q.Grid(*cut(*(pickle.load(open(C.WORK/v_[0], 'rb'))['geo']['frame_'+nm] if v_ else a[:2]), bx), **(dict(k, walls=99.) if v_ else k)); v_ or refill_part(f, *g.rf); on = np.zeros(len(f.P), bool)
             for ax in range(3):
                 for v in bx[ax]: on |= (np.abs(f.P[:, ax]-v) < 1e-2) & (np.abs(f.N[:, ax]) > .99)
             f.tw = tw2(g, f, nm) if abs(bx[1]).max() < 60 else np.full(len(f.P), 2.2); FINE[nm, b] = (f, on); print('   확대', b, '마디', f.nn, '자른 면', round(float(f.W[on].sum())), 'mm2', flush=True)
@@ -69,6 +69,8 @@ def stress(g, u, cells=None):
             fs = FS.field(q, v, None, True); m0 = FS.meas; FS.meas = tens; w = FS.hot(q, v, nL, None, inn, R=1., FS=fs); FS.meas = m0; r[lab]['주응력'] = {n: (w[a]['MPa'], w[a]['자리'], w[a]['깊이']) for n, a in (('당김', '층 안'), ('누름', '층 사이')) if a in w}
             # 성긴 채움의 눌림: 채움 칸의 가장 큰 누름 변형 (%) 과 벽·껍질·꽉 찬 칸 가운데 응력 (von Mises) 을 1.5 mm 둘레 평균으로
             c_ = np.repeat(np.arange(len(q.cell)), q.n**3); p_ = q.pts().reshape(-1, 3); e_ = q.Ee.ravel()/q.E; ok_ = inn(p_) & (q.tb.ravel() == 0) & (q.cov.ravel() > .9); T_ = FS.at(q, v, p_[ok_]); pp, ee = p_[ok_], e_[ok_]; tr_ = C.cKDTree(pp)
+            if (hf_ := ee > .8).sum() > 20:      # 부피 읽기: 꽉 찬 잔 칸 텐서를 반지름 1 mm 로 평균 (칼날 끝 겉면 읽기에 흔들리지 않음) → 층 사이 안전율 (당김 20, 전단 11.4)
+                P9, T9 = pp[hf_], T_[hf_]; t9 = C.cKDTree(P9); cr = lambda A: np.sqrt((np.maximum(A[:, 2], 0)/20)**2+(A[:, 3]**2+A[:, 4]**2)/11.4**2); i9 = np.argsort(-cr(T9))[:4000]; l9 = t9.query_ball_point(P9[i9], 1.); M9 = np.array([T9[l].mean(0) for l in l9]); n9 = np.array([len(l) for l in l9]); full_ = n9 > .35*n9.max(); j9 = int(np.where(full_, cr(M9), 0).argmax()); r[lab]['부피 누름 아님 층사이'] = (round(float(1/cr(M9)[j9]), 3), P9[i9][j9].round(1).tolist(), M9[j9].round(2).tolist(), round(float(n9[j9]/n9.max()), 2))
             for nn, sel in (('채움', ee < .3), ('꽉 찬 곳', ee > .8)):
                 if sel.sum() < 20: continue
                 pr3 = -np.linalg.eigvalsh(np.stack([np.stack([T_[sel][:, a] for a in rw], -1) for rw in ((0, 5, 4), (5, 1, 3), (4, 3, 2))], -2))[:, 0]; t3 = C.cKDTree(pp[sel]); i3 = np.argsort(-pr3)[:300]; av = np.array([pr3[l].mean() for l in t3.query_ball_point(pp[sel][i3], 1.5)]); m3_ = int(av.argmax()); r[lab][f'{nn} 누름 (꽉 찬 PLA 로 친 MPa)'] = (round(float(av[m3_]), 2), pp[sel][i3][m3_].round(1).tolist())
@@ -85,6 +87,7 @@ def refill_part(f, F, name, keep):      # 상자 밖 재료가 있으니 부피 
 Q.Grid.stress = stress; f = pathlib.Path(__file__).with_name('fea_local.py')
 if KC:
     t = f.read_text(encoding='utf8'); fr = os.environ.get('FR', 'front')
+    if os.environ.get('GEO'): t = t.replace("'geom.pkl'", repr(os.environ['GEO']))
     for a, b in ((" ((40, [0, 0, 1.])", f" (({KC}, [0, 0, 1.])"), ("0)*40*Wt[act]", f"0)*{KC}*Wt[act]"), ("cases = {**C.LAND, **C.REAL}; LG", f"cases = {{k: v for k, v in {{**C.LAND, **C.REAL}}.items() if any(q in k for q in {CASE!r})}}; LG"), ("(('front', '앞'), ('rear', '뒤'))", "(('front', '앞'),)" if fr == 'front' else "(('rear', '뒤'),)"), ("ckf.exists()", "False"), ("Pt, Wt = g.P[top], g.W[top];", "Pt, Wt = g.P[top], g.W[top]; GQ = np.load(C.WORK/'leg_gap.npz'); from scipy.interpolate import RegularGridInterpolator as RGI; GP0 = RGI((GQ['xs'], GQ['ys']), GQ['gap'], bounds_error=False, fill_value=None)(Pt[:, :2]);"), ("act = np.ones(len(Pt), bool);", "GP = GP0/sc; act = GP0 < .05;"), ("u = g.solve(f[None])[0];", f"g.gapf = (Pt[act], np.outer({KC}*GP[act]*Wt[act], [0, 0, 1.])); u = g.solve((f+g.fpoint(*g.gapf))[None])[0];"), ("new = uz > 0;", "new = uz > GP;"), ("cf = np.maximum(uz[act], 0)", "pr_ = np.maximum(uz-GP, 0)*%s; pi_ = np.argsort(-pr_)[:3]; print('    닿음 압력 (1 g) 큰 곳', pr_[pi_].round(2), Pt[pi_].round(1).tolist(), '합', round(float((pr_*Wt).sum())), '넓이', round(float(Wt[pr_ > 0].sum()))); cf = np.maximum((uz-GP)[act], 0)" % KC), ("pickle.dump(UN, open(ckf, 'wb'))", "None"), ("pickle.dump(LG, open(fl, 'wb'))", "None")): assert t.count(a) >= 1, a; t = t.replace(a, b)
     f = f.with_name(f'_kc_{fr}_{KC}.py'); f.write_text(t, encoding='utf8')
 f = str(f); sys.argv[0] = f; runpy.run_path(f, run_name='__main__')

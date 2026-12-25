@@ -5,7 +5,7 @@ from scipy.ndimage import uniform_filter as uf
 R0, I0 = Q.refill, Q.Grid.__init__; N = int(os.environ.get('FEA_N', 0))
 def refill(g, f, name, keep=None, extra=None):
     if abs(g.d-.5) < 1e-9 and extra is None: return R0(g, f, name, keep)
-    S, G0, lo = f[name+'_solid'], f[name+'_sparse'], f[name+'_lo']; dense = uf(S+G0, 5) > .85; S = S+np.where(dense, G0, 0); G0 = np.where(dense, 0, G0); s0 = np.minimum(S, 1).astype(np.float32); rho = np.minimum(uf(G0, 11)/np.maximum(uf(np.where(uf(G0, 7) > 1e-3, 1-s0, 0), 11), .05), 1).astype(np.float32); V = np.zeros(S.shape, np.float32); sh = np.array(S.shape); nc = len(g.cell); ch = 2000; J = []; o = (g.lo-lo)/.5; assert np.allclose(o, o.round(), atol=1e-6), 'org'
+    S, G0, lo = f[name+'_solid'], f[name+'_sparse'], f[name+'_lo']; dense = uf(S+G0, 5) > .85; S = S+np.where(dense, G0, 0); G0 = np.where(dense, 0, G0); s0 = np.minimum(S, 1).astype(np.float32); rho = np.minimum(uf(G0, 11)/np.maximum(uf(np.where(uf(G0, 7) > 1e-3, 1-s0, 0), 11), .05), 1).astype(np.float32); V = np.zeros(S.shape, np.float32); sh = np.array(S.shape); nc = len(g.cell); ch = 2000; J = []; o = (g.lo-lo)/g.d; assert abs(.5/g.d-round(.5/g.d)) < 1e-6; assert np.allclose(o, o.round(), atol=1e-6), 'org'
     for a in range(0, nc, ch):
         p = g.pts(slice(a, a+ch)); j = np.floor((p-lo)/.5+1e-6).astype(np.int32); ok = ((j >= 0) & (j < sh)).all(-1); J.append(np.where(ok, np.ravel_multi_index(np.clip(j, 0, sh-1).reshape(-1, 3).T, S.shape).reshape(ok.shape), -1).astype(np.int32)); k = J[-1] >= 0; np.add.at(V.ravel(), J[-1][k], g.cov[a:a+ch][k]*(g.d/.5)**3)
     fs = np.minimum(s0/np.maximum(V, .02), 1).ravel(); used = 0.

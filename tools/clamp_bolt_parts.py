@@ -5,11 +5,13 @@ import sys, json, pathlib, datetime, pickle; sys.path.insert(0, str(pathlib.Path
 CP = M.CP; X, Z = CP['x'], CP['z']; cyl = lambda y0, y1, d: M.cyl((X, y0, Z), (X, y1, Z), d)
 D = dict(핀끝y=46.2, 핀구멍=10.3, 핀구멍끝y=45.7, 볼트구멍=5.6, O링자리=(7.5, 1.5), 코바깥=10.6, 코앞면y=41.7, 판y=(45.5, 49.4), 판폭=26.0, 판아래=16.0, 어깨길이=30.0, 와셔t=1.0, 스프링L0=25.0, 스프링k=70.2)
 def cone(y0, d0, y1, d1): return M.man(trimesh.creation.revolve([(0, y0), (d0/2, y0), (d1/2, y1), (0, y1)], sections=96)).rotate([-90, 0, 0]).mirror([0, 0, 1]).translate([X, 0, Z])      # y0 < y1
-def part():
+def part(dy=0., roof=0.):      # dy = 몸통 벽이 안쪽으로 두꺼워진 만큼 통째로 안쪽으로 (핀 끝도 같이), roof = 뚜껑 턱을 피해 지붕을 낮춘 mm
     c = D; w = c['판폭']/2; pl = M.prism_y([(X-w, Z-c['판아래']), (X+w, Z-c['판아래'])]+[(X+u, z-.1) for u, z in CP['roof']], *c['판y'])
     leg = m3.Manifold.hull_points([(X+u, y, Z+v) for u in (-9, 9) for y, v in ((45.6, -16), (45.6, -5), (41.7, -9), (41.7, -12))]); nose = cyl(c['코앞면y'], 45.6, c['코바깥'])+m3.Manifold.hull_points([(X+u, y, Z+v) for u, v in ((-5.3, 0), (5.3, 0), (-7, -8), (7, -8)) for y in (41.7, 45.6)]) 
     q = c['핀구멍']-1.6; t = (q-c['볼트구멍'])/2      # 턱: 둘레 0.8 mm 는 평평, 나머지 45도 (받침대 없이 뽑음)
-    return pl+leg+nose-cyl(c['핀구멍끝y'], 60, c['핀구멍'])-cone(c['핀구멍끝y']-t, c['볼트구멍'], c['핀구멍끝y']+.001, q)-cyl(30, 60, c['볼트구멍'])-cyl(c['코앞면y']-1, c['코앞면y']+c['O링자리'][1], c['O링자리'][0])      # O링 4.5x1: 풀었을 때 와셔·스프링이 볼트에 꿰인 채 나오게
+    r = pl+leg+nose-cyl(c['핀구멍끝y'], 60, c['핀구멍'])-cone(c['핀구멍끝y']-t, c['볼트구멍'], c['핀구멍끝y']+.001, q)-cyl(30, 60, c['볼트구멍'])-cyl(c['코앞면y']-1, c['코앞면y']+c['O링자리'][1], c['O링자리'][0])      # O링 4.5x1: 풀었을 때 와셔·스프링이 볼트에 꿰인 채 나오게
+    if roof: q_ = M.prism_y([(X-40, Z-40), (X+40, Z-40), (X+40, CP['roof'][-1][1]-roof)]+[(X+u, z-roof) for u, z in CP['roof'][::-1]]+[(X-40, CP['roof'][0][1]-roof)], 30, 60); r = r ^ q_
+    return r.translate([0, -dy, 0])
 if __name__ == '__main__':
     r = part(); L1 = (D['코앞면y']-D['와셔t'])-(D['핀끝y']-D['어깨길이']+D['와셔t']); pre = D['스프링k']*(D['스프링L0']-L1); y1 = D['핀끝y']-D['어깨길이']
     HW = {'핀': cyl(D['핀끝y'], 60, 10), '어깨': cyl(y1, D['핀끝y'], 5), '머리': cyl(y1-4, y1, 8), '머리쪽 와셔': cyl(y1, y1+1, 10), '스프링': cyl(y1+1, y1+1+L1, 12), '받침쪽 와셔': cyl(D['코앞면y']-1, D['코앞면y'], 10)}

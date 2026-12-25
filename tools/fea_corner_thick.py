@@ -11,4 +11,9 @@ def hot(g, S, nL, excl=None, R=2., only=None, si=C.S_IN, sl=C.S_LAY):
     ex = lambda x: excl(x) | RIM(x); r = FS.hot(g, g.u_, nL, excl, None, R=1., FS=g.fs_); b = FS.hot(g, g.u_, nL, ex, None, R=1., FS=g.fs_); ST['r'] = b; OUT[ST['i']] = dict(전체=r, 입구테빼고=b); ST['i'] += 1; (C.WORK/f'corner_{TAG}.json').write_text(json.dumps(OUT, ensure_ascii=False), encoding='utf8'); return r
 RAMP = float(os.environ.get('RAMP', 0)); SP = Q.Grid.spring      # 접착 끝을 비스듬히: 구멍 입구에서 RAMP mm 동안 접착 단단함이 0.1 -> 1 (어림)
 if RAMP: Q.Grid.spring = lambda g, p, k, dirs=None: SP(g, p, np.asarray(k)*np.clip((-9.5-p[:, 1])/RAMP, .1, 1), dirs)
-Q.Grid.solve, Q.Grid.stress, Q.hot = solve, stress, hot; f = str(pathlib.Path(__file__).with_name('fea_local.py')); sys.argv[0] = f; runpy.run_path(f, run_name='__main__')
+Q.Grid.solve, Q.Grid.stress, Q.hot = solve, stress, hot; f = pathlib.Path(__file__).with_name('fea_local.py')
+if os.environ.get('CUTB'):      # 센 자리만 0.5 mm 칸으로 (G-code 채움 그대로). CUTB = x0:x1:y0:y1:z0:z1, 뒤에 --cut
+    b = [float(v) for v in os.environ['CUTB'].split(':')]; t = f.read_text(encoding='utf8')
+    for p_, q_ in (("box=((-13., 14.5), (-24., 10.5), (-27., -3.)), hs=(1.5, .75)", f"box=(({b[0]}, {b[1]}), ({b[2]}, {b[3]}), ({b[4]}, {b[5]})), hs=({os.environ.get('CUTH', '.5')},)"), ("        g = Q.Grid(V, F, h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(AX08, LAY8), name=f'08 센 자리 {h}')", "        __import__('fea_refill12').N = int(round(h/.125)); g = Q.Grid(V, F, h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(AX08, LAY8), org=(0, 0, 0), name=f'08 센 자리 {h}'); Q.refill(g, np.load(FILL), 'corner'); g.Ee = np.maximum(g.Ee, 3.)")): assert t.count(p_) == 1, p_; t = t.replace(p_, q_)
+    f = f.with_name(f'_cut_{TAG}.py'); f.write_text(t, encoding='utf8')
+f = str(f); sys.argv[0] = f; runpy.run_path(f, run_name='__main__')
