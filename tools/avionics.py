@@ -2,8 +2,8 @@
 치수 출처: Pixhawk 6C Mini Model-A 54.3 x 39 x 17.5 (docs.holybro.com 치수 그림), INA-BM 27 x 20 x 6 (mateksys), UBEC 5A 50 x 17 x 10 (hobbywingdirect), RP3 22 x 13 x 4 (openelab), TFmini-S 42 x 15 x 16 (benewake), M9N 34 x 28 x 11 (holybro).
 PM02 V3 = 25 x 25 x 10 (선 제외, 12-25 독립 검사가 확인한 값. 예전 45 x 18 x 12 는 어림이었음). 플러그·선이 나오는 길이는 추정, 45 의 끈 구멍은 실물을 잰 뒤 다시 맞출 것 -> [확인 필요]. 받침은 모두 몸통에 에폭시로 붙이거나 기존 보스·덮개를 씀 (몸통·날개 STL 은 안 바뀜, 배터리 뚜껑 29 만 선 구멍 추가)."""
 import numpy as np, manifold3d as m3, make_v3 as M
-FC = dict(L=54.3, W=39.0, H=17.5, x0=166.0, y0=-35.0, z0=36.4, ghs=12.0, pwm=17.0, side=11.0)      # 화살표가 왼쪽 (-y) 을 봄 = AHRS_ORIENTATION 6 (Yaw270). L 은 y 방향. 왼쪽 GH 플러그 12, 오른쪽 서보 플러그 17, 뒤 I2C·USB 11 (추정)
-TR = dict(x0=161.0, x1=215.0, hy=46.6, z0=30.0, t=2.4, rib=5.0, pad=4.0)      # 받침판: 판 밑 z, 두께, 앞뒤 테두리 높이, 진동 패드 두께
+FC = dict(L=54.3, W=39.0, H=17.5, x0=166.0, y0=-33.0, z0=36.4, ghs=12.0, pwm=17.0, side=11.0)      # 화살표가 왼쪽 (-y) 을 봄 = AHRS_ORIENTATION 6 (Yaw270). L 은 y 방향. 왼쪽 GH 플러그 12, 오른쪽 서보 플러그 17, 뒤 I2C·USB 11 (추정)
+TR = dict(x0=161.0, x1=215.0, hy=45.8, slot=47.0, z0=30.0, t=2.4, rib=5.0, pad=4.0)      # 받침판: 판 밑 z, 두께, 앞뒤 테두리 높이, 진동 패드 두께. 12-25 밤: 판 반폭 46.6 → 45.8 (옆벽 덧댐 2.5 가 들어와도 틈 1 mm 이상), 비행 제어기 오른쪽으로 2 (양쪽 플러그 틈 약 2)
 LG = dict(y0=42.6, z0=24.5, scr=(209.0, 40.6), gap=.15)      # 옆벽 선반: 안쪽 y, 밑 z, 나사 자리, 풀 틈
 PL = dict(x0=36.0, x1=134.0, z0=22.0, z1=60.0, y=41.4, t=1.6)      # 오른쪽 옆벽 전장판
 RF = dict(x=163.5, y=621.0, L=42.0, W=15.0, H=16.0, w=1.2)      # 거리 센서 (오른쪽 날개 피토 칸 덮개 밑)
@@ -30,7 +30,7 @@ def parts(p, body, col=None):
     B = grow(body+col if col else body); g = LG['gap']; t = TR; o = {}; zt = t['z0']+t['t']
     # 1) 옆벽 선반 (좌우): 받침판이 뒤에서 앞으로 미끄러져 들어가 앞 턱에 걸리고, 뒤는 M3 나사
     sx, sy_ = LG['scr']; L = M.box(t['x0'], t['x1'], LG['y0'], 56, LG['z0'], t['z0'])+M.box(sx-4.6, t['x1'], 36.6, 56, LG['z0'], t['z0'])+M.box(t['x0'], t['x0']+7, LG['y0'], 56, LG['z0'], zt+2.6)
-    L -= M.box(t['x0']+1.8, t['x1']+1, 0, t['hy']+.4, t['z0'], zt+.3); L -= M.cyl((sx, sy_, 0), (sx, sy_, 60), M.D_INS)
+    L -= M.box(t['x0']+1.8, t['x1']+1, 0, t['slot'], t['z0'], zt+.3); L -= M.cyl((sx, sy_, 0), (sx, sy_, 60), M.D_INS)
     L -= m3.Manifold.hull_points([(x, y, z) for x in (t['x0']-1, sx-4.6) for y, z in ((LG['y0']-1, LG['z0']-1), (LG['y0']+4, LG['z0']-1), (LG['y0']-1, LG['z0']+4))])
     q = L-B; q = near(M.add(*[c for c in q.decompose() if c.bounding_box()[1] < 47])); o['47_비행제어기_선반_오른쪽'] = q; o['47_비행제어기_선반_왼쪽'] = M.mir(q)
     # 2) 받침판
