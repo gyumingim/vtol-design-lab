@@ -23,6 +23,7 @@ def sv(n, R, raw=None):
         import gzip; (O/f'raw_{n}.json.gz').write_bytes(gzip.compress(json.dumps([dict(tag=x['tag'], S=[round(float(v), 4) for v in x['S']], TD=[round(float(v), 4) for v in x['TD'][:14]]) for x in raw], ensure_ascii=False, default=float).encode(), mtime=0))
     print(n, json.dumps(R, ensure_ascii=False, default=float)[:6000], flush=True)
 CN = CF['요계수']; CMID, CLO, CHI = list(CN)      # 이름: 표 가운데 값에 곱하는 배율
+D12 = range(0, 360, 30)
 def T1():
     """일정한 바람, 기수 고정"""
     U = range(4, 17); J = [dict(tag=[s, c, p, a, u], keep=1, plant=dict(tilt=t, payload=p, cn90=CN[c]), fly=dict(h=10., T=40., score=10., wind=wnd(u, a, 0, 0), seed=sd('T1', a, u))) for s, t in SH.items() for c, p in ((CMID, 0.), (CMID, .32), (CLO, 0.), (CHI, 0.)) for a in D12 for u in U]; r = pm(J, 13); D = {tuple(x['tag']): x['S'] for x in r}; R = {}
