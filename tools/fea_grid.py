@@ -74,6 +74,7 @@ class Grid:
                 for c in (-q, q): B = _B(shp(g.sub+[a, b, c])[1]*2/g.h); K = K+np.einsum('sai,ab,sbj->sij', B, Cm, B, optimize=True)*(g.d**3/8)
         return K[:, iu[0], iu[1]]
     def tubescale(g, true=None):      # 격자 속 관은 잔 칸만큼 두꺼움 (Ø22/20 이 넓이 1.3~1.5 배): 진짜 넓이 / 격자 넓이를 강성에 곱함 (12-25). true = 관마다 (안, 바깥 반지름), 없으면 tubes 의 값
+        if os.environ.get('FEA_TUBE') == 'old': return [1.]*len(g.tubes)      # 견줌용: 단면 보정 전처럼 (12-25)
         o = []
         for m, t in enumerate(g.tubes):
             c, s = np.where(g.tb == m+1); r0, r1 = true[m] if true else (max(t[2], 0.), t[3])

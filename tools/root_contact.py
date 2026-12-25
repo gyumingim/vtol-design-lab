@@ -19,7 +19,7 @@ def flex(g, PT):      # 자리마다 1 N 을 넣고 그 단면 (x ±6 mm) 에 �
     for i, p in enumerate(PT):
         f = pforce(g, p, 1.); k = np.where(np.abs(X[:, 0]-p[4][0]) < 6)[0]; y, z = X[k, 1], X[k, 2]-43; m = len(k); H = np.zeros((2*m, 3)); H[:m, 0] = 1; H[:m, 2] = -z; H[m:, 1] = 1; H[m:, 2] = y
         q = H@np.linalg.solve(H.T@H, [f[:, 1].sum(), 0, (-(X[:, 2]-43)*f[:, 1]).sum()]); f[k, 1] -= q[:m]; f[k, 2] -= q[m:]; T[i] = f.ravel()
-    import hashlib, fea_core as C; k_ = hashlib.sha1(); [k_.update(np.ascontiguousarray(q).tobytes()) for q in [g.Ee, g.tb, g.con, T]+[w for e in g.extra for w in e]+([g.mate.Ee, g.mate.con]+[np.asarray(w) for t in g.ties for w in t] if getattr(g, 'mate', None) is not None else [])]; fc = C.WORK/f'flex_{k_.hexdigest()[:16]}.npy'      # 도형·재료·받침이 바이트까지 같으면 앞서 잰 값을 씀
+    import hashlib, fea_core as C; k_ = hashlib.sha1(); [k_.update(np.ascontiguousarray(q).tobytes()) for q in [g.Ee, g.tb, g.con, T]+([np.asarray(g.tbs)] if any(q != 1 for q in getattr(g, 'tbs', [])) else [])+[w for e in g.extra for w in e]+([g.mate.Ee, g.mate.con]+[np.asarray(w) for t in g.ties for w in t] if getattr(g, 'mate', None) is not None else [])]; fc = C.WORK/f'flex_{k_.hexdigest()[:16]}.npy'      # 도형·재료·받침이 바이트까지 같으면 앞서 잰 값을 씀
     if fc.exists(): A = np.load(fc); print('  옆벽 무름: 저장된 값', fc.name, A.diagonal().round(5).tolist()); return A
     nb = 30 if __import__('fea_grid').GPU else 6; A = np.vstack([g.solve(T[a:a+nb].reshape(-1, g.nn, 3)).reshape(-1, 3*g.nn)@T.T for a in range(0, len(PT), nb)])      # GPU 는 한 번에 (시간이 거의 같음)
     asy = np.abs(A-A.T).max()/np.abs(A).max(); A = (A+A.T)/2; w = np.linalg.eigvalsh(A); assert asy < 1e-3 and w[0] > 0, (asy, w[0]); print('  옆벽 무름 mm/N 대각', A.diagonal().round(5).tolist()); np.save(fc, A); return A
