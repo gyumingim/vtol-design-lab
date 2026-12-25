@@ -175,7 +175,7 @@ def build(src, out, plates, proj):
     for j, (pname, parts) in enumerate(plates):
         S = [(*solid(src, p), p) for p in parts]; pos = layout(S); ox, oy = (j % cols)*STRIDE, -(j//cols)*STRIDE; inst = []
         for i, (name, t, p) in enumerate(S):
-            k += 1; cx, cyy, r = pos[i]; ML = modmesh(src, p, t); V, F = t.vertices, t.faces; mid, oid = 20*k-19, 20*k; H = float(t.extents[2]); p = dict(p, rng=[(a, min(b, math.ceil(H*5+1)/5), c) for a, b, c in p['rng']])
+            k += 1; cx, cyy, r = pos[i]; ML = modmesh(src, p, t); V, F = t.vertices, t.faces; mid, oid = 100*k-99, 100*k; assert len(ML) < 99; H = float(t.extents[2]); p = dict(p, rng=[(a, min(b, math.ceil(H*5+1)/5), c) for a, b, c in p['rng']])
             mesh = lambda q, V, F: f'<object id="{q}" type="model"><mesh><vertices>'+''.join(f'<vertex x="{a:.5f}" y="{b:.5f}" z="{c:.5f}"/>' for a, b, c in V)+'</vertices><triangles>'+''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in F)+'</triangles></mesh></object>'
             res.append(mesh(mid, V, F)+''.join(mesh(mid+1+q, m.vertices, m.faces) for q, (_, m, _, _) in enumerate(ML))+f'<object id="{oid}" type="model"><components>'+''.join(f'<component objectid="{mid+q}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>' for q in range(len(ML)+1))+'</components></object>')
             items.append(f'<item objectid="{oid}" transform="{"0 1 0 -1 0 0" if r else "1 0 0 0 1 0"} 0 0 1 {cx+ox:.4f} {cyy+oy:.4f} 0" printable="1"/>')
