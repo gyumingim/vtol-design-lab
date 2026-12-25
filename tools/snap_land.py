@@ -30,15 +30,17 @@ def main():
         for x, s in c['몸통'].items(): R[nm]['단면휨Nm'][str(x)]['모든단면'] = {str(q): round(float(np.hypot(*at(f.forces(s['u']), f.el, f.X, q))), 2) for q in SXA}; R[nm]['단면휨Nm'][str(x)]['비틀림'] = {str(q): round(abs(float(at(f.forces(s['u']), f.el, f.X, q, (3,))[0])), 2) for q in SXA}
     pickle.dump(dict(O=O, M=M), open(C.WORK/'snap.pkl', 'wb')); (C.ROOT/'results_2m/snap_land.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻=__doc__, 경우=R), ensure_ascii=False, indent=1), encoding='utf8')
 def samples():      # S7 확인용: 실제 표본 착지 몇 개에서 단면 힘이 가장 큰 순간들 -> $FEA_WORK/snap_표본.pkl (fea_body 에 SNAP=표본 으로)
-    import sys; sys.path.insert(0, str(C.ROOT/'study_s7')); import dyn_all as DA; f, _ = F.model(); M0 = F.masses(f); Mp = M0+[(('f', 235), (202.5, 0, -22.), .32)]; Z = np.load(C.ROOT/'study_s7/dyn_all.npz'); c = {n: i for i, n in enumerate(Z['이름'])}; O, R = {}, {}
-    for lab, k, by, q in (('가운데', 'n', 'M21', 50), ('M21 95 %', 'n', 'M21', 95), ('비틀림 99 %', 'n', 'T151', 99), ('M312 99 %', 'n', 'M312', 99), ('1.4 m/s M21 90 %', 'v', 'M21', 90)):
-        z = Z[k]; i = np.argsort(z[:, c[by]])[int(len(z)*q/100)]; T = DA.table(k); r = next(T[(T.src == z[i, 0]) & (T.i == z[i, 1])].itertuples()); M = Mp if r.payload_kg > 0 else M0; H = []; best = {}
+    import sys; sys.path.insert(0, str(C.ROOT/'study_s7')); import dyn_all as DA; f, _ = F.model(); M0 = F.masses(f); Mp = M0+[(('f', 235), (202.5, 0, -22.), .32)]; ZZ = [np.load(C.ROOT/f'study_s7/{q}.npz') for q in ('dyn_all_60모드', 'dyn_all')]; Z = ZZ[0]; c = {n: i for i, n in enumerate(Z['이름'])}; O, R = {}, {}
+    rg = np.random.default_rng(20261225); RND = [(f'무작위 {k}{j}', k, 'M21', float(q)) for k, n in (('n', 8), ('v', 3)) for j, q in enumerate(rg.uniform(0, 99.9, n))]      # M21 순위를 고르게 뽑음 = 무작위 착지
+    for lab, k, by, q in (('가운데', 'n', 'M21', 50), ('M21 95 %', 'n', 'M21', 95), ('비틀림 99 %', 'n', 'T151', 99), ('M312 99 %', 'n', 'M312', 99), ('1.4 m/s M21 90 %', 'v', 'M21', 90), ('확인 비틀림 가운데', 'n', 'T151', 50), ('확인 M21 99 %', 'n', 'M21', 99), ('확인 M361 95 %', 'n', 'M361', 95), ('확인 거친 M312 95 %', 'r', 'M312', 95), *RND):
+        z = ZZ['확인' in lab or '무작위' in lab][k]; i = np.argsort(z[:, c[by]])[int(len(z)*q/100)]; T = DA.table(k); r = next(T[(T.src == z[i, 0]) & (T.i == z[i, 1])].itertuples()); M = Mp if r.payload_kg > 0 else M0; H = []; best = {}
         F.drop_sus(f, M, r.v_down, L.suscurve(r.mu, .2, 8.), T=.3, slide=(-r.v_fwd_body, r.v_right_body), mu=r.mu, roll=r.roll_rel_deg, pitch=-r.pitch_rel_deg, hist=H); V = H.pop(0)
         for t, y, za, fc, ft in H:
             E = f.forces(V@y)
             for n, x, Q_ in (('M21', 21., (4, 5)), ('M151', 151., (4, 5)), ('T151', 151., (3,)), ('M312', 311.6, (4, 5)), ('M361', 361., (4, 5))):
                 s = float(np.linalg.norm(at(E, f.el, f.X, x, Q_)))
                 if s > best.get(n, (0,))[0]: best[n] = (s, t, V@y, V@za, fc, ft)
+        '무작위' in lab and best.pop('M361')      # M312 와 거의 같은 때
         nm = f'순간 표본 {lab} ({int(r.src)}-{int(r.i)})'; O[nm] = dict(몸통={n: dict(t=b[1], u=b[2], acc=b[3].reshape(-1, 6)/1e3, F=b[4], fr=b[5], M=np.array([b[0], 0])) for n, b in best.items()}, 짐=bool(r.payload_kg > 0))
         R[nm] = dict(착지=dict(묶음=k, src=int(r.src), i=int(r.i), 내려옴=round(float(r.v_down), 2), 마찰=round(float(r.mu), 2), 좌우=round(float(r.roll_rel_deg), 1), 앞뒤=round(float(r.pitch_rel_deg), 1)), 단면휨Nm={n: dict(값=round(b[0], 2), 때ms=round(b[1]*1e3, 1), 발N=b[4].round().tolist(), 모든단면={str(x): round(float(np.hypot(*at(f.forces(b[2]), f.el, f.X, x))), 2) for x in SXA}, 비틀림={str(x): round(abs(float(at(f.forces(b[2]), f.el, f.X, x, (3,))[0])), 2) for x in SXA}) for n, b in best.items()}); print(nm, json.dumps(R[nm]['착지'], ensure_ascii=False), {n: round(b[0], 1) for n, b in best.items()}, flush=True)
     pickle.dump(dict(O=O, M=M0, Mp=Mp), open(C.WORK/'snap_표본.pkl', 'wb')); (C.ROOT/'results_2m/snap_samples.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻='S7 표본 착지의 센 순간', 경우=R), ensure_ascii=False, indent=1), encoding='utf8')

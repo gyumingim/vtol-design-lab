@@ -1,4 +1,4 @@
-"""S7 추가 4: 표본 착지를 보 모델에 직접, 여러 착지를 한꺼번에 (모드 240개, 1e-5 초). python study_s7/dyn_batch.py <묶음 n|r|v|w> -> study_s7/dyn_all.npz 의 그 묶음 (예전 60 모드 값은 dyn_all_60모드.npz)
+"""S7 추가 4: 표본 착지를 보 모델에 직접, 여러 착지를 한꺼번에 (모드 240개, 1e-5 초). python study_s7/dyn_batch.py <묶음 n|r|v|w> 네 번, 그다음 합치기 -> study_s7/dyn_all.npz 의 그 묶음 (예전 60 모드 값은 dyn_all_60모드.npz)
 식은 fea_global.drop_sus 와 같음 (python study_s7/dyn_batch.py 확인 = 몇 개를 drop_sus 와 견줌)."""
 import sys, pathlib, math, time; R = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(R.parent/'tools')); sys.path.insert(0, str(R))
 import numpy as np, scipy.linalg as sl, dyn_all as DA, fea_global as F, legs2 as L
@@ -55,7 +55,8 @@ def go(d, SY, B=128):
         J = np.where((d.payload_kg.values > 0) == bool(p))[0]
         for a in range(0, len(J), B): j = J[a:a+B]; r = d.iloc[j]; o[j, 2:] = SY[p].run(*(r[c].values.astype(float) for c in ('v_down', 'v_fwd_body', 'v_right_body', 'mu', 'roll_rel_deg')), -r.pitch_rel_deg.values.astype(float)); print(p, a+len(j), len(J), round(time.time()-t0), '초', flush=True)
     return o
-if __name__ == '__main__':
+if __name__ == '__main__' and sys.argv[1] == '합치기': np.savez_compressed(R/'dyn_all.npz', 이름=np.array(['src', 'i']+NM), **{k: np.load(DA.WK/f'dynb_{k}.npy') for k in 'nrvw'})
+elif __name__ == '__main__':
     print('부호 확인', DA.check()); SY = systems()
     if sys.argv[1] == '확인':
         d = DA.table('n'); d = d[d.i.isin([652, 1730, 220, 3302])]; o = go(d, SY); f, _ = F.model(); M0 = F.masses(f); c = NM.index
