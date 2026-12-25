@@ -6,7 +6,7 @@
 import numpy as np, scipy.sparse as sp, sys, json
 from scipy.sparse.linalg import splu
 E0, NU, EC = 3000., .35, .3*.05**1.5*3000
-def run(cap=.4, taper=(0, 0), tape=(0, 0, 0), s0=5., Gc=.055, D=14., Lf=40., dx=.1, tcore=EC):
+def run(cap=.4, taper=(0, 0), tape=(0, 0, 0), s0=5., Gc=.055, D=14., Lf=40., dx=.1, tcore=EC, hold=False):
     gr = lambda a, L: np.concatenate([np.arange(0, a, dx), a+np.cumsum(np.r_[0, dx*1.18**np.arange(200)])]); f = lambda v, L: np.r_[v[v < L*.985], L]; xs, ys = f(gr(3., D), D), f(gr(4., Lf), Lf); nx, ny = len(xs)-1, len(ys)-1
     X2 = np.empty(2*nx+1); X2[::2] = xs; X2[1::2] = (xs[1:]+xs[:-1])/2; Y2 = np.empty(2*ny+1); Y2[::2] = ys; Y2[1::2] = (ys[1:]+ys[:-1])/2; W = 2*nx+1; n = W*(2*ny+1); id_ = lambda i, j: i+j*W      # 9절점 사각형
     a = np.sqrt(.6); gp = [(-a, 5/9), (0, 8/9), (a, 5/9)]; q = lambda s: (np.array([s*(s-1)/2, 1-s*s, s*(s+1)/2]), np.array([s-.5, -2*s, s+.5])); I, J, V = [], [], []
@@ -22,7 +22,7 @@ def run(cap=.4, taper=(0, 0), tape=(0, 0, 0), s0=5., Gc=.055, D=14., Lf=40., dx=
     K = K.tocsr(); w = np.zeros(W)
     for i in range(nx): w[2*i:2*i+3] += (xs[i+1]-xs[i])/6*np.array([1, 4, 1])
     kn = 3000/.1; d0, df = s0/kn/2, Gc/s0      # 반쪽 모형: 벌어짐 = 2 uy → 풀 스프링은 uy 기준 강성 2 kn
-    top = np.array([id_(i, 2*ny) for i in range(W)]); left = 2*np.array([id_(2*nx, j) for j in range(2*ny+1)]); bot = np.arange(W)*2+1; tpn = bot[0] if tape[0] else None; fix = np.r_[2*top+1, left]; fix = np.r_[fix, tpn] if tape[0] else fix; free = np.setdiff1d(np.arange(2*n), fix); out = []; best = 0.
+    top = np.array([id_(i, 2*ny) for i in range(W)]); left = 2*np.array([id_(2*nx, j) for j in range(2*ny+1)]); left = np.r_[left, 2*np.array([id_(2*int(round(.5/dx)), j) for j in range(1, 2*ny+1)])] if hold else left; bot = np.arange(W)*2+1; tpn = bot[0] if tape[0] else None; fix = np.r_[2*top+1, left]; fix = np.r_[fix, tpn] if tape[0] else fix; free = np.setdiff1d(np.arange(2*n), fix); out = []; best = 0.
     ib = [i for i in range(W) if not (tape[0] and i == 0)]; b = bot[ib]; inn = np.setdiff1d(free, b); LU = splu(K[inn][:, inn].tocsc()); x0 = np.zeros(2*n); x0[2*top+1] = 1.; f0 = K@x0; Z = LU.solve(K[inn][:, b].toarray()); zi = LU.solve(f0[inn]); S = K[b][:, b].toarray()-K[b][:, inn]@Z; g = f0[b]-K[b][:, inn]@zi      # 풀 면의 마디로만 줄임 (선형 부분은 한 번만 풂)
     tn = 2*top+1; Kt = np.asarray(K[tn].sum(0)).ravel(); Nu = Kt@x0-Kt[inn]@zi; Nb = Kt[b]-Kt[inn]@Z; wb = w[ib]; dmg, dmx = np.zeros(len(b)), np.zeros(len(b)); e0 = s0/kn
     for U in np.linspace(.0008, .6, 750)*Lf/40:

@@ -13,6 +13,11 @@ SOL = os.environ.get('SOL')      # 받침 윗면 덩이 (가로대 위 x ±반�
 def solidify(g, name):
     if not SOL: return
     w, y0, y1, dz = map(float, SOL.split(':')); xb = 121. if name == 'front' else 284.; p = g.pts(); k = (np.abs(p[..., 0]-xb) < w) & (np.abs(p[..., 1]) > y0) & (np.abs(p[..., 1]) < y1) & (p[..., 2] > -dz) & (p[..., 2] < 0) & (g.tb == 0) & (g.cov > .3); add = float(((g.E*g.cov-g.Ee)[k]/g.E).sum())*g.d**3; g.Ee[k] = g.E*g.cov[k]; g.skin[k] = True; print('  꽉 채운 덩이: 강성으로 센 더한 부피', round(add), 'mm3')
+INF = os.environ.get('INF')      # 같은 꼴 + 채움 몫: 덩이 안의 성긴 채움을 올림 (반폭:y처음:y끝:깊이:채움)
+S1_ = solidify
+def solidify(g, name):
+    S1_(g, name)
+    if INF: w, y0, y1, dz, ro = map(float, INF.split(':')); xb = 121. if name == 'front' else 284.; p = g.pts(); k = (np.abs(p[..., 0]-xb) < w) & (np.abs(p[..., 1]) > y0) & (np.abs(p[..., 1]) < y1) & (p[..., 2] > -dz) & (p[..., 2] < 0) & (g.tb == 0) & ~g.skin; g.Ee[k] = np.maximum(g.Ee[k], C.core_E(ro, g.E)*g.cov[k])
 def tw2(g, q, name):
     t = twall(q) if q is g else np.where(np.abs(q.N[:, 2]) > .9, .4, 2.2)
     if SOL: w, y0, y1, dz = map(float, SOL.split(':')); xb = 121. if name == 'front' else 284.; t = np.where((np.abs(q.P[:, 0]-xb) < w) & (np.abs(q.P[:, 1]) > y0) & (np.abs(q.P[:, 1]) < y1) & (q.P[:, 2] > -.5) & (q.N[:, 2] > .9), dz, t)
@@ -40,7 +45,7 @@ def stress(g, u, cells=None):
     for b, bx in BX:
         if not b.startswith(nm): continue
         if (nm, b) not in FINE:
-            a, k = g.kw; k = dict(k, h=HF, n=int(round(HF/.5)), name=f'{b} {HF} mm'); f = Q.Grid(*cut(*a[:2], bx), **k); refill_part(f, *g.rf); on = np.zeros(len(f.P), bool)
+            a, k = g.kw; k = dict(k, h=HF, n=int(os.environ.get('NF') or round(HF/.5)), name=f'{b} {HF} mm'); f = Q.Grid(*cut(*a[:2], bx), **k); refill_part(f, *g.rf); on = np.zeros(len(f.P), bool)
             for ax in range(3):
                 for v in bx[ax]: on |= (np.abs(f.P[:, ax]-v) < 1e-2) & (np.abs(f.N[:, ax]) > .99)
             f.tw = tw2(g, f, nm) if abs(bx[1]).max() < 60 else np.full(len(f.P), 2.2); FINE[nm, b] = (f, on); print('   확대', b, '마디', f.nn, '자른 면', round(float(f.W[on].sum())), 'mm2', flush=True)
@@ -67,8 +72,9 @@ def stress(g, u, cells=None):
             print('   ', b, i, lab, {k: z for k, z in r[lab].items() if k in ('R1', '주응력', '윗면 끝띠 빼고') or '누름' in k}, flush=True)
         OUT[f'{b} | 단위힘 {i}'] = r; (C.WORK/f"leg_sub{'_k'+KC if KC else ''}_{nm}.json").write_text(json.dumps(OUT, ensure_ascii=False, indent=1), encoding='utf8')
     return r
+from fea_refill12 import refill as R12
 def refill_part(f, F, name, keep):      # 상자 밖 재료가 있으니 부피 검사는 건너뜀
-    try: R0(f, F, name, keep)
+    try: (R12 if f.d < .49 else R0)(f, F, name, keep)
     except AssertionError: pass
     solidify(f, name)
 Q.Grid.stress = stress; f = pathlib.Path(__file__).with_name('fea_local.py')

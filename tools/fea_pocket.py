@@ -14,12 +14,15 @@ import fea_local as L, manifold3d as m3; print = L.print
 h = float(opt.get('h', 3)); ya, yb = float(opt.get('y0', 193.5)), float(opt.get('y1', 500)); p, D = L.p, L.D; X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']; B = L.P['hub']
 K = pickle.load(open(C.WORK/'pocket.pkl', 'rb')); FL = np.load(C.WORK/f"{opt.get('fill', 'fill_wing')}.npz"); FSRC = str(FL['src']); mn = lambda k: m3.Manifold(m3.Mesh(K[k][0].astype(np.float32), K[k][1].astype(np.uint32))); box = m3.Manifold.cube([600, yb-ya, 300]).translate([0, ya, -50])
 def out(m): q = m.to_mesh(); return np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts)
-wing, hub, glue = mn('wing') ^ box, mn('hub'), mn('glue'); NH = 'nohub' in opt; tot = wing if NH else m3.Manifold.batch_boolean([wing, hub, glue], m3.OpType.Add); tot = max(tot.decompose(), key=lambda t: t.volume()); n = int(round(h/.5)); g = Q.Grid(*out(tot), h=h, n=n, walls=1, rho=.05, org=FL['lo'], name='허브 주머니')
+wing, hub, glue = mn('wing') ^ box, mn('hub'), mn('glue'); NH = 'nohub' in opt; tot = wing if NH else m3.Manifold.batch_boolean([wing, hub, glue], m3.OpType.Add); tot = max(tot.decompose(), key=lambda t: t.volume()); n = int(opt.get('nf', round(h/.5))); FINE = n != round(h/.5); g = Q.Grid(*out(tot), h=h, n=n, walls=1, rho=.05, org=FL['lo'], name='허브 주머니')
 ax = [g.lo[i]+(np.arange(g.D[i]*n)+.5)*g.d for i in range(3)]; lab = Q.inside(*out(hub), *ax).astype(np.int8); lab[(lab == 0) & Q.inside(*out(glue), *ax)] = 2; lab *= not NH
-sc = np.stack(np.unravel_index(np.arange(n**3), (n,)*3), 1); I = g.cell[:, None]*n+sc[None]; T = lab[tuple(I.reshape(-1, 3).T)].reshape(I.shape[:2]); off = np.round((g.lo-FL['lo'])/.5).astype(int); J = I+off; sh = FL['solid'].shape; ok = np.all((J >= 0) & (J < sh), 2) & (T == 0)
+sc = np.stack(np.unravel_index(np.arange(n**3), (n,)*3), 1); I = g.cell[:, None]*n+sc[None]; T = lab[tuple(I.reshape(-1, 3).T)].reshape(I.shape[:2]); off = np.round((g.lo-FL['lo'])/.5).astype(int); J = I+off if not FINE else np.floor((g.pts()-FL['lo'])/.5+1e-6).astype(int); sh = FL['solid'].shape; ok = np.all((J >= 0) & (J < sh), 2) & (T == 0)
 from scipy.ndimage import uniform_filter; S0, G0 = FL['solid'], FL['sparse']; s0 = np.minimum(S0, 1); void = 1-s0; rho = uniform_filter(G0, 13)/np.maximum(uniform_filter(np.where(G0+uniform_filter(G0, 7) > 0, void, 0), 13), .05); rho = np.minimum(rho, 1)      # 자이로이드 몫을 6.5 mm 상자로 고름
 at = lambda A: np.where(ok, A[tuple(np.clip(J, 0, np.array(sh)-1).reshape(-1, 3).T)].reshape(ok.shape), 0)
-fs, fr = at(s0), at(rho); cv = g.cov; y_ = g.pts()[..., 1]; core = np.where((T == 0) & (cv > 0) & (y_ < yb) & (y_ > ya), C.core_E(fr)*np.clip(1-fs, 0, 1)*cv, 0); CAP = float(opt.get('cap', 0)); fs = np.where(CAP and (T == 0) & (cv > 0) & (np.minimum(np.abs(y_-193.5), np.abs(y_-K['pocketY'][1])) < CAP), np.maximum(fs, .95*cv), fs) if CAP else fs      # cap = 맞댄 면 양쪽을 이 두께 mm 만큼 꽉 채워 뽑을 때
+fs, fr = at(s0), at(rho); cv = g.cov
+if FINE:      # 잔 칸이 0.5 보다 작음: 0.5 칸에 놓인 양을 그 칸에서 날개 살인 잔 칸에 고르게 (놓인 양을 넘지 않음)
+    k_ = np.where(ok, np.ravel_multi_index(np.clip(J, 0, np.array(sh)-1).reshape(-1, 3).T, sh).reshape(ok.shape), -1); V_ = np.zeros(int(np.prod(sh)), np.float32); np.add.at(V_, k_[ok], (cv*(T == 0))[ok]*(g.d/.5)**3); fs = np.where(ok, np.minimum(fs/np.maximum(V_[k_], .02), 1), 0)*cv; del k_, V_
+y_ = g.pts()[..., 1]; core = np.where((T == 0) & (cv > 0) & (y_ < yb) & (y_ > ya), C.core_E(fr)*np.clip(1-fs, 0, 1)*cv, 0); CAP = float(opt.get('cap', 0)); fs = np.where(CAP and (T == 0) & (cv > 0) & (np.minimum(np.abs(y_-193.5), np.abs(y_-K['pocketY'][1])) < CAP), np.maximum(fs, .95*cv), fs) if CAP else fs      # cap = 맞댄 면 양쪽을 이 두께 mm 만큼 꽉 채워 뽑을 때
 TP = [float(a) for a in opt.get('taper', '0,0').split(',')]; GT = [float(a) for a in opt.get('tape', '0,0,0').split(',')]; DS = None      # taper = 길이, 두께: 이음 양쪽 길이 안에서 바깥 벽을 안쪽으로 0.5 → 두께 mm 로 점점 두껍게 / tape = 폭, 두께, E: 바깥에 유리섬유 띠
 if TP[0] or GT[0]:
     ds_ = np.full(cv.shape, 99.); yj = np.minimum(np.abs(y_-193.5), np.abs(y_-K['pocketY'][1])); m_ = (T == 0) & (cv > 0) & (yj < max(TP[0], GT[0]/2)); wm = (np.abs(g.N[:, 1]) < .3) & (np.hypot(g.P[:, 0]-X, g.P[:, 2]-Z) > 11.5); ds_[m_] = C.cKDTree(g.P[wm]).query(g.pts()[m_], workers=2)[0]
@@ -107,12 +110,24 @@ for var in opt.get('ab', 'AB'):
         if U.shape[1] != g.nn: og = types.SimpleNamespace(**o_['g']); j_, q_ = Q.Grid.locate(og, g.X); U = np.einsum('ma,cmax->cmx', Q.shp(q_)[0], U[:, og.con[j_]]); print('  격자가 조금 달라 옛 변위를 옮겨 읽음', len(q_))
     else: g.solve_setup(); FF = [f+g.fpoint(P[bb], (KB*W[bb]*(t[bb]*d[bb]).sum(1))[:, None]*d[bb])+g.fpoint(P[e0], KE*W[e0][:, None]*t[e0])+g.fpoint(P[e1], KE*W[e1][:, None]*t[e1]) for f, t in zip(FH, TG)]; U = g.solve(np.array(FF)); g.S.free()
     SV[var] = U.astype(np.float32); ih, sh_ = g.locate(P[hb]); Nh = Q.shp(sh_)[0]; i0, s_0 = g.locate(P[e0]); N0 = Q.shp(s_0)[0]
+    if 'fs' in opt:      # 새 겉면 읽기 (fea_surf bebac88) 로 자리마다: 살 = 날개 PLA 만 (허브·접착 겉면 빼고)
+        import fea_surf as FS; S0_ = opt.get('fs'); r_ = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); RZ = {f'y {a:.0f}~{a+10:.0f}': (lambda x, a=a: (x[:, 1] >= a) & (x[:, 1] < a+10)) for a in np.arange(ya, yb-1, 10)} if S0_ == 'map' else {'겉껍질·속벽': lambda x: r_(x) > 11.5, '스파 구멍 벽': lambda x: r_(x) <= 11.5}
+        g.tw = np.full(len(P), 6.); og_ = {}
+        for (c, _), u in zip(JB.items(), U):
+            f3 = FS.field(g, u); o_ = {}
+            for nm_, sel in RZ.items():
+                e_ = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG)
+                if sel(P).sum() < 50 or (sel(P) & ~e_(P)).sum() < 50: continue
+                o_[nm_] = {a: (b['안전율'], b['MPa'], b['자리']) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
+            og_[c] = o_; print('읽기', var, c, json.dumps(C.clean(o_), ensure_ascii=False), flush=True)
+        (C.WORK/f"pocket_fs_{opt.get('n', 'a')}_{var}.json").write_text(json.dumps(C.clean(og_), ensure_ascii=False), encoding='utf8'); continue
     for (c, _), u, t in zip(JB.items(), U, TG):
         uh = np.einsum('ma,max->mx', Nh, u[g.con[ih]]); fs_ = (KB*W[hb]*((t[hb]-uh)*d[hb]).sum(1))[:, None]*d[hb] if var == 'A' else np.zeros((1, 3)); Fsp = fs_.sum(0); u0 = np.einsum('ma,max->mx', N0, u[g.con[i0]]); f0 = (KE*W[e0])[:, None]*(t[e0]-u0); T0 = float(((P[e0, 2]-Z)*f0[:, 0]-(P[e0, 0]-X)*f0[:, 2]).sum())
         S = np.zeros(g.cov.shape+(6,), np.float32); S[cS] = g.stress(u, cS); g.skin, g.cov = skin0, cov0; r = Q.hot(g, S, (0, 1, 0), ex); nb = lambda x: (np.abs(x[:, 1]-(pY[0]+pY[1])/2) < 28); r2 = dict(r) if NH else Q.hot(g, S, (0, 1, 0), al, only=nb)
         r['띠마다 층 사이'] = {f'{a:.0f}': Q.hot(g, S, (0, 1, 0), lambda x: (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2) & ((x[:, 1] < pY[0]) | (x[:, 1] > pY[1])), only=lambda x: (x[:, 1] >= a) & (x[:, 1] < a+10)) for a in np.arange(ya, yb-9, 10)}; print('  띠마다 층 사이', {k: b['층 사이']['안전율'] for k, b in r['띠마다 층 사이'].items()})
         r['조각 맞댄 면 접착'] = joint_s(u); print('  맞댄 면', r['조각 맞댄 면 접착'])
         Fh = np.array(LD[c]['허브힘N']); r.update(주머니둘레=r2, 접착=glue_s(S), 하중=LD[c], 스파로바로N=np.round(-Fsp, 1).tolist(), 접착에서날개PLA로N=np.round(Fh+Fsp, 1).tolist(), 날개PLA로비틀림Nm=LD[c]['스파둘레모멘트Nm'][1], 안쪽끝반력비틀림Nm=round(T0/1e3, 2), 변위mm=round(float(np.abs(u).max()), 2)); R[f'{var}: {c}'] = r; print(var, c, {a: (r[a]['안전율'], r[a]['자리']) for a in ('층 안', '층 사이')}, '주머니', {a: (b['안전율'], b['자리']) for a, b in r2.items()}, '접착', r['접착']['안전율'], '힘', LD[c]['허브힘N'], '→스파', r['스파로바로N'], '→PLA', r['접착에서날개PLA로N'], 'Nm', r['날개PLA로비틀림Nm'], T0/1e3)
+if 'fs' in opt: sys.exit()
 mi = {v: {a: min((r[a]['안전율'], c) for c, r in R.items() if c[0] == v) for a in ('층 안', '층 사이', '접착')} | {'주머니둘레 '+a: min((r['주머니둘레'][a]['안전율'], c) for c, r in R.items() if c[0] == v) for a in ('층 안', '층 사이')} for v in sorted({c[0] for c in R})}
 print('맞댄 면 가장 낮은 셋', {(y0, R_): sorted((r['조각 맞댄 면 접착'][y0][R_]['안전율'], c[:40], r['조각 맞댄 면 접착'][y0][R_]['자리']) for c, r in R.items())[:3] for y0 in JT for R_ in ('판정', 'TCD s0 5', 'TCD s0 10', 'TCD s0 15', 'R2.0')}); print(json.dumps(mi, ensure_ascii=False, indent=1)); f = C.WORK/f"pocket_{opt.get('n', 'a')}_{h}.json"; f.write_text(json.dumps(C.clean(dict(뜻=__doc__, made=datetime.datetime.now().isoformat(timespec='seconds'), 입력=dict(채움=FSRC, 형상git=L.P['git'], 칸=h, y=[ya, yb]), 재료비_해석나누기Gcode=dict(전체=round(used/real, 3), **mat), 최저=mi, 경우=R)), ensure_ascii=False, indent=1), encoding='utf8')
 
