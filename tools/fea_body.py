@@ -202,6 +202,7 @@ if __name__ == '__main__':
             xr_, rl_, kj_ = (*map(float, w_.split(':')), RC.KJ)[:3]
             for k in b0: t_ = f' [비움 {xr_:.0f} {rl_}'+(f' 클램프 {kj_:.0f}' if kj_ != RC.KJ else '')+']'; D['cases'][k+t_] = dict(D['cases'][k]); VV[k+t_] = dict(xr=xr_, rel=rl_, kj=kj_); k in LAND and LAND.__setitem__(k+t_, LAND[k]); k in SNAP and SNAP.__setitem__(k+t_, SNAP[k])
         names = list(VV)
+    if os.environ.get('FEA_CASES'): names = [k for k in names if any(k.endswith(q_) for q_ in os.environ['FEA_CASES'].split('|'))]; print('고른 경우', names)      # 비움 짝까지 만든 뒤 끝 글자로 고름
     for k in names:
         L_ = RC.forces(D, k, SNAP.get(k)); lk, N_, re_ = RC.solve(bm, PT, AL_, L_, **VV[k]); c_ = D['cases'][k]; c_['link'] = {**c_['link'], **lk}; c_['side'] = N_; f_ = lambda **q_: (lambda n_: (lambda h_: [round(n_[h_-1]), round(n_[-1]), round(n_[:h_-1].sum()), round(n_[h_:-1].sum())])(len(n_)//2))(RC.solve(bm, PT, AL_, L_, **{**VV[k], **q_})[1])
         print('옆힘', k, '반력', round(re_, 2), '[클램프 +, -, 뿌리판 +, -]', f_(), '클램프 단단함 300/3000', f_(kj=300.), f_(kj=3000.), '틈 0.2', f_(gap=.2))
