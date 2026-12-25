@@ -143,7 +143,7 @@ def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
     return out
 if __name__ == '__main__':
     h = float(sys.argv[1]) if len(sys.argv) > 1 else 3.; import fea_global as FG; D['names'] = FG.names(); assert len(D['names']) == len(D['masses']), (len(D['names']), len(D['masses']))
-    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k and '참고' not in k]; names = [k for k in D['cases'] if '참고 순간' in k and '옆' in k] if '--only-ref' in sys.argv else names; FF = []; OO = {}
+    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k and '참고' not in k]; names = [k for k in D['cases'] if '순간' in k] if '--snap-all' in sys.argv else names; FF = []; OO = {}
     REC = {}
     for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec]), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     U = g.solve(np.array(FF)); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
