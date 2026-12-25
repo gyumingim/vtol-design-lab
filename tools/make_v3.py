@@ -488,6 +488,10 @@ BOSS = int(__import__('os').environ.get('VTOL_BOSS', 0))
 EARUP = (5.0, 3.0) if Q4 else (3.6, 0.)      # 앞 / 뒤 안쪽 나사 덩이를 위로 높이는 양 (구멍 위 가장자리를 굽힘에서 멀리)
 EARSOLID = [(x-7., x+8., 25.5, 38., 9.4, z) for x, z in zip(EAR['x'], (22., 20.))] if Q4 else []      # 안쪽 나사 구멍 둘레를 꽉 채움 (x0, x1, |y| 안·밖, z0, z1). make_3mf 와 fea_body 가 같이 씀
 POCK = dict(x=(123.2, 281.45), y=38., z=9.55, r=tuple(map(float, os.environ.get('VTOL_PKE', '16:16').split(':'))), c=3.0)      # 타공판이 들어가는 홈: 네 세로 모서리 = 앞뒤로 긴 타원 (x 반지름, y 반지름). 12-26 힘길 검사: R4.5 에서 앞뒤 판 사이 위아래 전단이 몰림. 타공판도 같은 타원 (legs2.plate_mod), 앞뒤 천장 모서리 45도 c (판 윗면 5.9 위라 안 닿음). 12-26 R16 확정. 뒤 벽 281.75 → 281.45: 판 뒤 끝 (281.25) 과 틈 0.5 → 0.2 (남은 틈은 조립 때 에폭시로 채움, 몸통 쪽 이형 필름)
+LEGPAD = dict(D=11.0, z=-0.05, c=1.5)      # 12-26: 배가 둥글어 07 윗면 (z -0.1) 과 바깥 나사 둘레가 0.13~0.54 떠 있었음 → 나사를 조이면 07 이 휨. 나사 네 자리에만 밑면이 평평한 받침 (07 에 다 덮임). 앞쪽 (출력 때 아래) 은 45도 비탈. 07 쪽을 높이면 07 은 윗면이 베드라 못 뽑고 앞뒤 틈이 달라 두 가지가 됨
+def leg_pads(p):
+    r, z, c = LEGPAD['D']/2, LEGPAD['z'], LEGPAD['c']; o = add(*[both(m3.Manifold.batch_hull([cyl((x, EARO['y'], z), (x, EARO['y'], z+.01), 2*r), cyl((x-c, EARO['y'], z+c), (x-c, EARO['y'], z+c+1), 2*r), cyl((x, EARO['y'], z+c), (x, EARO['y'], z+c+1), 2*r)])) for x in EARO['x']])
+    return o-loft(p, 1.5, 90, BCUT[2])      # 껍질 속으로 1.5 겹침
 def pocket_fill(p):
     q = POCK; o = []; (rx, ry), c, e = q['r'], q['c'], .4; X = q['x']
     for x, d in zip(X, (1, -1)):
@@ -571,6 +575,7 @@ def fuselage(p, src):
     eb, ec = ear_blocks(); bs_ = box(BSTOP['x1']-14.3, 170, -BSTOP['y1']-.5, BSTOP['y1']+.5, 12, 30); eb -= bs_; body = (body+(eb ^ loft(p, .8, 100, 300)))-(ec ^ box(100, 300, -40, 40, 0, 40)); body = body+(eb ^ box(100, 300, -40.5, 40.5, 5, 9.7))-ec; ob, oc = ear_outer(p); body = body+((ob+rod_ribs(p) if RODS else ob)-bs_)-oc-ec      # ec 다시: 12-25 안쪽·바깥 덩이를 이은 살이 안쪽 인서트 구멍을 메우지 않게
     body -= add(*[cyl((x, s*30., 9.4), (x, s*30., 17.6), D_INS) for x in (157.5, 247.5) for s in (1, -1)])      # 타공판 장착 구멍 4개: 귀 덩이가 메운 것을 다시 뚫음 (12-24 출력 검사)
     if Q4: body += pocket_fill(p)-ec-oc
+    if Q4: body += leg_pads(p)-ec-oc      # 12-26 다리 받침 07 바깥 나사 밑 평평한 받침
     body -= j23_rods()
     if RODS: body -= rod_holes()
     c1 = BCUT[1]; w1, w3 = c1+RING12['b']+(.9 if SCARF else .4), c3-4.4      # 12-25 출력 파일 검사: 몸통이 이음 뒤 (1-2) / 앞 (3-4) 로 넓어져 고리 끝이 좁은 입구를 못 지나갔음 (모서리 0.72 mm) -> 넓어진 만큼 몸통 속에 살을 채워 고리 길이만큼 곧게 (접착 틈 0.15 그대로)

@@ -137,7 +137,10 @@ def zfit(q0):                        # 조각의 가장 낮은 점이 겉모양 
     return min((q0.translate([0, 0, d]) for d in (0, .0192433, (a+b)/2)), key=lambda q: (q-O).volume())
 for i in range(4):
     zr = slab(CUT[i], CUT[i+1]).bounding_box()[2]; BP.append(zfit(place(one(V3, f'01_몸통조각_{i+1}of4*'), (1, -1, 1, -1)[i], CUT[i], CUT[i+1], zr)))
-for i, q in enumerate(BP): ok(f'몸통 조각 {i+1} 이 v2 겉모양 안', (q-O).volume() < 1.0, f'{(q-O).volume():.3f} mm3')
+LP_ = {(x_, s_*37.): v_ for x_, v_ in ((104.5, 30.), (300.5, 50.)) for s_ in (1, -1)}      # 12-26 예외 = 다리 받침 07 이 덮는 네 자리만: (x, y) 와 부피 상한 mm3 를 여기 직접 적음 (설계값을 안 읽음). 다른 곳의 한도 1.0 은 그대로
+LZ_ = {k_: cube(12.6, 11.1, 1.5, k_[0]-7.05, -.06).translate([0, k_[1], 0]) for k_ in LP_}
+for i, q in enumerate(BP): d_ = q-O; e_ = d_-un(list(LZ_.values())) if i == 1 else d_; ok(f'몸통 조각 {i+1} 이 v2 겉모양 안', e_.volume() < 1.0, f'{e_.volume():.3f} mm3')
+LV_ = {k_: round((BP[1]^LZ_[k_]).volume()-(BP[1]^LZ_[k_]^O).volume(), 1) for k_ in LP_}; ok('다리 받침 자리 네 곳: 겉모양 밖 살이 상한 안, 밑면 z -0.06 위', all(5 < LV_[k_] < LP_[k_] for k_ in LP_) and BP[1].bounding_box()[2] > -.06, str(LV_))
 for i in range(3): ok(f'몸통 조각 {i+1}↔{i+2} 겹침 0', (BP[i]^BP[i+1]).volume() < 0.5, f'{(BP[i]^BP[i+1]).volume():.3f}')
 BD = BP[0]+BP[1]+BP[2]+BP[3]; R['몸통 부피'] = [q.volume() for q in BP]
 import rootconn as RC; HBd, HWd, FE, MA = RC.holder_body(), RC.holder_wing(), RC.female(), RC.male(); BS = HBd+FE; WS = HWd+MA; RCB = BS+BS.mirror([0, 1, 0]); RCW = WS+WS.mirror([0, 1, 0])      # 12-20 뿌리 커넥터 (몸통 쪽 꽂이+암, 날개 쪽 꽂이+수), 좌우
