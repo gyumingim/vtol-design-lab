@@ -42,7 +42,7 @@ class Solver:
         s.pack |= M16; s.kt = None if M16 else torch.empty((s.nc, 1830 if s.pack else 3600), dtype=F4, device=DEV)
         if not M16:
             for a, b, k in s.K8(): s.kt[a:b] = k if s.pack else k[:, IX]
-        if L is not None: s.ties(g, L)
+        if L is not None or getattr(g, 'bolts', None): s.ties(g, L)
         t1 = time.time(); s.coarse(X, con, min(q.h for q in Gs), g, L); torch.cuda.synchronize(); t2 = time.time(); s.smoother(); torch.cuda.synchronize(); s.ks4 = s.ks.to(F4) if M16 else s.ks[:, IX].view(-1, 60, 60).to(F4); s.gb = [round(v_/2**30, 2) for v_ in (0 if M16 else s.kt.nbytes, s.M.nbytes, s.Ai.nbytes, s.ks.nbytes+s.ks4.nbytes, torch.cuda.memory_allocated(), torch.cuda.max_memory_allocated())]; VERB and print('  그래픽 메모리 GB [강성, 앞처리, 거친, 스프링, 다 합쳐 지금, 준비 최고]', s.gb, '스프링 칸', len(s.si), flush=True); s.t = dict(조립=round(t1-t0, 1), 거친=round(t2-t1, 1), 칸역=round(time.time()-t2, 1)); s.setup_s = time.time()-t0
     def K8(s, st=4096):      # 칸 강성 float64 를 토막으로
         for p, o in zip(s.pt, s.off):
@@ -56,11 +56,14 @@ class Solver:
     def get(s, A, a, b): return (A[a:b][:, IX] if s.pack else A[a:b]).view(-1, 60, 60)
     def ties(s, g, L):
         import fea_grid as Q; g.tl = []; sh = Q.shp
-        for pa, wa, pb, wb, k in g.ties:
+        for pa, wa, pb, wb, k in (g.ties if L is not None else ()):
             va = np.bincount(g.con[(i := g.locate(pa))[0]].ravel(), (sh(i[1])[0]*wa[:, None]/wa.sum()).ravel(), minlength=g.nn); vb = np.bincount(L.con[(i := L.locate(pb))[0]].ravel(), (sh(i[1])[0]*wb[:, None]/wb.sum()).ravel(), minlength=L.nn); na, nb = np.where(va)[0], np.where(vb)[0]; g.tl.append((na, va[na], nb, vb[nb], np.asarray(k, float)))
-        n = np.unique(np.concatenate([np.r_[a, g.nn+b] for a, _, b, _, _ in g.tl])); V = np.zeros((len(g.tl), len(n)))
+        n = np.unique(np.concatenate([np.zeros(0, int)]+[np.r_[a, g.nn+b] for a, _, b, _, _ in g.tl])); V = np.zeros((len(g.tl), len(n)))
         for j, (a, va, b, vb, _) in enumerate(g.tl): V[j, np.searchsorted(n, a)] = va; V[j, np.searchsorted(n, g.nn+b)] = -vb
-        s.tie = (T(n), T(V), T(np.array([q[4] for q in g.tl])))      # 마디, (나사, 마디), 단단함 (나사, 3)
+        K_ = [q[4] for q in g.tl]
+        for pa, wa, pb, wb, k in getattr(g, 'bolts', None) or ():      # 같은 격자 안의 두 자리를 잇는 나사
+            v = sum(e*np.bincount(g.con[(i := g.locate(p))[0]].ravel(), (sh(i[1])[0]*w[:, None]/w.sum()).ravel(), minlength=g.nn) for p, w, e in ((pa, wa, 1), (pb, wb, -1))); a = np.where(v)[0]; m = np.union1d(n, a); W = np.zeros((len(V)+1, len(m))); W[:-1, np.searchsorted(m, n)] = V; W[-1, np.searchsorted(m, a)] = v[a]; n, V = m, W; K_.append(np.asarray(k, float))
+        s.tie = (T(n), T(V), T(np.array(K_)))      # 마디, (나사, 마디), 단단함 (나사, 3)
     def tieadd(s, x, y): n, V, k = s.tie; y.index_add_(0, n, torch.einsum('jn,jam->nam', V, k[..., None]*torch.einsum('jn,nam->jam', V, x[n].to(F8))).to(y.dtype))
     def step(s, m): return min(max(1, 200000//m), (4096 if M16 else 8192) if s.pack else 1 << 30)
     def mul(s, x):      # x (nn, 3, m) float32. 반복용 = 칸 첫 마디에 견준 변위만 곱함 (칸 강성은 평행 이동에 힘이 0 이라, 이렇게 해야 float32 로도 정확). 스프링은 뺀 것 없이 따로

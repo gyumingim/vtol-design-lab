@@ -46,7 +46,12 @@ if GT[0]: out_ = (ds_ < .5) & (yj < GT[0]/2) & (cv > .5); E0 = E0+out_*GT[1]*GT[
 g.Ee = E0.astype(np.float32); g.skin = (T == 0) & (solid > .3); g.cov = np.where(g.skin, 1, cv).astype(np.float32); skin0, cov0 = g.skin, g.cov
 [globals().pop(k_n, None) for k_n in 'XQ XC k_ q_ f0_ m_ I J lab core E0 fs fr S0 G0 s0 rho void ok y_ solid ds_ FL'.split()]; __import__('gc').collect()      # 큰 칸 배열은 여기서 놓아줌 (12-26: 칸 28만에서 메모리 6 GB)
 P, N, W = g.P, g.N, g.W; r1 = np.hypot(P[:, 0]-X, P[:, 2]-Z); d = np.stack([P[:, 0]-X, 0*r1, P[:, 2]-Z], 1)/np.maximum(r1, 1e-6)[:, None]; inw = (d*N).sum(1) < -.7; pY = K['pocketY']; bore = inw & ((np.abs(r1-10.2) < .3) & (P[:, 1] < 404) | (np.abs(r1-7.2) < .3) & (P[:, 1] > 408)) & (P[:, 1] > ya+.5) & (P[:, 1] < yb-.5); hb = bore & (P[:, 1] > pY[0]+.1) & (P[:, 1] < pY[1]-.1)
-e0 = (N[:, 1] < -.99) & (P[:, 1] < ya+.05) | (N[:, 0] < -.99) & (P[:, 0] < xa_+.05) & (xa_ > 0) | (N[:, 0] > .99) & (P[:, 0] > xb_-.05); e1 = (N[:, 1] > .99) & (P[:, 1] > yb-.05); print('점: 허브 구멍', hb.sum(), '날개 구멍', (bore & ~hb).sum(), '끝', e0.sum(), e1.sum()); KB, KE = 300., 3000.
+e0 = (N[:, 1] < -.99) & (P[:, 1] < ya+.05) | (N[:, 0] < -.99) & (P[:, 0] < xa_+.05) & (xa_ > 0) | (N[:, 0] > .99) & (P[:, 0] > xb_-.05); e1 = (N[:, 1] > .99) & (np.abs(P[:, 1]-yb) < .05); print('점: 허브 구멍', hb.sum(), '날개 구멍', (bore & ~hb).sum(), '끝', e0.sum(), e1.sum()); KB, KE = 300., 3000.
+if 'bolts' in opt:      # 허브 조임 나사 4 (M3 강, 길이 13): 아래 = 머리 자리 z 42.0 고리, 위 = 인서트 구멍 벽 z 55~59. 축 69000 / 옆 100 N/mm (a95 값, 옆은 어림). 조임 힘 0
+    g.bolts = []
+    for x_ in (139., 195., 251., 307.):
+        if xa_ > x_-4 and xa_ > 0 or xb_ < x_+4: continue
+        r_ = np.hypot(P[:, 0]-x_, P[:, 1]-373.); a_ = (np.abs(P[:, 2]-42.) < .1) & (N[:, 2] < -.9) & (r_ < 3.5) & (r_ > 1.7); b_ = (np.abs(r_-2.) < .15) & (np.abs(N[:, 2]) < .5) & (P[:, 2] > 55) & (P[:, 2] < 59); assert a_.sum() > 30 and b_.sum() > 30, (x_, a_.sum(), b_.sum()); g.bolts.append((P[a_], W[a_], P[b_], W[b_], (100., 100., 69000.))); print('조임 나사', x_, '점', a_.sum(), b_.sum())
 from scipy.interpolate import CubicHermiteSpline as CH
 def sparu(case, s):      # 스파 처짐 (오른쪽 꼴로 뒤집음): u(y) (3), 기울기 du/dy
     kk = sorted((abs(k[1]), i) for k, i in D['key'].items() if k[0] == 'w' and k[1]*s >= 0 and abs(k[1]) <= 560); y = np.array([a for a, _ in kk]); u = D['u'][case].reshape(-1, 6)[[i for _, i in kk]].copy()
@@ -133,6 +138,9 @@ for var in opt.get('ab', 'AB'):
     if not RE:      # 경우마다 하중을 하나씩만 만듦 (메모리)
         for f, t in zip(FH, TG): FF[i_] = np.asarray(f+g.fpoint(P[bb], (KB*W[bb]*(t[bb]*d[bb]).sum(1))[:, None]*d[bb])+g.fpoint(P[e0], KE*W[e0][:, None]*t[e0])+g.fpoint(P[e1], KE*W[e1][:, None]*t[e1])).reshape(g.nn, 3); i_ += 1
         FH = None if len(opt.get('ab', 'AB')) == 1 else FH; U = g.solve(FF); FF = None; g.S.free()
+    if getattr(g, 'bolts', None):
+        for c_, u_ in zip(JB, U):
+            for x_, (pa_, wa_, pb_, wb_, k_) in zip((139., 195., 251., 307.) if len(g.bolts) == 4 else [q_[0][:, 0].mean() for q_ in g.bolts], g.bolts): at_ = lambda p_, w_: (np.einsum('ma,max->mx', Q.shp((l_ := g.locate(p_))[1])[0], u_[g.con[l_[0]]])*w_[:, None]).sum(0)/w_.sum(); d_ = at_(pb_, wb_)-at_(pa_, wa_); print('나사 힘', c_[-20:], round(float(x_)), '당김 N', round(float(d_[2]*k_[2]), 1), '옆 N', np.round(d_[:2]*k_[0], 1).tolist(), '늘어남 mm', round(float(d_[2]), 5))
     SV[var] = U.astype(np.float32); pickle.dump(dict(names=list(JB), U=SV, g=dict(lo=g.lo, h=g.h, D=g.D, ck=g.ck, con=g.con, cx=g.cx)), open(C.WORK/f"pocket_{opt['save']}.pkl", 'wb')) if 'save' in opt else None      # 읽기 전에 저장
     if 'uonly' in opt: continue      # 변위만 (다른 풀이의 sub 로 쓸 때)
     ih, sh_ = g.locate(P[hb]); Nh = Q.shp(sh_)[0]; i0, s_0 = g.locate(P[e0]); N0 = Q.shp(s_0)[0]
