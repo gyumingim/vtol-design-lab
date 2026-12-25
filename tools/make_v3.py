@@ -439,8 +439,8 @@ def ear_blocks():
         for s in (1, -1):
             y, t = s*a['y'], a['top']; x0, x1, xt = x-5.5, x+(6 if x < 200 else 7.5), x+(19 if x < 200 else 24.2); y0, y1 = sorted((s*(a['y']-3.8), s*(a['y']+22)))
             o.append(m3.Manifold.hull_points([(X, Y_, Z_) for Y_ in (y0, y1) for X, Z_ in ((x0-(t-11.9), 11.9), (x0, t), (x1, t), (xt, 12.), (xt, 9.6), (x0-(t-11.9), 9.6))])); o.append(m3.Manifold.batch_hull([cyl((x, y, a['post']), (x, y, a['post']+.2), 9), cyl((x, y, 9.8), (x, y, 10), 9), cyl((x-4.2, y, 9.8), (x-4.2, y, 10), 9)]))
-            c.append(cyl((x, y, a['post']-1), (x, y, a['ins']+.1), D_CLR)+cyl((x, y, a['ins']), (x, y, t+(.2 if BOSS and x < 200 else 1)), D_INS))
-            if BOSS:      # 기둥 뿌리 둥글기 3.5 (바닥 z 9.6 과 만나는 모서리), 앞 인서트 구멍 위를 3.4 mm 살로 막음 (구멍 가장자리가 당김 면에 안 나오게). 코 쪽 45도, 꼬리 쪽 비스듬히
+            c.append(cyl((x, y, a['post']-1), (x, y, a['ins']+.1), D_CLR)+cyl((x, y, a['ins']), (x, y, t+(5 if BOSS and x < 200 else 1)), D_INS))
+            if BOSS:      # 기둥 뿌리 둥글기 3.5 (바닥 z 9.6 과 만나는 모서리), 앞 인서트 구멍 둘레 살을 위로 3.6 mm 높임 (인서트를 위에서 넣으므로 구멍은 위로 뚫림). 코 쪽 45도, 꼬리 쪽 비스듬히
                 r = 3.5; z9 = a['post']+r+.1; pr = [(0., a['post']+.05), (4.7, a['post']+.05)]+[(4.5+r*(1-math.cos(u)), a['post']+.1+r*math.sin(u)) for u in np.linspace(.5, math.pi/2, 8)]+[(4.5+r, z9+.4), (0., z9+.4)]
                 o.append(m3.Manifold.revolve(m3.CrossSection([pr]), 64).translate([x, y, 0]) ^ box(x-20, x+20, *sorted((s*(a['y']-3.8), s*60)), 0, 40))
                 tc = t+3.6
