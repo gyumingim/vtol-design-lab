@@ -9,7 +9,7 @@ import fea_core as C, fea_grid as Q, numpy as np, pickle, json, time, datetime
 if 'prep' in ARG:
     import make_v3 as M, v3_params, pathlib, trimesh; from fea_geom import arr
     p = v3_params.read(); D = M.design(p); src = pathlib.Path(str(np.load(C.WORK/'fill_wing.npz')['src'])).parent.parent; w = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); raw = M.man(trimesh.load(next(M.SRC.glob('02_*+Y*'))))
-    rods = M.add(*[M.rodhole(M._midz(raw, c), c) for c in (M.CUTS[0], D['pocketY'][1], M.CUTS[2])]); wing = (w-rods) ^ M.box(0, 600, 41, 560, -50, 200)
+    rods = M.add(*[M.rodhole(M._midz(raw, c), c) for c in (M.CUTS[0], D['pocketY'][1], M.CUTS[2])]); wing = (w-rods-D['wires']) ^ M.box(0, 600, 41, 560, -50, 200)
     fill = (D['pocket'] ^ raw)-D['block']-M.cyl((p['sparX'], 0, p['sparZ']), (p['sparX'], 900, p['sparZ']), 20.4)
     pickle.dump(dict(wing=arr(wing), hub=arr(D['block']), glue=arr(fill), pocketY=D['pocketY'], src=str(src)), open(C.WORK/'pocket.pkl', 'wb')); print('주머니', D['pocketY'], '날개', wing.volume(), '접착 mm3', fill.volume()); sys.exit()
 import fea_local as L, manifold3d as m3; print = L.print
