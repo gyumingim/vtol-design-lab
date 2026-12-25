@@ -16,7 +16,7 @@ def run(ok, R, p, V3, env, raw, wing):
         q = A.bcon(h); b = q.bounding_box(); q = q.translate([-(b[0]+b[3])/2, 0, -(b[2]+b[5])/2]).rotate([0, 90, 0]); a, c = M.BCON['hole'][h == 'F']
         vw[h] = (max(round((q.translate([(a+c)/2, 0, z])^env['뚜껑']).volume(), 3) for z in range(50, 125, 5)), round(q.translate([(a+c)/2, 0, 85]).min_gap(env['뚜껑'], 5), 2))
     ok('AS150U 반쪽이 뚜껑 선 구멍을 지나감 (선을 안 풀고 뚜껑을 뗌), 틈 1 mm 이상', max(v_[0] for v_ in vw.values()) < .01 and min(v_[1] for v_ in vw.values()) >= 1, str(vw))
-    # 뽑는 길 (12-25 밤): 물린 깊이 약 16 (도면 그림에서 어림). 곧게 28 mm 까지 비어야 하고 (물린 깊이 + 12), 빠진 뒤에는 5 mm 들며 60 mm 까지. 곧게만 40 mm 는 뚜껑 뒤쪽 등에 걸림 (처음 기준, 실패해서 길을 둘로 나눔)
+    # 뽑는 길 (12-25 밤): 물린 깊이 약 16 (도면 그림에서 어림). 곧게 28 mm 까지 비어야 하고 (물린 깊이 + 12), 빠진 뒤에는 5 mm 들며 60 mm 까지. 기준을 바꾼 기록: 처음에는 '곧게 40 mm' 로 적었고 실패했음 (뚜껑 등과 168 mm3, 곧게는 30 mm 까지만 빔). 커넥터는 약 16 mm 에서 빠지므로 40 은 필요보다 컸음 → '곧게 28 + 그 뒤 들기' 로 바꿈. 검사자: 물린 깊이 16 이 실물과 맞는지 볼 것
     e_ = M.add(env['뚜껑'], env['몸통'], env['뒤 뚜껑']); f_ = A.bcon('F'); go = next((d for d in range(0, 61) if (f_.translate([d, 0, 0])^e_).volume() > .01), 61)-1; ok('AS150U 배터리 쪽을 뒤로 곧게 28 mm 뽑는 길 겹침 0 (물린 깊이 약 16)', go >= 28, f'곧게 {go} mm 까지 빔')
     dl = max((f_.translate([d, 0, 5*min(1, max(0, d-16)/6)])^e_).volume() for d in range(0, 61, 2)); ok('AS150U 배터리 쪽: 빠진 뒤 5 mm 들며 60 mm 까지 겹침 0', dl < .01, f'{dl:.3f}')
     ok('AS150U (뚜껑 밖 윗면, 제조사 도면 폭·높이, 길이는 도면에서 어림) ↔ 뚜껑·몸통·전원선 겹침 0, 뚜껑에서 3 mm 안', v < .01 and xb.min_gap(env['뚜껑'], 10) < 3, f"{v:.3f}, 틈 {xb.min_gap(env['뚜껑'], 10):.1f}")

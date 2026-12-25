@@ -18,10 +18,19 @@ def stamp():
     h = hashlib.sha1(); here = pathlib.Path(__file__).parent
     for f in [*sorted(M.OUT.glob('*.stl')), *(here/n for n in ('storage_items.py', 'make_v3.py', 'legs2.py', 'fold.py', 'make_boom_mounts.py', 'pitot.py', 'vtail.py', 'nose_mount.py', 'rootconn.py', 'surf.py', 'avionics.py', 'tail_cover.py'))]: h.update(f.read_bytes())
     return h.hexdigest()
+def strips(wing, h=.7):      # 12-25 날개 이음 PLA 띠 (0.6) + 풀 0.1, 오른쪽. 아직 안 합친 초안이지만 통 자리는 미리 비움. 폭은 가장 넓은 겹, 2-3 아랫면은 x 316~343 만 (허브와 붐 관을 피함)
+    from shapely.geometry import Polygon, box as sb; o = []; t = M.tm(wing)
+    for y, w, lo0, lo1 in ((193.5, 30, 155., 349.5), (369.3, 34, 316., 343.)):
+        d = max(t.section([0, 1, 0], [0, y, 0]).discrete, key=lambda q: np.ptp(q[:, 0]))[:, [0, 2]]; po = Polygon(d).buffer(0); xs = np.linspace(150., 352., 80); mid = [(x, float(np.mean(po.intersection(sb(x-.05, -200, x+.05, 300)).bounds[1::2]))) for x in xs]; ring = po.buffer(h, join_style=1)-po
+        for top, a, b in ((1, 155., 349.5), (0, lo0, lo1)):
+            z = 300 if top else -200; q = ring & Polygon([*mid, (xs[-1], z), (xs[0], z)]).buffer(0) & sb(a, -200, b, 300); q = max(q.geoms, key=lambda g: g.area) if hasattr(q, 'geoms') else q; c = np.array(q.exterior.coords)[:-1]; c = c if q.exterior.is_ccw else c[::-1]
+            o.append(M.m3.Manifold.extrude(M.m3.CrossSection([c]), w).rotate([90, 0, 0]).translate([0, y+w/2, 0]))
+    return M.add(*o)
 def ld(g): return M.man(trimesh.load(next(iter(sorted(M.OUT.glob(g))))))
 def build():
     p = v3_params.read(); D = M.design(p); out = {}
     wing = ld('02_날개_오른쪽*'); kit = M.add(*[m for _, m, _ in PI.kit()], *PI.holder(), *__import__('avionics').rangef(M.man(trimesh.load(next(M.SRC.glob('02_*+Y*')))))); import avionics as AV, tail_cover as TCV      # 12-25 거리 센서·꽂이
+    wing = wing+strips(wing)
     esc = M.add(BM.esc(p, 0, BM.ESC_LONG), BM.esc(p, 1, BM.ESC_LONG)); col = M.add(*D['collars'].values())
     st = M.add(*[F.still(p, k)+F.cx(p, *F.tubes(p, k)[0], 25) for k in (0, 1)])
     arms = [F.turn(p, k, M.add(F.cx(p, *F.tubes(p, k)[1], 25), F.half(p, k), F.motor(p, k), F.ring(p, k, 36)), 90) for k in (0, 1)]

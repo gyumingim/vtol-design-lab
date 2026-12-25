@@ -101,6 +101,7 @@ if __name__ == '__main__':
     for g in (60, 120): R[f'코_{g}g'] = report(f'2000, 코 무게추 {g} g', new(a, d, W, dict(base, nose=g)), NPA)
     R['chosen'] = dict(R[f'붐앞끝_{PICK}g'], 무게추g=PICK, 무게추x=-150); R['items'] = new(a, d, W, dict(base, nose=PICK, noseX=-150, noseN='붐 앞 끝 무게추 ×2'))
     R['꼬리덮개_있음_150g'] = dict(report('꼬리 덮개 있음, 무게추 150 g', new(a, d, W, dict(base, nose=150, noseX=-150, noseN='붐 앞 끝 무게추 ×2', cover=True)), NPA), 무게추g=150); R['이음띠_없음_150g'] = report('날개 이음 띠 없음, 무게추 150 g', new(a, d, W, dict(base, nose=150, noseX=-150, noseN='붐 앞 끝 무게추 ×2', strip=False)), NPA)      # 옆에 적는 값
+    R['폰_없음_150g'] = report('폰·받침 48 없음 (선택), 무게추 150 g', [q for q in new(a, d, W, dict(base, nose=150, noseX=-150, noseN='붐 앞 끝 무게추 ×2')) if not q['n'].startswith(('폰 Galaxy', '출력 폰 받침'))], NPA)
     for n_, x_ in (('맨앞', M.TRIM['xmin']), ('맨뒤', M.TRIM['xmax'])): R['배터리_'+n_] = dict(report(f'배터리 {n_} (x0 {x_})', new(a, d, W, dict(base, batx=x_, nose=PICK, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA), 배터리앞끝x=x_)
     q1, q2 = R['배터리_맨앞'], R['배터리_맨뒤']; R['배터리조절'] = dict(이동mm=M.TRIM['xmax']-M.TRIM['xmin'], CG범위=[q1['CG'], q2['CG']], mm당CG=round(M.TRIM['g']/q1['무게g'], 4)); print(R['배터리조절'])
     for k in R:
