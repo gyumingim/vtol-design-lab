@@ -301,12 +301,12 @@ def _pr(g, z0=-20.0, z1=160.0):      # 평면 도형 (x, y) -> z0~z1 기둥
         rings += [[(float(a), float(b)) for a, b in q.exterior.coords[:-1]]]+[[(float(a), float(b)) for a, b in r.coords[:-1]] for r in q.interiors]
     return m3.Manifold.extrude(m3.CrossSection(rings, m3.FillRule.EvenOdd), z1-z0).translate([0, 0, z0])
 SCARF = float(__import__('os').environ.get('VTOL_SCARF', 0))      # 12-25: 이음고리 1-2 지붕 끝과 뚜껑 테두리 끝을 비스듬히 겹침 (길이 mm, 0 = 예전 맞댐). 두께 합은 그대로
-def scarf(p, dw, dx=0.0):
+def scarf(p, dw, hy=36.9, tip=None):
     """고리 양 끝에서 SCARF 만큼, 속으로 들어가는 비탈보다 더 안쪽 덩어리 (테두리에서 뺄 자리 / dw = 틈 만큼 안쪽 = 고리 혀)."""
     c1 = BCUT[1]; x0, x1 = c1-RING12['a'], c1+RING12['b']; L = SCARF; o = []
-    w = lambda x: (lambda t: 3.0+dw+(2.5/L*t if t < L else 2.5+1.5*(t-L)))(max(0.0, x0-x, x-x1))
-    for a, b in ((x0-L-6, x0+.3), (x1-.3, x1+L+6)): o.append(loft(p, w, a, b, (c1, 1)) ^ box(a, b, -LID['hy']-LID['band'], LID['hy']+LID['band'], 60, 130))
-    return add(*o)
+    w = lambda x: (lambda t: 3.03+dw+(2.47/L*t if t < L else 2.47+1.43*(t-L)))(max(0.0, x0-x, x-x1))
+    for a, b in ((x0-(tip or L+6), x0+.3), (x1-.3, x1+(tip or L+6))): o.append(loft(p, w, a, b, (c1, 1)) ^ box(a, b, -hy, hy, 60, 130))
+    return add(*o).simplify(.02)
 def lid_shapes():
     """Lp = 윗면을 자르는 자리, C = 뚫린 자리, band = 테두리 판 (옆·뒤, 고리 자리 뺌), side = 세운 테두리 (옆만)."""
     from shapely.geometry import box as sb
@@ -441,7 +441,7 @@ def ear_blocks():
             o.append(m3.Manifold.hull_points([(X, Y_, Z_) for Y_ in (y0, y1) for X, Z_ in ((x0-(t-11.9), 11.9), (x0, t), (x1, t), (xt, 12.), (xt, 9.6), (x0-(t-11.9), 9.6))])); o.append(m3.Manifold.batch_hull([cyl((x, y, a['post']), (x, y, a['post']+.2), 9), cyl((x, y, 9.8), (x, y, 10), 9), cyl((x-4.2, y, 9.8), (x-4.2, y, 10), 9)]))
             c.append(cyl((x, y, a['post']-1), (x, y, a['ins']+.1), D_CLR)+cyl((x, y, a['ins']), (x, y, t+(.2 if BOSS and x < 200 else 1)), D_INS))
             if BOSS:      # 기둥 뿌리 둥글기 3.5 (바닥 z 9.6 과 만나는 모서리), 앞 인서트 구멍 위를 3.4 mm 살로 막음 (구멍 가장자리가 당김 면에 안 나오게). 코 쪽 45도, 꼬리 쪽 비스듬히
-                r = 3.5; z9 = a['post']+r+.1; pr = [(0., a['post']), (4.5, a['post'])]+[(4.5+r*(1-math.cos(u)), a['post']+.1+r*math.sin(u)) for u in np.linspace(.1, math.pi/2, 10)]+[(4.5+r, z9+.4), (0., z9+.4)]
+                r = 3.5; z9 = a['post']+r+.1; pr = [(0., a['post']+.05), (4.7, a['post']+.05)]+[(4.5+r*(1-math.cos(u)), a['post']+.1+r*math.sin(u)) for u in np.linspace(.5, math.pi/2, 8)]+[(4.5+r, z9+.4), (0., z9+.4)]
                 o.append(m3.Manifold.revolve(m3.CrossSection([pr]), 64).translate([x, y, 0]) ^ box(x-20, x+20, *sorted((s*(a['y']-3.8), s*60)), 0, 40))
                 tc = t+3.6
                 if x < 200: o.append(m3.Manifold.hull_points([(X, Y_, Z_) for Y_ in (s*(a['y']-3.8), s*42.) for X, Z_ in ((x0-3.6, t-1), (x0-3.6, t), (x0, tc), (x1, tc), (x1+11, t), (x1+11, 11.5), (x0-3.6, 11.5))]))
@@ -510,7 +510,7 @@ def fuselage(p, src):
     P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
     P[1] = P[1]+lip
     col1 = collar(p, c1, RING12['a'], RING12['b'], 1, RING12['t'])-LC      # 바닥까지 한 바퀴 (끈 다리는 고리 위에 붙음)
-    if SCARF: col1 += (scarf(p, .15)-loft(p, 5.15, 0, 200, (c1, 1)))-LC
+    if SCARF: col1 = (loft(p, lambda x: 3.15+.02*(x > c1), c1-RING12['a'], c1+RING12['b'], (c1, 1))+scarf(p, .15, 36.2, .64*SCARF))-loft(p, 3.15+RING12['t'], c1-40, c1+40, (c1, 1))-LC      # 속은 한 번에 비움 (겹친 면이 안 생기게)
     col2 = collar(p, c3, 4, 8, -1)-cyl((c3-10, 0, tz), (c3+9, 0, tz), 28.6)-tail      # 12-25: 꼬리관 통 자리를 고리 끝까지 비움 (뒤 4 mm 가 이어져 있어 통에 걸려 안 들어갔음)
     return [clean(m) for m in P], [clean(col1), clean(col2)], plug, seat
 
