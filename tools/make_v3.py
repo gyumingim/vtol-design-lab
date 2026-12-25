@@ -45,6 +45,8 @@ TAILTOP, TAILX = 1.6, 82.0      # 꼬리관 통 앞 지붕 덧살 mm, 이음 3-4
 RING12 = dict(a=14.0, b=8.0, t=2.0)      # 이음고리 1-2: 이음 앞 / 뒤 길이 (뒤는 다리 바깥 나사 덩이 앞까지)
 FESC = dict(x0=6.0, L=50.0, W=12.0, H=30.0, y0=-40.0, z0=25.0)      # 12-24 앞 ESC (50x30x12 추정): 왼쪽 옆벽에 세움. 예전 자리 (가운데 x 4~54, z 37~49) 는 배터리와 겹쳐 있었음
 Q4 = int(__import__('os').environ.get('VTOL_Q4', 0))      # 12-26: 새 다리 순간 하중에서 모자란 자리를 한꺼번에 고침 (목표 문턱의 1.15 배): 다리 안쪽 나사 덩이 높이·꽉 채움, 타공판 홈 모서리 둥글림, 앞 바깥 덩이 비탈, 뒤 뚜껑 뒤 테두리 두께, 클램프 받침 앞 옆벽 꽉 채움
+LS = int(__import__('os').environ.get('VTOL_LS', 1 if Q4 else 0))      # 12-26 배터리 뚜껑을 나사 4개로 몸통에 묶음 (긴 구멍이 옆 힘에 마름모꼴로 밀리는 것을 뚜껑이 막음). 앞 혀·자석 없음, 곧게 위로 빠짐. 0 = 예전 혀 + 자석
+if LS: TRIM['load'] = -1.2      # 둥근 앞 턱 (R6) 에 배터리 귀가 안 닿는 자리 (-2.5 ~ -0.5 가능, 157x44x43)
 # ---- 12-23 배터리 윗뚜껑 (사용자 A안 "A ㄱ"): 코 뒤 ~ 스파 통 앞 윗면을 뚜껑으로. 배터리를 위로 들어 뺌, 폰은 그대로.
 #   평면 (x, y) 둥근 네모 2개: Lp = 윗면을 자르는 자리 (뚜껑 겉), C = 뚫린 자리 (배터리가 지나감). 둘 사이 = 테두리 턱 (옆), 뒤는 스파 통 45도 받침 윗면이 받침.
 LID = dict(xf=-8.0, xb=170.0, hy=30.5, r=6.0,        # 자르는 자리: 앞 (코 플러그 뒷면 -13.75 에서 5.75 뒤) / 뒤 (스파 통 받침 위) / 반폭 / 모서리
@@ -52,6 +54,8 @@ LID = dict(xf=-8.0, xb=170.0, hy=30.5, r=6.0,        # 자르는 자리: 앞 (�
            gap=0.3, band=6.0, ft=2.5,                 # 뚜껑 둘레 틈 / 테두리가 자른 자리 밖으로 나가는 폭 / 테두리 판 두께 (몸통 속면 아래)
            coam=(2.0, 8.0, 68.0),                     # 세운 테두리 (옆만): 두께, 속면에서 깊이, 가장 낮은 z (배터리 끈 위 67.2 보다 위)
            ring=(65.5, 88.5),                       # 이음고리 1-2 자리: 테두리 대신 고리 (속면 3.15~5.15) 가 받침
+           scr=((8.0, 28.0), (163.5, 23.0)), sc=(6.6, 6.2, 1.8, 3.4, 4.0, 3.2, 11.4, 6.5),      # 12-26 나사 (x, |y|): 접시 M3x8, 축 = z. sc = 머리 홈 지름, 머리 지름·높이, 뚜껑 구멍, 인서트 구멍, 머리 윗면에서 앉는 면까지, 앉는 면 지름, 앞 받침 두께 (테두리 2.5 포함)
+           ins=4.0, head=(6.2, 1.8), lay=0,      # 해석이 읽는 값 (인서트 구멍, 머리 지름·깊이, 뚜껑 쌓는 축 x). sc 와 같아야 함
            lip=(0.4, 1.8, 4.0),                       # 뚜껑 옆 턱 (자리 잡기·보강): 뚫린 자리와 틈, 두께, 깊이
            tg=(-13.2, 0.3, 2.0, 22.0),                # 앞 혀: 앞 끝 x (플러그 뒷면 -13.75 와 0.55), 몸통 속면과 틈, 두께, 반폭
            mag=(6.0, 3.0, 165.5, 14.0, 2.0, 0.2),     # 뒤 자석 (네오디뮴 원판, [확인 필요]) 지름, 두께, x, +-y, 뚜껑에 묻히는 깊이, 자석 사이 틈
@@ -313,17 +317,25 @@ def lid_shapes():
     """Lp = 윗면을 자르는 자리, C = 뚫린 자리, band = 테두리 판 (옆·뒤, 고리 자리 뺌), side = 세운 테두리 (옆만)."""
     from shapely.geometry import box as sb
     L = LID; Lp = _rr(L['xf'], L['xb'], L['hy'], L['r']); C = _rr(L['cf'], L['cb'], L['chy'], L['cr']); ring = sb(L['ring'][0], -200, L['ring'][1], 200)
-    if Q4:      # 12-26 힘길 검사: 앞 모서리를 크게 (자른 자리 R14, 뚫린 자리 R10), 뒤는 R6. 앞 x 20 까지 반폭 23.5, 뒤 20 mm 에 걸쳐 26.5 로. 앞 (|y| < 23.5) 은 뚜껑 혀·배터리 자리라 테두리 없음
-        from shapely.geometry import Polygon; h = lambda x: 23.5+(L['chy']-23.5)*(1-math.cos(math.pi*min(1, max(0, (x-20)/20))))/2; q = [(x, h(x)) for x in [L['cf'], *np.linspace(20, 40, 21), L['cb']]]; C = Polygon(q+[(x, -y) for x, y in q[::-1]])
-        rnd = lambda g, a: g.buffer(-a, join_style=1, quad_segs=24).buffer(a, join_style=1, quad_segs=24); fr = sb(-99, -99, 18, 99); bk = sb(18, -99, 999, 99); C = (rnd(C, 10.) & fr) | (rnd(C, 6.) & bk); Lp = (_rr(L['xf'], L['xb'], L['hy'], 14.) & fr) | (Lp & bk)
+    if Q4:      # 12-26: 자른 자리 앞 모서리 R14, 앞 45 mm 는 반폭 33.5 (접시 머리가 가장자리에서 떨어지게) → 30.5. 뚫린 자리 앞 모서리 R6 (배터리 귀가 지나감), 반폭 23.5 → 26.5. 두 선 사이 턱은 앞까지 한 바퀴 끊김 없음
+        from shapely.geometry import Polygon as Pg; bl = lambda a, b, u, v: (lambda x: a+(b-a)*(1-math.cos(math.pi*min(1, max(0, (x-u)/(v-u)))))/2); sh = lambda x0, x1, h, u, v: (lambda q: Pg(q+[(x, -y) for x, y in q[::-1]]))([(x, h(x)) for x in [x0, *np.linspace(u, v, 25), x1]])
+        rnd = lambda g, a: g.buffer(-a, join_style=1, quad_segs=24).buffer(a, join_style=1, quad_segs=24); fr = sb(-99, -99, 15, 99); bk = sb(15, -99, 999, 99); C = rnd(sh(L['cf'], L['cb'], bl(23.5, L['chy'], 20, 40), 20, 40), 6.); Lp = sh(L['xf'], L['xb'], bl(33.5, L['hy'], 18, 45), 18, 45); Lp = (rnd(Lp, 14.) & fr) | (rnd(Lp, 6.) & bk)
         import shapely; C, Lp = (shapely.set_precision(g, 1e-3).simplify(1e-3) for g in (C, Lp))
     Ce = C.buffer(.02, join_style=1, quad_segs=12)      # 뚫린 자리 벽과 면이 겹치지 않게 0.02 띄움
     band = (Lp.buffer(L['band'], join_style=1, quad_segs=12)-Ce).intersection(sb(L['cf']+1, -200, 1000, 200))-ring      # 앞 = 혀가 잡음. 테두리 판은 뚫린 자리 앞 끝 +1 부터 (뚜껑을 앞 위 모서리로 돌려 들 때 앞 아래가 앞으로 나와 걸림, 12-23 검사)
-    if Q4: band = (Lp.buffer(L['band'], join_style=1, quad_segs=24)-Ce-sb(-99, -23.52, 18, 23.52)).union(sb(-13., 23.52, 0, 36.5).union(sb(-13., -36.5, 0, -23.52))-Ce).intersection(sb(-13., -200, 1000, 200))-ring
+    if Q4: q_ = Pg([(-12.8, 33.), (6., 39.), (18, 39.), (45, 36.5), (999, 36.5), (999, -36.5), (45, -36.5), (18, -39.), (6., -39.), (-12.8, -33.)]); band = ((Lp.buffer(L['band'], join_style=1, quad_segs=24) & q_) | (q_ & sb(-99, -99, 6, 99)))-Ce-ring-sb(-99, -10, 10, 10)      # 가운데 |y| < 10 은 코 플러그 길이라 비움 (남겨도 0.6 mm 뿐)
     side = (C.buffer(L['coam'][0], join_style=1, quad_segs=12)-Ce).intersection(sb(L['cf']+(10.0 if Q4 else L['cr']), -200, L['cb']-(6.0 if Q4 else L['cr']), 200))-ring
     return Lp, C, band, side
 def _outer(src=None): return man(max(trimesh.load(next((src or SRC).glob('01_*'))).split(only_watertight=False), key=lambda t: abs(t.volume)))
 def _ztop(m, x, y): return (m ^ box(x-.05, x+.05, y-.05, y+.05, 30, 200)).bounding_box()[5]      # 그 자리 가장 높은 z
+LIDSOLID = [(1., 15., 23., 35., 60., 73.), (157., 170., 16., 30., 76., 85.)] if LS else []      # 뚜껑 나사 받침 속을 꽉 채우는 자리 (x0, x1, |y| 안·밖, z0, z1). make_3mf 와 해석이 같이 씀
+def lid_scr(p, outer=None):
+    """배터리 뚜껑 나사 4개: [(x, y, 머리 윗면 z, 앉는 면 z)]. 축은 z 로 곧고, 비스듬한 지붕에서는 머리 자리를 낮은 쪽 가장자리에 맞춰 파서 머리가 겉으로 안 나옴."""
+    outer = outer or _outer(); q = LID['sc']; o = []
+    for x, y in LID['scr']:
+        zh = min(_ztop(outer, x+q[0]/2*math.cos(a), y+q[0]/2*math.sin(a)) for a in np.linspace(0, 2*math.pi, 17))
+        o += [(x, s*y, zh, zh-q[5]) for s in (1, -1)]
+    return o
 def lid_mag(p):
     """자석 자리: [(x, y, 속면 z)]. 뚜껑 자석 = z-1 ~ z+2 (뚜껑에 2 mm 묻히고 1 mm 나옴), 몸통 자석 = z-4.2 ~ z-1.2 (틈 0.2)."""
     d, h, mx, my, mi, mg = LID['mag']; cv = loft(p, p['wall'], mx-3, mx+3); return [(mx, s*my, _ztop(cv, mx, s*my)) for s in (1, -1)]
@@ -338,12 +350,18 @@ def lid_body(p, plug_air, outer):
     in_ = lambda f, c: add(loft(p, f, x0-1, 20), loft(p, c, 19, x1+1)) if Q4 else loft(p, c, x0-1, x1+1)      # 앞 20 mm 만 깊이가 변함
     top = loft(p, W-.5, x0, x1)      # 껍질 속으로 0.5 겹쳐 붙임 (면이 겹치지 않게). 뚜껑 자리 위는 마지막에 LC 로 잘림
     frame = (top-in_(lambda x: W+max(.01, min(L['ft'], x+12.8)), W+L['ft'])) ^ _pr(band, L['zin']-20)                                  # 테두리 판: 껍질 밑에 붙음 (자른 자리 밖 6 mm 보강 + 안쪽 4 mm 받침)
+    if LS:      # 앞 나사 받침: 테두리를 x 로 서서히 (1:2) 두껍게, 옆으로는 고르게 (단차 없음)
+        from shapely.geometry import box as sb; x_, y_ = L['scr'][0]; e = L['sc'][7]; frame += (top-loft(p, lambda x: W+max(.01, min(e, e-(abs(x-x_)-4.37)/2.07)), x_-20, x_+20)) ^ _pr((Lp.buffer(3)-C.buffer(.031, join_style=1, quad_segs=12)) & (sb(x_-12.4, 12, x_+12.4, 99) | sb(x_-12.4, -99, x_+12.4, -12)), L['zin']-20)
+        x_, y_ = L['scr'][1]; frame += (top-loft(p, lambda x: W+max(.01, min(e, L['ft']+(x-L['cb'])*.8)), x_-8, x_+7)) ^ _pr((sb(L['cb']+.02, 12, x_+6, 32) | sb(L['cb']+.02, -32, x_+6, -12)), L['zin']-20)      # 뒤 나사 받침: 스파 통 앞 45도 살까지 비탈로 이음
     co = (top-in_(lambda x: W+min(L['coam'][1], L['ft']+max(0, x-5.4)/2), W+L['coam'][1])) ^ _pr(side, L['coam'][2])                  # 세운 테두리 (옆, 깊이 8, z 68 위)
     b = plug_air.bounding_box(); sw = m3.Manifold.batch_hull([plug_air.translate([dx, dy, dz]) for dx in (0.0, BCUT[1]+10-b[0]) for dy, dz in ((0, 0), (.3, 0), (-.3, 0), (0, .3), (0, -.3))])
     gain = add(frame, co)-(sw ^ box(-100, BCUT[1], -100, 100, -50, 200))-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)      # 스파 Ø20 지나는 길 (+0.5 씩) 은 비움
     if SCARF: gain -= scarf(p, 0.0)
-    d, h, mx, my, mi, mg = L['mag']; holes = []
-    for x, y, z in lid_mag(p): holes += [cyl((x, y, z-(h-mi)-mg), (x, y, z+6), d+.6), cyl((x, y, z-(h-mi)-mg-h-.1), (x, y, z-(h-mi)-mg+.01), d+.2)]      # 몸통: 뚜껑 자석이 들어오는 자리 Ø6.6 + 자석 Ø6.2
+    holes = []
+    if LS: sq = lid_scr(p, outer); holes = [q for x, y, zh, zs in sq for q in (cyl((x, y, zs-.02), (x, y, zs+20), L['sc'][6]+.6) ^ _pr(Lp.buffer(-.05), 30), cyl((x, y, zs-14), (x, y, zs+1), L['sc'][4]))]
+    else:
+        d, h, mx, my, mi, mg = L['mag']; holes = []
+        for x, y, z in lid_mag(p): holes += [cyl((x, y, z-(h-mi)-mg), (x, y, z+6), d+.6), cyl((x, y, z-(h-mi)-mg-h-.1), (x, y, z-(h-mi)-mg+.01), d+.2)]      # 몸통: 뚜껑 자석이 들어오는 자리 Ø6.6 + 자석 Ø6.2
     rw, rl, rd = L['rec']; xb = L['xb']; z0, z1 = _ztop(outer, xb, 0), _ztop(outer, xb+rl, 0)
     rec = hull(box(xb-1, xb, -rw, rw, z0-rd, z0+10), box(xb+rl, xb+rl+.01, -rw, rw, z1, z1+10))       # 손가락 홈: 뚜껑 뒤 끝에서 깊이 3 -> 8 mm 뒤 0
     return add(cut, *holes, rec), gain
@@ -358,6 +376,10 @@ def battery_lid(p, src=None, outer=None):
     lip = (top-loft(p, W+dep, x0-1, x1+1)) ^ _pr(lg, L['zin']-20)
     tx, tg, tt, tw = L['tg']; xl = L['xf']+L['gap']
     tongue = add((loft(p, W+tg, x0-1, x1+1)-loft(p, W+tg+tt, x0-1, x1+1)) ^ box(tx, xl+(3 if Q4 else 1), -tw, tw, L['zin']-20, 160), (top-loft(p, W+tg+tt+.2, x0-1, x1+1)) ^ box(xl, L['cf']+.5, -tw, tw, L['zin']-20, 160) ^ _pr(Lp.buffer(-L['gap']-(.03 if Q4 else 0), join_style=1, quad_segs=12), L['zin']-20))
+    if LS:
+        q = L['sc']; sq = lid_scr(p, outer); body = Lp.buffer(-L['gap'], join_style=1, quad_segs=12); pad = add(*[cyl((x, y, zs), (x, y, zs+9), q[6]) for x, y, zh, zs in sq]) ^ _pr(body-C.buffer(-L['lip'][0], join_style=1, quad_segs=12), L['zin']-20) ^ loft(p, 1., x0, x1)
+        ho = add(*[m3.Manifold.revolve(m3.CrossSection([[(0, zs-1), (q[3]/2, zs-1), (q[3]/2, zh-q[2]), (q[1]/2, zh), (q[0]/2, zh), (q[0]/2, zh+20), (0, zh+20)]]), 64).translate([x, y, 0]) for x, y, zh, zs in sq])
+        return clean(add(skin, lip, pad)-ho, 5)
     d, h, mx, my, mi, mg = L['mag']; pk = add(*[cyl((x, y, z-1), (x, y, z+mi), d+.2) for x, y, z in lid_mag(p)])      # 자석 Ø6 x 3: 뚜껑에 2 mm, 1 mm 나옴 (몸통 구멍에 끼어 자리도 잡음)
     return clean(add(skin, lip, tongue)-pk, 5)
 RCR = float(__import__('os').environ.get('VTOL_RCR', 0))      # 12-25: 뒤 뚜껑 뒤쪽 두 모서리의 둥글기 mm (0 = 다른 모서리와 같은 8)

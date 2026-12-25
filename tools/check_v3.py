@@ -389,46 +389,53 @@ ok('배터리 길 (전장 있음, 폰 뺀 뒤, 레버 닫힘)', way(LB, WB, HB, 
 # ---- 12-23 배터리 윗뚜껑 (사용자 A안): 코 뒤 ~ 스파 통 앞 윗면을 뚜껑으로, 배터리를 위로 뺌 (폰은 그대로). 저장된 STL 을 비행기 자리로 되돌려 잼
 LI = make_v3.LID; lid0 = make_v3.battery_lid(p, V2); t_ = ld(one(V3, '29_*')); q_ = t_.vertices; t_ = trimesh.Trimesh(np.c_[-q_[:, 2], q_[:, 1], q_[:, 0]], t_.faces, process=False); t_.apply_translation(np.array(lid0.bounding_box()[:3])-t_.bounds[0]); LT = man(t_)      # DN_X 되돌림
 ok('윗뚜껑 = 설계', (LT-lid0).volume()+(lid0-LT).volume() < 1, f'{np.round(t_.extents, 1)} {t_.volume/1000:.1f} cm3')
-MG1, MG2 = make_v3.magnets(p); LTm = LT+MG1; OB_ = BD+pg      # 뚜껑 + 뚜껑 쪽 자석 / 몸통 + 코 플러그
+LS_ = make_v3.LS; MG1, MG2 = (m3.Manifold(), m3.Manifold()) if LS_ else make_v3.magnets(p); LTm = LT+MG1; OB_ = BD+pg      # 뚜껑 + 뚜껑 쪽 자석 / 몸통 + 코 플러그
 v_ = (LTm^OB_).volume(); ok('닫힌 윗뚜껑 (자석 포함) ↔ 몸통·코 플러그 겹침 0', v_ < .01, f'{v_:.4f} mm3')
 SK_ = BD ^ (O-make_v3.loft(p, p['wall'], LI['xf']-30, LI['xb']+30)); g_ = LT.min_gap(SK_, 3); ok('윗뚜껑 둘레 틈 (몸통 겉껍질과) 0.25 mm 넘음', g_ >= .25, f'{g_:.2f} mm')
 Lp_, C_, band_, side_ = make_v3.lid_shapes(); sit = {n: (LT.translate([0, 0, -.3])^BD^m3.Manifold.cube([b_[1]-b_[0], b_[3]-b_[2], 200]).translate([b_[0], b_[2], 0])).volume() for n, b_ in (('왼 턱', (0, 150, -40, -LI['chy'])), ('오른 턱', (0, 150, LI['chy'], 40)), ('뒤 받침', (LI['cb'], LI['xb'], -40, 40)))}
 ok('윗뚜껑이 옆 턱 2곳 + 뒤 받침에 얹힘 (0.3 mm 내리면 닿음)', min(sit.values()) > 5, {k: round(v, 1) for k, v in sit.items()})
-up_ = (LT.translate([0, 0, 1])^BD^m3.Manifold.cube([30, 200, 200]).translate([-40, -100, 0])).volume(); ok(f"앞 혀 물림: 1 mm 들면 몸통 속면에 걸림 (혀가 겉껍질 밑으로 {LI['xf']-LI['tg'][0]:.1f} mm)", up_ > 10 and LI['xf']-LI['tg'][0] >= 4, f'{up_:.1f} mm3')
-ok('앞 혀 끝 ↔ 코 플러그 0.3 mm 넘음', LT.min_gap(pg, 5) > .3, f'{LT.min_gap(pg, 5):.2f} mm')
-d_, h_, mx_, my_, mi_, mg_ = LI['mag']; wall_ = []
-for x_, y_, z_ in make_v3.lid_mag(p):
-    sh_ = cyl((x_, y_, z_-(h_-mi_)-mg_-h_-1), (x_, y_, z_-(h_-mi_)-mg_), d_+2.2)-cyl((x_, y_, z_-20), (x_, y_, z_+20), d_+.2); wall_.append(round((sh_-BD).volume(), 2))
-    top_ = (LT ^ cyl((x_, y_, z_), (x_, y_, z_+10), d_)).volume()/(math.pi*d_**2/4); wall_.append(round(top_, 2))      # 자석 구멍 (z ~ z+mi) 은 비어 있으므로 이 부피 = 구멍 위 살 두께
-ok('자석: 몸통 쪽 둘레 살 1 mm (빈 곳 0) · 뚜껑 쪽 위 살 0.8 mm 넘음 · 자석끼리 틈 0.2', max(wall_[0::2]) < .5 and min(wall_[1::2]) > .8 and (MG2^BD).volume() < .01 and (MG1^LT).volume() < .01, f'둘레 빈 곳 {wall_[0::2]} mm3, 위 살 {wall_[1::2]} mm')
-PVL = (LI['xf']+LI['gap'], 0.0, make_v3._ztop(LT, LI['xf']+LI['gap']+.1, 0)); obsL = OB_+K2(ST)
-def lidmv(a_, dx_, dz_): return LTm.translate([-PVL[0], 0, -PVL[2]]).rotate([0, -a_, 0]).translate([PVL[0]+dx_, 0, PVL[2]+dz_])
-def lidway():      # 앞 위 모서리를 축으로 뒤를 A 도 들고 → 뒤로 비스듬히 (phi 도) 9 mm (혀가 빠짐) → 위로 60 mm. 0.5 도 / 0.25 mm / 1 mm 씩
-    for A_ in (6, 8, 10, 12, 15):
-        for ph_ in (14, 17, 20, 25, 30):
-            c_, s_ = math.cos(math.radians(ph_)), math.sin(math.radians(ph_)); w_ = []
-            for a_ in np.arange(0, A_+.01, .5): w_.append((lidmv(a_, 0, 0)^obsL).volume())
-            if max(w_) > .05: break
-            for d_ in np.arange(0, 9.01, .25): w_.append((lidmv(A_, d_*c_, d_*s_)^obsL).volume())
-            for z_ in np.arange(0, 60.1, 1): w_.append((lidmv(A_, 9*c_, 9*s_+z_)^obsL).volume())
-            if max(w_) < .05: return A_, ph_, max(w_)
-    return None
-lw_ = lidway(); R['윗뚜껑 빼는 길'] = lw_; ok('윗뚜껑 빼기 (손으로): 앞 위 모서리 축으로 뒤를 들고 → 뒤로 비스듬히 9 mm → 위로 60 mm (레버 닫힘)', lw_ is not None, lw_ and f'{lw_[0]}도 들고 {lw_[1]}도 방향 9 mm, 겹침 {lw_[2]:.3f}')
+if LS_:      # 12-26 나사 4개로 묶은 뚜껑
+    v_ = [(LT.translate([0, 0, z_])^(OB_+K2(ST))).volume() for z_ in np.r_[np.arange(0, 6, .25), np.arange(6, 61, 1.)]]; ok('윗뚜껑: 나사 4개를 풀면 곧게 위로 60 mm 빠짐 (날개·레버 그대로)', max(v_) < .01, f'{max(v_):.4f} mm3')
+    ok('윗뚜껑 앞 끝 ↔ 코 플러그 0.3 mm 넘음', LT.min_gap(pg, 5) > .3, f'{LT.min_gap(pg, 5):.2f} mm')
+    for x_, y_, zh_, zs_ in make_v3.lid_scr(p):
+        hd_ = cyl((x_, y_, zh_-.01), (x_, y_, zh_), 6.2); rod_ = cyl((x_, y_, zh_-8), (x_, y_, zh_), 3.); sk_ = min(make_v3._ztop(O, x_+3.1*math.cos(t), y_+3.1*math.sin(t)) for t in np.linspace(0, 6.2, 13))-zh_; drv_ = cyl((x_, y_, zh_+.02), (x_, y_, zh_+90), 6.); w_ = cyl((x_, y_, zs_-4.), (x_, y_, zs_-.05), 8.)-cyl((x_, y_, zs_-9), (x_, y_, zs_+1), make_v3.LID['sc'][4]); fr_ = (w_^BD).volume()/w_.volume(); n_ = ((rod_+hd_)^LT).volume(); d2_ = (drv_^(BD+LT+SP)).volume()
+        ok(f'윗뚜껑 나사 M3x8 ({x_:.0f}, {y_:.0f}): 머리가 겉면 아래 · 뚜껑과 겹침 0 · 드라이버 Ø6 곧은 길 · 인서트 (길이 4) 둘레 살 2 mm · 끝이 배터리 길 밖', sk_ >= 0 and n_ < .01 and d2_ < .01 and fr_ > .97 and abs(y_)-1.5 > make_v3.TRIM['W']/2 or (x_ > make_v3.LID['cb'] and sk_ >= 0 and n_ < .01 and d2_ < .01 and fr_ > .97), f'겉면 아래 {sk_:.2f}, 겹침 {n_:.3f}, 드라이버 {d2_:.3f}, 살 {fr_:.3f}')
+else:
+    up_ = (LT.translate([0, 0, 1])^BD^m3.Manifold.cube([30, 200, 200]).translate([-40, -100, 0])).volume(); ok(f"앞 혀 물림: 1 mm 들면 몸통 속면에 걸림 (혀가 겉껍질 밑으로 {LI['xf']-LI['tg'][0]:.1f} mm)", up_ > 10 and LI['xf']-LI['tg'][0] >= 4, f'{up_:.1f} mm3')
+    ok('앞 혀 끝 ↔ 코 플러그 0.3 mm 넘음', LT.min_gap(pg, 5) > .3, f'{LT.min_gap(pg, 5):.2f} mm')
+    d_, h_, mx_, my_, mi_, mg_ = LI['mag']; wall_ = []
+    for x_, y_, z_ in make_v3.lid_mag(p):
+        sh_ = cyl((x_, y_, z_-(h_-mi_)-mg_-h_-1), (x_, y_, z_-(h_-mi_)-mg_), d_+2.2)-cyl((x_, y_, z_-20), (x_, y_, z_+20), d_+.2); wall_.append(round((sh_-BD).volume(), 2))
+        top_ = (LT ^ cyl((x_, y_, z_), (x_, y_, z_+10), d_)).volume()/(math.pi*d_**2/4); wall_.append(round(top_, 2))      # 자석 구멍 (z ~ z+mi) 은 비어 있으므로 이 부피 = 구멍 위 살 두께
+    ok('자석: 몸통 쪽 둘레 살 1 mm (빈 곳 0) · 뚜껑 쪽 위 살 0.8 mm 넘음 · 자석끼리 틈 0.2', max(wall_[0::2]) < .5 and min(wall_[1::2]) > .8 and (MG2^BD).volume() < .01 and (MG1^LT).volume() < .01, f'둘레 빈 곳 {wall_[0::2]} mm3, 위 살 {wall_[1::2]} mm')
+    PVL = (LI['xf']+LI['gap'], 0.0, make_v3._ztop(LT, LI['xf']+LI['gap']+.1, 0)); obsL = OB_+K2(ST)
+    def lidmv(a_, dx_, dz_): return LTm.translate([-PVL[0], 0, -PVL[2]]).rotate([0, -a_, 0]).translate([PVL[0]+dx_, 0, PVL[2]+dz_])
+    def lidway():      # 앞 위 모서리를 축으로 뒤를 A 도 들고 → 뒤로 비스듬히 (phi 도) 9 mm (혀가 빠짐) → 위로 60 mm. 0.5 도 / 0.25 mm / 1 mm 씩
+        for A_ in (6, 8, 10, 12, 15):
+            for ph_ in (14, 17, 20, 25, 30):
+                c_, s_ = math.cos(math.radians(ph_)), math.sin(math.radians(ph_)); w_ = []
+                for a_ in np.arange(0, A_+.01, .5): w_.append((lidmv(a_, 0, 0)^obsL).volume())
+                if max(w_) > .05: break
+                for d_ in np.arange(0, 9.01, .25): w_.append((lidmv(A_, d_*c_, d_*s_)^obsL).volume())
+                for z_ in np.arange(0, 60.1, 1): w_.append((lidmv(A_, 9*c_, 9*s_+z_)^obsL).volume())
+                if max(w_) < .05: return A_, ph_, max(w_)
+        return None
+    lw_ = lidway(); R['윗뚜껑 빼는 길'] = lw_; ok('윗뚜껑 빼기 (손으로): 앞 위 모서리 축으로 뒤를 들고 → 뒤로 비스듬히 9 mm → 위로 60 mm (레버 닫힘)', lw_ is not None, lw_ and f'{lw_[0]}도 들고 {lw_[1]}도 방향 9 mm, 겹침 {lw_[2]:.3f}')
 SL_ = [man(trimesh.Trimesh(np.c_[(lambda v: v)(ld(f_).vertices)[:, 1], ld(f_).vertices[:, 2], ld(f_).vertices[:, 0]], ld(f_).faces, process=False)) for f_ in (one(V3, '30_*앞*'), one(V3, '30_*뒤*'))]
 SL0 = make_v3.strap_legs(p); SL_ = [q.translate(list(np.array(r_.bounding_box()[:3])-np.array(q.bounding_box()[:3]))) for q, r_ in zip(SL_, SL0)]
 ok('배터리 끈 다리 2개 = 설계, 몸통과 겹침 0, 윗면 z 12 (배터리 밑 3 mm)', all((a_-b_).volume()+(b_-a_).volume() < .5 for a_, b_ in zip(SL_, SL0)) and max((q^BD).volume() for q in SL_) < .01 and all(abs(q.bounding_box()[5]-make_v3.STRAP['top']) < .01 for q in SL_), [round(q.min_gap(BD, 2), 2) for q in SL_])
 SLU = un(SL_); EX_ = un([EL_, K2(ST), RCB, pg, ph0, SLU])      # 배터리를 뺄 때 그대로 있는 것 (뚜껑은 뗌, 커넥터는 배터리와 같이 / 옆으로 젖힘)
-def lift(L_, W_, H_):      # 제자리에서 곧게 위로 (1 mm 씩, 120 mm)
-    b_ = cube(L_, W_, H_, p['batX0'], p['batZ0']); return max((b_.translate([0, 0, z_])^(BD+SP+EX_)).volume() for z_ in np.arange(0, 121, 1.))
+def lift(L_, W_, H_, x_=p['batX0']):      # 제자리에서 곧게 위로 (1 mm 씩, 120 mm)
+    b_ = cube(L_, W_, H_, x_, p['batZ0']); return max((b_.translate([0, 0, z_])^(BD+SP+EX_)).volume() for z_ in np.arange(0, 121, 1.))
 for L_, W_, H_, n_ in ((BA_['pack'], WB, HB, '6S 5000~5200 셈 크기'), (157, 44, 43, 'Gens Ace 6S 5000 45C')):
-    v_ = lift(L_, W_, H_); ok(f'배터리 {L_:.0f}x{W_:.0f}x{H_:.0f} ({n_}) 를 윗뚜껑 자리로 곧게 들어 뺌 (전장·폰·클램프·플러그·끈 다리 그대로)', v_ < 1e-3, f'{v_:.4f} mm3')
+    v_ = lift(L_, W_, H_, make_v3.TRIM['load'] if L_ == 157 else p['batX0']); ok(f'배터리 {L_:.0f}x{W_:.0f}x{H_:.0f} ({n_}) 를 윗뚜껑 자리로 곧게 들어 뺌 (전장·폰·클램프·플러그·끈 다리 그대로)', v_ < 1e-3, f'{v_:.4f} mm3')
 ok(f'배터리 {BA_["pack"]:.0f}x50x50 윗뚜껑 길 (way 방식, 2 mm·4도 격자)', way(BA_['pack'], WB, HB, p['batX0'], p['batZ0'], EX_) is not None)
 R['윗뚜껑으로 빼는 길 (길이 mm: 있음)'] = {L_: way(L_, WB, HB, p['batX0'], p['batZ0'], EX_) is not None for L_ in (164, 166, 168, 170)}; print('INFO 윗뚜껑으로 기울여 빼는 길 (50x50):', R['윗뚜껑으로 빼는 길 (길이 mm: 있음)'])
 PK0 = cube(BA_['pack'], WB, HB, p['batX0'], p['batZ0']); ok('닫힌 윗뚜껑 (옆 턱·혀) ↔ 배터리 틈 1 mm 넘음', LT.min_gap(PK0, 10) > 1, f'{LT.min_gap(PK0, 10):.2f} mm')
 TM_ = make_v3.TRIM; FE_ = make_v3.FESC; FEb = m3.Manifold.cube([FE_['L'], FE_['W'], FE_['H']]).translate([FE_['x0'], FE_['y0'], FE_['z0']])      # 12-24 배터리 앞뒤 조절, 앞 ESC 왼쪽 옆벽
 xm_ = max(TM_['xmax'], TM_['load']); swp_ = cube(TM_['L']+xm_-TM_['xmin'], TM_['W'], TM_['H'], TM_['xmin'], p['batZ0']+.05); obT_ = un([BD, pg, LTm, SLU, EL_, K2(ST), RCB, SP, ph0, FEb]); v_ = (swp_^obT_).volume()
 ok(f"배터리 {TM_['L']:.0f}x{TM_['W']:.0f}x{TM_['H']:.0f} 를 앞뒤로 {TM_['xmax']-TM_['xmin']:.1f} mm 밀기 (뚜껑 닫힘, 폰·전장·앞 ESC 그대로) 겹침 0, 앞뒤 틈 1 mm 넘음", v_ < 1e-3 and swp_.min_gap(pg, 10) > 1 and swp_.min_gap(ph0, 10) > 1, f'{v_:.3f} mm3, 코 플러그까지 {swp_.min_gap(pg, 10):.2f}, 폰까지 {swp_.min_gap(ph0, 10):.2f}')
-ok('배터리 넣는 자리가 앞뒤 조절 범위 안 → 곧게 내린 뒤 앞으로 밀기', TM_['xmin'] <= TM_['load'] <= TM_['xmax']+1 and TM_['load'] >= LI['cf'])
+ok('배터리 넣는 자리: 뚫린 자리 안, 곧게 내린 뒤 앞으로 밀기 (뒤 끝이 뚫린 자리 안 0.5 넘음)', TM_['xmin'] <= TM_['load'] and TM_['load'] >= LI['cf'] and TM_['load']+TM_['L'] <= LI['cb']-.5, f"앞 끝 {TM_['load']}, 뒤 끝 {TM_['load']+TM_['L']}")
 v_ = (FEb^un([BD, pg, LTm, SLU, bat0, swp_])).volume(); ok('앞 ESC (왼쪽 옆벽, 크기 추정) ↔ 몸통·코 플러그·뚜껑·끈 다리·배터리 (움직이는 자리 모두) 겹침 0', v_ < 1e-3, f'몸통까지 {FEb.min_gap(BD, 10):.1f}, 배터리까지 {FEb.min_gap(swp_, 10):.1f}')
 R12_ = fit(one(V3, '01_몸통_이음고리_조각1-2*'), X12_)[0]; v_ = (R12_^un([SLU, EL_, FEb, LTm, swp_])).volume(); ok('이음고리 1-2 (길이 22) ↔ 끈 다리·전장·앞 ESC·뚜껑·배터리 겹침 0', v_ < .01, f'{v_:.3f} mm3, 끈 다리까지 {R12_.min_gap(SLU, 10):.2f}')
 SB0, SV0 = make_v3.battery_stop(p); SBf = ld(one(V3, '31_*받침*')); SVf = ld(one(V3, '31_*꽂는판*')); ok('배터리 뒤 멈춤 STL = 설계 (부피)', abs(SBf.volume-SB0.volume()) < 1 and abs(SVf.volume-SV0.volume()) < 1, f'{SBf.volume:.0f}, {SVf.volume:.0f} mm3')
@@ -445,7 +452,7 @@ v_ = (XB_^un([BD, LT, PK0, EL_])).volume(); ok('배터리 커넥터 XT90 한 쌍
 xa_ = XT_['x0']; bw_ = {'기체 쪽 선 Ø6 (XT90 앞 → 옆 테두리 밑 → 전장 위)': tube_([(xa_-1, 0, XT_['z0']+8), (xa_-4, 0, 70.5), (xa_-4, 20, 70.5), (xa_-4, 36, 70.5), (xa_-4, 36, EC_['z0']+EC_['H']+3.2)], 6),
        '배터리 선 Ø6 (배터리 뒤 → XT90 뒤)': tube_([(BA_['x0']+BA_['pack']+3.2, 0, 58), (BA_['x0']+BA_['pack']+3.2, 0, 72), (XT_['x0']+XT_['L']+1, 0, 73)], 6)}
 for n_, t2_ in bw_.items(): v_ = (t2_^un([BD, LT, PK0, EL_, strap_, SLU])).volume(); ok('전선 길 '+n_+' ↔ 몸통·닫힌 뚜껑·배터리·전장·끈 겹침 0', v_ < .05, f'{v_:.3f} mm3')
-R['윗뚜껑'] = dict(자른자리=[LI['xf'], LI['xb'], 2*LI['hy']], 뚫린자리=[LI['cf'], LI['cb'], 2*LI['chy']], 뚜껑크기=np.round(t_.extents, 1).tolist(), 뚜껑부피cm3=round(t_.volume/1000, 2), 혀물림=LI['xf']-LI['tg'][0], 앞끝_코플러그뒷면=round(LI['xf']-pg.bounding_box()[3], 2))
+R['윗뚜껑'] = dict(자른자리=[LI['xf'], LI['xb'], 2*LI['hy']], 뚫린자리=[LI['cf'], LI['cb'], 2*LI['chy']], 뚜껑크기=np.round(t_.extents, 1).tolist(), 뚜껑부피cm3=round(t_.volume/1000, 2), 혀물림=0 if LS_ else LI['xf']-LI['tg'][0], 앞끝_코플러그뒷면=round(LI['xf']-pg.bounding_box()[3], 2))
 def rollway(ob, x0):      # 폰을 앞에서 본 (y-z-기울기) 길 : 바닥 자리 -> 위 (길이 방향은 그대로)
     pr = (ob^m3.Manifold.cube([PL_, 200, 200]).translate([x0, -100, -20])).transform(np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float)).project(); g = None
     for q in pr.to_polygons(): k = Polygon(q).buffer(0); g = k if g is None else g.symmetric_difference(k)
