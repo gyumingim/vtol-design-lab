@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>실물 토막 시험 계획 (몸통 2 + 3 + 날개 1 뿌리)</title><style>body{font:16px/1.6 "Malgun Gothic",sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1b1f24;background:#fff}h1{font-size:24px}h2{font-size:19px;margin-top:28px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #c9d0d8;padding:6px 9px;text-align:left}th{background:#f1f4f7}svg{width:100%;height:auto;border:1px solid #dde2e8}.k{background:#eef6ee;border-left:4px solid #3a8a4a;padding:8px 14px}.w{background:#fdf3e7;border-left:4px solid #c77b18;padding:8px 14px}</style></head><body><h1>실물 토막 시험 계획 (몸통 2 + 3 + 날개 1 뿌리)</h1><p class="k"><b>아직 뽑지 마세요.</b> 몸통과 날개 1 의 출력 설정이 정해진 뒤에 만듭니다. PLA 약 570 g, 출력 약 17시간 (추정).</p>
+<h2>어디를 자르나</h2><p>자리는 그림 좌표 (코끝에서 잰 값은 +64 mm).</p>
+<table><tr><th>토막</th><th>자르는 자리</th><th>PLA (서포트 포함)</th><th>시간</th></tr>
+<tr><td>몸통 2 뒤쪽</td><td>x 155 ~ 311.5 (스파 통 · 클램프 자리 · 뒤 다리 나사 · 이음 2-3 입술)</td><td>약 265 g</td><td>7.4 h</td></tr>
+<tr><td>몸통 3 앞쪽</td><td>x 311.5 ~ 430 (뒤 뚜껑 구멍 끝까지)</td><td>약 105 g</td><td>3.2 h</td></tr>
+<tr><td>뒤 뚜껑</td><td>통째로 + 나사 10개</td><td>약 60 g</td><td>약 2 h</td></tr>
+<tr><td>날개 1 뿌리 좌우</td><td>몸통 옆면에서 바깥으로 70 mm</td><td>약 100 g</td><td>약 3.6 h</td></tr>
+<tr><td>스파 부싱 등</td><td>지금 있는 부품</td><td>약 40 g</td><td>약 1 h</td></tr></table>
+<p>몸통 두 줄은 지금 3mf 의 G-code 를 자리별로 나눈 값, 나머지는 길이 비로 나눈 추정입니다. 실제 부품과 같은 방향·같은 설정으로 뽑고, 붙이는 순서도 실제와 똑같이 합니다 (사포 → IPA → 에폭시 → 24시간).</p>
+<h2>어떻게 잡나</h2><ul><li>두꺼운 합판 (18 mm) 에 뒤 다리 나사 4개 (x 267.5 · 300.5) 로 몸통 바닥을 고정합니다. 앞쪽 스파 통 밑에는 나무토막을 받칩니다.</li><li>합판은 책상 끝에 클램프로 고정하고, 몸통 3 이 책상 밖으로 나가게 합니다.</li><li>몸통 3 끝 40 mm 속에 나무 마개를 에폭시로 채우고, 여기에 각목 (30 × 40 × 600) 을 나사로 답니다. 비행기 꼬리 무게와 같은 거리에 추를 걸기 위해서입니다.</li></ul>
+<h2>어디에 몇 kg</h2>
+<table><tr><th>시험</th><th>거는 자리</th><th>착지 5 km/h (7~9.5 g)</th><th>계산에 쓴 하중 (15.6 g)</th></tr>
+<tr><td>1. 날개 누름 (부수지 않음)</td><td>스파 관 좌우에 똑같이, 몸통 옆면에서 50 mm</td><td>한쪽 14~18 kg</td><td>한쪽 30 kg</td></tr>
+<tr><td>2. 꼬리 누름 (끝에 부숨)</td><td>각목에서 이음 2-3 뒤 430 mm (x 741)</td><td>4.1~5.6 kg</td><td>9.2 kg</td></tr></table>
+<p>근거: 이음 뒤쪽 무게 589 g 이 15.6 g 에서 만드는 굽힘 38.8 Nm 과 미는 힘 90 N. 날개·붐·모터 무게는 한쪽 1.93 kg. 각목 무게도 kg 에 더해 셉니다 (약 0.4 kg 이면 가운데에 걸린 것으로 절반만).</p>
+<h2>순서</h2><ol><li>1번을 5 kg 씩 30 kg 까지. 매번 처짐을 재고 1분씩 둡니다. 소리나 금이 있으면 멈춥니다.</li><li>날개 추를 내리고 2번을 1 kg 씩. 4.6 kg (절반) 에서 처짐을 재고, 다 내려 원래 자리로 돌아오는지 봅니다.</li><li>9.2 kg 에서 1분. 버티면 부러질 때까지 0.5 kg 씩. 부러진 자리와 kg 을 적습니다.</li></ol>
+<h2>예상과 합격 (추정)</h2>
+<table><tr><th></th><th>이음 2-3 접착</th><th>이음 둘레 PLA</th></tr><tr><td>겉면 읽기</td><td>13~18 kg</td><td>15~22 kg</td></tr><tr><td>옛 읽기</td><td>18~22 kg</td><td>약 24 kg</td></tr></table>
+<p>합격: 9.2 kg 의 1.5배인 <b>13.8 kg 이상</b>. 접착이 먼저 떨어지면 2배인 <b>18.4 kg 이상</b>.</p>
+<div class="w"><b>정직하게 적어 둘 것</b><br>· 두 읽기의 예상이 가까워서, 이 시험만으로는 어느 읽기가 맞는지 못 가릅니다. 그건 벽 굽힘 시편이 가릅니다. 이 시험은 "실물이 정말 버티나" 를 봅니다.<br>· 예상 kg 은 온 하중을 다 건 계산의 안전율을 꼬리 누름에 그대로 곱한 값입니다. 만들기 전에 바로 이 잡는 법·거는 법으로 다시 풀어 kg 과 절반 힘 처짐을 고쳐 적어야 합니다.<br>· 날개 1 뿌리가 약한 것은 옆으로 미는 힘 때문인데 이 두 시험에는 그 힘이 없습니다. 새 뿌리 모양과 힘 값이 나오면 옆으로 조이는 시험을 하나 더합니다.<br>· 앞 다리 자리 (x 104~137) 는 토막 밖이라 안 봅니다.</div></body></html>
