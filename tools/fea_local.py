@@ -103,13 +103,30 @@ def corner(h):
         W = W0+c[5]*C.G0; Fz = c[0]*W/len(C.landfeet(c)); key = (abs(c[1])*Fz, c[2]*Fz, Fz, c[4])
         if c[3] != 'S' and not c[1] < 0: L[cn] = key      # 앞뒤 대칭이라 한쪽만
         if c[2]: L[cn+' (반대쪽 발)'] = (key[0], -key[1], Fz, c[4])
+    RC = []
     for x_, y_, z_, sl in L.values():
+        g.rec = []
         v = np.array([x_, y_, z_]); u0, u1 = S_['ub'], P['UT']-P['TUBL']-sl; mid = np.array([0, 0, -(u0+u1)/2]); side = v*[1, 1, 0]; ft = np.array([0, 0, -(P['UG']-sl)]); roof = (np.abs(q[:, 2]+S_['uc']) < .6) & (np.hypot(q[:, 0], q[:, 1]) < 6.6) & (g.N[:, 2] < -.8); assert roof.sum() > 10; f = g.fpoint(q[roof], np.array([[0, 0, v[2]]])*g.W[roof][:, None]/g.W[roof].sum())
         if np.linalg.norm(side) > 1e-6: fb, got = g.tubefit((0, 0, 1.), mid, (14+S_['gap'])/2, -(u0-u1)/2, (u0-u1)/2, side, np.cross(ft-mid, side)); assert np.linalg.norm(got-side) < .1*np.linalg.norm(side)+1; f = f+fb
-        FF.append(f)
-    U = g.solve(np.array(FF)); R = {}; ex = lambda x: x[:, 1] < -34
+        FF.append(f); RC.append((np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec])))
+    g.rec = None; U = g.solve(np.array(FF)); R = {}; ex = lambda x: x[:, 1] < -34
     for c, u in zip(L, U): S = g.stress(u); R[c] = dict(**Q.hot(g, S, (1, 0, 0), ex), 평균반지름1mm=Q.hot(g, S, (1, 0, 0), ex, R=1.), 변위mm=round(float(np.abs(u).max()), 2)); show(c, R[c]); show('   (R 1 mm)', R[c]['평균반지름1mm'])
     save('다리 모서리 08 잔 칸', h, R, dict(재료='PLA 벽 5줄, 층 = 앞뒤'))
+    if '--cut' in sys.argv: cornercut(g, U, list(L), RC, h)
+def cornercut(g0, U, names, RC, h0, box=((-13., 14.5), (-24., 10.5), (-27., -3.)), hs=(1.5, .75)):
+    """08 의 센 자리 (두 관이 만나는 안쪽 구석) 만 잘라 잔 칸으로. 자른 면에는 거친 온 부품의 변위, 상자 속에는 같은 관 힘·접착 스프링. 1.5 를 같이 풀어 자르기 자체가 맞는지 봄."""
+    import manifold3d as m3; V, F = GE['leg_corner']; b0, b1 = np.array(box).T; q = (m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube((b1-b0).tolist()).translate(b0.tolist())).to_mesh(); V, F = np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts); B_ = P['BARD']
+    for h in hs:
+        g = Q.Grid(V, F, h=h, walls=P['LEGW'], rho=P['LEGF'], name=f'08 센 자리 {h}'); q = g.P; on = np.zeros(len(q), bool); print('  마디', g.nn, flush=True)
+        for ax in (1, 2):
+            for v in box[ax]: on |= (np.abs(q[:, ax]-v) < 1e-2) & (np.abs(g.N[:, ax]) > .99)
+        pt, kw = q[on], 3e3*g.W[on]; i, s_ = g0.locate(pt); Nq = Q.shp(s_)[0]; g.spring(pt, kw)
+        k = ~on & (np.abs(np.hypot(q[:, 0], q[:, 2])-(B_['D']+B_['gap'])/2) < .35) & (q[:, 1] < -9.5) & ((q[:, 0]*g.N[:, 0]+q[:, 2]*g.N[:, 2]) < 0); g.spring(q[k], 400*g.W[k]); g.solve_setup(); FF = []
+        for u, (pr, fr) in zip(U, RC):
+            ub = np.einsum('ma,max->mx', Nq, u[g0.con[i]]); f = g.fpoint(pt, ub*kw[:, None]); m = np.all((pr > b0+1e-3) & (pr < b1-1e-3), 1); FF.append(f+g.fpoint(pr[m], fr[m]) if m.any() else f)
+        UU = g.solve(np.array(FF)); g.S.free(); R = {}; ex = lambda x: np.min([np.abs(x[:, a]-v) for a in (1, 2) for v in box[a]], 0) < 3
+        for c, u in zip(names, UU): S = g.stress(u); R[c] = dict(**Q.hot(g, S, (1, 0, 0), ex), 평균반지름1mm=Q.hot(g, S, (1, 0, 0), ex, R=1.)); show(c, R[c]); show('   (R 1 mm)', R[c]['평균반지름1mm'])
+        save('다리 모서리 08 센 자리만 잘라', h, R, dict(재료='PLA 벽 5줄, 층 = 앞뒤', 상자=box, 온부품칸=h0))
 def wroot(h):
     """날개 1번 조각 (y 41~193.5): 스파는 안 붙어 있어 비틀림을 껍질 → 핀 Ø10 이 받음."""
     import manifold3d as m3; V, F = GE['wingR']; m = m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube([400, 153.5, 200]).translate([0, 40, 0]); print(m.status(), round(m.volume())); q = max(m.decompose(), key=lambda t: t.volume()).to_mesh(); V, F = np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts); X, Z = p['sparX'], p['sparZ']; cx, cz = P['CP']['x'], P['CP']['z']; r1 = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); r2 = lambda x: np.hypot(x[:, 0]-cx, x[:, 2]-cz)
