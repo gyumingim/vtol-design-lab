@@ -430,7 +430,7 @@ xm_ = max(TM_['xmax'], TM_['load']); swp_ = cube(TM_['L']+xm_-TM_['xmin'], TM_['
 ok(f"배터리 {TM_['L']:.0f}x{TM_['W']:.0f}x{TM_['H']:.0f} 를 앞뒤로 {TM_['xmax']-TM_['xmin']:.1f} mm 밀기 (뚜껑 닫힘, 폰·전장·앞 ESC 그대로) 겹침 0, 앞뒤 틈 1 mm 넘음", v_ < 1e-3 and swp_.min_gap(pg, 10) > 1 and swp_.min_gap(ph0, 10) > 1, f'{v_:.3f} mm3, 코 플러그까지 {swp_.min_gap(pg, 10):.2f}, 폰까지 {swp_.min_gap(ph0, 10):.2f}')
 ok('배터리 넣는 자리가 앞뒤 조절 범위 안 → 곧게 내린 뒤 앞으로 밀기', TM_['xmin'] <= TM_['load'] <= TM_['xmax']+1 and TM_['load'] >= LI['cf'])
 v_ = (FEb^un([BD, pg, LTm, SLU, bat0, swp_])).volume(); ok('앞 ESC (왼쪽 옆벽, 크기 추정) ↔ 몸통·코 플러그·뚜껑·끈 다리·배터리 (움직이는 자리 모두) 겹침 0', v_ < 1e-3, f'몸통까지 {FEb.min_gap(BD, 10):.1f}, 배터리까지 {FEb.min_gap(swp_, 10):.1f}')
-R12_ = fit(one(V3, '01_몸통_이음고리_조각1-2*'), CUT[1]-make_v3.RING12['a'])[0]; v_ = (R12_^un([SLU, EL_, FEb, LTm, swp_])).volume(); ok('이음고리 1-2 (길이 22) ↔ 끈 다리·전장·앞 ESC·뚜껑·배터리 겹침 0', v_ < .01, f'{v_:.3f} mm3, 끈 다리까지 {R12_.min_gap(SLU, 10):.2f}')
+R12_ = fit(one(V3, '01_몸통_이음고리_조각1-2*'), X12_)[0]; v_ = (R12_^un([SLU, EL_, FEb, LTm, swp_])).volume(); ok('이음고리 1-2 (길이 22) ↔ 끈 다리·전장·앞 ESC·뚜껑·배터리 겹침 0', v_ < .01, f'{v_:.3f} mm3, 끈 다리까지 {R12_.min_gap(SLU, 10):.2f}')
 SB0, SV0 = make_v3.battery_stop(p); SBf = ld(one(V3, '31_*받침*')); SVf = ld(one(V3, '31_*꽂는판*')); ok('배터리 뒤 멈춤 STL = 설계 (부피)', abs(SBf.volume-SB0.volume()) < 1 and abs(SVf.volume-SV0.volume()) < 1, f'{SBf.volume:.0f}, {SVf.volume:.0f} mm3')
 v_ = (SB0^un([BD, SLU, EL_, FEb, LT, ph0, swp_, PK0])).volume(); ok('배터리 뒤 멈춤 받침 ↔ 몸통·끈 다리·전장·폰·뚜껑·배터리 (움직이는 자리 모두, 큰 배터리 160x50x50 도) 겹침 0', v_ < .01, f'{v_:.3f} mm3')
 for x_ in TM_['stops']:
