@@ -17,14 +17,21 @@ def at(g, u, p):      # 점의 응력 (m, 6), 살이 꽉 찬 PLA 로
 def mat(g, p):      # 점이 든 잔 칸이 벽 (강성이 PLA 의 반 넘음) 인가. 읽기용 격자 (Light) 는 모름 → 모두 참
     if not hasattr(g, 'Ee'): return np.ones(len(p))
     i, s = g.locate(p); q = np.clip(((s+1)/2*g.n).astype(int), 0, g.n-1); return (g.Ee[i, np.ravel_multi_index(q.T, (g.n,)*3)] > .5*g.E).astype(float)
+def solidto(g, cap=2.4):      # 겉면 점에서 안쪽으로 꽉 찬 재료가 이어지는 두께 (cap 넘으면 6). 껍질 줄 수가 아니라 실제 칸 재료로: 모서리처럼 옆 벽이 받치는 곳은 얇은 껍질이 아님
+    if getattr(g, 'tm_', None) is None:
+        t = np.full(len(g.P), 6.); live = np.arange(len(g.P))
+        for d in np.arange(g.d/2, cap, g.d/2):
+            m = mat(g, g.P[live]-g.N[live]*d) > 0; t[live[~m]] = d if d > g.d*1.1 else 0; live = live[m]
+        g.tm_ = np.where(t > 0, t, np.minimum(g.tw, 6.))
+    return g.tm_
 def field(g, u, sel=None, fix=True):      # -> 점 번호, 응력 (점, 깊이 3 = 겉, 가운데, 안쪽 면, 6)
-    k = (np.arange(len(g.P)) if len(g.P) < 6e5 else np.where(np.random.default_rng(1).random(len(g.P)) < np.clip(6*g.W, .02, 1))[0]) if sel is None else np.where(sel)[0]; T = thick(g)[k]; tw = g.tw[k]; t = np.where(T < 2*tw, T, np.minimum(tw, 6.)); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
+    k = (np.arange(len(g.P)) if len(g.P) < 6e5 else np.where(np.random.default_rng(1).random(len(g.P)) < np.clip(6*g.W, .02, 1))[0]) if sel is None else np.where(sel)[0]; T = thick(g)[k]; tw = g.tw[k]; t = np.minimum(T, solidto(g)[k]) if hasattr(g, 'Ee') else np.where(T < 2*tw, T, np.minimum(tw, 6.)); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
     ZF = np.array([.1, .3, .5, .7, .9]); thin = t <= 2; S = np.empty((len(k), 3, 6), np.float32)
     if (~thin).any(): q = ~thin; S[q] = np.stack([at(g, u, g.P[k][q]-g.N[k][q]*(e+(t-2*e)*z)[q][:, None]) for z in DEP], 1)
     if thin.any():      # 얇은 벽: 벽 속 다섯 깊이에 직선을 맞춰 두 겉면 값. 속채움으로 나간 점 (그 잔 칸의 강성이 PLA 의 반 밑) 은 뺌: 약한 칸의 변형은 벽의 응력이 아님
         q = thin; p = [g.P[k][q]-g.N[k][q]*(t[q]*z)[:, None] for z in ZF]; Y = np.stack([at(g, u, x) for x in p], 1); v = np.stack([mat(g, x) for x in p], 1); v[v.sum(1) == 0, 1] = 1; sw = v.sum(1); zm = v@ZF/sw; ym = np.einsum('nz,nza->na', v, Y)/sw[:, None]; dz = ZF[None]-zm[:, None]; vz = (v*dz**2).sum(1); sl = np.where(vz[:, None] > .02, np.einsum('nz,nza->na', v*dz, Y)/np.maximum(vz, 1e-9)[:, None], 0); S[q] = np.stack([ym+sl*(z-zm)[:, None] for z in DEP], 1)
     if getattr(g, 'tw_real', None) is not None: r = np.where(T >= 2*tw, np.minimum(tw, 6.)/np.minimum(g.tw_real[k], 6.), 1.)[:, None, None]; m = S[:, 1:2]; S = m*r+(S-m)*r*r      # 모델 벽이 실제보다 두꺼웠던 옛 풀이: 같은 힘이면 막 1/t, 휨 1/t^2
-    if fix: m = S[:, 1:2]; S = m+(S-m)*np.minimum(1+KD(g.n)*(g.d/t)**2, 4.)[:, None, None]
+    if fix: m = S[:, 1:2]; q = np.minimum(1+KD(g.n)*(g.d/t)**2, 4.); q = q if hasattr(g, 'Ee') else np.where((tw < .45) & (T >= 2*tw), 1., q); S = m+(S-m)*q[:, None, None]      # 읽기용 격자는 0.4 mm 껍질 뒤가 벽인지 속채움인지 몰라 키우지 않음
     return k, S
 def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, FS=None):
     """-> {'층 안': ..., '층 사이': ...} (fea_grid.hot 과 같은 모양). R = 면 안 평균 반지름 mm. FS = field 결과를 돌려쓸 때."""

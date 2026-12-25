@@ -209,7 +209,7 @@ def wside(h):
     UF = []; keepu(g, 'wside', UF, nm, L)
     for a in range(0, len(FF), 12):
         U_ = g.solve(np.array(FF[a:a+12])); UF.append(U_.astype(np.float32)); keepu(g, 'wside', UF, nm, L)
-        for n, u in zip(nm[a:a+12], U_): S = g.stress(u); R[n] = dict(하중=L[n], **Q.hot(g, S, (0, 1, 0), ex), 자리={z_: {k_: v_ for k_, v_ in Q.hot(g, S, (0, 1, 0), ex, only=fn).items()} for z_, fn in ZN.items() if YE > 150 or '바깥' not in z_}); FS = SF.field(g, u); R[n]['겉면읽기'] = {z_: SF.hot(g, u, (0, 1, 0), ex, fn, FS=FS) for z_, fn in {'모두': None, **ZN}.items()}; show(n, R[n]); print('     겉면', {z_: {k_: (v_['안전율'], v_['자리'], v_['깊이'], v_['막MPa']) for k_, v_ in q_.items()} for z_, q_ in R[n]['겉면읽기'].items() if z_ != '모두'}); SS[n] = None
+        for n, u in zip(nm[a:a+12], U_): old = g.n <= 6; S = g.stress(u) if old else None; oh = lambda fn=None: Q.hot(g, S, (0, 1, 0), ex, only=fn) if old else {}; R[n] = dict(하중=L[n], **oh(), 자리={z_: {k_: v_ for k_, v_ in oh(fn).items()} for z_, fn in ZN.items() if YE > 150 or '바깥' not in z_}); FS = SF.field(g, u); R[n]['겉면읽기'] = {z_: SF.hot(g, u, (0, 1, 0), ex, fn, FS=FS) for z_, fn in ZN.items() if YE > 150 or '바깥' not in z_}; show(n, R[n]); print('     겉면', {z_: {k_: (v_['안전율'], v_['자리'], v_['깊이'], v_['막MPa']) for k_, v_ in q_.items()} for z_, q_ in R[n]['겉면읽기'].items()}); SS[n] = None
     save('날개 1 옆힘까지', h, R, dict(재료='PLA 벽 실제 두께, 층 = 날개 길이 방향', 열쇠=os.environ['WKEYS'], 꽉채움=os.environ.get('WSOLID', ''), 벽상자=os.environ.get('WWALL', ''), 뿌리껍질mm=TOP, 바깥끝y=YE, 잔칸=g.n))
 if __name__ == '__main__':
     a = sys.argv[1:]; hh = float(next((x[2:] for x in a if x.startswith('h=')), 0)); w = [x for x in a if not x.startswith(('h=', '--', 'tag='))] or ['hub', 'vblock', 'adapter', 'plug']
