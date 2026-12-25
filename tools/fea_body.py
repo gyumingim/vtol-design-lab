@@ -35,10 +35,13 @@ def supports(g):
 def under(g, cp):      # 받침이 미는 점 -> 몸통의 아래 보는 겉면. 타공판에 닿는 점은 판을 거쳐 판이 앉은 홈 바닥 (z 약 9.7) 으로 (전에는 빈 곳 z 0 에 힘을 줬음)
     k = np.where((g.N[:, 2] < -.9) & (g.P[:, 2] < 14) & (np.abs(g.P[:, 1]) < 50))[0]; d, i = C.cKDTree(g.P[k][:, :2]).query(cp[:, :2]); q = g.P[k][i]; assert np.percentile(d, 95) < 4, np.percentile(d, 95); o['다리 누름 점'] = dict(배밑=int((q[:, 2] < 2).sum()), 홈바닥=int((q[:, 2] >= 2).sum())); return q
 SNAP = {}      # 순간 하중 (snap_land.bodycases)
+def selfw(g, acc):
+    vv = g.body(1., (1, 0, 0))[:, 0]; return sum((vv*((g.X[:, 0] >= lo) & (g.X[:, 0] < hi))*r_)[:, None]*np.asarray(a_, float)[None] for lo, hi, r_, a_ in acc)
 def loads(g, case, wt=None):
     c = D['cases'][case]; F = np.zeros((g.nn, 3)); key = D['key']; inv = {v: k for k, v in key.items()}; a0 = c['fn'] if 'fn' in c else lambda r: -(c['a']+np.cross(c['al'], np.asarray(r)-c['c'])); q, N = g.P, g.N; tail_F, tail_M = np.zeros(3), np.zeros(3); T0 = np.array([700., 0, ZT]); bat = [np.zeros(3), np.zeros(3)]; o_b = np.array([66., 0, 34.]); nose = [np.zeros(3), np.zeros(3)]; o_n = np.array([-21.25, 0, H]); un = 0
     floor = lambda x, w=13.: (N[:, 2] > .5) & (np.abs(q[:, 0]-x) < w) & (np.abs(q[:, 1]) < 40) & (q[:, 2] < (14 if x < 375 else 45))
-    body_m = .3785; F += g.body(body_m/g.mass, a0((250, 0, 43))); g.acc = (body_m/g.mass, a0((250, 0, 43)))
+    bp = sorted((float(r[0]), m, a0(r)) for (k, r, m), nm in zip(D['masses'], D['names']) if nm.startswith('출력 몸통 ') and '이음고리' not in nm); add_ = sum(m for (_, _, m), nm in zip(D['masses'], D['names']) if nm.startswith('출력 몸통 이음고리'))/len(bp)      # 12-25: 몸통 자기 무게를 조각마다 그 자리 가속도로 (전에는 0.3785 kg 전부에 x 235 마디 하나의 가속도 → 순간 하중에서 가짜 옆힘 최대 1280 N. 정적은 무게 0.38 → 0.48 kg 차이뿐)
+    ed_ = [-1e9]+[(a[0]+b[0])/2 for a, b in zip(bp, bp[1:])]+[1e9]; vv = g.body(1., (1, 0, 0))[:, 0]; g.acc = [(lo, hi, (m+add_)/vv[(g.X[:, 0] >= lo) & (g.X[:, 0] < hi)].sum(), a_) for (_, m, a_), lo, hi in zip(bp, ed_, ed_[1:])]; F += selfw(g, g.acc)
     skip = {k: 0 for k in ()}
     its = {round(m, 7): 1 for k, r, m in D['masses']}
     for (k, r, m), nm in zip(D['masses'], D['names']):
@@ -129,7 +132,7 @@ def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
             g.solve_setup(); FF = []; dm = lambda x: np.min([np.abs(x[:, a]-v) for a in range(3) for v in box[a]], 0)
             for k, u in zip(names, U):
                 if nm in R[k]['고를']:
-                    ub = np.einsum('ma,max->mx', Nq, u[g0.con[i]]); f = g.fpoint(pt, ub*kw[:, None]); pr, fr, ac = REC[k]; ins = np.all([(pr[:, a] > box[a][0]+1e-3) & (pr[:, a] < box[a][1]-1e-3) for a in range(3)], 0); f += g.body(*ac)
+                    ub = np.einsum('ma,max->mx', Nq, u[g0.con[i]]); f = g.fpoint(pt, ub*kw[:, None]); pr, fr, ac = REC[k]; ins = np.all([(pr[:, a] > box[a][0]+1e-3) & (pr[:, a] < box[a][1]-1e-3) for a in range(3)], 0); f += selfw(g, ac)
                     if ins.any(): f += g.fpoint(pr[ins], fr[ins])
                     if TF is not None:      # 상자 속 뚜껑 나사 힘
                         for (sx, sy), fs in zip(SCR, TF[names.index(k)]):
@@ -140,7 +143,7 @@ def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
     return out
 if __name__ == '__main__':
     h = float(sys.argv[1]) if len(sys.argv) > 1 else 3.; import fea_global as FG; D['names'] = FG.names(); assert len(D['names']) == len(D['masses']), (len(D['names']), len(D['masses']))
-    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k and '참고' not in k]; FF = []; OO = {}
+    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k and '참고' not in k]; names = [k for k in D['cases'] if '참고 순간' in k and '옆' in k] if '--only-ref' in sys.argv else names; FF = []; OO = {}
     REC = {}
     for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec]), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     U = g.solve(np.array(FF)); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
