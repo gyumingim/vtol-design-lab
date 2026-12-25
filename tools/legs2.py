@@ -76,8 +76,9 @@ def spring(k, s, sl=0., n=20):      # 그림용 나선
 def frame(k):      # 틀 한 벌의 고정된 부분 (받침 + 가로대 + 모서리 둘)
     c = corner(); return dict(saddle=around(saddle(), k), bar=bar(k), **{f'corner_{s}': put(c, k, s) for s in (1, -1)})
 def legtube(k, s, sl=0.): return M.add(tube(k, s, sl), put(plug().translate([0, 0, -UT]), k, s, sl))
-def plate_mod(pl):      # 타공판: 장착 구멍 접시 자리 (머리 Ø6 + 여유)
-    z0 = pl.bounding_box()[2]
+def plate_mod(pl):      # 타공판: 장착 구멍 접시 자리 (머리 Ø6 + 여유). 네 세로 모서리 = 몸통 홈 (make_v3.POCK) 과 같은 타원 (12-26)
+    X0, Y0, z0, X1, Y1, Z1 = pl.bounding_box(); rx, ry = M.POCK['r']
+    pl = pl^m3.Manifold.batch_hull([m3.Manifold.cylinder(Z1-z0+2, 1, 1, 96).scale([rx, ry, 1]).translate([x, y, z0-1]) for x in (X0+rx, X1-rx) for y in (Y0+ry, Y1-ry)])
     for x, y in MOUNT: pl -= m3.Manifold.cylinder(2.0, 3.35, 1.7, 48).translate([x, y, z0-.01])+m3.Manifold.cylinder(1, 3.35, 3.35, 48).translate([x, y, z0-1])
     return pl
 def payload_plate():
