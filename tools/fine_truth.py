@@ -49,6 +49,8 @@ for NM, bx in zip(NMS, BXS):
         for n, (a, u, fx) in T.items(): FS = SF.field(a, u, None, fx); r[n] = {f'반지름 {R}': {q: (v['안전율'], v['자리']) for q, v in SF.hot(a, u, (1, 0, 0), B.excl, inn, R=R, FS=FS).items()} for R in (1., 2.)}; print(c, n, r[n], flush=True)
         FS = SF.field(gf, uf, None, False)
         for k, n in enumerate(('평벽', '모서리', '구멍')): r[n] = q = SF.hot(gf, uf, (1, 0, 0), B.excl, lambda x, k=k: inn(x) & (kd[tr.query(x, workers=2)[1]] == k), FS=FS); q and print('잔표 |', NM, '|', c, '|', n, '|', hf, '|', ' | '.join(f"{v['안전율']} {v['자리']}" for v in q.values()), '|', K_['LIM'][n], '|', '의심' if any(v.get('의심') for v in q.values()) else '', flush=True)
+        for q_ in filter(None, os.environ.get('FT_ALL', '').split(',')):      # 힘 넣은 자리를 빼지 않고 이 자리만 (x0:x1:y0:y1:z0:z1, y 는 양쪽 다): 스파 통 가장자리처럼 평소 빼는 곳
+            v_ = [float(t) for t in q_.split(':')]; q = SF.hot(gf, uf, (1, 0, 0), None, lambda x: inn(x) & (x[:, 0] > v_[0]) & (x[:, 0] < v_[1]) & (np.abs(x[:, 1]) > v_[2]) & (np.abs(x[:, 1]) < v_[3]) & (x[:, 2] > v_[4]) & (x[:, 2] < v_[5]), FS=FS); q and print('안 뺀 자리 |', NM, '|', c, '|', q_, '|', hf, '|', ' | '.join(f"{v['안전율']} {v['자리']} {'의심' if v['의심'] else ''}" for v in q.values()), flush=True)
         J.setdefault(f'{VAR} | {NM} | {bx}', {})[c] = r
     gf.S.free()
 J['만든때'] = datetime.datetime.now().isoformat(timespec='seconds'); fj.write_text(json.dumps(J, ensure_ascii=False, indent=1), encoding='utf8')
