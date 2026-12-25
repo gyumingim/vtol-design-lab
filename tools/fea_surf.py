@@ -26,6 +26,8 @@ def solidto(g, cap=2.4):      # 겉면 점에서 안쪽으로 꽉 찬 재료가 
     return g.tm_
 def field(g, u, sel=None, fix=True):      # -> 점 번호, 응력 (점, 깊이 3 = 겉, 가운데, 안쪽 면, 6)
     k = (np.arange(len(g.P)) if len(g.P) < 6e5 else np.where(np.random.default_rng(1).random(len(g.P)) < np.clip(6*g.W, .02, 1))[0]) if sel is None else np.where(sel)[0]; T = thick(g)[k]; tw = g.tw[k]; t = np.minimum(T, solidto(g)[k]) if hasattr(g, 'Ee') else np.where(T < 2*tw, T, np.minimum(tw, 6.)); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
+    if hasattr(g, 'Ee'):      # 벽 재료가 없는 점 (칼날처럼 얇은 모서리, 잔 칸이 못 담은 얇은 벽) 은 못 읽음 → 빼고 넓이를 남김 (12-25 점검: 재는 점이 0개인 벽을 놓치지 않게). read_check 가 봄
+        q = np.max([mat(g, g.P[k]-g.N[k]*(np.minimum(t, 1.)*z)[:, None]) for z in (.15, .35, .5, .65, .85)], 0) > 0; g.unread = k[~q]; k, T, tw, t, e = k[q], T[q], tw[q], t[q], e[q]
     ZF = np.array([.1, .3, .5, .7, .9]); thin = t <= 2; S = np.empty((len(k), 3, 6), np.float32)
     if (~thin).any(): q = ~thin; S[q] = np.stack([at(g, u, g.P[k][q]-g.N[k][q]*(e+(t-2*e)*z)[q][:, None]) for z in DEP], 1)
     if thin.any():      # 얇은 벽: 벽 속 다섯 깊이에 직선을 맞춰 두 겉면 값. 속채움으로 나간 점 (그 잔 칸의 강성이 PLA 의 반 밑) 은 뺌: 약한 칸의 변형은 벽의 응력이 아님
@@ -37,7 +39,7 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
     """-> {'층 안': ..., '층 사이': ...} (fea_grid.hot 과 같은 모양). R = 면 안 평균 반지름 mm. FS = field 결과를 돌려쓸 때."""
     k, S = FS or field(g, u, None, fix); k0, S0 = k, S; pre = np.ones(len(k), bool)
     if only is not None: pre = only(g.P[k])      # 고른 자리 + 둘레 R 만 (평균에는 둘레 점도 들어감)
-    if not pre.any(): return {}
+    if not len(k) or not pre.any(): return {}
     if only is not None and pre.mean() < .7: q = C.cKDTree(g.P[k][pre]).query(g.P[k], distance_upper_bound=R)[0]; q = np.isfinite(q); k, S, pre = k[q], S[q], pre[q]
     ok = pre if excl is None else pre & ~excl(g.P[k])
     if not ok.any(): return {}
@@ -62,6 +64,10 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
             if m[q] > best[0]: best = (float(m[q]), int(i[q]), int(z[q]))
         m_, i_, z_ = best; M_ = avg(np.array([i_]), np.array([1])); o[nm] = dict(MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=P[i_].round(1).tolist(), 깊이=float(DEP[z_]), 막MPa=f_(C.measure(M_, nL)[j][0]), 한점꼭대기MPa=f_(near.max()), 본점=int(done.sum()-(~ok).sum()*nd))
     return o
+def read_check(g, excl=None, step=10., big=20.):      # 못 읽은 겉면이 10 mm 상자 하나에 20 mm2 넘게 모인 곳 = 응력을 못 본 벽. 있으면 칸 안을 더 잘게 나눠 다시 풀어야 함
+    k = g.unread; k = k[~excl(g.P[k])] if excl is not None and len(k) else k
+    if len(k) == 0: return []
+    u, i = np.unique(np.floor(g.P[k]/step).astype(int), axis=0, return_inverse=True); A = np.bincount(i.ravel(), g.W[k]); return [((u[j]+.5)*step).tolist()+[round(float(A[j]))] for j in np.argsort(-A) if A[j] > big]
 def bond(g, u, P, N, W, sel, nrm, R=1., lim=C.S_BOND, u6=None):
     """접착 면. P, N, W = 이음선 둘레 겉면 점 (sel 로 고름), nrm = 맞댄 면 법선: 벽 두께 방향은 막 + 휨, 이음선을 따라서만 반지름 R 평균 → 당김 + 전단 주값"""
     k, S = field(g, u, sel); n = np.asarray(nrm, float); T = np.empty(S.shape[:-1]+(3, 3), S.dtype)
