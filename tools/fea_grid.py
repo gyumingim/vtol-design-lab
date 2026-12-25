@@ -81,6 +81,12 @@ class Grid:
             if not len(c): o.append(1.); continue
             k = g.cell[c, t[0]]*g.n+np.unravel_index(s, (g.n,)*3)[t[0]]; w = np.unique(k, return_counts=True)[1]; w = np.median(w[w > .5*w.max()])*g.d**2; full = g.cov[c, s].mean() > .6; o.append(float(np.pi*(r1**2-r0**2)/w) if full and w > .6*np.pi*(r1**2-r0**2) else 1.)      # 반 잘린 상자에서는 안 곱함
         return o
+    def bridge(g, vmin=.02):      # 틈을 이은 칸 번호: 칸 하나 안에 서로 안 닿는 살 두 덩이 (작은 쪽도 칸의 2 % 넘음). 있으면 그 틈은 붙은 것처럼 풀림
+        from scipy.ndimage import label; f = g.cov.mean(1); o = []
+        for i in np.where((f > 2*vmin) & (f < .98))[0]:
+            L, k = label(g.cov[i].reshape((g.n,)*3) > .5)
+            if k > 1 and np.sort(np.bincount(L.ravel())[1:])[-2] > vmin*g.n**3: o.append(i)
+        return np.array(o, int)
     def locate(g, p):      # 점 -> (칸 번호, 자리좌표). 밖이면 가장 가까운 칸
         c = np.clip(np.floor((p-g.lo)/g.h).astype(int), 0, g.D-1); k = np.ravel_multi_index(c.T, g.D); i = np.searchsorted(g.ck, k); i = np.minimum(i, len(g.ck)-1); bad = g.ck[i] != k
         if bad.any(): i[bad] = cKDTree(g.cx).query(p[bad])[1]
