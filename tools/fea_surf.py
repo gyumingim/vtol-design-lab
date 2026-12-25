@@ -46,8 +46,16 @@ def reach(g, cap=6.):      # 읽기용 격자 (Light): 안쪽으로 칸이 이�
         for d in np.arange(.25, cap+.01, .25): m = mat(g, g.P[live]-g.N[live]*d) > 0; t[live[~m]] = max(d-.25, .2); live = live[m]
         g.re_ = t
     return g.re_
+WMIN = .1
+def sliver(g):      # 폭 0.1 mm 도 안 되는 실금 면 (도형을 더하고 뺄 때 남는, 뽑으면 없는 면) 의 점: 같은 쪽을 보는 넓이가 둘레 0.5 mm 안에 거의 없음. 이런 면은 법선이 벽과 엉뚱해서 '두께 방향' 이 벽을 따라 옆으로 나가 턱 모서리까지 감 = 가짜 큰 값 (12-25: 덧댐 턱에서 0.33, 0.5 mm 칸으로 풀면 1.6)
+    if getattr(g, 'sl_', None) is None:
+        q = np.c_[np.floor(g.P/.1), np.rint(g.N*6)].astype(np.int32); q -= q.min(0); j = np.ravel_multi_index(q.T, q.max(0)+1); _, i0, j = np.unique(j, return_index=True, return_inverse=True); j = j.ravel(); w = np.bincount(j, g.W); p = np.stack([np.bincount(j, g.P[:, c]*g.W) for c in range(3)], 1)/w[:, None]; n = g.N[i0]; tr = C.cKDTree(p); o = np.zeros(len(p), bool)      # 0.1 mm 안 같은 쪽 점은 하나로 (점이 빽빽한 곳에서도 넓이를 다 셈)
+        for a in range(0, len(p), 100000):
+            s = slice(a, a+100000); d, i = tr.query(p[s], k=200, distance_upper_bound=.5, workers=2); ok = np.isfinite(d); i = np.where(ok, i, 0); A = np.where(ok & (np.einsum('mkx,mx->mk', n[i], n[s]) > .9), w[i], 0).sum(1); o[s] = A/np.where(ok.all(1), d[:, -1], .5)*.5 < WMIN      # 200개로 모자라면 닿은 반지름으로 고침
+        g.sl_ = o[j]
+    return g.sl_
 def field(g, u, sel=None, fix=True):      # -> 점 번호, 응력 (점, 깊이 3 = 겉, 가운데, 안쪽 면, 6)
-    k = (np.arange(len(g.P)) if len(g.P) < 6e5 else np.where(np.random.default_rng(1).random(len(g.P)) < np.clip(6*g.W, .02, 1))[0]) if sel is None else np.where(sel)[0]; T = thick(g)[k]; tw = g.tw[k]; t = np.minimum(T, solidto(g)[k]) if hasattr(g, 'Ee') else np.where(T < 2*tw, T, np.minimum(np.minimum(tw, 6.), reach(g)[k])); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
+    k = (np.arange(len(g.P)) if len(g.P) < 6e5 else np.where(np.random.default_rng(1).random(len(g.P)) < np.clip(6*g.W, .02, 1))[0]) if sel is None else np.where(sel)[0]; k = k[~sliver(g)[k]]; T = thick(g)[k]; tw = g.tw[k]; t = np.minimum(T, solidto(g)[k]) if hasattr(g, 'Ee') else np.where(T < 2*tw, T, np.minimum(np.minimum(tw, 6.), reach(g)[k])); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
     if hasattr(g, 'Ee'):      # 벽 재료가 없는 점 (칼날처럼 얇은 모서리, 잔 칸이 못 담은 얇은 벽) 은 못 읽음 → 빼고 넓이를 남김 (12-25 점검: 재는 점이 0개인 벽을 놓치지 않게). read_check 가 봄
         q = np.max([mat(g, g.P[k]-g.N[k]*(np.minimum(t, 1.)*z)[:, None]) for z in (.15, .35, .5, .65, .85)], 0) > 0; g.unread = k[~q]; k, T, tw, t, e = k[q], T[q], tw[q], t[q], e[q]
     ZF = np.array([.1, .3, .5, .7, .9]); thin = t <= 2; S = np.empty((len(k), 3, 6), np.float32)
@@ -90,6 +98,7 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
     return o
 def read_check(g, excl=None, step=10., big=20.):      # 못 읽은 겉면이 10 mm 상자 하나에 20 mm2 넘게 모인 곳 = 응력을 못 본 벽. 있으면 칸 안을 더 잘게 나눠 다시 풀어야 함
     if getattr(g, '_pc', None) is None and hasattr(g, 'cov'): g._pc = place_check(g, excl); print('   거의 빈 칸에서 읽은 겉면:', g._pc)
+    if getattr(g, 'sl_', None) is not None and not hasattr(g, '_sp'): g._sp = round(float(g.W[g.sl_].sum()), 2); print('   뺀 실금 면: 점', int(g.sl_.sum()), '넓이 mm2', g._sp, '/', round(float(g.W.sum())), '| 큰 것', [g.P[j].round(1).tolist() for j in np.where(g.sl_)[0][np.argsort(-g.W[g.sl_])[:5]]])
     k = g.unread; k = k[~excl(g.P[k])] if excl is not None and len(k) else k
     if len(k) == 0: return []
     u, i = np.unique(np.floor(g.P[k]/step).astype(int), axis=0, return_inverse=True); A = np.bincount(i.ravel(), g.W[k]); return [((u[j]+.5)*step).tolist()+[round(float(A[j]))] for j in np.argsort(-A) if A[j] > big]
