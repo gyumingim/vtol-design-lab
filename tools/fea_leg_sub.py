@@ -9,14 +9,27 @@ def init(g, *a, **k): I0(g, *a, **k); g.kw = (a, k); g.sp = []; g.fp = []
 def spring(g, p, k, dirs=None):
     if not g.extra: g.sp = []
     g.sp.append((np.asarray(p, float), np.broadcast_to(k, len(p)).astype(float), dirs)); return S0(g, p, k, dirs)
-def refill(g, f, name, keep=None): g.rf = (f, name, keep); return R0(g, f, name, keep)
+SOL = os.environ.get('SOL')      # 받침 윗면 덩이 (가로대 위 x ±반폭 : y 처음 : y 끝 : 깊이) 를 꽉 채움
+def solidify(g, name):
+    if not SOL: return
+    w, y0, y1, dz = map(float, SOL.split(':')); xb = 121. if name == 'front' else 284.; p = g.pts(); k = (np.abs(p[..., 0]-xb) < w) & (np.abs(p[..., 1]) > y0) & (np.abs(p[..., 1]) < y1) & (p[..., 2] > -dz) & (p[..., 2] < 0) & (g.tb == 0) & (g.cov > .3); add = float(((g.E*g.cov-g.Ee)[k]/g.E).sum())*g.d**3; g.Ee[k] = g.E*g.cov[k]; g.skin[k] = True; print('  꽉 채운 덩이: 강성으로 센 더한 부피', round(add), 'mm3')
+def tw2(g, q, name):
+    t = twall(q) if q is g else np.where(np.abs(q.N[:, 2]) > .9, .4, 2.2)
+    if SOL: w, y0, y1, dz = map(float, SOL.split(':')); xb = 121. if name == 'front' else 284.; t = np.where((np.abs(q.P[:, 0]-xb) < w) & (np.abs(q.P[:, 1]) > y0) & (np.abs(q.P[:, 1]) < y1) & (q.P[:, 2] > -.5) & (q.N[:, 2] > .9), dz, t)
+    return t
+def refill(g, f, name, keep=None): g.rf = (f, name, keep); o = R0(g, f, name, keep); solidify(g, name); return o
 Q.Grid.__init__, Q.Grid.spring, Q.refill = init, spring, refill
+from fea_leg_tw import twall
 KC = os.environ.get('KC'); CASE = os.environ.get('CASE', '').split('|')      # KC = 몸통 바닥 누름 단단함 N/mm3: 주면 저장 변위 대신 다시 풂 (CASE 에 든 말이 있는 경우만, FR = front / rear)
 if KC:
     class RR:
         N = {}
         def st(g): return [None, RR.N[id(g)]]
-    def rst(g, u, cells=None): g.tw = np.full(len(g.P), 2.5); RR.N[id(g)] = RR.N.get(id(g), 0)+(cells is None); return TR0(g, u, cells)
+    def rst(g, u, cells=None): g.tw = tw2(g, g, g.rf[1]); RR.N[id(g)] = RR.N.get(id(g), 0)+(cells is None); g.u_ = u; g.fs_ = None; return np.zeros((1, 6))
+    def hot(g, S, nL, excl=None, R=2., only=None, si=C.S_IN, sl=C.S_LAY):
+        if g.fs_ is None: g.fs_ = FS.field(g, g.u_)
+        return FS.hot(g, g.u_, nL, excl, only, R=1., si=si, sl=sl, FS=g.fs_)
+    Q.hot = hot
 else: import fea_leg_reread_core as RR; rst = RR.stress      # 저장 변위 읽기 + 읽는 법
 def tens(S, nL): T = np.empty(S.shape[:-1]+(3, 3)); [T.__setitem__((..., i, j), S[..., k]) or T.__setitem__((..., j, i), S[..., k]) for k, (i, j) in enumerate(C.VOI)]; e = np.linalg.eigvalsh(T); return e[..., 2], -e[..., 0], e[..., 2]      # 가장 큰 당김, 가장 큰 누름
 OUT = {}; FINE = {}
@@ -30,7 +43,7 @@ def stress(g, u, cells=None):
             a, k = g.kw; k = dict(k, h=HF, n=int(round(HF/.5)), name=f'{b} {HF} mm'); f = Q.Grid(*cut(*a[:2], bx), **k); refill_part(f, *g.rf); on = np.zeros(len(f.P), bool)
             for ax in range(3):
                 for v in bx[ax]: on |= (np.abs(f.P[:, ax]-v) < 1e-2) & (np.abs(f.N[:, ax]) > .99)
-            f.tw = np.full(len(f.P), 2.5); FINE[nm, b] = (f, on); print('   확대', b, '마디', f.nn, '자른 면', round(float(f.W[on].sum())), 'mm2', flush=True)
+            f.tw = tw2(g, f, nm) if abs(bx[1]).max() < 60 else np.full(len(f.P), 2.2); FINE[nm, b] = (f, on); print('   확대', b, '마디', f.nn, '자른 면', round(float(f.W[on].sum())), 'mm2', flush=True)
         f, on = FINE[nm, b]; pt, kw = f.P[on], 3e4*f.W[on]; ci, s = g.locate(pt); ub = np.einsum('ma,max->mx', Q.shp(s)[0], u[g.con[ci]]); f.extra = []; S0(f, pt, kw)
         for p, k, d in g.sp:
             q = np.all((p > bx[:, 0]) & (p < bx[:, 1]), 1)
@@ -44,16 +57,23 @@ def stress(g, u, cells=None):
             for R in (1., 2.):
                 for fx in (True, False): r[lab][f'R{R:.0f}{"" if fx else " 그대로"}'] = {a: (w['MPa'], w['자리']) for a, w in FS.hot(q, v, nL, None, inn, R=R, FS=FS.field(q, v, None, fx)).items()}
             fs = FS.field(q, v, None, True); m0 = FS.meas; FS.meas = tens; w = FS.hot(q, v, nL, None, inn, R=1., FS=fs); FS.meas = m0; r[lab]['주응력'] = {n: (w[a]['MPa'], w[a]['자리'], w[a]['깊이']) for n, a in (('당김', '층 안'), ('누름', '층 사이')) if a in w}
+            # 성긴 채움의 눌림: 채움 칸의 가장 큰 누름 변형 (%) 과 벽·껍질·꽉 찬 칸 가운데 응력 (von Mises) 을 1.5 mm 둘레 평균으로
+            c_ = np.repeat(np.arange(len(q.cell)), q.n**3); p_ = q.pts().reshape(-1, 3); e_ = q.Ee.ravel()/q.E; ok_ = inn(p_) & (q.tb.ravel() == 0) & (q.cov.ravel() > .9); T_ = FS.at(q, v, p_[ok_]); pp, ee = p_[ok_], e_[ok_]; tr_ = C.cKDTree(pp)
+            for nn, sel in (('채움', ee < .3), ('꽉 찬 곳', ee > .8)):
+                if sel.sum() < 20: continue
+                pr3 = -np.linalg.eigvalsh(np.stack([np.stack([T_[sel][:, a] for a in rw], -1) for rw in ((0, 5, 4), (5, 1, 3), (4, 3, 2))], -2))[:, 0]; t3 = C.cKDTree(pp[sel]); i3 = np.argsort(-pr3)[:300]; av = np.array([pr3[l].mean() for l in t3.query_ball_point(pp[sel][i3], 1.5)]); m3_ = int(av.argmax()); r[lab][f'{nn} 누름 (꽉 찬 PLA 로 친 MPa)'] = (round(float(av[m3_]), 2), pp[sel][i3][m3_].round(1).tolist())
             band = lambda x: inn(x) & ~((x[:, 2] > -1.5) & (np.abs(x[:, 1]) > 34)); w = FS.hot(q, v, nL, None, band, R=1., FS=fs); r[lab]['윗면 끝띠 빼고'] = {a: (z['MPa'], z['자리']) for a, z in w.items()}
-            print('   ', b, i, lab, {k: z for k, z in r[lab].items() if k in ('R1', '주응력', '윗면 끝띠 빼고')}, flush=True)
+            k_, S_ = fs; j = int(np.argmin(np.linalg.norm(q.P[k_]-np.array(r[lab]['주응력']['누름'][1]), axis=1))); print('      누름 자리 응력 xx yy zz yz xz xy (겉, 가운데, 안)', S_[j].round(1).tolist())
+            print('   ', b, i, lab, {k: z for k, z in r[lab].items() if k in ('R1', '주응력', '윗면 끝띠 빼고') or '누름' in k}, flush=True)
         OUT[f'{b} | 단위힘 {i}'] = r; (C.WORK/f"leg_sub{'_k'+KC if KC else ''}_{nm}.json").write_text(json.dumps(OUT, ensure_ascii=False, indent=1), encoding='utf8')
     return r
 def refill_part(f, F, name, keep):      # 상자 밖 재료가 있으니 부피 검사는 건너뜀
     try: R0(f, F, name, keep)
     except AssertionError: pass
+    solidify(f, name)
 Q.Grid.stress = stress; f = pathlib.Path(__file__).with_name('fea_local.py')
 if KC:
     t = f.read_text(encoding='utf8'); fr = os.environ.get('FR', 'front')
-    for a, b in ((" ((40, [0, 0, 1.])", f" (({KC}, [0, 0, 1.])"), ("0)*40*Wt[act]", f"0)*{KC}*Wt[act]"), ("cases = {**C.LAND, **C.REAL}; LG", f"cases = {{k: v for k, v in {{**C.LAND, **C.REAL}}.items() if any(q in k for q in {CASE!r})}}; LG"), ("(('front', '앞'), ('rear', '뒤'))", "(('front', '앞'),)" if fr == 'front' else "(('rear', '뒤'),)"), ("ckf.exists()", "False"), ("Pt, Wt = g.P[top], g.W[top];", "Pt, Wt = g.P[top], g.W[top]; GQ = np.load(C.WORK/'leg_gap.npz'); from scipy.interpolate import RegularGridInterpolator as RGI; GP0 = RGI((GQ['xs'], GQ['ys']), GQ['gap'], bounds_error=False, fill_value=None)(Pt[:, :2]);"), ("act = np.ones(len(Pt), bool);", "GP = GP0/sc; act = GP0 < .05;"), ("u = g.solve(f[None])[0];", f"g.gapf = (Pt[act], np.outer({KC}*GP[act]*Wt[act], [0, 0, 1.])); u = g.solve((f+g.fpoint(*g.gapf))[None])[0];"), ("new = uz > 0;", "new = uz > GP;"), ("cf = np.maximum(uz[act], 0)", "cf = np.maximum((uz-GP)[act], 0)"), ("pickle.dump(UN, open(ckf, 'wb'))", "None"), ("pickle.dump(LG, open(fl, 'wb'))", "None")): assert t.count(a) >= 1, a; t = t.replace(a, b)
-    f = f.with_name(f'_kc_{fr}.py'); f.write_text(t, encoding='utf8')
+    for a, b in ((" ((40, [0, 0, 1.])", f" (({KC}, [0, 0, 1.])"), ("0)*40*Wt[act]", f"0)*{KC}*Wt[act]"), ("cases = {**C.LAND, **C.REAL}; LG", f"cases = {{k: v for k, v in {{**C.LAND, **C.REAL}}.items() if any(q in k for q in {CASE!r})}}; LG"), ("(('front', '앞'), ('rear', '뒤'))", "(('front', '앞'),)" if fr == 'front' else "(('rear', '뒤'),)"), ("ckf.exists()", "False"), ("Pt, Wt = g.P[top], g.W[top];", "Pt, Wt = g.P[top], g.W[top]; GQ = np.load(C.WORK/'leg_gap.npz'); from scipy.interpolate import RegularGridInterpolator as RGI; GP0 = RGI((GQ['xs'], GQ['ys']), GQ['gap'], bounds_error=False, fill_value=None)(Pt[:, :2]);"), ("act = np.ones(len(Pt), bool);", "GP = GP0/sc; act = GP0 < .05;"), ("u = g.solve(f[None])[0];", f"g.gapf = (Pt[act], np.outer({KC}*GP[act]*Wt[act], [0, 0, 1.])); u = g.solve((f+g.fpoint(*g.gapf))[None])[0];"), ("new = uz > 0;", "new = uz > GP;"), ("cf = np.maximum(uz[act], 0)", "pr_ = np.maximum(uz-GP, 0)*%s; pi_ = np.argsort(-pr_)[:3]; print('    닿음 압력 (1 g) 큰 곳', pr_[pi_].round(2), Pt[pi_].round(1).tolist(), '합', round(float((pr_*Wt).sum())), '넓이', round(float(Wt[pr_ > 0].sum()))); cf = np.maximum((uz-GP)[act], 0)" % KC), ("pickle.dump(UN, open(ckf, 'wb'))", "None"), ("pickle.dump(LG, open(fl, 'wb'))", "None")): assert t.count(a) >= 1, a; t = t.replace(a, b)
+    f = f.with_name(f'_kc_{fr}_{KC}.py'); f.write_text(t, encoding='utf8')
 f = str(f); sys.argv[0] = f; runpy.run_path(f, run_name='__main__')

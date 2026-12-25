@@ -4,13 +4,14 @@ fea_local.py 를 그대로 돌리되 풀이 = 저장한 변위, 읽기 = fea_sur
 import sys, hashlib, runpy, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import fea_core as C, fea_grid as Q, fea_surf as FS, numpy as np, pickle
+from fea_leg_tw import twall
 class S0:
     def free(s): pass
 def st(g):
     if not hasattr(g, 'kp_'):
         h = hashlib.md5(g.Ee.tobytes()).hexdigest()[:8]
         g.kp_ = [sorted(C.WORK.glob(f'keep_{h}_*.npy')), 0]; assert g.kp_[0], h
-        g.tw = np.full(len(g.P), 2.5); print('  저장 변위', h, len(g.kp_[0]), flush=True)
+        g.tw = twall(g); print('  저장 변위', h, len(g.kp_[0]), flush=True)
     return g.kp_
 def setup(g, *a, **k): st(g); g.S = S0(); return g
 def solve(g, F):
