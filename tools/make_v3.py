@@ -409,7 +409,15 @@ PADF = float(os.environ.get('VTOL_PADF', '.15')); padzone = lambda: [(a, b, y, z
 def pads(p):
     W = p['wall']; o = [(loft(p, W-.3, a, b)-loft(p, lambda x, a=a, b=b, t=t: W+max(.01, min(t, x-a, b-x)), a-.5, b+.5)) ^ both(box(a, b, y, 70, z0, z1)) for a, b, y, z0, z1, t in PADS]
     ex = lambda a, b, z0, z1: m3.Manifold.extrude(m3.CrossSection([[(a, 30), (b+19.5, 30), (b, 49.5), (b, 60), (a, 60)]]), z1-z0).translate([0, 0, z0])      # 뒤쪽 (인쇄 때 위) 은 다시 45도로 시작
-    return add(*o)-both(add(ex(198.43, 243.63, 66.77, 84.27), ex(251.5, 284, 32, 90)))      # 커넥터 꽂이가 들어오는 길, 클램프 받침 자리는 비움
+    return add(*o)-both(ex(198.43, 243.63, 66.77, 84.27))      # 커넥터 꽂이가 들어오는 길은 비움 (클램프 받침 자리는 채움: 받침이 덧댄 면에 붙음)
+# 12-25 밤 안 C: 몸통 2 바닥 모서리에 앞뒤로 심는 카본 봉 Ø4 [(|y|, z, x 시작, x 끝)] 좌우 하나씩, 에폭시. 층 사이로 당기는 힘을 봉이 받음. 뒤 (이음 2-3) 에서 밀어 넣음, 앞 끝은 막힌 구멍 + 공기 구멍 Ø1.6. VTOL_RODS = 견줌용
+RODS = [tuple(map(float, q.split(':'))) for q in os.environ.get('VTOL_RODS', '').split(',') if q]; RODD = (4.0, 4.3, 7.4)      # 봉, 구멍, 둘레 살 지름
+SEATSOLID = (248., 284., 44., 56., 90.)      # 클램프 받침 뒤 옆벽을 꽉 채우는 자리 (x0, x1, 안쪽 y, z0, z1), 덧댐이 있을 때만
+def rod_ribs(p):
+    r = RODD[2]/2; o = []
+    for y, z, a, b in RODS: o.append(m3.Manifold.batch_hull([cyl((a, y, z), (b, y, z), 2*r), cyl((a-r, y, z), (a-r+.1, y, z), .2), box(a+2, b, y-4, y-1.8, 10.5, 11.8)]))
+    return both(add(*o)) ^ loft(p, .8, 85, BCUT[2])
+def rod_holes(): return both(add(*[add(cyl((a, y, z), (b+2, y, z), RODD[1]), cyl((a+.9, y, z), (a+.9, y, z+6), 1.6)) for y, z, a, b in RODS]))
 def j23_block(p):
     (a, b), z, y = J23['x'], J23['z'], J23['y']; k = 95-z; return both(prism_y([(a-k, 95), (a, z), (b, z), (b+k, 95)], y, 60)) ^ loft(p, p['wall']-.5, J23['x0'], b+25)
 def j23_rods(D=None, x=None): y, z = J23['rod']; x = x or J23['hx']; return both(cyl((x[0], y, z), (x[1], y, z), D or J23['D']))
@@ -478,9 +486,10 @@ def fuselage(p, src):
     lip = lip-neg-lid-add(HG, HG.translate([0, 0, -.3]), both((HG ^ box(200, 400, 0, 80, 0, 150)).translate([0, .3, 0])), box(c2, c2+9, -60, 60, J23['z']-LIPCUT, J23['z']+5))      # 12-24 뒤 뚜껑 테두리가 조각 3 에도 있어 그 자리 입술은 뺌
     body += rib23(p, *RIB23).simplify(.05)-add(neg, HC)      # 정리 = STL 반올림에서 안 닫히던 실금 없애기
     if PADS: body += (pads(p)-add(neg, HC, LC, tail, *bores, both(RC.body_cut()))-cool).simplify(.05)
-    eb, ec = ear_blocks(); bs_ = box(BSTOP['x1']-14.3, 170, -BSTOP['y1']-.5, BSTOP['y1']+.5, 12, 30); eb -= bs_; body = (body+(eb ^ loft(p, .8, 100, 300)))-(ec ^ box(100, 300, -40, 40, 0, 40)); body = body+(eb ^ box(100, 300, -40.5, 40.5, 5, 9.7))-ec; ob, oc = ear_outer(p); body = body+(ob-bs_)-oc-ec      # ec 다시: 12-25 안쪽·바깥 덩이를 이은 살이 안쪽 인서트 구멍을 메우지 않게
+    eb, ec = ear_blocks(); bs_ = box(BSTOP['x1']-14.3, 170, -BSTOP['y1']-.5, BSTOP['y1']+.5, 12, 30); eb -= bs_; body = (body+(eb ^ loft(p, .8, 100, 300)))-(ec ^ box(100, 300, -40, 40, 0, 40)); body = body+(eb ^ box(100, 300, -40.5, 40.5, 5, 9.7))-ec; ob, oc = ear_outer(p); body = body+((ob+rod_ribs(p) if RODS else ob)-bs_)-oc-ec      # ec 다시: 12-25 안쪽·바깥 덩이를 이은 살이 안쪽 인서트 구멍을 메우지 않게
     body -= add(*[cyl((x, s*30., 9.4), (x, s*30., 17.6), D_INS) for x in (157.5, 247.5) for s in (1, -1)])      # 타공판 장착 구멍 4개: 귀 덩이가 메운 것을 다시 뚫음 (12-24 출력 검사)
     body -= j23_rods()
+    if RODS: body -= rod_holes()
     c1 = BCUT[1]; w1, w3 = c1+RING12['b']+.4, c3-4.4      # 12-25 출력 파일 검사: 몸통이 이음 뒤 (1-2) / 앞 (3-4) 로 넓어져 고리 끝이 좁은 입구를 못 지나갔음 (모서리 0.72 mm) -> 넓어진 만큼 몸통 속에 살을 채워 고리 길이만큼 곧게 (접착 틈 0.15 그대로)
     body += ((loft(p, W-.5, c1, w1)-loft(p, W+.02, c1-1, w1+1, (c1, 1)))-LC)+((loft(p, W-.5, w3, c3)-loft(p, W+.02, w3-1, c3+1, (c3, -1)))-tail)      # 0.02 = 면이 겹치지 않게 (고리도 그쪽은 0.02 더 안쪽)
     body += ((loft(p, W-.5, c3-TAILX, c3-8)-loft(p, lambda x: W+min(TAILTOP, max(.3, x-(c3-TAILX+1))), c3-TAILX-1, c3-7)) ^ box(c3-TAILX, c3-8, -24, 24, 50, 80))-tail      # 12-25: 꼬리관 통 바로 앞 지붕 (순간 하중 1.38): 꼬리가 아래로 휘청일 때 층 사이 당김. 안쪽으로 두껍게, 앞은 45도
