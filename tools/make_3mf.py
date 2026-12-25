@@ -59,6 +59,7 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
 def wall3(k):      # 12-24 구조 해석에서 약한 곳만 벽 3줄 (make_v3.WALL3 = fea_body 와 같은 자리). k = 몸통 조각 번호
     a, b = M.BCUT[k-1], M.BCUT[k]; return [(f'벽 3줄 {i+1} (12-24 구조 해석)', bx(max(x0, a), min(x1, b), -60, 60, z0, z1), w(3)) for i, (x0, x1, _, z0, z1) in enumerate(M.WALL3) if min(x1, b)-max(x0, a) > 1]
 def solid23(k): a, b, y, c, d = M.SOLID23; x = (max(a, M.BCUT[k-1]), min(b, M.BCUT[k])); return [(f'이음 2-3 위쪽 덩이 {n} (꽉 채움, 맞춤 봉 자리)', bx(*x, *sorted((s*y, s*60)), c, d), w(3, 100)) for n, s in (('오른쪽', 1), ('왼쪽', -1))]
+def vmods(): import vtail as VTL; return [('관 구멍 둘레 (꽉 채움)', VTL.rodfill(), w(3, 100))]
 def band23(k): J = M.BCUT[2]; a, b = (M.RIB23[0]-M.RIB23[1] if k == 2 else J-.1), J+8.5; return [('이음 2-3 띠 (꽉 채움)', bx(a, b, -60, 60, -10, 120), w(3, 100))]      # 12-25: 안쪽 테·입술·맞댄 벽. 해석은 속이 찬 것으로 풀었는데 입술 (두께 1.45) 이 55 % 만 차 있었음
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)
     return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('이음고리 띠 (12-24, 껍질 3 mm 가 거의 속이 참: 고리 힘을 안·바깥 벽에 같이 넘김)', bx(M.BCUT[1]-.1, M.BCUT[1]+20, -60, 60, -10, 120), w(3)), ('뚜껑 띠 (12-24, 튀는 착지 15.6 g)', bx(M.BCUT[1]+20, 164, -60, 60, -10, 120), w(2)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]+wall3(2)+solid23(2)+[(f'다리 나사 덩이·배 밑 바닥 {i+1} (벽 4줄 40 %)', bx(max(a, M.BCUT[1]), min(b, M.BCUT[2]+8), -60, 60, c, d), w(4, 40)) for i, (a, b, c, d) in enumerate(M.LEGBOX)]+band23(2)
@@ -77,7 +78,7 @@ JOBS = {
  'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
                              ('V 꼬리 고정판 4조각 (12-23, 뿌리 조각 아래 30 mm = 혀 홈·나사·플러그 자리만 벽 3줄 25 %, 나머지는 날개처럼 프리셋)', [P(f'12_V판_{s}_고정_{k}', None, [(0, 30, w(3, 25))] if k.startswith('1') else ()) for s in ('오른쪽', '왼쪽') for k in ('1of2', '2of2')]),
                              ('러더베이터 4조각 (12-23)', [P(f'13_러더베이터_{s}_{k}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for k in ('1of2', '2of2')]),
-                             ('V 꼬리 가운데 블록 (서포트, 벽 3줄 15 %: 관 구멍·혀)', [P('11_V꼬리_가운데블록', dict(SU3, **w(3, 15)))])]),
+                             ('V 꼬리 가운데 블록 (서포트, 벽 3줄 15 %: 관 구멍·혀)', [P('11_V꼬리_가운데블록', dict(SU3, **w(3, 15)), mods=(vmods, None, 'V'))])]),
  'PLA_4_뚜껑_타공판_다리': ('PLA', [('뒤 뚜껑 (서포트, 12-24 벽 3줄 15 %) + 타공판', [P('10_', dict(SU2, **w(3, 15)), (), 'side'), P('06_', w(4, 50))]), ('다리: 받침 2 + 모서리 이음 4 (눕힘) + 발 4 (발과 마개 한 조각, 꽉 채움, 서포트 없이)', [P('07_', dict(w(5, 15), brim_width='4', bottom_shell_layers='5'))]*2+[P('08_', dict(w(4, 15), **SH8, brim_width='5'))]*4+[P('36_', dict(w(4, 100), brim_width='5'))]*4), ('짐판 (12-24, 짐 달 때만)', [P('34_', w(4, 100))])]),
  'PLA_6_코고리': ('PLA', [('코 연장 고리 (12-24)', [P('33_', dict(w(3, 15), brim_width='5'))])]),
  'PETG_0_먼저_클램프오른쪽': ('PETG', [('클램프 오른쪽', clampset('오른쪽'))]),
@@ -123,6 +124,7 @@ def modmesh(src, part, t):
         ref = ref ^ bx(0, 600, ys[i-1], ys[i], -50, 200); tip = i-1 in M.TIP_DOWN; ax = (M.UP_L if tip else M.UP_R) if s == '오른쪽' else (M.UP_R if tip else M.UP_L)
         if s == '왼쪽': ref = M.mir(ref); L = [(n, M.mir(m), c) for n, m, c in L]
         r = M.tm(ref)
+    elif s == 'V': m_, ax = M.vtail_local()['V 꼬리 가운데 블록']; r = M.tm(m_)
     else: ax = M.DN_X if s in (1, 3) else M.UP_X; r = None      # 몸통 1·3 = 꼬리 쪽이 바닥, 2 = 코 쪽이 바닥
     A = np.array(ax, float); out = []
     if r is not None: q = r.vertices@A.T; off = -np.array([*(q.min(0)+q.max(0))[:2]/2, q[:, 2].min()])
