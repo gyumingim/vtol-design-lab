@@ -1,7 +1,7 @@
 """2차 시험 (PREREG 6절): 기준 0도 와 새 후보 (cand.json) 짝 비교. python tests2.py T1 T2 ... | all -> results2/<ID>.json (+ raw). 일꾼 2개.
 판정용 씨앗 6,000,000번대부터. 이득 = gains2.json (모양마다 따로, 맞춤용 3,000,000번대로 맞춤)."""
 import pin, sys, zlib; from tests import *; from tests import _B; import landing as LD
-S2 = int(os.environ.get('SEED2', 6_000_000)); O = H/'results2'; O.mkdir(exist_ok=True); CF = json.loads((H/'cand.json').read_text(encoding='utf8')); NEW = CF['새이름']; TN = CF['새기울임']; SH = {'0도': 0., NEW: TN}      # 후보와 요 계수 범위는 cand.json 한 곳
+S2 = int(os.environ.get('SEED2', 6_000_000)); O = H/'results2'; O.mkdir(exist_ok=True); CF = json.loads((H/'cand.json').read_text(encoding='utf8')); NEW = CF['새이름']; TN = CF['새기울임']; PK = CF['고른기울임']; SH = {'0도': 0., NEW: TN}      # 후보와 요 계수 범위는 cand.json 한 곳
 def G2(): return json.loads((H/'gains2.json').read_text(encoding='utf8'))['gains']
 _C = {}
 def ctl2(t, pay=0.):
@@ -86,9 +86,9 @@ def T3p():
     from cruise import trim
     V = {'나란히': dict(prop='along'), '평균': dict(prop='avg'), '가로 x0.5': dict(prop='across', propx=.5), '가로': dict(prop='across'), '가로 x1.55': dict(prop='across', propx=1.55)}; R = {}; J = []
     for n, v in V.items():
-        P = build(tilt=TN, **v); T = [trim(P, k/3.6) for k in range(58, 112, 2)]; ok = [x['속도kmh'] for x in T if x['듀티'] <= 1 and x['잔차'] < .05 and x['모터전류A'] <= 50]; a = trim(P, 19.17); R[n] = dict(순항69kmh=dict(듀티=a['듀티'], 전기W=a['배터리W']), 최고kmh_23V=max(ok, default=None))
-        for i in range(100): m = ms(i, TN, rg('T3p', i), tag='T3p', **v); J.append(dict(tag=[n, i, m['plant']['payload'], m['u']], plant=m['plant'], fly=m['fly']))
-    r = pm(J, 6); [R[n].update(천이=summ4([x for x in r if x['tag'][0] == n])) for n in V]; sv('T3p', dict(뜻=f'모두 {NEW} 모양, 앞 프롭 10x7E', 결과=R), r)
+        P = build(tilt=PK, **v); T = [trim(P, k/3.6) for k in range(58, 112, 2)]; ok = [x['속도kmh'] for x in T if x['듀티'] <= 1 and x['잔차'] < .05 and x['모터전류A'] <= 50]; a = trim(P, 19.17); R[n] = dict(순항69kmh=dict(듀티=a['듀티'], 전기W=a['배터리W']), 최고kmh_23V=max(ok, default=None))
+        for i in range(100): m = ms(i, PK, rg('T3p', i), tag='T3p', **v); J.append(dict(tag=[n, i, m['plant']['payload'], m['u']], plant=m['plant'], fly=m['fly']))
+    r = pm(J, 6); [R[n].update(천이=summ4([x for x in r if x['tag'][0] == n])) for n in V]; sv('T3p', dict(뜻=f'모두 {PK:g}도 모양 (고른 것), 앞 프롭 10x7E', 결과=R), r)
 SI = {'호버': None, '가기 천이 실속의 50 %': .5, '가기 천이 실속의 80 %': .8}
 def T4():
     """리프트 모터 1개 정지 -> 착지까지"""
@@ -112,11 +112,11 @@ def T5a():
     for s in SH: q = LD.summ(X[s]); R[s] = dict(못내려옴=q['못내려옴'], 비율=q['비율'], **{c: {a: round(q[c]['백분위'][a], 3) for a in ('50', '95', '99')}|dict(최대=q[c]['최대']) for c in ('v_down', 'v_side', 'tilt_deg', 'foot_peak_N')})
     sv('T5a', dict(n=N, 결과=R))
 def T5b():
-    """착지 + 추정기 오차 (새 모양)"""
+    """착지 + 추정기 오차 (고른 모양)"""
     N = 2000; R = {}; X = {}
     with mp.Pool(pin.NW) as pool:
-        for c in ('est', 'est2'): X[c] = LD.batch2(range(N), TN, c, pool)
-    for c, nm in (('est', '추정기 오차 보통'), ('est2', '추정기 오차 2배')): q = LD.summ(X[c]); R[nm] = dict(못내려옴=q['못내려옴'], 비율=q['비율'], 자리오차m=[round(float(v), 2) for v in np.percentile(X[c][:, LD.ix['pos_err_m']], (50, 95, 99))], **{k: {a: round(q[k]['백분위'][a], 3) for a in ('50', '95', '99')}|dict(최대=q[k]['최대']) for k in ('v_down', 'v_side', 'tilt_deg', 'foot_peak_N')}); LD.savecsv(X[c], f'landing_samples_{c}')
+        for c in ('est', 'est2'): X[c] = LD.batch2(range(N), PK, c, pool)
+    for c, nm in (('est', '추정기 오차 보통'), ('est2', '추정기 오차 2배')): q = LD.summ(X[c]); R[nm] = dict(못내려옴=q['못내려옴'], 비율=q['비율'], 자리오차m=[round(float(v), 2) for v in np.percentile(X[c][:, LD.ix['pos_err_m']], (50, 95, 99))], 기울임=PK, **{k: {a: round(q[k]['백분위'][a], 3) for a in ('50', '95', '99')}|dict(최대=q[k]['최대']) for k in ('v_down', 'v_side', 'tilt_deg', 'foot_peak_N')}); LD.savecsv(X[c], f'landing_samples_{c}')
     sv('T5b', dict(n=N, 뜻='LD.EST 의 분포 (모두 추정)', 결과=R))
 def T6():
     """지연 (새 이득), 각도 오차 최악 조합 (정적)"""

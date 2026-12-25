@@ -58,8 +58,8 @@ def signs(D):
         R = rotm(y0(eul=eu)[6:10]); q = R.T@np.array([0., 0., -1.]); v = np.degrees((np.arctan2(-q[0], -q[2]), np.arctan2(q[1], -q[2])))[k]; z = [(R@f)[2] for f in P.feet]; lo = tuple(sorted(np.argsort(z)[-2:])); assert abs(v+5) < 1e-9 and lo == low, (n, v, lo); o[n] = f"{'pitch_rel' if k == 0 else 'roll_rel'} = {v:.1f}, 가장 낮은 발 = {[FEETN[x] for x in lo]}"
     return o
 if __name__ == '__main__':
-    VAR = dict(tilt=json.loads((H/'cand.json').read_text(encoding='utf8'))['새기울임'], g2=1)      # 새 후보 모양 (cand.json, gains2.json)
-    t0 = time.time(); a = load_aero(); meta = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=dict(sha=a['sha'], 만든시각=a['made'], 판=a['ver']), 씨앗=SEED, 스크립트='study/flight/landing.py', 계획='study/flight/PREREG.md 4절·6절', 모양='리프트 모터 바깥 4도', 성격='계산값 (실측 아님). 제어기 = ArduPilot 구조를 흉내 낸 단순 제어기')
+    VAR = dict(tilt=json.loads((H/'cand.json').read_text(encoding='utf8'))['고른기울임'], g2=1)      # 고른 모양 (cand.json, gains2.json)
+    t0 = time.time(); a = load_aero(); meta = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=dict(sha=a['sha'], 만든시각=a['made'], 판=a['ver']), 씨앗=SEED, 스크립트='study/flight/landing.py', 계획='study/flight/PREREG.md 4절·6절·7절', 모양=f"리프트 모터 바깥 {VAR['tilt']:g}도", 성격='계산값 (실측 아님). 제어기 = ArduPilot 구조를 흉내 낸 단순 제어기')
     RS = 'resum' in sys.argv      # 낱낱 값 csv 로 집계만 다시
     if RS: rd = lambda n: np.genfromtxt(io.StringIO(gzip.decompress((H/f'results/{n}.csv.gz').read_bytes()).decode()), delimiter=',', skip_header=1); D, rough = rd('landing_samples'), rd('landing_samples_rough'); meta.update(made=json.loads((H/'landing_loads.json').read_text(encoding='utf8'))['meta']['made'], 집계다시=meta['made'])
     with (contextlib.nullcontext() if RS else mp.Pool(pin.NW)) as pool:
