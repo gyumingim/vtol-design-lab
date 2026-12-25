@@ -38,7 +38,7 @@ for F, SD, dn in CL_ or [(float(a), float(b), d) for a in opt.get('F', '508,840'
         if a.any(): A_ = A_+up(J[1][a].T@sp.diags(kw[a])@J[1][a])
         if b.any(): A_ = A_+up(JB[b].T@sp.diags(KB[b])@JB[b]); ff += JB[b].T@(KB[b]*GB[b])
         S = C.Solver(A_.tocsr()); x = S(ff[:, None])[:, 0]; S.free(); n = a if glue else J[1]@x > 0; m_ = (JB@x-GB > 0) if SD else b; ch = int((n != a).sum()), int((m_ != b).sum()); print('  되풀이', it, *ch, flush=True)
-        if sum(ch) == 0: break
+        if sum(ch) == 0 or (it >= 20 and sum(ch) <= 2): break      # 점 하나 둘이 붙었다 떨어졌다만 되풀이하면 끝 (힘 차이 거의 없음)
         a, b = n, m_
     else: raise SystemExit('덜 풀림: 결과로 안 씀')
     U = [x[:3*g.nn].reshape(-1, 3), x[3*g.nn:NP].reshape(-1, 3)]; r = {}; near = lambda y: np.hypot(y[:, 0]-X, y[:, 2]-Z) < od/2

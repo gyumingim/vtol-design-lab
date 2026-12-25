@@ -14,7 +14,7 @@ Q.Grid.__init__, Q.Grid.stress, Q.hot, L.save, L.page = init, stress, hot, save,
 def show(k, r): print('  ', k, {a: (b['MPa'], b['안전율'], b['자리']) for a, b in r.items() if isinstance(b, dict) and 'MPa' in b}, flush=True)
 def vcut(h):
     """V 블록의 센 쪽 (왼쪽 귀, 판 관 구멍 옆 얇은 살) 만 잘라 잔 칸으로: x 868~935, y < 3. 자른 두 면을 붙잡음 (블록 가운데가 훨씬 굵음). 힘은 vblock 과 같은 것, 왼쪽만. rh = 판 관 구멍 반지름 (지금 5.2, 줄이면 살이 두꺼워짐)."""
-    import manifold3d as m3, math; P, VT = L.P, L.P['VT']; ZT = VT['ZT']; gm = math.radians(VT['G']); s = -1; xr = P['rodx'][1]; e = np.array([0, s*math.cos(gm), math.sin(gm)]); O = np.array([xr, 0, ZT]); rh = float(o.get('rh', 5.2)); xc, yc = 868., 3.
+    import manifold3d as m3, math; P, VT = L.P, L.P['VT']; ZT = VT['ZT']; gm = math.radians(VT['G']); s = -1; xr = P['rodx'][1]; e = np.array([0, s*math.cos(gm), math.sin(gm)]); O = np.array([xr, 0, ZT]); rh = float(o.get('rh', 5.2)); xc, yc = float(o.get('xc', 868)), float(o.get('yc', 3))
     m = m3.Manifold(m3.Mesh(np.asarray(L.GE['vblock'][0], np.float32), np.asarray(L.GE['vblock'][1], np.uint32))); v0 = m.volume()
     if rh < 5.2:
         import make_v3 as M; a_, b_ = tuple(O+e*8), tuple(O+e*39.99); m = m+((M.cyl(a_, b_, 10.6)-M.cyl(tuple(O+e*7), tuple(O+e*41), 2*rh)) ^ m3.Manifold.hull(m)); print('  더한 살 mm3 (한쪽)', round(m.volume()-v0))
