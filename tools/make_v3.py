@@ -54,7 +54,7 @@ LID = dict(xf=-8.0, xb=170.0, hy=30.5, r=6.0,        # 자르는 자리: 앞 (�
            gap=0.3, band=6.0, ft=2.5,                 # 뚜껑 둘레 틈 / 테두리가 자른 자리 밖으로 나가는 폭 / 테두리 판 두께 (몸통 속면 아래)
            coam=(2.0, 8.0, 68.0),                     # 세운 테두리 (옆만): 두께, 속면에서 깊이, 가장 낮은 z (배터리 끈 위 67.2 보다 위)
            ring=(65.5, 88.5),                       # 이음고리 1-2 자리: 테두리 대신 고리 (속면 3.15~5.15) 가 받침
-           scr=((8.0, 28.0), (163.5, 23.0)), sc=(6.6, 6.2, 1.8, 3.4, 4.0, 3.2, 11.4, 6.5),      # 12-26 나사 (x, |y|): 접시 M3x8, 축 = z. sc = 머리 홈 지름, 머리 지름·높이, 뚜껑 구멍, 인서트 구멍, 머리 윗면에서 앉는 면까지, 앉는 면 지름, 앞 받침 두께 (테두리 2.5 포함)
+           scr=((10.0, 27.6), (163.5, 23.0)), sc=(6.6, 6.2, 1.8, 3.4, 4.0, 3.2, 11.4, 6.5),      # 12-26 나사 (x, |y|): 접시 M3x8, 축 = z. sc = 머리 홈 지름, 머리 지름·높이, 뚜껑 구멍, 인서트 구멍, 머리 윗면에서 앉는 면까지, 앉는 면 지름, 앞 받침 두께 (테두리 2.5 포함)
            ins=4.0, head=(6.2, 1.8), lay=0,      # 해석이 읽는 값 (인서트 구멍, 머리 지름·깊이, 뚜껑 쌓는 축 x). sc 와 같아야 함
            lip=(0.4, 1.8, 4.0),                       # 뚜껑 옆 턱 (자리 잡기·보강): 뚫린 자리와 틈, 두께, 깊이
            tg=(-13.2, 0.3, 2.0, 22.0),                # 앞 혀: 앞 끝 x (플러그 뒷면 -13.75 와 0.55), 몸통 속면과 틈, 두께, 반폭
@@ -307,6 +307,7 @@ def _pr(g, z0=-20.0, z1=160.0):      # 평면 도형 (x, y) -> z0~z1 기둥
         rings += [[(float(a), float(b)) for a, b in q.exterior.coords[:-1]]]+[[(float(a), float(b)) for a, b in r.coords[:-1]] for r in q.interiors]
     return m3.Manifold.extrude(m3.CrossSection(rings, m3.FillRule.EvenOdd), z1-z0).translate([0, 0, z0])
 SCARF = float(__import__('os').environ.get('VTOL_SCARF', 0))      # 12-25: 이음고리 1-2 지붕 끝과 뚜껑 테두리 끝을 비스듬히 겹침 (길이 mm, 0 = 예전 맞댐). 두께 합은 그대로
+FL12, FL23 = (float(os.environ.get(k, 0)) for k in ('VTOL_FL12', 'VTOL_FL23'))      # 12-26 준비만 (기본 0 = 안 씀): 이음 1-2 고리 뒤쪽 가운데 바닥 (|y| < 24) / 이음 2-3 입술 바닥 (z < 15) 의 겹침을 더 길게 (mm)
 def scarf(p, dw, hy=36.9, tip=None):
     """고리 양 끝에서 SCARF 만큼, 속으로 들어가는 비탈보다 더 안쪽 덩어리 (테두리에서 뺄 자리 / dw = 틈 만큼 안쪽 = 고리 혀)."""
     c1 = BCUT[1]; x0, x1 = c1-RING12['a'], c1+RING12['b']; L = SCARF; o = []
@@ -328,7 +329,7 @@ def lid_shapes():
     return Lp, C, band, side
 def _outer(src=None): return man(max(trimesh.load(next((src or SRC).glob('01_*'))).split(only_watertight=False), key=lambda t: abs(t.volume)))
 def _ztop(m, x, y): return (m ^ box(x-.05, x+.05, y-.05, y+.05, 30, 200)).bounding_box()[5]      # 그 자리 가장 높은 z
-LIDSOLID = [(1., 15., 23., 35., 60., 73.), (157., 170., 16., 30., 76., 85.)] if LS else []      # 뚜껑 나사 받침 속을 꽉 채우는 자리 (x0, x1, |y| 안·밖, z0, z1). make_3mf 와 해석이 같이 씀
+LIDSOLID = [(3., 17., 23., 35., 60., 73.), (157., 170., 16., 30., 76., 85.)] if LS else []      # 뚜껑 나사 받침 속을 꽉 채우는 자리 (x0, x1, |y| 안·밖, z0, z1). make_3mf 와 해석이 같이 씀
 def lid_scr(p, outer=None):
     """배터리 뚜껑 나사 4개: [(x, y, 머리 윗면 z, 앉는 면 z)]. 축은 z 로 곧고, 비스듬한 지붕에서는 머리 자리를 낮은 쪽 가장자리에 맞춰 파서 머리가 겉으로 안 나옴."""
     outer = outer or _outer(); q = LID['sc']; o = []
@@ -351,7 +352,7 @@ def lid_body(p, plug_air, outer):
     top = loft(p, W-.5, x0, x1)      # 껍질 속으로 0.5 겹쳐 붙임 (면이 겹치지 않게). 뚜껑 자리 위는 마지막에 LC 로 잘림
     frame = (top-in_(lambda x: W+max(.01, min(L['ft'], x+12.8)), W+L['ft'])) ^ _pr(band, L['zin']-20)                                  # 테두리 판: 껍질 밑에 붙음 (자른 자리 밖 6 mm 보강 + 안쪽 4 mm 받침)
     if LS:      # 앞 나사 받침: 테두리를 x 로 서서히 (1:2) 두껍게, 옆으로는 고르게 (단차 없음)
-        from shapely.geometry import box as sb; x_, y_ = L['scr'][0]; e = L['sc'][7]; frame += (top-loft(p, lambda x: W+max(.01, min(e, e-(abs(x-x_)-4.37)/2.07)), x_-20, x_+20)) ^ _pr((Lp.buffer(3)-C.buffer(.031, join_style=1, quad_segs=12)) & (sb(x_-12.4, 12, x_+12.4, 99) | sb(x_-12.4, -99, x_+12.4, -12)), L['zin']-20)
+        from shapely.geometry import box as sb; x_, y_ = L['scr'][0]; e = L['sc'][7]; ef = e+.8; frame += (top-loft(p, lambda x: W+max(.01, min(ef, ef-(abs(x-x_)-4.37)/2.14)), x_-20, x_+20)) ^ _pr((Lp.buffer(3)-C.buffer(.031, join_style=1, quad_segs=12)) & (sb(x_-14.4, 12, x_+14.4, 99) | sb(x_-14.4, -99, x_+14.4, -12)), L['zin']-20)
         x_, y_ = L['scr'][1]; frame += (top-loft(p, lambda x: W+max(.01, min(e, L['ft']+(x-L['cb'])*.8)), x_-8, x_+7)) ^ _pr((sb(L['cb']+.02, 12, x_+6, 32) | sb(L['cb']+.02, -32, x_+6, -12)), L['zin']-20)      # 뒤 나사 받침: 스파 통 앞 45도 살까지 비탈로 이음
     co = (top-in_(lambda x: W+min(L['coam'][1], L['ft']+max(0, x-5.4)/2), W+L['coam'][1])) ^ _pr(side, L['coam'][2])                  # 세운 테두리 (옆, 깊이 8, z 68 위)
     b = plug_air.bounding_box(); sw = m3.Manifold.batch_hull([plug_air.translate([dx, dy, dz]) for dx in (0.0, BCUT[1]+10-b[0]) for dy, dz in ((0, 0), (.3, 0), (-.3, 0), (0, .3), (0, -.3))])
@@ -552,6 +553,7 @@ def fuselage(p, src):
     body += loft(p, 5.3, c3-5, c3, (c3, -1))-cyl((c3-9, 0, tz), (c3+9, 0, tz), 22.4)
     c2 = BCUT[2]; lid = box(200, 400, -47.6, 47.6, 52, 120)
     lip = (loft(p, W-0.3, c2-9, c2-0.05)+loft(p, 3.15, c2-2, c2+8))-loft(p, lambda x: W+min(2.15, max(-0.2, x-(c2-7.87))), c2-9.5, c2+9)
+    if FL23: lip += (loft(p, 3.15, c2+6, c2+8+FL23)-loft(p, W+2.15, c2+5, c2+9+FL23)) ^ box(c2+6, c2+8+FL23, -100, 100, -20, 15)
     lip = lip-neg-lid-add(HG, HG.translate([0, 0, -.3]), both((HG ^ box(200, 400, 0, 80, 0, 150)).translate([0, .3, 0])), box(c2, c2+9, -60, 60, J23['z']-LIPCUT, J23['z']+5))      # 12-24 뒤 뚜껑 테두리가 조각 3 에도 있어 그 자리 입술은 뺌
     body += rib23(p, *RIB23).simplify(.05)-add(neg, HC)      # 정리 = STL 반올림에서 안 닫히던 실금 없애기
     if PADS: body += (pads(p)-add(neg, HC, LC, tail, *bores, both(RC.body_cut()))-cool).simplify(.05)
@@ -563,10 +565,12 @@ def fuselage(p, src):
     c1 = BCUT[1]; w1, w3 = c1+RING12['b']+(.9 if SCARF else .4), c3-4.4      # 12-25 출력 파일 검사: 몸통이 이음 뒤 (1-2) / 앞 (3-4) 로 넓어져 고리 끝이 좁은 입구를 못 지나갔음 (모서리 0.72 mm) -> 넓어진 만큼 몸통 속에 살을 채워 고리 길이만큼 곧게 (접착 틈 0.15 그대로)
     body += ((loft(p, W-.5, c1, w1)-loft(p, W+.02, c1-1, w1+1, (c1, 1)))-LC-(box(c1-1, w1+1, -LID['hy'], LID['hy'], 60, 120) if Q4 else m3.Manifold()))+((loft(p, W-.5, w3, c3)-loft(p, W+.02, w3-1, c3+1, (c3, -1)))-tail)      # 0.02 = 면이 겹치지 않게 (고리도 그쪽은 0.02 더 안쪽)
     body += ((loft(p, W-.5, c3-TAILX, c3-8)-loft(p, lambda x: W+min(TAILTOP, max(.3, x-(c3-TAILX+1))), c3-TAILX-1, c3-7)) ^ box(c3-TAILX, c3-8, -24.6 if Q4 else -24, 24.6 if Q4 else 24, 50, 80))-tail      # 12-25: 꼬리관 통 바로 앞 지붕 (순간 하중 1.38): 꼬리가 아래로 휘청일 때 층 사이 당김. 안쪽으로 두껍게, 앞은 45도
+    if FL12: body += (loft(p, W-.5, w1-1, w1+FL12)-loft(p, W+.02, w1-2, w1+FL12+1, (c1, 1))) ^ box(w1-1, w1+FL12, -24.6, 24.6, -20, 20)
     P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
     P[1] = P[1]+lip
     col1 = collar(p, c1, RING12['a'], RING12['b'], 1, RING12['t'])-LC      # 바닥까지 한 바퀴 (끈 다리는 고리 위에 붙음)
     if SCARF: col1 = (loft(p, lambda x: 3.15+.02*(x > c1), c1-RING12['a'], c1+RING12['b'], (c1, 1))+scarf(p, .15, 36.2, .56*SCARF))-loft(p, 3.15+RING12['t'], c1-40, c1+40, (c1, 1))-LC      # 속은 한 번에 비움 (겹친 면이 안 생기게)
+    if FL12: e_ = c1+RING12['b']; col1 += (loft(p, 3.17, e_-1, e_+FL12, (c1, 1))-loft(p, 3.15+RING12['t'], e_-2, e_+FL12+1, (c1, 1))) ^ box(e_-1, e_+FL12, -24, 24, -20, 20)
     col2 = collar(p, c3, 4, 8, -1)-cyl((c3-10, 0, tz), (c3+9, 0, tz), 28.6)-tail      # 12-25: 꼬리관 통 자리를 고리 끝까지 비움 (뒤 4 mm 가 이어져 있어 통에 걸려 안 들어갔음)
     return [clean(m) for m in P], [clean(col1), clean(col2)], plug, seat
 
