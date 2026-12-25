@@ -11,7 +11,7 @@ from shapely.ops import unary_union
 from shapely import affinity
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, storage_items as SI
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DESK = pathlib.Path(os.path.expanduser('~'))/'Desktop'; OUTD = DESK/'출력_STL_보관통'
+DESK = pathlib.Path(os.path.expanduser('~'))/'Desktop'; OUTD = M.OUT.parent/'출력_STL_보관통'
 RHO = 1.24e-3                      # PLA g/mm3
 L, W, H = 1080.0, 735.0, 251.0     # 바깥
 DEP, RIB, CELL, BORD = 8.0, 1.0, 65.0, 1.6      # 판 두께 (격자 깊이), 리브 폭, 마름모 칸, 테두리

@@ -13,10 +13,10 @@ SERVO_AIL = dict(name='9 g 급 23x12x23 (문서 값, 상표 모름)', L=23.0, T=
 TOL = dict(u=.2, v=.1, ear=.2, w=.3)      # 한쪽 틈
 ROD_D = 1.5        # 막대 (강선)
 # ==== 자리 =====================================================================================================
-#   u0 = 서보 축 쪽 끝 / dir = 축 쪽 끝에서 반대쪽 끝으로 +1 뒤, -1 앞 / v0 = 서보 가운데 v / wb = 몸통 밑면 w / wc = 전선 칸 시작 w / hz = 팔 칸 높이 / t = 뚜껑 두께 / cov = 뚜껑 둘레 (u0, u1, w0, w1) / rh = 힌지에서 조종면 혼 구멍 / scr = M2 자리 (u, w)
-TAIL = dict(S=SERVO_TAIL, u0=64.3, dir=1, v0=0.0, wb=72.0, wc=56.0, hz=8.0, t=1.4, cov=(59.0, 94.0, 49.6, 112.5), rh=11.0, throw=30.0,
+#   u0 = 서보 축 쪽 끝 / dir = 축 쪽 끝에서 반대쪽 끝으로 +1 뒤, -1 앞 / v0 = 서보 가운데 v / wb = 몸통 밑면 w / wc = 전선 칸 시작 w / hz = 팔 칸 높이 / t = 뚜껑 두께 (1.0 = 벽 2줄) / cov = 뚜껑 둘레 (u0, u1, w0, w1) / rh = 힌지에서 조종면 혼 구멍 / scr = M2 자리 (u, w)
+TAIL = dict(S=SERVO_TAIL, u0=64.3, dir=1, v0=0.0, wb=72.0, wc=56.0, hz=8.0, t=1.0, cov=(59.0, 94.0, 49.6, 112.5), rh=11.0, throw=30.0,
             scr=((62.8, 52.6), (82.0, 52.6), (64.0, 109.0), (86.0, 109.0), (90.7, 76.5)))      # u = 앞전에서
-AILS = dict(S=SERVO_AIL, u0=263.0, dir=-1, v0=None, wb=584.0, wc=571.12, hz=11.0, t=1.8, cov=(231.5, 271.5, 564.6, 638.5), rh=16.0, throw=20.0,
+AILS = dict(S=SERVO_AIL, u0=263.0, dir=-1, v0=None, wb=584.0, wc=571.12, hz=11.0, t=1.0, cov=(231.5, 271.5, 564.6, 638.5), rh=16.0, throw=20.0,
             scr=((238.0, 567.8), (262.0, 567.8), (238.0, 634.5), (265.0, 634.5), (270.0, 589.0)))      # v0 는 밑면에서 계산
 PILOT, CLR = 1.7, 2.3      # M2 자작 나사 구멍 / 통과 구멍 (피토 덮개와 같음)
 # ==== 에일러론 경첩: 납작한 CA 경첩 (사는 것, parts.json 에 이미 있음) ==========================================
@@ -64,10 +64,10 @@ def bay(B, O, lead=None):
 def servo_grow(B):      # 뚜껑이 비켜야 할 자리 (몸통은 0.02 만: 뚜껑이 서보를 누름)
     S = B['S']; a, b = span(B); e0, e1 = earu(B); h = S['T']/2+.02; v0 = B['v0']; wt = wtop(B); e = TOL['ear']
     return M.add(box(a-.3, b+.3, v0-h, v0+h, B['wb']-S['bump'][2]-.3, wt+.3), box(e0-e, e1+e, v0-h, v0+h, wt-S['ear'][1]-S['ear'][2]-.4, wt-S['ear'][1]+.4))
-def horn(uH, vH, vs, rh, w0, w1, down):
-    """조종면과 한 몸인 혼. w0~w1 판, down = -1 이면 w 작은 쪽 (출력 아래) 을 45도로 받침, +1 이면 큰 쪽. uH, vH = 힌지 축, vs = 그 옆 밑면 v."""
-    r = 2.7; c = [(uH+r*math.cos(t), vH+rh+r*math.sin(t)) for t in np.linspace(0, 2*math.pi, 25)[:-1]]; base = [(uH+4.2, vH+1.), (uH+17., vH+1.)]; g = 1.25*(vH+rh+r-(vs-1.0))      # 1.25 = 앞으로도 나오므로 45도보다 조금 가파르게
-    we = w0-g if down < 0 else w1+g; lo = [(uH+4.2, vH+1.), (uH+17., vH+1.), (uH+4.2, vs-1.), (uH+14., vs-1.)]
+def horn(uH, vH, vs, rh, w0, w1, down, f=4.2):
+    """조종면과 한 몸인 혼. w0~w1 판, down = -1 이면 w 작은 쪽 (출력 아래) 을 45도로 받침, +1 이면 큰 쪽. uH, vH = 힌지 축, vs = 그 옆 밑면 v, f = 앞 모서리가 힌지에서 뒤로."""
+    r = 2.7; c = [(uH+r*math.cos(t), vH+rh+r*math.sin(t)) for t in np.linspace(0, 2*math.pi, 25)[:-1]]; base = [(uH+f, vH+1.), (uH+17., vH+1.)]; g = 1.25*(vH+rh+r-(vs-1.0))      # 1.25 = 앞으로도 나오므로 45도보다 조금 가파르게
+    we = w0-g if down < 0 else w1+g; lo = [(uH+f, vH+1.), (uH+17., vH+1.), (uH+f, vs-1.), (uH+14., vs-1.)]
     foot = ext(c+base, *((w0, w0+.01) if down < 0 else (w1-.01, w1)))
     return M.add(ext(c+base, w0, w1), M.hull(foot, ext(lo, we, we+.01)))-wcyl(uH, vH+rh, w0-30, w1+30, ROD_D+.2)
 # ==== 꼬리 ====================================================================================================
@@ -101,15 +101,21 @@ def _flat(y, s, a, b, W, t, tip=False):      # 축에서 s 쪽으로 a~b, 폭 W,
     return m3.Manifold.hull_points([(x+s*u, yy, z+k) for yy in (y-W/2, y+W/2) for x, z in [axis(yy)] for u in (a, b) for k in (-t/2, t/2)]+([(axis(yy)[0]+s*u, yy, axis(yy)[1]) for yy in (y-W/2-t/2-.05, y+W/2+t/2+.05) for u in (a, b)] if tip else []))
 def hinge_slots(s): H = HINGE; return M.add(*[_flat(y, s, -2, H['L']/2+H['gapL'], H['W']+H['gapW'], H['t']+H['gapT'], True) for y in H['y']])      # s = -1 날개 쪽, +1 에일러론 쪽
 def hinges(s): H = HINGE; return M.add(*[_flat(y, s, 0, H['L']/2, H['W'], H['t']) for y in H['y']])      # 산 경첩 (검사용)
-def ail_horn(): B, _ = ailB(); w = wrod(B)-ROD_D/2-.4; x, z = axis(w); return horn(x, -z, -z+5.6, B['rh'], w-3., w, -1).transform(L2W)      # 45도 받침은 안쪽 (y -) → 안쪽 조각은 안쪽 끝이 바닥
+def ail_horn(): B, _ = ailB(); w = wrod(B)-ROD_D/2-.4; x, z = axis(w); return horn(x, -z, -z+5.6, B['rh'], w-3., w, -1, 5.4).transform(L2W)      # 45도 받침은 안쪽 (y -) → 안쪽 조각은 안쪽 끝이 바닥
 # ==== 3mf 부분 보강 ============================================================================================
 _f = lambda n: dict(sparse_infill_density=f'{n}%'); _S = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag')
-def _hm(s, y0, y1): return [(f'경첩 홈 둘레 {k+1}', box(*sorted((axis(y)[0]-s, axis(y)[0]+s*16)), y-14, y+14, axis(y)[1]-4, axis(y)[1]+4), _f(40)) for k, y in enumerate(HINGE['y']) if y0 < y < y1]
+# 12-25 가볍게: 하중은 88 km/h 에서 막대 7~8 N, 경첩 하나 2~3 N (보고서 22절) 이라 꽉 채움은 혼 판 (3 mm) 과 나사 둘레만. 벽 수는 바꾸지 말 것 (슬라이서가 그 상자를 따로 둘러 겉껍질이 끊김)
+def _hm(s, y0, y1): return [(f'경첩 홈 둘레 {k+1}', box(*sorted((axis(y)[0]-s, axis(y)[0]+s*15)), y-12.5, y+12.5, axis(y)[1]-3, axis(y)[1]+3), _f(15)) for k, y in enumerate(HINGE['y']) if y0 < y < y1]
+def _seat(B): e0, e1 = earu(B); h = B['S']['T']/2; return box(e0-4, e1+4, B['v0']-h-6, B['v0']+h+20, B['wb']-3, wtop(B)+3)      # 서보 몸통·귀 둘레
+def _scr(B, O): return M.add(*[vcyl(u, w, vsurf(O, u, w)-B['t']-7, vsurf(O, u, w)-B['t']+.5, 6.) for u, w in B['scr']])      # M2 나사 둘레 Ø6
+def _horn(x0, x1, v0, v1, w): return [('혼 판 (꽉 채움)', box(x0, x1, v0, v1, w-3.2, w+1), _S), ('혼 받침', box(x0, x1, v0, v1, w-28, w-3.2), _f(12))]
 def mods_wing(i):      # 날개 좌표 (오른쪽), i = 조각 4 / 5
-    c0, c1, d0, d1 = AILS['cov']; return _hm(-1, *((560, 780) if i == 4 else (780, 1000)))+([('에일러론 서보 칸 둘레', box(c0-4, c1+4, d0-3, d1+4, 50, 86), _f(25))] if i == 4 else [])
+    o = _hm(-1, *((560, 780) if i == 4 else (780, 1000)))
+    if i == 4: B, O = ailB(); o += [('에일러론 서보 둘레', _seat(B).transform(L2W), _f(12)), ('뚜껑 나사 둘레', _scr(B, O).transform(L2W), _S)]
+    return o
 def mods_ail(n):
     y = M.AIL['y']; o = _hm(1, *((0, y) if n == '안쪽' else (y, 2000)))
-    if n == '안쪽': w = wrod(ailB()[0]); x, z = axis(w); o.append(('혼 (꽉 채움)', box(x-4, x+19, w-28, w+1, z-30, z+3), _S))
+    if n == '안쪽': w = wrod(ailB()[0]); x, z = axis(w); o += [(a, m.transform(L2W), c) for a, m, c in _horn(x-4, x+19, -z+1, -z+30, w)]
     return o
-def mods_panel(): c = tailB()['cov']; return [('서보 칸 둘레 (채움만 40 %)', box(c[0]-1, c[1]+3, -20, 20, 69.9, c[3]+3), _f(40))]      # 벽 수는 바꾸지 말 것: 슬라이서가 이 상자를 따로 둘러 겉껍질이 끊김 (12-25 G-code 로 봄)
-def mods_rudder(): import vtail as V; w = wrod(tailB()); return [('혼 (꽉 채움)', box(V.XH-5, V.XH+19, -1, 30, w-20, w+1), _S)]
+def mods_panel(): B = tailB(); return [('서보 둘레', _seat(B), _f(15)), ('뚜껑 나사 둘레', _scr(B, tail_O()), _S)]
+def mods_rudder(): import vtail as V; return _horn(V.XH-5, V.XH+19, 1, 30, wrod(tailB()))

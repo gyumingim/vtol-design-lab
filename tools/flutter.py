@@ -71,10 +71,12 @@ def boom_items():
 def fus():      # 몸통 반쪽 (꼬리 포함) 무게, 무게중심, 관성
     q = [(i['m']/2e3, (i['x']-NOSE)/1e3) for i in IT if not BOOM.search(i['n']) and not WING.search(i['n'])]; m = sum(a for a, _ in q); x = sum(a*b for a, b in q)/m; return m, x, sum(a*(b-x)**2 for a, b in q)+m*.03**2
 RIGID, TIPS = boom_items(); FUS = fus()
-WM = [(.041, .1935, .1147), (.1935, .3693, .1299), (.3693, .56, .1198), (.56, .78, .1088), (.78, 1., .1038)]      # weights_2m.json
+_W = json.loads((ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8')); _P = lambda k: _W['parts'][k][0]/2e3; _R = lambda k: sum(v for n, v in _W['raw'].items() if n.startswith(k))/2e3      # 한쪽 kg
+WM = [(a, b, _P(f'날개 {i+1} ×2')) for i, (a, b) in enumerate(((.041, .1935), (.1935, .3693), (.3693, .56), (.56, .78), (.78, 1.)))]
+_B = json.loads((ROOT/'results_2m/surf_balance.json').read_text(encoding='utf8'))['조종면']; _m = lambda n, k: sum(_B[f'{n} {s}'][k] for s in ('오른쪽', '왼쪽'))/2e3; AB, RB = [(_m(n, '무게_g'), _m(n, '경첩뒤_무게중심_mm'), _m(n, '무게중심둘레_회전반지름_mm')) for n in ('에일러론', '러더베이터')]      # 12-25 조종면: G-code 에서 잰 kg, m, m (surf_balance.py). 예전은 무게중심을 넓게 가정 (에일러론 19~28, 러더 13~18 mm)
 SECF, SECA = (3829., 421., .47, .289), (3488., 328., .39, .215)      # 온 단면 / 에일러론 앞 단면: 넓이 mm2, 둘레 mm, 껍질 무게중심 /c, 회전 반지름 /c
 WR = dict(E카본=(60, 100), G껍질=(.6, 1.3), 벽두께=(.42, .55), 구멍깎임=(.6, 1.), Exy껍질=(1.8, 3.2), 껍질굽힘몫=(.2, 1.), 탄성축=(.20, .40), 뿌리비틀림스프링=(300, 5000), 스파이음스프링=(200, 3000),
-          붐관절스프링=(400, 5000), 에일러론스프링=(1.0, 8.0), 양력기울기=(.8, 1.), 감쇠=(.005, .02), 에일러론무게중심=(.019, .028), 붐무게=(.95, 1.1))
+          붐관절스프링=(400, 5000), 에일러론스프링=(1.0, 8.0), 양력기울기=(.8, 1.), 감쇠=(.005, .02), 에일러론무게중심=(round(AB[1]-.0015, 4), round(AB[1]+.0025, 4)), 붐무게=(.95, 1.1))
 UN = dict(E카본='GPa', G껍질='GPa', 벽두께='mm', Exy껍질='GPa', 탄성축='시위 비', 뿌리비틀림스프링='N·m/rad', 스파이음스프링='N·m/rad (Ø12 관 기준, 봉 지름^4 비례)', 붐관절스프링='N·m/rad', 에일러론스프링='N·m/rad', 에일러론무게중심='m (경첩 뒤)', 감쇠='임계 비')
 LOG = {'뿌리비틀림스프링', '스파이음스프링', '붐관절스프링', '에일러론스프링', '판굽힘스프링', '판비틀림스프링', '러더스프링', '몸통굽힘스프링', '몸통비틀림스프링'}
 def wing(p, spar=(12., 10.), bc='고정', walls=1, freeB=False, yA=(.56, .98), balance=0., V=None, ballast_in=None):
@@ -89,7 +91,7 @@ def wing(p, spar=(12., 10.), bc='고정', walls=1, freeB=False, yA=(.56, .98), b
     # 무게
     for (a, b, m) in WM: _, _, xc, k = SECA if a >= .56 else SECF; B.dist(a, b, m*(1 if walls == 1 else 1+.75*(walls-1)), xc*C-ea, k*C)
     tube = lambda D, d, L: PI/4*(D*D-d*d)*L*1.55e-3
-    B.dist(.0, .405, tube(20, 18, .405), X(XS/1e3), .007); B.dist(.409, .905, tube(D, d, .496), X(XS/1e3), .004); B.dist(.305, .505, .0424*(d/10)**2, X(XS/1e3), .003, 4); B.dist(.05, .35, .017, X(.21), .01, 4); B.dist(.75, .79, .0236, X(.275), .01, 2)      # Al 봉, 전선, 에일러론 서보
+    B.dist(.0, .405, tube(20, 18, .405), X(XS/1e3), .007); B.dist(.409, .905, tube(D, d, .496), X(XS/1e3), .004); B.dist(.305, .505, .0424*(d/10)**2, X(XS/1e3), .003, 4); B.dist(.05, .35, .017, X(.21), .01, 4); B.dist(.57, .635, .0236+_R('43_'), X(.2515), .01, 2)      # Al 봉, 전선, 에일러론 서보
     wb, tb = B.rows(.3525); kb = p['붐무게']
     for n, m, x in RIGID: S.m(m*kb, wb+X(x)*tb, .02*tb); 
     S.m(.0939, .25*tb)      # 붐관 길이 870 의 관성
@@ -98,7 +100,7 @@ def wing(p, spar=(12., 10.), bc='고정', walls=1, freeB=False, yA=(.56, .98), b
         u = np.zeros(S.n); u[i] = 1; S.k(1/(L**3/3/EIb+Lj**2/p['붐관절스프링']), u)
         for n, m, x in TIPS:
             if (x > .2) == (sg > 0): S.m(m*kb, wb+X(x)*tb+u)
-    ma, rc, kc = .0412, p['에일러론무게중심'], .0147; ys = np.linspace(.57, .97, 9); hinge = .75*C-ea
+    ma, rc, kc = AB[0], p['에일러론무게중심'], AB[2]; ys = np.linspace(.57, .97, 9); hinge = .75*C-ea
     if balance: bal = ma*rc*balance/.02; [S.m(bal/9, B.rows(yy)[0]+(hinge-.02)*B.rows(yy)[1]-.02*np.eye(S.n)[ib]) for yy in ys]
     surf(B, ys, hinge, ma, rc, kc, ib, *yA); r = np.eye(S.n)[ib]; S.k(1e-3 if freeB else p['에일러론스프링'], r)
     # 경계
@@ -115,7 +117,7 @@ def wing(p, spar=(12., 10.), bc='고정', walls=1, freeB=False, yA=(.56, .98), b
     A = aero(H@T, dy, strip3(2*p['탄성축']-1, .5, C/2, p['양력기울기'])); red = lambda M: T.T@M@T; reg = 1e-9*np.eye(len(keep))
     return sweep(red(S.M)+reg, red(S.K), A, C/2, VG if V is None else V, p['감쇠'], None if extra is None else [red(x) for x in extra], wmin=2*PI*2)
 TR = dict(E카본=(60, 100), G관=(3., 7.), G껍질=(.6, 1.3), 벽두께=(.42, .55), 구멍깎임=(.5, 1.), Exy껍질=(1.8, 3.2), 껍질굽힘몫=(.3, 1.), 탄성축=(.28, .42), 판굽힘스프링=(80, 1200), 판비틀림스프링=(50, 900),
-          러더스프링=(.7, 4.), 몸통굽힘스프링=(500, 4000), 몸통비틀림스프링=(150, 2000), 양력기울기=(.75, 1.), 감쇠=(.005, .02), 러더무게중심=(.013, .018))
+          러더스프링=(.7, 4.), 몸통굽힘스프링=(500, 4000), 몸통비틀림스프링=(150, 2000), 양력기울기=(.75, 1.), 감쇠=(.005, .02), 러더무게중심=(round(RB[1]-.0015, 4), round(RB[1]+.0025, 4)))
 UN.update(G관='GPa', 판굽힘스프링='N·m/rad', 판비틀림스프링='N·m/rad', 러더스프링='N·m/rad', 몸통굽힘스프링='N·m/rad', 몸통비틀림스프링='N·m/rad', 러더무게중심='m (경첩 뒤)')
 def tail(p, bc='판만', walls=1, freeB=False, balance=0., tube=(22., 20.), V=None):
     c, s0, s1, XL = .14, .04, .34, .85; y = np.linspace(s0, s1, 10); ea = p['탄성축']*c; B = Beam(y, 5); S = B.S; ib, iz, ith, iph = B.ex, B.ex+1, B.ex+2, B.ex+3; tw = p['벽두께']*1e-3*(1 if walls == 1 else walls-.1)
@@ -133,8 +135,8 @@ def tail(p, bc='판만', walls=1, freeB=False, balance=0., tube=(22., 20.), V=No
     def lump(s, m, x, k):      # x = 페이지 m
         w, t = B.rows(s); n, tt, a = rig(x, s); S.m(m, w+(x-XL-ea)*t-n, tt, k*(t+a))
     def dist(a, b, m, x, k, n=8): [lump(q, m/n, x, k) for q in a+(np.arange(n)+.5)/n*(b-a)]
-    f = 1 if walls == 1 else 1+.7*(walls-1); dist(.04, .19, .0499*f, .899, .027); dist(.19, .34, .0324*f, .899, .027); dist(.04, .24, .0088, .892, .003); lump(.07, .008+.0025, .9228, .006); dist(.045, .335, .0052, .948, .001)
-    mr, rc, kc = .02375*f, p['러더무게중심'], .0118; ss = .0415+(np.arange(10)+.5)/10*.2985
+    f = 1 if walls == 1 else 1+.7*(walls-1); dist(.04, .19, sum(v for n, v in _W['raw'].items() if n.startswith('12_') and '1of2' in n)/2e3*f+_R('44_'), .899, .027); dist(.19, .34, sum(v for n, v in _W['raw'].items() if n.startswith('12_') and '2of2' in n)/2e3*f, .899, .027); dist(.04, .24, .0088, .892, .003); lump(.080, .008+.0025, .926, .006); dist(.045, .335, .0052, .948, .001)
+    mr, rc, kc = RB[0]*f, p['러더무게중심'], RB[2]; ss = .0415+(np.arange(10)+.5)/10*.2985
     for s in ss:
         w, t = B.rows(s); n, tt, a = rig(.948+rc, s); S.m(mr/10, w+(.948+rc-XL-ea)*t+rc*e_[ib]-n, tt, kc*(t+a+e_[ib]))
         if balance: n, tt, a = rig(.930, s); S.m(mr*rc*balance/.018/10, w+(.930-XL-ea)*t-.018*e_[ib]-n, tt)
@@ -198,7 +200,7 @@ def main():
     for bc in ('대칭', '반대칭'): do(f'V꼬리 러더베이터 서보 끊김·유격 {bc}', tail, TR, a.n//2, bc=bc, freeB=True); do(f'V꼬리 러더베이터 끊김 + 무게 맞춤 100 % {bc}', tail, TR, a.n//2, bc=bc, freeB=True, balance=1.)
     for bc in ('대칭자유', '반대칭'): do(f'날개 벽 2줄 {bc}', wing, WR, a.n//2, spar=s0, bc=bc, walls=2)
     KB = []      # 조종면 스프링 (서보 + 막대 + 조종면 비틀림) 이 얼마면 되나
-    for nm, fn, R0, key, I0, bcs in (('에일러론', wing, WR, '에일러론스프링', .0412*(.0235**2+.0147**2), ('대칭자유', '반대칭')), ('러더베이터', tail, TR, '러더스프링', .02375*(.0155**2+.0118**2), ('대칭', '반대칭'))):
+    for nm, fn, R0, key, I0, bcs in (('에일러론', wing, WR, '에일러론스프링', AB[0]*(AB[1]**2+AB[2]**2), ('대칭자유', '반대칭')), ('러더베이터', tail, TR, '러더스프링', RB[0]*(RB[1]**2+RB[2]**2), ('대칭', '반대칭'))):
         for k in (.25, .5, 1., 1.5, 2., 3., 4., 6., 8.):
             q = [summ(fn, R0, a.n//3, sens=False, fix={key: k}, bc=b, **({'spar': s0} if fn is wing else {})) for b in bcs]; lo = lambda w: min((x['플러터_kmh'][w] or CAP) for x in q)
             KB.append(dict(조종면=nm, 스프링_Nm_rad=k, 조종면만_진동수Hz=round(float(np.sqrt(k/I0)/2/PI), 0), 가장낮음_kmh=lo('가장낮음'), p5_kmh=lo('p5'), 가운데_kmh=lo('가운데'))); print(KB[-1], f'{time.time()-t0:.0f}s', flush=True)
@@ -214,7 +216,7 @@ def main():
         모형=__doc__, 최고속도_가정_kmh=VMAX, 최고속도_까닭='꼬리·몸통 강도 셈에 쓴 100 km/h. 순항 69 의 1.45배, 실속 53. 보고서 권고 (처음 90 넘기지 말 것) 보다 위', 여유=MARGIN, 필요_kmh=need, 검산=ver, 고른스파=ch, 입력범위={'날개': WR, 'V꼬리': TR, '단위': UN, '까닭': '스프링·감쇠·조종면 스프링은 잰 값이 없어 넓게 잡은 가정. 탄성축 = 스파 자리 (0.195) 와 껍질 상자 가운데 사이. G껍질 = PLA 층 사이·층 안'},
         무게입력=dict(출처='results_2m/cg_2m.json, weights_2m.json', 몸통반쪽_kg_x_I=FUS, 붐허브쪽_kg=sum(q[1] for q in RIGID), 모터팔끝_kg=sum(q[1] for q in TIPS)), 결과=R, 조종면스프링=KB, 감쇠영향=SK, 판정=ok, 발산_가장낮음_kmh=min(dv),
         고칠것=dict(꼭='서보 → 조종면 연결을 유격 없이 단단하게. 에일러론 2 N·m/rad 넘게 (서보를 켜고 뒷전 가운데를 200 g 으로 밀어 2.5 mm 안쪽), 러더베이터 1.5 넘게 (200 g 에 2.3 mm 안쪽). 1.0 이 겨우 되는 값이라 여유를 둠', 유격='뒷전에서 0.5 mm 안쪽 권고 (경험 값, 계산 아님)',
-        무게맞춤='서보가 끊겨도 버티게 하려면 100 %% 무게 맞춤: 에일러론 한쪽 약 %.0f g (경첩 앞 20 mm), 러더베이터 판마다 약 %.0f g (경첩 앞 18 mm). 꼬리가 무거워져 앞 무게추도 늘어남 → 지금은 권하지 않음' % (41.2*.0235/.020, 23.75*.0155/.018),
+        무게맞춤='서보가 끊겨도 버티게 하려면 100 %% 무게 맞춤: 에일러론 한쪽 약 %.0f g (경첩 앞 20 mm), 러더베이터 판마다 약 %.0f g (경첩 앞 18 mm). 꼬리가 무거워져 앞 무게추도 늘어남 → 지금은 권하지 않음' % (AB[0]*AB[1]/.020*1e3, RB[0]*RB[1]/.018*1e3),
         속도='땅 시험 전 90 km/h, 최고 100 km/h', 여유더='날개 벽 2줄 (비틀림 강성 약 2배) 은 여유를 늘리지만 필수 아님. 바깥 스파를 굵게 해도 떨림 속도는 거의 그대로'),
         판정스파=s0, 발산_주의='발산은 날개 뿌리 고정·꼬리 모든 경우에서 셈. 자유 경계 (대칭·반대칭) 의 날개는 따로 안 셈', 경계_주의="'고정' = 몸통이 한없이 무겁다고 본 참고값 (나는 상태 아님). 판정은 대칭자유·반대칭으로 함", 땅시험=fr)
     cv = lambda o: o.item() if hasattr(o, 'item') else str(o); clean = lambda o: {str(k): clean(v) for k, v in o.items()} if isinstance(o, dict) else [clean(v) for v in o] if isinstance(o, (list, tuple)) else (round(float(o), 4) if isinstance(o, (float, np.floating)) else o)

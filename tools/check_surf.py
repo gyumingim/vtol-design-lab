@@ -23,11 +23,11 @@ def run_one(ok, R, nm, B, fixed, surf, cover, hard, p0, p1, wB, wire, step=1.0):
     ok(f'{nm} 서보 ({B["S"]["name"]}) 진짜 모양 ↔ 판·뚜껑 겹침 0', vol(sv, st) < E, f'{vol(sv, st):.4f} mm3, 뚜껑까지 {sv.min_gap(cover, 3):.2f}, 판까지 {sv.min_gap(fixed, 3):.2f} mm')
     ok(f'{nm} 서보·선 ↔ 관·봉 겹침 0', vol(M.add(sv, wire), hard) < E, f'관까지 {sv.min_gap(hard, 9):.2f} mm'); ok(f'{nm} 선이 서보에서 플러그까지 (판·뚜껑 겹침 0)', vol(wire, st) < E, f'{vol(wire, st):.4f}')
     ok(f'{nm} 뚜껑 ↔ 판 겹침 0', vol(cover, fixed) < E, f'{vol(cover, fixed):.4f}')
-    T = []; worst = dict(면_고정=0., 팔=0., 막대=0.); gap = dict(면_고정=9., 팔=9., 막대=9.)
+    T = []; worst = dict(면_고정=0., 팔=0., 막대=0., 면_봉=0.); gap = dict(면_고정=9., 팔=9., 막대=9., 면_봉=9.)
     for d in np.arange(-lim, lim+.01, step):
         th, a, b, ratio, L = link(B, uH, vH, d); sf = rot(surf, d, p0, p1); ar = S.arm_solid(B, th); rd = rod(B, a, b, wA+S.ROD_D/2, wB+S.ROD_D/2)+keeper(B, a); allst = M.add(st, sv, hard, wire); T.append((float(d), round(float(th), 2), round(float(ratio), 3)))
-        for key, q, o in (('면_고정', sf, M.add(st, sv, hard)), ('팔', ar, M.add(st, hard, wire, sf)), ('막대', rd, M.add(allst, sf))): worst[key] = max(worst[key], vol(q, o)); gap[key] = min(gap[key], q.min_gap(o, 9) if int(round(d)) % 5 == 0 else 9.)
-    ok(f'{nm} ±{lim:.0f}도 (1도씩) 조종면 ↔ 판·뚜껑·서보·관 겹침 0', worst['면_고정'] < E, f"{worst['면_고정']:.4f} mm3, 가장 가까운 틈 {gap['면_고정']:.2f}")
+        for key, q, o in (('면_고정', sf, M.add(st, sv)), ('팔', ar, M.add(st, hard, wire, sf)), ('막대', rd, M.add(allst, sf)), ('면_봉', sf, hard)): worst[key] = max(worst[key], vol(q, o)); gap[key] = min(gap[key], q.min_gap(o, 9) if int(round(d)) % 5 == 0 else 9.)
+    ok(f'{nm} ±{lim:.0f}도 (1도씩) 조종면 ↔ 판·뚜껑·서보 겹침 0, 틈 0.4 넘음', worst['면_고정'] < E and gap['면_고정'] > .4, f"{worst['면_고정']:.4f} mm3, 가장 가까운 틈 {gap['면_고정']:.2f}"); ok(f'{nm} ±{lim:.0f}도 조종면 ↔ 힌지 봉·관 겹침 0 (봉 구멍 놂)', worst['면_봉'] < E, f"{worst['면_봉']:.4f} mm3, 틈 {gap['면_봉']:.2f}")
     ok(f'{nm} ±{lim:.0f}도 팔 ↔ 모두 겹침 0', worst['팔'] < E, f"{worst['팔']:.4f} mm3, 틈 {gap['팔']:.2f}"); ok(f'{nm} ±{lim:.0f}도 막대 ↔ 모두 겹침 0 (혼·팔 구멍 놂 0.1)', worst['막대'] < E, f"{worst['막대']:.4f} mm3, 틈 {gap['막대']:.2f}")
     am = max(abs(t[1]) for t in T); ok(f'{nm} 팔 각이 서보 ±60도 안 (55 아래)', am < 55, f'최대 {am:.1f}도, 막대 길이 (구멍 ~ 구멍) {L:.1f} mm'); R[nm+' 링크'] = dict(막대_mm=round(float(L), 1), 각도표=[t for t in T if abs(t[0]) % 10 == 0], 틈={k_: round(float(v), 2) for k_, v in gap.items()})
     # 넣고 빼기: 뚜껑을 떼고 서보 + 팔 (중립) 을 밑면 쪽으로 곧게 40 mm

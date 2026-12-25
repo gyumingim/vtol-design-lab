@@ -37,9 +37,9 @@ def new(a, d, W, cfg):
     a.append(dict(n=f'V 판 맞춤 봉 Ø4 × {c1:.0f} mm ×2', m=2*tube(4, 0, c1), x=hx('V 판 맞춤'), src='계산'))
     a.append(dict(n='V 판 접시머리 M3×12 ×2 + 인서트 M3×5.7 ×2', m=2*(1.0+0.5), x=VTL.XL+V['scr'][0]-N, src='추정'))
     a.append(dict(n='V 꼬리 서보 플러그 하우징 2쌍 (JR)', m=2*1.5, x=VTL.XL+V['conX']*V['c']-N, src='추정'))
-    rep(a, '^힌지 봉', n=f'힌지 봉 Ø3 × {c2:.0f} mm ×2 + 혼·푸시로드', m=2*tube(3, 0, c2)+4, x=VTL.XH-N, src='계산 + 혼 4 g 추정')
+    rep(a, '^힌지 봉', n=f'힌지 봉 Ø3 × {c2:.0f} mm ×2 + 서보 팔·막대·M2 나사 10', m=2*tube(3, 0, c2)+4+2, x=VTL.XH-N, src='계산 + 팔·막대·나사 6 g 추정')
     sw = V['srv']; rep(a, '^꼬리 서보 KST', x=VTL.XL+V['srvP'][1]*V['c']+sw[2]/2-N); rep(a, '^꼬리 서보 선', n='꼬리 서보 선 연장 (꼬리관 속 + 블록)', m=8+(xT-915+d['xTE']-915)*.02, x=(d['x0B']+xT)/2+20-N)
-    rep(a, '^에일러론 서보', m=40+2*133*.012+4, n='에일러론 서보 ×2 + 막대·혼·경첩·선 (선 길어짐)', src='추정'); rep(a, '^조각 맞춤 봉', m=4.1*cfg.get('rods', 18)/12, n=f"조각 맞춤 봉 Ø3×30 ×{cfg.get('rods', 18)}"); rep(a, '^에폭시', m=32)
+    rep(a, '^에일러론 서보', m=40+2*133*.012+4+2, x=322., n='에일러론 서보 ×2 + 팔·막대·경첩 8·M2 나사 10·선 (선 길어짐)', src='추정'); rep(a, '^조각 맞춤 봉', m=4.1*cfg.get('rods', 18)/12, n=f"조각 맞춤 봉 Ø3×30 ×{cfg.get('rods', 18)}"); rep(a, '^에폭시', m=32)
     for pat, x in cfg.get('move', {}).items():
         for q in C.find(a, pat): q['x'] = x
     if cfg.get('nose'): a.append(dict(n=cfg.get('noseN', '코 무게추'), m=cfg['nose'], x=cfg.get('noseX', 60), src='계산'))

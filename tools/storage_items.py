@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = ROOT/'results_2m/_storage_cache'
 # 12-24 출력 부품마다 어느 묶음에 들어 있나 (STL 앞 두 자리). 새 부품이 생기면 여기에 안 적힌 채로는 못 지나감 (전에 06 타공판이 빠져 받침 2 와 겹쳤음)
 WHERE = {'01': '몸통', '06': '몸통', '10': '몸통', '11': '몸통', '19': '몸통', '22': '몸통', '28몸통': '몸통', '29': '몸통', '30': '몸통', '31': '몸통', '32': '몸통', '33': '몸통',
-         '02': '날개', '03': '날개', '20': '날개', '24': '날개', '26': '날개', '27': '날개', '28날개': '날개', '07': '다리', '08': '다리', '36': '다리', '38': '다리', '12': 'V판', '13': 'V판',
+         '02': '날개', '03': '날개', '20': '날개', '24': '날개', '26': '날개', '27': '날개', '28날개': '날개', '07': '다리', '08': '다리', '36': '다리', '38': '다리', '12': 'V판', '13': 'V판', '43': '날개', '44': 'V판',
          '21': '스파 속에 붙음 (관 끝 밖으로 안 나옴)', '04': '빼기용 (출력 안 함)', '23': '시험대', '40': '시험 조각', '41': '재료 시편', '34': '짐판: 짐 달 때만, 떼어 따로 둠 (통에 자리 없음)'}
 def key_of(name): k = name[:2]; return k if k != '28' else '28몸통' if '몸통' in name else '28날개'
 def coverage(used):
@@ -16,7 +16,7 @@ def coverage(used):
     return bad+[f'{k} 가 {WHERE[k]} 묶음 도형에 빠짐' for k in ks if WHERE.get(k) in used and k not in used[WHERE[k]]]
 def stamp():
     h = hashlib.sha1(); here = pathlib.Path(__file__).parent
-    for f in [*sorted(M.OUT.glob('*.stl')), *(here/n for n in ('storage_items.py', 'make_v3.py', 'legs2.py', 'fold.py', 'make_boom_mounts.py', 'pitot.py', 'vtail.py', 'nose_mount.py', 'rootconn.py'))]: h.update(f.read_bytes())
+    for f in [*sorted(M.OUT.glob('*.stl')), *(here/n for n in ('storage_items.py', 'make_v3.py', 'legs2.py', 'fold.py', 'make_boom_mounts.py', 'pitot.py', 'vtail.py', 'nose_mount.py', 'rootconn.py', 'surf.py'))]: h.update(f.read_bytes())
     return h.hexdigest()
 def ld(g): return M.man(trimesh.load(next(iter(sorted(M.OUT.glob(g))))))
 def build():
@@ -25,7 +25,7 @@ def build():
     esc = M.add(BM.esc(p, 0, BM.ESC_LONG), BM.esc(p, 1, BM.ESC_LONG)); col = M.add(*D['collars'].values())
     st = M.add(*[F.still(p, k)+F.cx(p, *F.tubes(p, k)[0], 25) for k in (0, 1)])
     arms = [F.turn(p, k, M.add(F.cx(p, *F.tubes(p, k)[1], 25), F.half(p, k), F.motor(p, k), F.ring(p, k, 36)), 90) for k in (0, 1)]
-    import rootconn as RC; at = trimesh.load(next(M.SRC.glob('03_에일러론_오른쪽*'))); at.merge_vertices(); at.fix_normals(); ail = M.man(at); con = RC.holder_wing()+RC.male()      # 12-24 에일러론·뿌리 커넥터도 (전에는 빠졌음)
+    import rootconn as RC, surf as SF; arm = lambda B: M.add(SF.arm_solid(B), SF.wcyl(SF.ushaft(B), B['v0']+B['S']['r'], SF.wtop(B), SF.wrod(B)+1, 4)); ail = M.add(*M.aileron(M.SRC), SF.wing_bay()[1], arm(SF.ailB()[0]).transform(SF.L2W)); con = RC.holder_wing()+RC.male()      # 12-24 에일러론·뿌리 커넥터도 (전에는 빠졌음). 12-25 혼·뚜껑·서보 팔 포함
     out['wingR'] = M.add(wing, ail, con, kit, D['block'], esc, col, st, *arms)
     out['wingL'] = M.mir(M.add(wing, ail, con, D['block'], esc, col, st, *arms))       # 왼쪽 = 거울 (피토 없음)
     FP, COL, plug, _ = M.fuselage(p, M.SRC); V = VTL.VT
@@ -37,9 +37,9 @@ def build():
     cr = M.add(*M.clamp()); rc = RC.holder_body()+RC.female(); B = {'01': M.add(*FP, *COL), '06': plate, '10': M.rear_lid(p, M.SRC), '11': VTL.block(), '19': plug, '22': cr+M.mir(cr), '28몸통': rc+M.mir(rc), '29': M.battery_lid(p),
          '30': M.add(*M.strap_legs(p)), '31': M.add(*M.battery_stop(p)), '32': mot, '33': mot, '관': tube}
     out['body'] = M.add(*B.values())
-    bad = coverage({'몸통': set(B), '날개': {'02', '03', '20', '24', '26', '27', '28날개'}, '다리': {'07', '08', '36', '38'}, 'V판': {'12', '13'}}); assert not bad, bad
+    bad = coverage({'몸통': set(B), '날개': {'02', '03', '20', '24', '26', '27', '28날개', '43'}, '다리': {'07', '08', '36', '38'}, 'V판': {'12', '13', '44'}}); assert not bad, bad
     VP = VTL.parts(); s = 1; Ti = np.linalg.inv(np.r_[VTL.T(1), [[0, 0, 0, 1]]])[:3]
-    out['vpanel'] = M.add(VP['V 판 오른쪽 고정 뿌리'], VP['V 판 오른쪽 고정 끝'], VP['러더베이터 오른쪽 뿌리'], VP['러더베이터 오른쪽 끝'], *VTL.hard(1).values()).transform(Ti)
+    out['vpanel'] = M.add(VP['V 판 오른쪽 고정 뿌리'], VP['V 판 오른쪽 고정 끝'], VP['러더베이터 오른쪽 뿌리'], VP['러더베이터 오른쪽 끝'], *VTL.hard(1).values()).transform(Ti)+SF.tail_bay()[1]+arm(SF.tailB())
     CACHE.mkdir(exist_ok=True)
     for k, m in out.items(): M.tm(m).export(CACHE/f'{k}.stl')
     (CACHE/'stamp.txt').write_text(stamp()); return out
