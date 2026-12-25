@@ -1,7 +1,7 @@
 """격자 유한요소 (유한 칸 방법, 12-24): 망을 안 만들고 고른 20절점 육면체 칸 속을 n^3 잘게 나눠 재료를 채움 → 얇고 복잡한 출력 몸통도 됨.
 작은 점마다 겉면까지 깊이를 재서 겉벽 (줄 수 x 0.5 mm) = PLA 100 %, 속 = 채움의 약한 강성, 밖 = 거의 0. 카본관은 축 방향만 단단한 재료로 따로."""
 import os, fea_core as C, numpy as np, scipy.sparse as sp, trimesh, shapely, time
-SLAB = 1.2e7      # 칸을 만들 때 한 번에 보는 작은 점 수
+SLAB = float(os.environ.get('FEA_SLAB', 4e6))      # 칸을 만들 때 한 번에 보는 작은 점 수
 GPU = os.environ.get('FEA_GPU', '0') == '1'      # 12-25: 1 이면 풀이를 GPU 로 (fea_gpu.py), 0 이면 전처럼 PARDISO
 from shapely.geometry import Polygon
 from scipy.spatial import cKDTree
