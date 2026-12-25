@@ -34,7 +34,7 @@ def forces(D, k, SN=None):      # 경우 k 의 바깥 힘 + 관성힘 [(마디, 
     if SN:
         for p_ in SN['부분']:
             for i in (0, 1):
-                for y in (1, -1): L.append((('f', (121, 284)[i]), np.array([FG.LEG[i][0], y*legs2.FY, FG.ZG+p_['c'][4]]), np.array([p_['c'][1], p_['c'][2]*(-1 if p_['거울'] else 1), 1.])*p_['Fz'][i], (0, 0, 0)))
+                for y in (1, -1): L.append((('f', (121, 284)[i]), np.array([FG.LEG[i][0], y*legs2.FY, SN.get('ZG', FG.ZG)+p_['c'][4]]), np.array([p_['c'][1], p_['c'][2]*(-1 if p_['거울'] else 1), 1.])*p_['Fz'][i], (0, 0, 0)))
         L.append((('f', 200), np.array([202.5, 0, 0]), SN['나머지'][0], SN['나머지'][1]))
     return L
 _LAST = [None]*3
