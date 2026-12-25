@@ -18,6 +18,10 @@ def vcut(h):
     m = m3.Manifold(m3.Mesh(np.asarray(L.GE['vblock'][0], np.float32), np.asarray(L.GE['vblock'][1], np.uint32))); v0 = m.volume()
     if rh < 5.2:
         import make_v3 as M; a_, b_ = tuple(O+e*8), tuple(O+e*39.99); m = m+((M.cyl(a_, b_, 10.6)-M.cyl(tuple(O+e*7), tuple(O+e*41), 2*rh)) ^ m3.Manifold.hull(m)); print('  더한 살 mm3 (한쪽)', round(m.volume()-v0))
+    if 'th' in o:      # 구멍 옆 얇은 살 (약 1.7 mm) 바깥에 살 더하기: 구멍 둘레 반지름 5.2 + 1.7 + th 인 통 (구멍은 그대로)
+        import make_v3 as M; w0, w1 = (float(v) for v in o.get('tw', '27:39.99').split(':')); full = m; m = m+(M.cyl(tuple(O+e*w0), tuple(O+e*w1), 2*(6.9+float(o['th'])))-M.cyl(tuple(O+e*7), tuple(O+e*41), 10.4)); print('  더한 살 mm3 (한쪽)', round(m.volume()-v0, 1), '상자', np.round(m.bounding_box(), 1), np.round(full.bounding_box(), 1))
+    LV = __import__('pickle').load(open(C.WORK/'land_v.pkl', 'rb')) if (C.WORK/'land_v.pkl').exists() else {}; c0 = L.cut; L.cut = lambda c, pr, x: (LV[c][1], LV[c][2]) if c in LV else c0(c, pr, x)
+    if LV: L.CASES = [c for c in L.CASES if 'V 꼬리' in c or c == '네 발 15.6 g + 뒤로 끌림 0.4 + 짐']+list(LV)
     q = (m ^ m3.Manifold.cube([200, 100, 200]).translate([xc, yc-100, 0])).to_mesh(); g = Q.Grid(np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=h, walls=3, rho=.15, name='V 블록 왼쪽 귀'); k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []
     for c in L.CASES:
         cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); a, _ = g.bore(e, O, rh, 6, 40, F_, M_, tol=.35 if rh > 5.15 else .25); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a

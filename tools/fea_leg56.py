@@ -1,0 +1,8 @@
+"""행정 56 mm 다리 (LANDING_LOADS.md) 의 틀·08 을 새 하중으로: fea_local 의 leg / corner 를 그대로 쓰고 경우만 바꿈. 발 하나 157 N·끌림 63 N·가로대 높이 굽힘 6.4 N·m (판정 경우의 최대) = 눌림 41 mm 에서 8.73 g 꼴. 20 mm 는 중간 순간용 단위 힘.
+python tools/fea_leg56.py leg h=3 | corner h=1.5 [--cut]. FEA_WORK 의 geom.pkl 이 새 모양이어야 함. 계산값."""
+import sys, pathlib, runpy; sys.path.insert(0, str(pathlib.Path(__file__).parent)); import fea_core as C, pickle
+assert pickle.load(open(C.WORK/'geom.pkl', 'rb'))['meta']['SUS']['st'] == 56.; ng = 157*4/((6.976+C.PAY)*C.G0); g5 = 133*4/((6.976+C.PAY)*C.G0); C.LAND.clear(); C.REAL.clear(); PY = C.PAY
+C.LAND.update({'판정 곧게': (ng, 0., 0., '4', 41., PY), '판정 발 마찰 옆 0.4': (ng, 0., .4, '4', 41., PY), '판정 발 마찰 뒤쪽 0.4': (ng, .4, 0., '4', 41., PY), '판정 발 마찰 앞쪽 0.4': (ng, -.4, 0., '4', 41., PY)})
+if 'leg' in sys.argv: C.LAND.update({f'중간 {n}': (ng*.7, a, b, '4', 20., PY) for n, a, b in (('곧게', 0., 0.), ('옆', 0., .4), ('뒤쪽', .4, 0.), ('앞쪽', -.4, 0.))})
+C.REAL.update({'참고 5 km/h 마찰 0.7 옆': (g5, 0., .7, '4', 25., PY), '참고 5 km/h 마찰 0.7 뒤쪽': (g5, .7, 0., '4', 25., PY)})
+T = 'fea_corner_thick.py' if 'corner' in sys.argv else 'fea_local.py'; f = str(pathlib.Path(__file__).with_name(T)); sys.argv[0] = f; print('g', round(ng, 2), round(g5, 2)); runpy.run_path(f, run_name='__main__')

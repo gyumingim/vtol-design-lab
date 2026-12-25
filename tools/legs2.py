@@ -14,8 +14,9 @@ ST = float(__import__('os').environ.get('LEG_ST', 56)); ZG, FY = -100.75-ST, 121
 BAR = dict(D=20., d=18., z=-14., gap=.2, L=224.)      # 가로대
 TUB = dict(D=14., d=12., L=108.); TILT = 0.      # 다리 관, 앞뒤 기울기 (도)
 RUB = dict(D=17., d2=17., h=16., t=4., gap=.15)      # 발캡 38 (12-24 밤: 고무 캡 대신 뽑는 딱딱한 PLA 캡, 에폭시. 고무는 마른 콘크리트에서 0.6~0.85 로 붙잡아 끌림 힘이 큼, 딱딱한 플라스틱은 약 0.3): 바깥지름, 높이, 바닥 두께
-SUS = dict(st=ST, gap=.4, wall=3.2, roof=5., ub=31.+ST, uc=-26.5)      # 행정, 미끄럼 여유 (지름), 통 벽, 지붕 두께, 통 입구 u, 통 천장 u
-ORG = dict(u=26.+ST, w=3.2, D=18.1)      # O링 P14 (13.8 x 2.4) 홈: 가운데 u, 폭, 지름 (눌림 20 %)
+if ST >= 40: RUB = dict(D=29., d2=29., h=4., t=4., gap=.15)      # 12-25: 발 38 + 마개 36 을 한 조각으로 (관 밑 원판 Ø29 x 4 + 관 속 마개). 원판이 커서 넘어짐 각을 맞추고 (닿는 끝 = 반지름 - 1.5), 관을 겉에서 감싸지 않아 56 mm 눌려도 모서리 통에 안 닿음
+SUS = dict(st=ST, gap=.4, wall=3.2, roof=5., ub=31.+ST if ST < 40 else 100.75+ST-14.-4.-ST-1.75, uc=-26.5)      # 행정, 미끄럼 여유 (지름), 통 벽, 지붕 두께, 통 입구 u, 통 천장 u
+ORG = dict(u=SUS['ub']-5., w=3.2, D=18.1)      # O링 P14 (13.8 x 2.4) 홈: 가운데 u, 폭, 지름 (눌림 20 %)
 SPR = dict(D=11.6, wire=1.6, L0=85.5, k=3.61, L=69.5) if ST < 40 else dict(D=11.6, wire=1.6, L0=171., k=1.805, L=145.)      # 스프링 RS PRO 121-214: 바깥지름, 선 (추정), 자유 길이, 상수 N/mm / L = 끼운 길이 (펴졌을 때)
 CT = math.cos(math.radians(TILT)); UG = (BAR['z']-ZG)/CT-RUB['D']/2*math.tan(math.radians(TILT)); UT = UG-RUB['t']      # 발캡 바닥 u, 관 아래 끝 u
 PLG = dict(D=11.7, u0=SUS['uc']+SPR['L'], ins=9.)      # 마개 36: 관 속에 붙임, 윗면 u = 스프링 아래 끝
@@ -63,9 +64,15 @@ def corner():
     m -= hbore((0, 0, -S['ub']-5), (0, 0, -S['uc']), 2*rb, up)+hbore((0, ye-SOK['L']-5, 0), (0, ye, 0), 2*ro, up)+M.cyl((0, 0, 0), (0, 0, z1+5), 3.5)+M.cyl((0, 0, -ORG['u']-ORG['w']/2), (0, 0, -ORG['u']+ORG['w']/2), ORG['D'])
     if NCH: r, k, h = NCH['R'], 12., 0.3; m -= m3.Manifold.revolve(m3.CrossSection([[(r, -h), (r+k, -h-k*.7), (r+k, h+k*.7), (r, h)]]), 96).translate([0, 0, -NCH['u']]) ^ M.box(-40, 40, -40, 40, -NCH['u']-4, -NCH['u']+4)
     return max(m.decompose(), key=lambda t: t.volume())
-def plug():      # 36 마개 (자기 좌표: 아래 면 z 0): 관 아래 끝에 에폭시. 윗면 가운데 M3 인서트
+def plug():
+    if ROD: return foot()
+    return plug0()
+def plug0():      # 36 마개 (자기 좌표: 아래 면 z 0): 관 아래 끝에 에폭시. 윗면 가운데 M3 인서트
     L = UT-PLG['u0']; return m3.Manifold.cylinder(L-1, PLG['D']/2, PLG['D']/2, 64)+m3.Manifold.cylinder(1, PLG['D']/2, PLG['D']/2-.6, 64).translate([0, 0, L-1])-M.cyl((0, 0, L-PLG['ins']), (0, 0, L+1), M.D_INS)
-def foot():      # 38 발캡 (자기 좌표: 바닥 z 0): 다리 관 아래 끝에 씌워 에폭시. 밑 모서리를 깎아 걸리지 않게
+def foot():
+    if ROD: r, t, L = RUB['D']/2, RUB['t'], UT-PLG['u0']; return m3.Manifold.cylinder(1.5, r-1.5, r, 96)+m3.Manifold.cylinder(t-1.5, r, r, 96).translate([0, 0, 1.5])+plug0().translate([0, 0, t])
+    return foot0()
+def foot0():      # 38 발캡 (자기 좌표: 바닥 z 0): 다리 관 아래 끝에 씌워 에폭시. 밑 모서리를 깎아 걸리지 않게
     r, h, t = RUB['D']/2, RUB['h'], RUB['t']; return m3.Manifold.cylinder(1.5, r-1.5, r, 64)+m3.Manifold.cylinder(h-1.5, r, r, 64).translate([0, 0, 1.5])-M.cyl((0, 0, t), (0, 0, h+1), TUB['D']+RUB['gap'])
 def put(m, k, s, sl=0.):      # 모서리 좌표 -> 비행기 자리. sl = 눌린 길이 (관 쪽 부품)
     q = LEG[k]; m = m.translate([0, 0, sl]); m = m if s > 0 else m.rotate([0, 0, 180]); return m.rotate([0, q['sg']*TILT, 0]).translate([q['bar'], s*FY, BAR['z']])
@@ -85,7 +92,7 @@ def spring(k, s, sl=0., n=20 if ST < 40 else 40):      # 그림용 나선
     L = SPR['L']-sl; w = SPR['wire']; R = (SPR['D']-w)/2; t = np.linspace(0, 1, n*20+1); c = np.stack([R*np.cos(2*math.pi*n*t), R*np.sin(2*math.pi*n*t), -SUS['uc']-w/2-t*(L-w)], 1); m = trimesh.creation.sweep_polygon(Point(0, 0).buffer(w/2, 3), c); return put(M.man(m), k, s)
 def frame(k):      # 틀 한 벌의 고정된 부분 (받침 + 가로대 + 모서리 둘)
     c = corner(); return dict(saddle=around(saddle(), k), bar=bar(k), **{f'corner_{s}': put(c, k, s) for s in (1, -1)})
-def legtube(k, s, sl=0.): return M.add(tube(k, s, sl), put(plug().translate([0, 0, -UT]), k, s, sl))
+def legtube(k, s, sl=0.): return tube(k, s, sl) if ROD else M.add(tube(k, s, sl), put(plug().translate([0, 0, -UT]), k, s, sl))
 def plate_mod(pl):      # 타공판: 장착 구멍 접시 자리 (머리 Ø6 + 여유)
     z0 = pl.bounding_box()[2]
     for x, y in MOUNT: pl -= m3.Manifold.cylinder(2.0, 3.35, 1.7, 48).translate([x, y, z0-.01])+m3.Manifold.cylinder(1, 3.35, 3.35, 48).translate([x, y, z0-1])
@@ -157,7 +164,7 @@ def suscurve(mug=MUG, mus=.2, ring=8., n=51):
     c, s_ = CT, math.sin(math.radians(TILT)); s = np.linspace(0, SUS['st'], n); a = UG-SUS['ub']-s; L = SUS['ub']-(UT-TUB['L'])+s; b = 1+2*a/L; Fa = SPR['k']*(SPR['L0']-SPR['L']+s); up = c-mug*s_-mus*(s_+mug*c)*b; dn = c+mug*s_+mus*abs(s_-mug*c)*b
     return s*c, (Fa+ring)/np.maximum(up, .02), np.maximum(Fa-ring, 0)/dn, float(up.min())
 def tip(xcg, zcg):      # 넘어짐 각
-    h = zcg-ZG; xf, xr = LEG['front']['foot'], LEG['rear']['foot']; w = (xr-xcg, xcg-xf); return dict(옆=round(math.degrees(math.atan(FY/h)), 1), 앞=round(math.degrees(math.atan(w[1]/h)), 1), 뒤=round(math.degrees(math.atan(w[0]/h)), 1))
+    h = zcg-ZG; xf, xr = LEG['front']['foot'], LEG['rear']['foot']; w = (xr-xcg, xcg-xf); e = RUB['D']/2-1.5 if ROD else 0.; return dict(옆=round(math.degrees(math.atan((FY+e)/h)), 1), 앞=round(math.degrees(math.atan((w[1]+e)/h)), 1), 뒤=round(math.degrees(math.atan((w[0]+e)/h)), 1))      # e: 넓은 발은 닿는 끝을 축으로 넘어감 (예전 발은 발 가운데로 셈)
 def payload():
     """짐 무게별 무게중심·추력·호버. x = 코끝 0 (페이지 x + 63.75)."""
     import cg_v3 as C, cg_2m as C2, contextlib, io; N = C2.N; J = json.loads((C.ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8')); it = J['items']; AFT, FWD = 309.2-16.32, 261.; R = {}; W0, x0 = C.tot(it); C.hover.__defaults__ = (22.2, 24.0, M.TRIM['Ah']*.8, .95)

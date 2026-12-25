@@ -59,14 +59,14 @@ def wing(f, dst, pieces=(1, 2, 3)):
         so = (v[:, 6] == 0) | sh; a, _ = voxel(v[so], back, lo, D); b, _ = voxel(v[~so], back, lo, D); S += a; G += b; out[f'조각 {k}'] = [round(float(q)*1.24e-3, 2) for q in (v[v[:, 6] == 0, 5].sum(), v[sh, 5].sum(), v[~so, 5].sum())]; print('  조각', k, 'g (벽·껍질, 동심원 껍질, 성긴 채움)', out[f'조각 {k}'], '칸에 담은 g', round(float((a.sum()+b.sum())*.125*1.24e-3), 2), flush=True)
     np.savez_compressed(dst, solid=S, sparse=G, lo=lo, d=.5, info=repr(out), src=str(f))
 def legs(f7, pl7, f8, pl8, dst):      # 다리 틀 앞·뒤 (07 + 08 두 개, 비행기 좌표) 와 08 하나 (자기 좌표)
-    import legs2 as L2; o = {}
+    import legs2 as L2; o = {}; dz = int(max(L2.SUS['st']-25., 0)+1.5)      # 12-25: 행정이 늘면 08 통이 아래로 길어짐
     def part(f, pl, m, R):
         t = trimesh.Trimesh(M_tm(m).vertices@R.T, M_tm(m).faces, process=False); mn = t.bounds[0].copy(); t.vertices -= mn; g = moves(f, pl); assert len(g) == 1, list(g); v, sc = place(next(iter(g.values())), t); print('  맞춤', sc, 'g', round(v[:, 5].sum()*1.24e-3, 2)); return v, lambda q: (q+mn)@R
     import make_v3 as M; M_tm = M.tm; v7, b7 = part(f7, pl7, L2.saddle(), L2.FLIP); v8, b8 = part(f8, pl8, L2.corner(), L2.LAYC)
     def two(v, back, lo, D): so = v[:, 6] == 0; return [voxel(v[k], back, lo, D)[0] if k.any() else np.zeros(D, np.float32) for k in (so, ~so)]
     for k in ('front', 'rear'):
-        lo = np.array([90. if k == 'front' else 255., -135., -72.]); D = np.array([120, 540, 184]); q = L2.LEG[k]; rot = np.array([1., 1, 1]) if k == 'front' else np.array([-1., -1, 1]); s7 = two(v7, lambda x: b7(x)*rot+(np.array([0, 0, 0.]) if k == 'front' else np.array([405., 0, 0])), lo, D)
+        lo = np.array([90. if k == 'front' else 255., -135., -72.-dz]); D = np.array([120, 540, 184+2*dz]); q = L2.LEG[k]; rot = np.array([1., 1, 1]) if k == 'front' else np.array([-1., -1, 1]); s7 = two(v7, lambda x: b7(x)*rot+(np.array([0, 0, 0.]) if k == 'front' else np.array([405., 0, 0])), lo, D)
         for s in (1, -1): a = two(v8, lambda x: b8(x)*[s, s, 1]+[q['bar'], s*L2.FY, L2.BAR['z']], lo, D); s7 = [s7[0]+a[0], s7[1]+a[1]]
         o.update({k+'_solid': s7[0], k+'_sparse': s7[1], k+'_lo': lo}); print('  ', k, 'g', round(float(s7[0].sum()+s7[1].sum())*.125*1.24e-3, 1))
-    lo = np.array([-15., -38., -58.]); D = np.array([64, 100, 184]); a = two(v8, b8, lo, D); o.update(corner_solid=a[0], corner_sparse=a[1], corner_lo=lo); np.savez_compressed(dst, src7=f'{f7}#{pl7}', src8=f'{f8}#{pl8}', **o)
+    lo = np.array([-15., -38., -58.-dz]); D = np.array([64, 100, 184+2*dz]); a = two(v8, b8, lo, D); o.update(corner_solid=a[0], corner_sparse=a[1], corner_lo=lo); np.savez_compressed(dst, src7=f'{f7}#{pl7}', src8=f'{f8}#{pl8}', **o)
 if __name__ == '__main__': wing(sys.argv[2], sys.argv[3]) if sys.argv[1] == 'wing' else legs(sys.argv[2], int(sys.argv[3]), sys.argv[4], int(sys.argv[5]), sys.argv[6])

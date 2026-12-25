@@ -64,6 +64,22 @@ def main():
         for dn in ('발 마찰 앞쪽', '발 마찰 왼쪽'):
             d_ = DIR[dn]; H, mx = run(MO[1], [dict(dir=d_, mu=.4, v=2.)]*2); g = H[3][:, 0].sum(1).max()/MO[1]['m']/G0; h = []; r = F.drop_sus(f, MP, 2., L.suscurve(.4, .2, 8.), T=.16, slide=(3.*d_[0], 3.*d_[1]), mu=.4, hist=h, KL=KL); V = h[0]; m = min(len(h)-1, len(H[0])); ua = np.array([V@h[1+i][1] for i in range(0, m, 10)]); ub = H[1][:m:10, 0]@V.T; print(dn, '땅 g', round(g, 2), r['땅반력_최대_g'], '눌림', mx[0].round(1), r['눌림mm'], '변위 차 최대 비', np.abs(ua-ub).max()/np.abs(ua).max())
         return
+    if 'V판' in sys.argv:      # V 블록용: 판이 뿌리 (가운데에서 23 mm) 에 주는 힘·모멘트가 가장 큰 순간 (판정 30 경우, 감쇠 3 %). 왼쪽 판 기준 (오른쪽은 거울)
+        VT = F.P['VT']; gm = math.radians(VT['G']); O_ = {}
+        for p in (0, 1):
+            cs = [(dn, q) for dn in DIR for q in (.9, 1., 1.1)]; H, _ = run(MO[p], [dict(dir=DIR[dn], mu=.4, v=2., spr=q) for dn, q in cs]); t, q, za, *_x, live = H
+            for s in (1, -1):
+                xr = F.P['rodx'][0 if s > 0 else 1]; cm = np.array([xr, 0, VT['ZT']])+23*np.array([0, s*math.cos(gm), math.sin(gm)]); FF = np.zeros(za.shape[:2]+(3,)); MM = FF.copy()
+                for k, r, m in (M0, MP)[p]:
+                    if k[0] != 'v' or k[1] != s: continue
+                    i = f.key[k]; Vn = MO[p]['V'][6*i:6*i+6]; a = np.einsum('dm,tcm->tcd', Vn, za)/1e3; r = np.array(r); fo = -m*(a[..., :3]+np.cross(a[..., 3:], r-f.X[i])+[0, 0, G0]); FF += fo; MM += np.cross(r-cm, fo)
+                if s > 0: FF, MM = FF*[1, -1, 1], MM*[-1, 1, -1]
+                z = np.linalg.norm(MM, axis=2)*live
+                for c, (dn, sp) in enumerate(cs):
+                    i = z[:, c].argmax(); d2 = {'발 마찰 오른쪽': '발 마찰 왼쪽', '발 마찰 왼쪽': '발 마찰 오른쪽'}.get(dn, dn) if s > 0 else dn; n = f'순간 7.2 {d2}'
+                    if z[i, c] > O_.get(n, (0,))[0]: O_[n] = (float(z[i, c]), FF[i, c], MM[i, c], f"짐 {'있음' if p else '없음'}, 스프링 {round(sp*100)} %, {t[i]*1e3:.1f} ms")
+        for n, v in O_.items(): print(n, 'M N·m', round(v[0]/1e3, 2), 'F', v[1].round(1), 'M', (v[2]/1e3).round(2), v[3])
+        pickle.dump(O_, open(C.WORK/'land_v.pkl', 'wb')); return
     legs, ALL = {}, {}
     def scan(p, cs, nm, zs):
         H, mx = run(MO[p], cs, zs); t, q, za, fc, fr, live = H; V = MO[p]['V']
