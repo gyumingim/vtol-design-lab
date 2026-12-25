@@ -1,0 +1,18 @@
+"""그림 3장. python figs.py -> fig/*.png"""
+import json, pathlib, numpy as np, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+H = pathlib.Path(__file__).resolve().parent; L = lambda n: json.loads((H/f'results/{n}.json').read_text(encoding='utf8')); plt.rcParams.update({'font.family': 'Malgun Gothic', 'axes.unicode_minus': False, 'font.size': 11, 'axes.spines.top': False, 'axes.spines.right': False, 'axes.edgecolor': '#999', 'xtick.color': '#666', 'ytick.color': '#666', 'text.color': '#191919', 'axes.labelcolor': '#444'})
+B, O, G, R = '#257de0', '#f47230', '#666666', '#dc3c3d'; mc = [r for r in L('mc')['rows'] if r['이름'].startswith('폭 ')]; b = np.array([float(r['이름'].split()[1]) for r in mc])
+f, a = plt.subplots(figsize=(8.6, 4.8), dpi=140)
+for k, c, n in (('분차pct', O, '임무 시간'), ('km차pct', B, '순항 거리')):
+    v = np.array([r[k] for r in mc]); a.fill_between(b, v[:, 0], v[:, 2], color=c, alpha=.18, lw=0); a.plot(b, v[:, 1], color=c, lw=2, marker='o', ms=5); a.annotate(n, (b[-1], v[-1, 1]), xytext=(8, -4), textcoords='offset points')
+bad = [r['어김'] for r in mc]; lo = max([x for x, q in zip(b, bad) if x < 2 and q], default=1.6); hi = min([x for x, q in zip(b, bad) if x > 2 and q], default=2.5)
+a.axvspan(1.58, lo+.0, color='#efefef', zorder=0); a.axvspan(hi, 2.52, color='#efefef', zorder=0); a.text((1.58+lo)/2, 12.3, '실속이\n너무 빨라짐', ha='center', color=G); a.text((hi+2.52)/2, -13.5, '호버 추력 여유 모자람', ha='center', color=G)
+a.axhline(10, color=R, lw=1, ls='--'); a.text(1.86, 10.3, '바꾸기로 한 기준 +10 %', color=G, fontsize=10); a.axhline(0, color='#bbb', lw=1); a.axvline(2, color='#bbb', lw=1); a.text(2.005, -9, '지금 2.0 m', color=G); a.set(xlabel='날개폭 (m), 시위 204 mm 그대로', ylabel='지금과의 차이 (%)', xlim=(1.58, 2.66), ylim=(-16, 16)); a.set_title('날개폭만 바꾸면: 10 % 이득에 못 미침 (띠 = 5~95 %)', loc='left', fontsize=13); f.tight_layout(); f.savefig(H/'fig/span.png'); plt.close(f)
+g = [r for r in L('grid')['rows'] if r['c'] == .204 and r['lam'] == 1 and r['rule'] == 'A' and r['b'] < 2.55]; x = [r['b'] for r in g]; f, A = plt.subplots(1, 4, figsize=(12, 3.5), dpi=140)
+for a, (k, t, l, s) in zip(A, (('C1_추력무게80', '호버 추력무게 (80 %)', 1.8, 1), ('C5_떨림', '날개 떨림 속도 (km/h)', 120, 1), ('C2_실속', '실속 (km/h)', None, -1), ('C4_착지스파', '착지 때 가운데 스파 안전율', 1.5, 1))):
+    y = np.array([r['여유'][k] for r in g]); l = l or g[4]['여유'][k]+2; a.plot(x, y, color=B, lw=2, marker='o', ms=4); a.axhline(l, color=R, lw=1, ls='--'); m = (y.max()-y.min())*.25; y0, y1 = min(y.min(), l)-m, max(y.max(), l)+m; a.set_ylim(y0, y1); a.axhspan(*((y0, l) if s > 0 else (l, y1)), color='#efefef', zorder=0); a.set_title(t, fontsize=11, loc='left'); a.axvline(2, color='#bbb', lw=1); a.set_xlabel('날개폭 (m)')
+f.suptitle('폭을 바꿀 때 막히는 것 (회색 = 한계를 넘음, 세로줄 = 지금)', x=.01, ha='left', fontsize=13); f.tight_layout(); f.savefig(H/'fig/limits.png'); plt.close(f)
+v = L('verify'); v['rows'][0]['이름'] = '2.1 m, 시위 210, 테이퍼 0.8 + 꼬리 바꿈'; v['rows'][1]['이름'] = '2.1 m, 시위 230, 테이퍼 0.6 + 꼬리 바꿈'; T = [(r['이름'], r['km'], r['분']) for r in (L('env')['2.0 묶음'], *v['rows'])]+[(r['이름'], r['km'], r['분']) for r in v['싼것']]; f, a = plt.subplots(figsize=(10, .62*len(T)+1.6), dpi=140)
+for i, (n, k, m) in enumerate(T[::-1]):
+    for q, c, d, s in ((k, B, .14, 'o'), (m, O, -.14, 's')): a.plot([q[0], q[2]], [i+d]*2, color=c, lw=2); a.plot(q[1], i+d, s, color=c, ms=8, mec='white', label={B: '순항 거리', O: '임무 시간'}[c] if i == 0 else None)
+a.set_yticks(range(len(T)), [t[0] for t in T[::-1]], color='#191919'); a.axvline(10, color=R, lw=1, ls='--'); a.axvline(0, color='#bbb', lw=1); a.set_xlabel('지금과의 차이 (%), 선 = 5~95 %, 빨간 점선 = 기준 10 %'); a.legend(loc='lower right', frameon=False); a.set_title('여러 치수를 바꾼 묶음과 싼 방법', loc='left', fontsize=13); f.tight_layout(); f.savefig(H/'fig/options.png'); plt.close(f)

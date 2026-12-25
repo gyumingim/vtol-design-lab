@@ -18,7 +18,7 @@ def job(q):
     for bc in ('대칭자유', '반대칭'): kw = dict(yA=(N['YA0'], N['YA1']), walls=walls); r = F.summ(w, F.WR, n, sens=False, spar=sp, bc=bc, **kw); o.append((r['플러터_kmh']['p5'] or 360, r['발산_kmh']['p5'] or 360))
     return dict(b=b, c=c, sp=sp, 에일러론=('길이 0.42 고정' if fix else '폭 비례'), 벽=walls, p5=min(x for y in o for x in y), 대칭=o[0], 반대칭=o[1])
 if __name__ == '__main__':
-    BB = (1.6, 1.8, 1.9, 2.0, 2.1, 2.2, 2.4, 2.8); J = [(b, c, (14., 12.), 200, fx, wl) for c in (.18, .204, .22, .24) for fx, wl in ((False, 1), (True, 1), (True, 2)) for b in BB]
+    BB = (1.6, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.8); J = [(b, c, (14., 12.), 600, True, 1) for c in (.18, .204, .22, .24) for b in BB]
     with mp.Pool(5) as P: R = P.map(job, J, chunksize=2)
-    (H/'results/flut.json').write_text(json.dumps(dict(뜻='날개 떨림 km/h, 200 표본의 5 % 낮은 쪽, 바깥 관 14/12', rows=R), ensure_ascii=False), encoding='utf8')
-    print(BB); [print(c, fx, wl, [q['p5'] for q in R if q['c'] == c and q['에일러론'].startswith('길이') == fx and q['벽'] == wl]) for c in (.18, .204, .22, .24) for fx, wl in ((False, 1), (True, 1), (True, 2))]
+    (H/'results/flut.json').write_text(json.dumps(dict(뜻='날개 떨림 km/h, 600 표본의 (200 표본은 ±8 km/h 흔들려서 늘림) 5 % 낮은 쪽, 바깥 관 14/12', rows=R), ensure_ascii=False), encoding='utf8')
+    print(BB); [print(c, fx, wl, [q['p5'] for q in R if q['c'] == c and q['에일러론'].startswith('길이') == fx and q['벽'] == wl]) for c in (.18, .204, .22, .24) for fx, wl in ((True, 1),)]
