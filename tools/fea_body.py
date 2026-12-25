@@ -22,6 +22,7 @@ def walls(q):      # 12-24: 약한 곳만 벽 3줄 (make_3mf 수정 상자와 �
 def rho(q): x = q[:, 0]; return np.where(legbox(q), .4, np.where(inpad(q), max(MV.PADF, .15), np.where(((x > 164) & (x < 200)) | ((x > 252) & (x < 281)), .15, .05)))
 J34_ = MV.TAILB
 def solid(q): x = q[:, 0]; return ((x > J12-MV.RING12['a']) & (x < J12+MV.RING12['b'])) | ((x > J23-9) & (x < J23+8)) | ((x > MV.SOLID23[0]) & (x < MV.SOLID23[1]) & (np.abs(q[:, 1]) > MV.SOLID23[2]) & (q[:, 2] > MV.SOLID23[3]) & (q[:, 2] < MV.SOLID23[4])) | ((x > J34_) & (x < 473)) | seatbox(q) | (inpad(q) & (MV.PADF > .99)) | ((x > MV.CONNPAD[0]) & (x < MV.CONNPAD[1]) & (np.abs(q[:, 1]) > MV.CONNPAD[2]) & (q[:, 2] > MV.CONNPAD[3]) & (q[:, 2] < MV.CONNPAD[4]))      # 고리·입술이 겹쳐 붙은 곳 = 거의 속이 참
+TRUE = [(10., 11.), (0., 2.), (0., 2.)]      # 관의 진짜 안·바깥 반지름 (꼬리관 Ø22/20, 봉 Ø4)
 LAY = (0, .4) if '--껍질벽' not in sys.argv else None; LAYL = (1, .4) if LAY else None      # 12-25: 몸통은 x 로 쌓음, 위·아래 껍질 2겹 = 0.4 mm (--껍질벽 = 전처럼 벽 두께만큼 참). 뒤 뚜껑은 y 로 쌓음
 VAR = next((a[6:] for a in sys.argv if a.startswith('--var=')), '')      # 고침 견줌: walls = 뚜껑 자리 x 200~400 벽 3줄 / hatch = 뒤 뚜껑이 몸통에 붙어 같이 힘을 받음
 LW = lambda n: (.42+.45*(np.asarray(n, float)-1))/.5      # 벽 n줄의 실제 두께 (겉 0.42 + 안 0.45 mm 씩: 3줄 = 1.32) 를 Grid 의 0.5 mm 단위로. 전에는 n x 0.5
@@ -32,7 +33,7 @@ def withhatch():
         for d in ((0, 0, 0), (.4, 0, 0), (-.4, 0, 0), (0, .4, 0), (0, -.4, 0), (0, 0, -.3)): r = r+x.translate(d)      # 둘레 틈 0.4 를 메워 붙음
     q = r.to_mesh(); return np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts)
 def grid(h, geo='body_pads', box=None):
-    g = Q.Grid(*(withhatch() if 'hatch' in VAR else G['geo'][geo]), h=h, walls=walls_v, rho=rho, solid=solid, tubes=TUBES, name='몸통', lay=LAY)
+    g = Q.Grid(*(withhatch() if 'hatch' in VAR else G['geo'][geo]), h=h, walls=walls_v, rho=rho, solid=solid, tubes=TUBES, true=TRUE, name='몸통', lay=LAY)
     if 'hatch' in G['geo'] and 'nolid' not in VAR: hatch_ties(g, min(h, 2.5))
     return g
 KS = (3e3, 3e3, 6e3)      # 나사 하나의 단단함 N/mm (옆, 옆, 당김): M3 + PLA 눌림, 추정
@@ -162,7 +163,7 @@ def sub(g0, U, REC, names, R, hs=tuple(map(float, os.environ.get("FEA_HS", "2,1.
         for h in hs:
             mine = [k for k in names if nm in R[k]['고를']]; old = {k: ck and ck.get('확대', nm, h, k) for k in mine}; [out[nm].setdefault(k, {}).__setitem__(f'칸 {h}', v) for k, v in old.items() if v]
             if all(old.values()): continue
-            g = Q.Grid(V, F, h=h, walls=walls_v, rho=rho, solid=solid, tubes=TUBES, n=int(os.environ.get('FEA_NSUB', 12)), name=nm, lay=LAY); on = np.zeros(len(g.P), bool)
+            g = Q.Grid(V, F, h=h, walls=walls_v, rho=rho, solid=solid, tubes=TUBES, true=TRUE, n=int(os.environ.get('FEA_NSUB', 12)), name=nm, lay=LAY); on = np.zeros(len(g.P), bool)
             for ax in range(3):
                 for v in box[ax]: on |= (np.abs(g.P[:, ax]-v) < 1e-2) & (np.abs(g.N[:, ax]) > .99)
             pt, kw = g.P[on], 3e3*g.W[on]; i, s_ = g0.locate(pt); Nq = Q.shp(s_)[0]; g.spring(pt, kw); rs = np.hypot(g.P[:, 0]-X, g.P[:, 2]-Z); ds = np.stack([g.P[:, 0]-X, 0*rs, g.P[:, 2]-Z], 1)/np.maximum(rs, 1e-6)[:, None]; ks = ~on & (np.abs(rs-10.2) < .3) & ((ds*g.N).sum(1) < -.7) & (np.abs(g.P[:, 1]) < 52.6)

@@ -13,7 +13,7 @@ def elem(g, void=2e-5):      # 칸마다 강성 (nc, 60, 60). 스프링은 따�
     for a in range(0, nc, 8192): K[a:a+8192] = (T(g.Ee[a:a+8192], F8)+void*g.E)@B
     for m, tb in enumerate(g.tubes):
         c = np.where((g.tb == m+1).any(1))[0]
-        if len(c): K[T(c)] += T(g.tb[c] == m+1, F8)@T(_full(g.base(C.cf(tb[0]))))
+        if len(c): K[T(c)] += T(g.tb[c] == m+1, F8)@T(_full(g.base(C.cf(tb[0]))))*g.tbs[m]
     si = np.unique(np.concatenate([q[0] for q in g.extra])) if g.extra else np.zeros(0, int); Ks = torch.zeros((len(si), 3600), dtype=F8, device=DEV)
     for i, N, D in g.extra:
         o = np.argsort(i, kind='stable'); i, N, D = T(np.searchsorted(si, i[o])), T(N[o]), T(D[o])
