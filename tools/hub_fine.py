@@ -14,7 +14,7 @@ try: FL.hub(1.5)
 except Stop: pass
 G0.__init__, G0.spring, G0.fpoint, G0.solve, G0.solve_setup = i0, sp0, fp0, so0, se0; g, V, F, kw = ARG[0]
 z = pickle.load(open(C.WORK/f'u_hub{TAG}.pkl', 'rb')); assert np.allclose(z['grid']['X'], g.X); assert len(FP) == 2*len(z['names']), (len(FP), len(z['names'])); ix = [z['names'].index(c) for c in CS]
-B = FL.P['hub']; X, Z = FL.p['sparX'], FL.p['sparZ']; dS = lambda x: np.min([np.hypot(x[:, 0]-s, x[:, 1]-B['sy']) for s in B['screws']], 0); ex = lambda x: (dS(x) < 4.5) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2); J = {}
+B = FL.P['hub']; X, Z = FL.p['sparX'], FL.p['sparZ']; dS = lambda x: np.min([np.hypot(x[:, 0]-s, x[:, 1]-B['sy']) for s in B['screws']], 0); ex = lambda x: (dS(x) < 4.5) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2); ZN = {'뺀 자리: 나사 둘레 r 1.9~4.5 진짜 겉면': lambda x: (dS(x) > 1.9) & (dS(x) < 4.5), '뺀 자리: 스파 통 구멍 r<11.2 진짜 겉면': lambda x: (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2) & (dS(x) > 1.9)}; J = {}      # 12-26: 힘·받침을 바로 준 곳이라 판정에는 안 쓰지만 값은 따로 찍음
 for b in BX:
     q = [float(v) for v in b.split(':')]; bx = [(q[2*i], q[2*i+1]) for i in range(3)]; (x0, x1), (y0, y1), (z0, z1) = bx; m = (m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube([x1-x0, y1-y0, z1-z0]).translate([x0, y0, z0])).to_mesh()
     gf = Q.Grid(np.asarray(m.vert_properties)[:, :3].astype(float), np.asarray(m.tri_verts), **{**kw, 'h': hf, 'n': 6, 'name': f'칸 {hf}'}); on = np.zeros(len(gf.P), bool); ins = lambda p, e=1e-3: np.all([(p[:, a] > bx[a][0]+e) & (p[:, a] < bx[a][1]-e) for a in range(3)], 0)
@@ -35,5 +35,6 @@ for b in BX:
     for c, t, u in zip(CS, ix, UU):
         FS = SF.field(gf, u, None, False); r = {'1.5': SF.hot(g, z['U'][t].astype(float), (0, 1, 0), ex, inn), f'{hf}': SF.hot(gf, u, (0, 1, 0), ex, inn, FS=FS)}
         for k, n in enumerate(('평벽', '모서리', '구멍')): r[n] = SF.hot(gf, u, (0, 1, 0), ex, lambda x, k=k: inn(x) & (kd[tr.query(x, workers=2)[1]] == k), FS=FS)
-        J[f'{b} | {c}'] = r; [print('허브잔칸 |', b, '|', c, '|', n, '|', [(v['안전율'], v['자리']) for v in d.values()], '|', LIM.get(n), flush=True) for n, d in r.items()]
+        for n, z_ in ZN.items(): q_ = SF.hot(gf, u, (0, 1, 0), None, lambda x, z_=z_: inn(x) & z_(x), FS=FS); r.update({n: q_} if q_ else {})
+        J[f'{b} | {c}'] = r; [print('허브잔칸 |', b, '|', c, '|', n, '|', [(v['안전율'], v['자리'], '의심' if v.get('의심') else '') for v in d.values()], '|', LIM.get(n), flush=True) for n, d in r.items()]
 (C.ROOT/'results_2m/hub_fine.json').write_text(json.dumps(C.clean(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻=__doc__, 값=J)), ensure_ascii=False, indent=1), encoding='utf8')
