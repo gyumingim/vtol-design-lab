@@ -10,15 +10,17 @@ import sys, json, math, functools, pathlib, datetime, numpy as np, trimesh, mani
 from shapely.geometry import Point, box as sbox
 from shapely.ops import unary_union
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M
-ZG, FY = -125.75, 121.5
+ST = float(__import__('os').environ.get('LEG_ST', 56)); ZG, FY = -100.75-ST, 121.5      # 행정 mm. 12-25: 25 → 56, 예압 58 → 47 N (예전 다리는 5.5 km/h 에서 바닥을 침). 예전 모양 = LEG_ST=25. 늘어난 만큼 모서리 통과 다리가 아래로 길어짐 (다 눌렸을 때 높이는 같음)
 BAR = dict(D=20., d=18., z=-14., gap=.2, L=224.)      # 가로대
 TUB = dict(D=14., d=12., L=108.); TILT = 0.      # 다리 관, 앞뒤 기울기 (도)
 RUB = dict(D=17., d2=17., h=16., t=4., gap=.15)      # 발캡 38 (12-24 밤: 고무 캡 대신 뽑는 딱딱한 PLA 캡, 에폭시. 고무는 마른 콘크리트에서 0.6~0.85 로 붙잡아 끌림 힘이 큼, 딱딱한 플라스틱은 약 0.3): 바깥지름, 높이, 바닥 두께
-SUS = dict(st=25., gap=.4, wall=3.2, roof=5., ub=56., uc=-26.5)      # 행정, 미끄럼 여유 (지름), 통 벽, 지붕 두께, 통 입구 u, 통 천장 u
-ORG = dict(u=51., w=3.2, D=18.1)      # O링 P14 (13.8 x 2.4) 홈: 가운데 u, 폭, 지름 (눌림 20 %)
-SPR = dict(D=11.6, wire=1.6, L0=85.5, k=3.61, L=69.5)      # 스프링 RS PRO 121-214: 바깥지름, 선 (추정), 자유 길이, 상수 N/mm / L = 끼운 길이 (펴졌을 때)
+SUS = dict(st=ST, gap=.4, wall=3.2, roof=5., ub=31.+ST, uc=-26.5)      # 행정, 미끄럼 여유 (지름), 통 벽, 지붕 두께, 통 입구 u, 통 천장 u
+ORG = dict(u=26.+ST, w=3.2, D=18.1)      # O링 P14 (13.8 x 2.4) 홈: 가운데 u, 폭, 지름 (눌림 20 %)
+SPR = dict(D=11.6, wire=1.6, L0=85.5, k=3.61, L=69.5) if ST < 40 else dict(D=11.6, wire=1.6, L0=171., k=1.805, L=145.)      # 스프링 RS PRO 121-214: 바깥지름, 선 (추정), 자유 길이, 상수 N/mm / L = 끼운 길이 (펴졌을 때)
 CT = math.cos(math.radians(TILT)); UG = (BAR['z']-ZG)/CT-RUB['D']/2*math.tan(math.radians(TILT)); UT = UG-RUB['t']      # 발캡 바닥 u, 관 아래 끝 u
 PLG = dict(D=11.7, u0=SUS['uc']+SPR['L'], ins=9.)      # 마개 36: 관 속에 붙임, 윗면 u = 스프링 아래 끝
+ROD = dict(D=8., d=6., L=85., lip=4., cap=15., stop=66.) if ST >= 40 else None      # 안내봉 = 카본 관 8/6 x 85 (지붕에 M3x16 하나로 매달림, 스프링 속): 스프링이 옆으로 휘는 것을 막고, 마개에 박힌 M3x80 의 머리가 봉 밑 PLA 고리 (lip, 에폭시) 에 걸려 빠짐 멈춤. 위 PLA 속마개 (cap) 에 M3x16. stop = 머리 밑 ~ 마개 윗면 (O링 2 포함). 지붕 위로 솟는 것이 없음
+if ROD: PLG['ins'] = 12.; SPR['mid'] = 1.5      # 스프링 두 개 사이 고리 판 두께
 NCH = None      # 먼저 부러지게 판 V 홈은 없앰 (남는 벽 0.8 mm 는 뽑기도 셈하기도 못 믿음, 독립 검사). dict(u=, R=) 로 다시 켤 수 있음
 SOK = dict(L=26., wall=2.8, end=2.)      # 모서리 이음의 가로대 자리: 길이, 벽, 가로대 끝 막음
 GR = {'06': 63.6, '07': 30.6, '08': 29.9, '36': 6.0, '38': 1.9, '34': 29.5, 'bolt': 13.}      # 3mf 순무게 g (한 개)
@@ -72,9 +74,14 @@ def bar(k): x = LEG[k]['bar']; L = BAR['L']/2; return M.cyl((x, -L, BAR['z']), (
 def tube(k, s, sl=0.): z0 = -UT; return put(M.cyl((0, 0, z0), (0, 0, z0+TUB['L']), TUB['D'])-M.cyl((0, 0, z0-1), (0, 0, z0+TUB['L']+1), TUB['d']), k, s, sl)
 def rubber(k, s, sl=0.): return put(foot().translate([0, 0, -UG]), k, s, sl)      # 발캡 38
 def screws(k, s): q = LEG[k]; z = TOP-SEAT; return M.add(*[M.cyl((x, s*y, z), (x, s*y, z+20), 3)+M.cyl((x, s*y, z-3), (x, s*y, z), 5.5) for x, y in ((q['tb'], YB), (q['rows'][0], YS))])      # 틀 고정 나사 M3x20 (한쪽 2개)
-def stopbolt(k, s, sl=0.): z = -SUS['uc']+SUS['roof']; return put(M.cyl((0, 0, z-80), (0, 0, z), 3)+M.cyl((0, 0, z), (0, 0, z+3), 5.5), k, s, sl)
+def stopbolt(k, s, sl=0.):
+    z = -SUS['uc']+SUS['roof']
+    if ROD: return put(M.cyl((0, 0, z-16), (0, 0, z), 3)+M.cyl((0, 0, z), (0, 0, z+3), 5.5), k, s)      # M3x16, 안 움직임
+    return put(M.cyl((0, 0, z-80), (0, 0, z), 3)+M.cyl((0, 0, z), (0, 0, z+3), 5.5), k, s, sl)
+def guide(k, s): z = -SUS['uc']; q = ROD; t = M.cyl((0, 0, z-q['L']), (0, 0, z), q['D'])-M.cyl((0, 0, z-q['L']-1), (0, 0, z-q['cap']), q['d'])-M.cyl((0, 0, z-q['cap']-1), (0, 0, z+1), 2.7); return put(t+(M.cyl((0, 0, z-q['L']), (0, 0, z-q['L']+q['lip']), q['d']+.1)-M.cyl((0, 0, z-q['L']-1), (0, 0, z), 3.3)), k, s)      # 안내봉 + 아래 고리 + 위 속마개
+def pullbolt(k, s, sl=0.): z = -PLG['u0']+ROD['stop']; return put(M.cyl((0, 0, z-80), (0, 0, z), 3)+M.cyl((0, 0, z), (0, 0, z+3), 5.5), k, s, sl)      # M3x80: 마개에 박혀 다리와 같이 움직임
 def oring(k, s): r = (ORG['D']-1.95)/2; return put(m3.Manifold.revolve(m3.CrossSection.circle(.97, 16).translate([r, 0]), 48).translate([0, 0, -ORG['u']]), k, s)
-def spring(k, s, sl=0., n=20):      # 그림용 나선
+def spring(k, s, sl=0., n=20 if ST < 40 else 40):      # 그림용 나선
     L = SPR['L']-sl; w = SPR['wire']; R = (SPR['D']-w)/2; t = np.linspace(0, 1, n*20+1); c = np.stack([R*np.cos(2*math.pi*n*t), R*np.sin(2*math.pi*n*t), -SUS['uc']-w/2-t*(L-w)], 1); m = trimesh.creation.sweep_polygon(Point(0, 0).buffer(w/2, 3), c); return put(M.man(m), k, s)
 def frame(k):      # 틀 한 벌의 고정된 부분 (받침 + 가로대 + 모서리 둘)
     c = corner(); return dict(saddle=around(saddle(), k), bar=bar(k), **{f'corner_{s}': put(c, k, s) for s in (1, -1)})
