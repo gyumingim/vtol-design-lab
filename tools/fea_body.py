@@ -165,6 +165,8 @@ def sub(g0, U, REC, names, R, hs=tuple(map(float, os.environ.get("FEA_HS", "2,1.
         for h in hs:
             mine = [k for k in names if nm in R[k]['고를']]; old = {k: ck and ck.get('확대', nm, h, k) for k in mine}; [out[nm].setdefault(k, {}).__setitem__(f'칸 {h}', v) for k, v in old.items() if v]
             if all(old.values()): continue
+            old = dict.fromkeys(mine)      # 상자 하나는 늘 모든 경우를 같이 풂 (변위 파일이 한 벌로 남게)
+            g = S = FS = UU = None; __import__('gc').collect()      # 앞 상자를 먼저 놓아줌 (메모리)
             g = Q.Grid(V, F, h=h, walls=walls_v, rho=rho, solid=solid, tubes=TUBES, true=TRUE, n=int(os.environ.get('FEA_NSUB', 12)), name=nm, lay=LAY); on = np.zeros(len(g.P), bool)
             for ax in range(3):
                 for v in box[ax]: on |= (np.abs(g.P[:, ax]-v) < 1e-2) & (np.abs(g.N[:, ax]) > .99)
