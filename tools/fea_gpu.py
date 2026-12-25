@@ -1,9 +1,9 @@
 """격자 유한요소 (fea_grid) 의 GPU 풀이 (12-25). 환경변수 FEA_GPU=1 이면 fea_grid 가 PARDISO 대신 씀. 전체 행렬을 만들지 않음: 칸마다 60x60 강성을 GPU 에 두고 (float32) 곱하는 켤레기울기, 하중 경우 여러 개를 한 번에. 반복의 칸 곱·예조건은 float32 (칸 첫 마디의 변위를 먼저 빼서 정확함), 답은 float64 로 더함, 나머지는 float64 로 다시 재어 모자라면 더 고침.
 예조건 (float32) = 칸마다 그 자리 전체 강성 60x60 의 역 (겹치는 슈바르츠) + 덩어리마다 강체 움직임 6개로 만든 거친 문제 (역행렬을 통째로). 
-FEA_GPU_GB = 이 프로세스가 쓸 그래픽 메모리 상한 (기본 6.2, CUDA 문맥 약 0.5 GB 는 따로), FEA_GPU_TOL = 나머지/힘 기준 (기본 1e-8)."""
+FEA_GPU_GB = 이 프로세스가 쓸 그래픽 메모리 상한 (기본 6.2, CUDA 문맥 약 0.5 GB 는 따로), FEA_GPU_TOL = 나머지/힘 기준 (기본 1e-12. 12-26: 1e-8 이면 자른 면을 센 스프링으로 끄는 상자에서 변위가 2e-4, 응력이 몇 % 틀렸음)."""
 import os, time, warnings, numpy as np, scipy.sparse as sp, torch, fea_core as C
 warnings.filterwarnings('ignore', message='.*[Ss]parse.*'); VERB = os.environ.get('FEA_GPU_VERB', '0') == '1'
-DEV = torch.device('cuda'); F8, F4 = torch.float64, torch.float32; TOL = float(os.environ.get('FEA_GPU_TOL', 1e-8)); GB = float(os.environ.get('FEA_GPU_GB', 6.2)); NCO = int(os.environ.get('FEA_GPU_COARSE', 10000)); INNER = float(os.environ.get('FEA_GPU_INNER', 1e-2))
+DEV = torch.device('cuda'); F8, F4 = torch.float64, torch.float32; TOL = float(os.environ.get('FEA_GPU_TOL', 1e-12)); GB = float(os.environ.get('FEA_GPU_GB', 6.2)); NCO = int(os.environ.get('FEA_GPU_COARSE', 10000)); INNER = float(os.environ.get('FEA_GPU_INNER', 1e-2))
 _tot = torch.cuda.get_device_properties(0).total_memory; _f = torch.cuda.mem_get_info()[0]; torch.cuda.set_per_process_memory_fraction(min(1., GB*2**30/_tot)); torch.set_num_threads(2); torch.set_grad_enabled(False)
 _lim = float(os.environ.get('FEA_GPU_MAXUSED', 13)); assert (_tot-_f)/2**30 < _lim, f'다른 프로그램이 그래픽 메모리를 {(_tot-_f)/2**30:.1f} GB 쓰는 중'
 T = lambda a, dt=None: torch.as_tensor(np.ascontiguousarray(a), device=DEV, dtype=dt)
