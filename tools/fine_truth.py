@@ -42,7 +42,7 @@ for NM, bx in zip(NMS, BXS):
     if ks.any(): gf.spring(gf.P[ks], 300*gf.W[ks], ds[ks]); gf.spring(gf.P[ks], .5*gf.W[ks])
     u1 = {c: z1['U'][list(z1['names']).index(c)].astype(float) for c in CS}
     for c in CS: ub = np.einsum('ma,max->mx', Nq, u1[c][gp.con[i]]); pr, fr, ac = REC[c]; ins = np.all([(pr[:, a] > bx[a][0]+1e-3) & (pr[:, a] < bx[a][1]-1e-3) for a in range(3)], 0); f = gf.fpoint(pt, ub*kw[:, None])+B.selfw(gf, ac); f += gf.fpoint(pr[ins], fr[ins]) if ins.any() else 0; f = f+lidadd(gf, bx, TF[c]) if TF else f; FF.append(f)
-    br = gf.bridge(); print('틈을 이은 칸', len(br), '/', len(gf.ck), gf.cx[br][:12].round(1).tolist(), flush=True); gf.solve_setup(); UU = gf.solve(np.array(FF)); inn = __import__('read_range').inside(gf.P, gf.N, bx, 3)[0]; __import__('read_range').note(gf.P, gf.N, gf.W, bx, inn, B.excl, f'{NM} {hf}')      # 살을 안 자르는 쪽은 여백 없이 끝까지; fj = C.ROOT/'results_2m/fine_truth.json'; J = json.loads(fj.read_text(encoding='utf8')) if fj.exists() else {}
+    br = gf.bridge(); print('틈을 이은 칸', len(br), '/', len(gf.ck), gf.cx[br][:12].round(1).tolist(), flush=True); gf.solve_setup(); UU = gf.solve(np.array(FF)); inn = __import__('read_range').inside(gf.P, gf.N, bx, 3)[0]; __import__('read_range').note(gf.P, gf.N, gf.W, bx, inn, B.excl, f'{NM} {hf}'); fj = C.ROOT/'results_2m/fine_truth.json'; J = json.loads(fj.read_text(encoding='utf8')) if fj.exists() else {}      # 읽는 여백: 살을 안 자르는 쪽은 끝까지
     kd = K_['kinds'](gf); tr = C.cKDTree(gf.P)
     for c, uf in zip(CS, UU):
         r = {}; U0 = z0['U'][list(z0['names']).index(c)].astype(float); T = {'3 mm (휨 되돌림)': (g, U0, True), '3 mm (그대로)': (g, U0, False), '1.5 mm (휨 되돌림)': (gp, u1[c], True), '1.5 mm (그대로)': (gp, u1[c], False), f'{hf} mm (기준)': (gf, uf, False)}
