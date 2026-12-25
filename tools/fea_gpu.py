@@ -14,7 +14,7 @@ class Part:      # 격자 하나의 칸 강성을 그때그때 만드는 재료 
         p.nc = len(g.ck); p.E = T(g.Ee); p.v = void*g.E; p.B = T(g.base(C.C0)); p.tb = []
         for m, tb in enumerate(g.tubes):
             on = g.tb == m+1; c = np.where(on.any(1))[0]
-            if len(c): q = torch.full((p.nc,), -1, dtype=torch.int64, device=DEV); q[T(c)] = torch.arange(len(c), device=DEV); p.tb.append((q, T(on[c]), T(g.base(C.cf(tb[0])))))
+            if len(c): q = torch.full((p.nc,), -1, dtype=torch.int64, device=DEV); q[T(c)] = torch.arange(len(c), device=DEV); p.tb.append((q, T(on[c]), T(g.base(C.cf(tb[0]))*g.tbs[m])))
         t = np.full(int(np.prod(g.D+2)), -1, np.int64); t[np.ravel_multi_index((g.cell+1).T, g.D+2)] = np.arange(p.nc); p.t = T(t); p.D = g.D+2; p.key = T(np.ravel_multi_index((g.cell+1).T, g.D+2).astype(np.int64))      # 이웃 칸 찾는 표 (둘레 한 겹 비움)
         si = np.unique(np.concatenate([q[0] for q in g.extra])) if g.extra else np.zeros(0, int); Ks = torch.zeros((len(si), 1830), dtype=F8, device=DEV); iu = [T(q.astype(np.int64)) for q in IU]
         for i, N, D in g.extra:

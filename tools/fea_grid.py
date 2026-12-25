@@ -31,7 +31,7 @@ def inside(V, F, xs, ys, zs):      # 점 격자가 도형 안인지 (x 마다 �
         j = np.arange(len(k))-np.repeat(np.cumsum(b-a)-(b-a), b-a)+a[k]; zc = P[k, 0, 1]+(ys[j]-y0[k])/(y1[k]-y0[k])*(P[k, 1, 1]-P[k, 0, 1]); np.add.at(cnt, (j, np.searchsorted(zs, zc)), 1); out[i] = np.cumsum(cnt, 1)[:, :-1] % 2 == 1
     return out
 class Grid:
-    def __init__(g, V, F, h=3., n=None, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), org=None, name='', emod=None, lay=None):
+    def __init__(g, V, F, h=3., n=None, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), true=None, org=None, name='', emod=None, lay=None):
         """walls, rho = 수 또는 f(점) → 벽 줄 수, 채움. solid = f(점) → 참이면 속이 참. lay = (층 쌓는 축, 위·아래 껍질 mm): 층과 나란한 면은 벽 줄이 아니라 위·아래 껍질만큼만 참 (12-25: 프리셋은 2겹 = 0.4 mm. 전에는 벽 두께만큼 참으로 봤음). tubes = [(축 0/1/2, 가운데 두 좌표, 안, 바깥 반지름, (자리 처음, 끝))] 카본."""
         t0 = time.time(); n = n or int(os.environ.get('FEA_N', 6)); V = np.asarray(V, float); F = np.asarray(F); g.h, g.n = h, n; lo = V.min(0)-1e-3 if org is None else np.asarray(org, float)-h*np.ceil((np.asarray(org)-V.min(0))/h+.01); D = np.maximum(1, np.ceil((V.max(0)-lo)/h+1e-6)).astype(int); g.lo, g.D = lo, D; d = h/n; g.d = d
         ax = [lo[i]+(np.arange(D[i]*n)+.5)*d for i in range(3)]; g.P, g.N, g.W = surf_samples(V, F, .6); tr = cKDTree(g.P); wk = int(os.environ.get('FEA_WORKERS', 2)); from scipy.ndimage import binary_dilation; ip = np.clip(np.floor((g.P-lo)/d).astype(np.int32), 0, D*n-1); io = np.argsort(ip[:, 0], kind='stable'); ix0 = ip[io, 0]
@@ -59,7 +59,7 @@ class Grid:
             e = E*skin+C.core_E(r_, E)*(cov-skin); e[ti > 0] = 0; e = e if emod is None else emod(p, e, cov); cell = ix//n; sub = ix % n; key = np.ravel_multi_index(cell.T, D); ck, inv = np.unique(key, return_inverse=True); vol = np.bincount(inv, cov); good = vol > .004*n**3; m_ = np.cumsum(good)-1; ck = ck[good]; keep = good[inv]; inv = m_[inv[keep]]; sb = np.ravel_multi_index(sub[keep].T, (n,)*3); nc = len(ck); o = [np.zeros((nc, n**3), t) for t in (np.float32, np.float32, bool, np.int8)]
             for a, v in zip(o, (e[keep], cov[keep], skin[keep] > .5, ti[keep]*(cov[keep] > .3))): a[inv, sb] = v
             O.append([ck]+o)
-        g.ck, g.Ee, g.cov, g.skin, g.tb = [np.concatenate([o.pop(0) for o in O]) for _ in range(5)]; nc = len(g.ck); g.cell = np.stack(np.unravel_index(g.ck, D), 1); g.tubes = tubes; g.E = E
+        g.ck, g.Ee, g.cov, g.skin, g.tb = [np.concatenate([o.pop(0) for o in O]) for _ in range(5)]; nc = len(g.ck); g.cell = np.stack(np.unravel_index(g.ck, D), 1); g.tubes = tubes; g.E = E; g.tbs = g.tubescale(true)
         q_ = g.P-.3*g.N; g.tw = .5*(walls(q_) if callable(walls) else np.full(len(q_), float(walls)))      # 겉면 점마다 출력 벽 두께 mm (fea_surf 가 씀)
         if lay is not None: g.tw = np.where(np.abs(g.N[np.arange(len(g.P)), lay[0](g.P)] if callable(lay[0]) else g.N[:, lay[0]]) > .9, lay[1](q_) if callable(lay[1]) else lay[1], g.tw)
         if solid is not None: g.tw = np.where(solid(q_), 99., g.tw)
@@ -73,6 +73,13 @@ class Grid:
             for b in (-q, q):
                 for c in (-q, q): B = _B(shp(g.sub+[a, b, c])[1]*2/g.h); K = K+np.einsum('sai,ab,sbj->sij', B, Cm, B, optimize=True)*(g.d**3/8)
         return K[:, iu[0], iu[1]]
+    def tubescale(g, true=None):      # 격자 속 관은 잔 칸만큼 두꺼움 (Ø22/20 이 넓이 1.3~1.5 배): 진짜 넓이 / 격자 넓이를 강성에 곱함 (12-25). true = 관마다 (안, 바깥 반지름), 없으면 tubes 의 값
+        o = []
+        for m, t in enumerate(g.tubes):
+            c, s = np.where(g.tb == m+1); r0, r1 = true[m] if true else (max(t[2], 0.), t[3])
+            if not len(c): o.append(1.); continue
+            k = g.cell[c, t[0]]*g.n+np.unravel_index(s, (g.n,)*3)[t[0]]; w = np.unique(k, return_counts=True)[1]; w = np.median(w[w > .5*w.max()])*g.d**2; full = g.cov[c, s].mean() > .6; o.append(float(np.pi*(r1**2-r0**2)/w) if full and w > .6*np.pi*(r1**2-r0**2) else 1.)      # 반 잘린 상자에서는 안 곱함
+        return o
     def locate(g, p):      # 점 -> (칸 번호, 자리좌표). 밖이면 가장 가까운 칸
         c = np.clip(np.floor((p-g.lo)/g.h).astype(int), 0, g.D-1); k = np.ravel_multi_index(c.T, g.D); i = np.searchsorted(g.ck, k); i = np.minimum(i, len(g.ck)-1); bad = g.ck[i] != k
         if bad.any(): i[bad] = cKDTree(g.cx).query(p[bad])[1]
@@ -83,7 +90,7 @@ class Grid:
         if GPU and not raw: import sys, fea_gpu; [setattr(sys.modules['fea_surf'], k_, getattr(fea_gpu, k_)) for k_ in ('at', 'thick') if 'fea_surf' in sys.modules]; g.S = fea_gpu.Solver(g, void); print(f'  GPU 준비 {3*g.S.nn} 자유도, {g.S.setup_s:.0f}s {g.S.t}, 거친 상자 {g.S.box:.0f} mm x {g.S.na}', flush=True); return g
         t0 = time.time(); iu = np.triu_indices(60); B0 = g.base(C.C0); Ke = np.concatenate([(g.Ee[a:a+4000].astype(float)+void*g.E)@B0 for a in range(0, len(g.Ee), 4000)])
         for m, tb in enumerate(g.tubes):
-            c = np.where((g.tb == m+1).any(1))[0]; Ke[c] += (g.tb[c] == m+1).astype(float)@g.base(C.cf(tb[0]))
+            c = np.where((g.tb == m+1).any(1))[0]; Ke[c] += (g.tb[c] == m+1).astype(float)@g.base(C.cf(tb[0]))*g.tbs[m]
         for i, N, D in g.extra:
             for a in range(0, len(i), 5000): s = slice(a, a+5000); Q = np.einsum('ma,mxy,mb->maxby', N[s], D[s], N[s]).reshape(-1, 60, 60); np.add.at(Ke, i[s], Q[:, iu[0], iu[1]])
         d = (g.con[:, :, None]*3+np.arange(3)).reshape(-1, 60); a, b = d[:, iu[0]].astype(np.int32), d[:, iu[1]].astype(np.int32); A = sp.coo_matrix((Ke.ravel(), (np.minimum(a, b).ravel(), np.maximum(a, b).ravel())), shape=(3*g.nn,)*2).tocsr(); A.sum_duplicates(); del Ke, a, b
