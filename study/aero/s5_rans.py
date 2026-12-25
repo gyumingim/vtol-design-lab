@@ -7,7 +7,7 @@ def gci(h, f):      # h·f: 촘촘 -> 거침. Celik 외 (2008), 안전 계수 1.
     r21, r32 = h[1]/h[0], h[2]/h[1]; e21, e32 = f[1]-f[0], f[2]-f[1]; s = np.sign(e32/e21) if e21 else 1; p = 1.; conv = bool(e21*e32 > 0 and abs(e21) < abs(e32))
     for _ in range(200):
         a = (r21**p-s)/(r32**p-s) if (r32**p-s) else 1.; pn = abs(np.log(abs(e32/e21))+np.log(abs(a) if a else 1.))/np.log(r21) if e21 else 0.; p = .5*p+.5*min(pn, 10.)
-    pu = float(np.clip(p, .5, 2.)); ex = f[0]-e21/(r21**pu-1); Rk = e21/e32 if e32 else 0.; J = '단조 수렴' if 0 < Rk < 1 else '진동 수렴 (GCI 못 씀, 반폭)' if -1 < Rk <= 0 else '발산 (GCI 못 씀)'; use = 0 < Rk < 1 and .5 <= p <= 3.; return dict(R=float(Rk), 판정=J, GCI쓸수있나=bool(use), 반폭=float((max(f)-min(f))/2), 차수=float(p), 쓴차수=pu, 단조=conv, 외삽=float(ex), GCI_pct=float(125*abs(e21/f[0])/(r21**pu-1)), 값=list(map(float, f)))
+    pu = float(np.clip(p, .5, 2.)); ex = f[0]-e21/(r21**pu-1); Rk = e21/e32 if e32 else 0.; J = '단조 수렴' if 0 < Rk < 1 else '진동 수렴 (GCI 못 씀, 반폭)' if -1 < Rk <= 0 else '발산 (GCI 못 씀)'; use = 0 < Rk < 1 and .5 <= p <= 3.; J = J if use or not 0 < Rk < 1 else '단조지만 차수가 이론과 다름 (GCI 못 씀)'; return dict(R=float(Rk), 판정=J, GCI쓸수있나=bool(use), 반폭=float((max(f)-min(f))/2), 차수=float(p), 쓴차수=pu, 단조=conv, 외삽=float(ex), GCI_pct=float(125*abs(e21/f[0])/(r21**pu-1)) if use else None, GCI_안씀_까닭=None if use else '단조가 아니거나 차수가 이론 (2) 과 크게 다름 -> 격자 오차로 쓰지 말 것', 값=list(map(float, f)))
 def nh(ns): return [n**(-1/3) for n in ns]
 if __name__ == '__main__':
     D = {n.name: get(n.name) for n in sorted(W3.iterdir()) if (n/'done.json').exists() and n.name.split('_')[0] in 'U25 U20 U16 A25 A20 A16 fair fair2 noleg pac pal cone blk combo T20 V20'.split()}; O = {'풀이': D, 'GCI': {}}
@@ -19,8 +19,8 @@ if __name__ == '__main__':
     b = D.get('A20_SA_a3'); m = total(3., cfg=dict(propA=0., propA0=0., propN=0., misc=0., surf=1.), parts=True); O['모델_a3_프롭없음'] = dict(CL=m['CL'], CD=m['CD'], Cm=m['Cm'], 부위={k: v['CD'] for k, v in m['parts'].items()})
     if b: O['형상_설명'] = '기준 A20 (프롭 있는 형상은 pal 과 비교하는 것이 맞음 -> 합친형상_대_pal)'; O['형상'] = {n.split('_')[0]: dict(dCD=D[n]['CD']-b['CD'], dN69=(D[n]['CD']-b['CD'])*Q69, dCL=D[n]['CL']-b['CL'], dCm=D[n]['Cm']-b['Cm'], 부위dCD={p: D[n]['부위CD'].get(p, 0.)-b['부위CD'].get(p, 0.) for p in set(D[n]['부위CD']) | set(b['부위CD'])}) for n in D if n.split('_')[0] in ('fair', 'fair2', 'noleg', 'pac', 'pal', 'cone', 'blk', 'combo') and n.endswith('a3')}
     if 'combo_SA_a3' in D and 'pal_SA_a3' in D: c_, p_ = D['combo_SA_a3'], D['pal_SA_a3']; O['합친형상_대_pal'] = dict(dCD=c_['CD']-p_['CD'], pct=(c_['CD']/p_['CD']-1)*100, dN69=(c_['CD']-p_['CD'])*Q69)
-    ERR = .10*b['CD']; O['오차기준'] = dict(값=ERR, 설명='격자·난류 모델 오차 ±10 % (추정). 같은 격자 규칙 차이는 이보다 작은 것까지 맞을 수 있지만 증명 안 됨')
-    for k, v in O['형상'].items(): v['pct'] = v['dCD']/b['CD']*100; v['판정'] = '오차보다 큼' if abs(v['dCD']) > ERR else '차이 없음 (오차 안)'
+    ERR = .10*b['CD']; O['오차기준'] = dict(값=ERR, 판정_기준이_바뀜='미리 적은 기준 (lit/TEST_MATRIX.md A7) 은 이득 > 2 x (두 GCI 합). 항력 GCI 를 쓸 수 없게 되어, 결과를 본 뒤 ±10 % 추정과 비교하는 것으로 바꿈 (더 느슨함)', 설명='격자·난류 모델 오차 ±10 % (추정). 같은 격자 규칙 차이는 이보다 작은 것까지 맞을 수 있지만 증명 안 됨')
+    for k, v in O['형상'].items(): v['pct'] = v['dCD']/b['CD']*100; v['판정'] = '추정 오차 10 % 보다 큼' if abs(v['dCD']) > ERR else '추정 오차 10 % 안 (구별 못함)'; v['A7_기준'] = '항력 GCI 를 쓸 수 없어 판정 못함. GCI 대신 10 % 를 넣으면 한계 40 %: '+('넘음' if abs(v['pct']) > 40 else '못 넘음')
     O['받음각'] = {}
     for n in D:
         if n.startswith('A20_SA_a'): a = float(n.split('_a')[-1]); m_ = total(a, cfg=dict(propA=0., propA0=0., propN=0., misc=0., surf=1.)); m2 = total(a, cfg=dict(propA=0., propA0=0., propN=0., misc=0., surf=0.)); O['받음각'][str(a)] = dict(RANS=[D[n][k] for k in ('CL', 'CD', 'Cm')], 모델_거침=[m_[k] for k in ('CL', 'CD', 'Cm')], 모델_매끈=[m2[k] for k in ('CL', 'CD', 'Cm')], 흔들림=D[n]['CD흔들림'])
