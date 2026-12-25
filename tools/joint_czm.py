@@ -22,18 +22,20 @@ def run(cap=.4, taper=(0, 0), tape=(0, 0, 0), s0=5., Gc=.055, D=14., Lf=40., dx=
     K = K.tocsr(); w = np.zeros(W)
     for i in range(nx): w[2*i:2*i+3] += (xs[i+1]-xs[i])/6*np.array([1, 4, 1])
     kn = 3000/.1; d0, df = s0/kn/2, Gc/s0      # 반쪽 모형: 벌어짐 = 2 uy → 풀 스프링은 uy 기준 강성 2 kn
-    top = np.array([id_(i, 2*ny) for i in range(W)]); left = 2*np.array([id_(2*nx, j) for j in range(2*ny+1)]); bot = np.arange(W)*2+1; tpn = bot[0] if tape[0] else None; fix = np.r_[2*top+1, left]; fix = np.r_[fix, tpn] if tape[0] else fix; free = np.setdiff1d(np.arange(2*n), fix); dmg = np.zeros(W); dmx = np.zeros(W); out = []; best = 0.
-    for U in np.linspace(.004, .5, 125)*Lf/40*.8:
-        x = np.zeros(2*n); x[2*top+1] = U
-        for it in range(60):
-            ks = 2*kn*(1-dmg)*w; ks[0] = 0 if tape[0] else ks[0]; A = K+sp.csr_matrix((ks, (bot, bot)), shape=K.shape); r = -(A@x*0+A[:, fix]@x[fix]); x[free] = splu(A[free][:, free].tocsc()).solve(r[free]); o = 2*x[bot]; dmx_ = np.maximum(dmx, o); e0 = s0/kn; ds = np.where(dmx_ <= e0, 0, np.minimum(1, df*2*(dmx_-e0)/np.maximum(dmx_*(2*df-e0), 1e-12))); ch = np.abs(ds-dmg).max(); dmg = ds
-            if ch < 1e-3: break
-        dmx = dmx_; N = float((K@x)[2*top+1].sum()); out.append((round(U, 4), round(N, 3), round(float(w[dmg > .999].sum()), 2))); best = max(best, N)
-        if N < .7*best: break
+    top = np.array([id_(i, 2*ny) for i in range(W)]); left = 2*np.array([id_(2*nx, j) for j in range(2*ny+1)]); bot = np.arange(W)*2+1; tpn = bot[0] if tape[0] else None; fix = np.r_[2*top+1, left]; fix = np.r_[fix, tpn] if tape[0] else fix; free = np.setdiff1d(np.arange(2*n), fix); out = []; best = 0.
+    ib = [i for i in range(W) if not (tape[0] and i == 0)]; b = bot[ib]; inn = np.setdiff1d(free, b); LU = splu(K[inn][:, inn].tocsc()); x0 = np.zeros(2*n); x0[2*top+1] = 1.; f0 = K@x0; Z = LU.solve(K[inn][:, b].toarray()); zi = LU.solve(f0[inn]); S = K[b][:, b].toarray()-K[b][:, inn]@Z; g = f0[b]-K[b][:, inn]@zi      # 풀 면의 마디로만 줄임 (선형 부분은 한 번만 풂)
+    tn = 2*top+1; Kt = np.asarray(K[tn].sum(0)).ravel(); Nu = Kt@x0-Kt[inn]@zi; Nb = Kt[b]-Kt[inn]@Z; wb = w[ib]; dmg, dmx = np.zeros(len(b)), np.zeros(len(b)); e0 = s0/kn
+    for U in np.linspace(.0008, .6, 750)*Lf/40:
+        for it in range(150):
+            xb = np.linalg.solve(S+np.diag(2*kn*(1-dmg)*wb), -U*g); dmx_ = np.maximum(dmx, 2*xb); ds = np.where(dmx_ <= e0, 0, np.minimum(1, 2*df*(dmx_-e0)/np.maximum(dmx_*(2*df-e0), 1e-12))); ch = np.abs(ds-dmg).max(); dmg = ds
+            if ch < 1e-4: break
+        dmx = dmx_; N = float(U*Nu+Nb@xb); out.append((round(float(U), 4), round(N, 3), round(float(wb[dmg > .999].sum()), 2))); best = max(best, N)
+        if N < .6*best: break
     m = max(out, key=lambda t: t[1]); return dict(최대힘=m[1], 그때벌어진깊이mm=m[2], 끝=out[-1])
 if __name__ == '__main__':
     R = {}
-    for nm, kw in {'가 0.4': {}, '나 1.2': dict(cap=1.2), '다 점점 두껍게 6 mm, 2 mm': dict(taper=(6, 2.)), '나+다': dict(cap=1.2, taper=(6, 2.)), '라 유리섬유 25 x 0.1': dict(tape=(25, .1, 15000.))}.items():
+    CS = {'가 0.4': {}, '나 0.8': dict(cap=.8), '나 1.2': dict(cap=1.2), '나 2': dict(cap=2.), '나 3': dict(cap=3.), '다 6 mm, 2 mm': dict(taper=(6, 2.)), '다 12 mm, 3 mm': dict(taper=(12, 3.)), '나 2 + 다 12, 3': dict(cap=2., taper=(12, 3.)), '라 유리 25 x 0.1': dict(tape=(25, .1, 15000.)), '나 1.2 + 라': dict(cap=1.2, tape=(25, .1, 15000.))}
+    for nm, kw in CS.items():
         for G in (.055, .2, .4): R[f'{nm} Gc {G}'] = run(Gc=G, **kw); print(nm, G, R[f'{nm} Gc {G}'], flush=True)
     R['칸 반으로 (0.4, Gc 0.055)'] = run(dx=.05); print('칸 0.05', R['칸 반으로 (0.4, Gc 0.055)'])
     print(json.dumps(R, ensure_ascii=False))
