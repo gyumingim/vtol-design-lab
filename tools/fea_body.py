@@ -18,7 +18,9 @@ def walls(q):      # 12-24: 약한 곳만 벽 3줄 (make_3mf 수정 상자와 �
     for x0, x1, yh, z0, z1 in WZ: m |= (q[:, 0] >= x0) & (q[:, 0] < x1) & (q[:, 2] >= z0) & (q[:, 2] <= z1)
     return np.where(legbox(q), 4., np.where(m, 3., w)) if 'oldwalls' not in VAR else w
 def rho(q): x = q[:, 0]; return np.where(legbox(q), .4, np.where(((x > 164) & (x < 200)) | ((x > 252) & (x < 281)), .15, .05))
-def solid(q): x = q[:, 0]; return ((x > J12-MV.RING12['a']) & (x < J12+MV.RING12['b'])) | ((x > J23-9) & (x < J23+8)) | ((x > MV.SOLID23[0]) & (x < MV.SOLID23[1]) & (np.abs(q[:, 1]) > MV.SOLID23[2]) & (q[:, 2] > MV.SOLID23[3]) & (q[:, 2] < MV.SOLID23[4])) | ((x > 461) & (x < 473)) | seatbox(q)      # 고리·입술이 겹쳐 붙은 곳 = 거의 속이 참
+J34_ = MV.TAILB
+def solid(q): x = q[:, 0]; return ((x > J12-MV.RING12['a']) & (x < J12+MV.RING12['b'])) | ((x > J23-9) & (x < J23+8)) | ((x > MV.SOLID23[0]) & (x < MV.SOLID23[1]) & (np.abs(q[:, 1]) > MV.SOLID23[2]) & (q[:, 2] > MV.SOLID23[3]) & (q[:, 2] < MV.SOLID23[4])) | ((x > J34_) & (x < 473)) | seatbox(q)      # 고리·입술이 겹쳐 붙은 곳 = 거의 속이 참
+LAY = (0, .4) if '--껍질벽' not in sys.argv else None; LAYL = None      # 12-25: 몸통은 x 로 쌓음, 위·아래 껍질 2겹 = 0.4 mm (--껍질벽 = 전처럼 벽 두께만큼 참)
 VAR = next((a[6:] for a in sys.argv if a.startswith('--var=')), '')      # 고침 견줌: walls = 뚜껑 자리 x 200~400 벽 3줄 / hatch = 뒤 뚜껑이 몸통에 붙어 같이 힘을 받음
 def walls_v(q): w = walls(q); x = q[:, 0]; return np.where((x > 200) & (x < 400), 3., w) if 'walls' in VAR else w
 def withhatch():
@@ -27,7 +29,7 @@ def withhatch():
         for d in ((0, 0, 0), (.4, 0, 0), (-.4, 0, 0), (0, .4, 0), (0, -.4, 0), (0, 0, -.3)): r = r+x.translate(d)      # 둘레 틈 0.4 를 메워 붙음
     q = r.to_mesh(); return np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts)
 def grid(h, geo='body_pads', box=None):
-    g = Q.Grid(*(withhatch() if 'hatch' in VAR else G['geo'][geo]), h=h, walls=walls_v, rho=rho, solid=solid, tubes=TUBES, name='몸통')
+    g = Q.Grid(*(withhatch() if 'hatch' in VAR else G['geo'][geo]), h=h, walls=walls_v, rho=rho, solid=solid, tubes=TUBES, name='몸통', lay=LAY)
     if 'hatch' in G['geo'] and 'nolid' not in VAR: hatch_ties(g, min(h, 2.5))
     return g
 KS = (3e3, 3e3, 6e3)      # 나사 하나의 단단함 N/mm (옆, 옆, 당김): M3 + PLA 눌림, 추정
@@ -35,7 +37,7 @@ def scr_patch(g, x, y, lid):      # 나사 자리 겉면 점 (뚜껑 = 접시·�
     H = P['HATCH']; r = np.hypot(g.P[:, 0]-x, g.P[:, 1]-y); return (r < 3.3) & (np.abs(g.N[:, 2]) < .9) if lid else (r < H['ins']/2+.35) & (np.abs(g.N[:, 2]) < .5)
 SCR = [(x, s*y) for x, y in P['HATCH']['scr'] for s in (1, -1)] if 'HATCH' in P else []
 def hatch_ties(g, h):
-    L = Q.Grid(*G['geo']['hatch'], h=h, walls=3, rho=.15, name='뒤 뚜껑'); g.mate = L; g.ties = []; g.scr = SCR
+    L = Q.Grid(*G['geo']['hatch'], h=h, walls=3, rho=.15, name='뒤 뚜껑', lay=LAYL); g.mate = L; g.ties = []; g.scr = SCR
     for x, y in SCR: a, b = scr_patch(g, x, y, False), scr_patch(L, x, y, True); assert a.sum() > 20 and b.sum() > 20, (x, y, a.sum(), b.sum()); g.ties.append((g.P[a], g.W[a], L.P[b], L.W[b], KS))
 def supports(g):
     q = g.P; r = np.hypot(q[:, 0]-X, q[:, 2]-Z); d = np.stack([q[:, 0]-X, 0*r, q[:, 2]-Z], 1)/r[:, None]; k = (np.abs(r-10.2) < .3) & ((d*g.N).sum(1) < -.7) & (np.abs(q[:, 1]) < 52.6); print('  스파 통 점', k.sum()); g.spring(q[k], 300*g.W[k], d[k]); g.spring(q[k], .5*g.W[k]); return k
@@ -135,7 +137,7 @@ def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
     for nm, box in SUB.items():
         V, F = cutgeo(box); out[nm] = {}
         for h in hs:
-            g = Q.Grid(V, F, h=h, walls=walls, rho=rho, solid=solid, tubes=TUBES, name=nm, ); on = np.zeros(len(g.P), bool)
+            g = Q.Grid(V, F, h=h, walls=walls, rho=rho, solid=solid, tubes=TUBES, name=nm, lay=LAY); on = np.zeros(len(g.P), bool)
             for ax in range(3):
                 for v in box[ax]: on |= (np.abs(g.P[:, ax]-v) < 1e-2) & (np.abs(g.N[:, ax]) > .99)
             pt, kw = g.P[on], 3e3*g.W[on]; i, s_ = g0.locate(pt); Nq = Q.shp(s_)[0]; g.spring(pt, kw); rs = np.hypot(g.P[:, 0]-X, g.P[:, 2]-Z); ds = np.stack([g.P[:, 0]-X, 0*rs, g.P[:, 2]-Z], 1)/np.maximum(rs, 1e-6)[:, None]; ks = ~on & (np.abs(rs-10.2) < .3) & ((ds*g.N).sum(1) < -.7) & (np.abs(g.P[:, 1]) < 52.6)
@@ -163,7 +165,7 @@ if __name__ == '__main__':
             for k in [k for k in VV if '[' not in k and '순간' not in k and '네 발' in k or '참고 5 km' in k and '[' not in k and '순간' not in k]: D['cases'][k+t_] = dict(D['cases'][k]); VV[k+t_] = q_; k in LAND and LAND.__setitem__(k+t_, LAND[k])
         names = list(VV)
     for q_ in [a.split('=', 1)[1] for a in sys.argv if a.startswith('--비움=')]:      # 비움 견줌: --비움=266:.7,266:.2 → 경우마다 한 벌씩 더
-        b0 = [k for k in VV if '[' not in k]
+        b0 = [k for k in VV if '[' not in k and '순간' not in k]
         for w_ in q_.split(','):
             xr_, rl_, kj_ = (*map(float, w_.split(':')), RC.KJ)[:3]
             for k in b0: t_ = f' [비움 {xr_:.0f} {rl_}'+(f' 클램프 {kj_:.0f}' if kj_ != RC.KJ else '')+']'; D['cases'][k+t_] = dict(D['cases'][k]); VV[k+t_] = dict(xr=xr_, rel=rl_, kj=kj_); k in LAND and LAND.__setitem__(k+t_, LAND[k]); k in SNAP and SNAP.__setitem__(k+t_, SNAP[k])

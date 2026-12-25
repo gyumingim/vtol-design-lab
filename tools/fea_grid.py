@@ -29,8 +29,8 @@ def inside(V, F, xs, ys, zs):      # 점 격자가 도형 안인지 (x 마다 �
         j = np.arange(len(k))-np.repeat(np.cumsum(b-a)-(b-a), b-a)+a[k]; zc = P[k, 0, 1]+(ys[j]-y0[k])/(y1[k]-y0[k])*(P[k, 1, 1]-P[k, 0, 1]); np.add.at(cnt, (j, np.searchsorted(zs, zc)), 1); out[i] = np.cumsum(cnt, 1)[:, :-1] % 2 == 1
     return out
 class Grid:
-    def __init__(g, V, F, h=3., n=6, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), org=None, name='', emod=None):
-        """walls, rho = 수 또는 f(점) → 벽 줄 수, 채움. solid = f(점) → 참이면 속이 참. tubes = [(축 0/1/2, 가운데 두 좌표, 안, 바깥 반지름, (자리 처음, 끝))] 카본."""
+    def __init__(g, V, F, h=3., n=6, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), org=None, name='', emod=None, lay=None):
+        """walls, rho = 수 또는 f(점) → 벽 줄 수, 채움. solid = f(점) → 참이면 속이 참. lay = (층 쌓는 축, 위·아래 껍질 mm): 층과 나란한 면은 벽 줄이 아니라 위·아래 껍질만큼만 참 (12-25: 프리셋은 2겹 = 0.4 mm. 전에는 벽 두께만큼 참으로 봤음). tubes = [(축 0/1/2, 가운데 두 좌표, 안, 바깥 반지름, (자리 처음, 끝))] 카본."""
         t0 = time.time(); V = np.asarray(V, float); F = np.asarray(F); g.h, g.n = h, n; lo = V.min(0)-1e-3 if org is None else np.asarray(org, float)-h*np.ceil((np.asarray(org)-V.min(0))/h+.01); D = np.maximum(1, np.ceil((V.max(0)-lo)/h+1e-6)).astype(int); g.lo, g.D = lo, D; d = h/n; g.d = d
         ax = [lo[i]+(np.arange(D[i]*n)+.5)*d for i in range(3)]; I = inside(V, F, *ax); g.P, g.N, g.W = surf_samples(V, F, .6); tr = cKDTree(g.P)
         near = np.zeros_like(I); ip = np.floor((g.P-lo)/d).astype(int); ip = np.clip(ip, 0, np.array(I.shape)-1); near[tuple(ip.T)] = True
@@ -39,6 +39,11 @@ class Grid:
         for a in range(0, len(p), 2000000):
             s_ = slice(a, a+2000000); dd, i = tr.query(p[s_], k=3, workers=2, distance_upper_bound=float(tm.max())+1.2); ok = np.isfinite(dd); i = np.where(ok, i, 0); q = -np.einsum('mkx,mkx->mk', p[s_][:, None]-g.P[i], g.N[i]); q = np.where(ok & (dd < dd[:, :1]+.5), np.abs(q), 1e9).min(1); sg = np.where(ins[s_], 1, -1); sd[s_] = np.where(ok[:, 0], sg*q, sd[s_])
         cov = np.clip(sd/d+.5, 0, 1); skin = cov-np.clip((sd-tm)/d+.5, 0, 1)
+        if lay is not None:
+            fl = np.abs(g.N[np.arange(len(g.P)), lay[0](g.P)] if callable(lay[0]) else g.N[:, lay[0]]) > .9; q_ = np.zeros(len(p))
+            for k_, t_ in ((~fl, tm), (fl, lay[1](p) if callable(lay[1]) else np.full(len(p), lay[1]))):
+                if k_.any(): D_ = cKDTree(g.P[k_]).query(p, workers=2, distance_upper_bound=float(t_.max())+1.)[0]; q_ = np.maximum(q_, np.clip((t_-D_)/d+.5, 0, 1))
+            skin = np.where(ins | (cov > 0), np.minimum(cov, q_), 0)
         if solid is not None: k = solid(p); skin = np.where(k, cov, skin)
         ti = np.zeros(len(p), int)
         for m, (axi, c0, r0, r1, *lim) in enumerate(tubes): o = [i for i in range(3) if i != axi]; rr = np.hypot(p[:, o[0]]-c0[0], p[:, o[1]]-c0[1]); on = (rr > r0-d/2) & (rr < r1+d/2) & (cov > 0) & ((p[:, axi] > lim[0]) & (p[:, axi] < lim[1]) if lim else True); ti[on] = m+1; skin[on] = 0

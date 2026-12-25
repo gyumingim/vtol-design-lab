@@ -10,6 +10,7 @@ def cut(case, pred, o):      # pred(마디 이름, 자리) 바깥쪽 전부의 �
     for n, r, f, m in c['L']:
         if pred(inv[n], r): F += f; M += np.cross(r-o, f)+m
     return F, M
+LAY8 = 2.2; LAYT = float(__import__('os').environ.get('LAYT', .4)); AX08 = 0      # 위·아래 껍질 mm (프리셋 2겹 x 0.2), 08 은 앞뒤 (x) 로 층을 쌓음
 TAG = next((' ('+a[4:]+')' for a in sys.argv if a.startswith('tag=')), '')
 def save(name, h, R, extra):
     name += TAG
@@ -62,7 +63,7 @@ def leg(h):
     """다리 틀 (받침 07 + 가로대 + 모서리 08 두 개). 발마다 무게 1배 힘으로 한 번 풀고 (닿음 문제라 힘에 정비례), C.LAND 경우마다 힘 비로 곱함. 발 힘 = 땅에서, 다리 관을 거쳐 모서리 구멍 벽 (옆) 과 지붕 (축) 으로. 받침 윗면 = 몸통·타공판에 실제로 닿는 면만 (0.55 mm 안), 누를 때만. 나사 = 당길 때만."""
     import io, contextlib; OUT = {}; W0 = sum(m for *_, m in D['masses'])*C.G0; S_, B_ = P['SUS'], P['BARD']; FY = P['FY']; cases = {**C.LAND, **C.REAL}; LG = {}; fl = C.WORK/'legs.pkl'
     for i_, (nm, kr) in enumerate((('front', '앞'), ('rear', '뒤'))):
-        q = P['LEG'][nm]; xb = q['bar']; g = Q.Grid(*GE['frame_'+nm], h=h, walls=P['LEGW'], rho=P['LEGF'], tubes=[(1, (xb, B_['z']), B_['d']/2, B_['D']/2+.05)], name='다리 틀 '+kr); near = C.cKDTree(np.vstack([Q.surf_samples(*GE[n], .8)[0] for n in ('body_pads', 'leg_plate')])); top = (g.N[:, 2] > .9) & (np.abs(g.P[:, 1]) < 50) & (g.P[:, 2] > -.5); top[top] = near.query(g.P[top], distance_upper_bound=1.)[0] < .55; print('  닿는 면 mm2', round(g.W[top].sum()), g.P[top].min(0).round(1), g.P[top].max(0).round(1)); hs = P['TOP']-P['SEAT']; fpt = lambda x, y: (np.hypot(g.P[:, 0]-x, g.P[:, 1]-y) < 3.2) & (np.abs(g.P[:, 2]-hs) < .5) & (g.N[:, 2] < -.7)
+        q = P['LEG'][nm]; xb = q['bar']; g = Q.Grid(*GE['frame_'+nm], h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(lambda x: np.where(np.abs(x[:, 1]) > 60, 0, 2), lambda x: np.where(np.abs(x[:, 1]) > 60, LAY8, LAYT)), tubes=[(1, (xb, B_['z']), B_['d']/2, B_['D']/2+.05)], name='다리 틀 '+kr); near = C.cKDTree(np.vstack([Q.surf_samples(*GE[n], .8)[0] for n in ('body_pads', 'leg_plate')])); top = (g.N[:, 2] > .9) & (np.abs(g.P[:, 1]) < 50) & (g.P[:, 2] > -.5); top[top] = near.query(g.P[top], distance_upper_bound=1.)[0] < .55; print('  닿는 면 mm2', round(g.W[top].sum()), g.P[top].min(0).round(1), g.P[top].max(0).round(1)); hs = P['TOP']-P['SEAT']; fpt = lambda x, y: (np.hypot(g.P[:, 0]-x, g.P[:, 1]-y) < 3.2) & (np.abs(g.P[:, 2]-hs) < .5) & (g.N[:, 2] < -.7)
         bolts = {f'바깥 나사 {s}': fpt(q['tb'], s*P['YB']) for s in (1, -1)}; bolts.update({f'안쪽 나사 {s}': fpt(q['rows'][0], s*P['YS']) for s in (1, -1)}); assert all(b.sum() > 5 for b in bolts.values()); kb = {b: (3e3 if '바깥' in b else 1.5e3) for b in bolts}      # 나사 + 몸통 바닥 휨 단단함 N/mm (추정)
         Pt, Wt = g.P[top], g.W[top]; ea = np.array([0, 0, 1.]); cr_ = {s: np.array([xb, s*FY, B_['z']]) for s in (1, -1)}
         def push(s, Fv, sl):      # 발 하나의 힘
@@ -97,7 +98,7 @@ def leg(h):
     save('다리 틀 07·08', h, OUT, dict(재료=f"PLA 벽 {P['LEGW']*.5:.1f} mm, 채움 {P['LEGF']*100:.0f} %, 층: 07 = z, 08 = 앞뒤"))
 def corner(h):
     """다리 모서리 이음 08 하나를 잔 칸으로. 가로대 구멍 벽을 붙잡고, 발 힘은 관을 거쳐 구멍 벽 (옆) 과 지붕 (축). 자기 좌표: z = 다리 축, 층 = x (앞뒤). 평균 반지름 2 mm 와 1 mm 둘 다 (벽 3.2 mm 보다 작게)."""
-    S_, B_ = P['SUS'], P['BARD']; W0 = sum(m for *_, m in D['masses'])*C.G0; g = Q.Grid(*GE['leg_corner'], h=h, walls=P['LEGW'], rho=P['LEGF'], name='모서리 08'); q = g.P
+    S_, B_ = P['SUS'], P['BARD']; W0 = sum(m for *_, m in D['masses'])*C.G0; g = Q.Grid(*GE['leg_corner'], h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(AX08, LAY8), name='모서리 08'); q = g.P
     k = (np.abs(np.hypot(q[:, 0], q[:, 2])-(B_['D']+B_['gap'])/2) < .35) & (q[:, 1] < -9.5) & ((q[:, 0]*g.N[:, 0]+q[:, 2]*g.N[:, 2]) < 0); g.spring(q[k], 400*g.W[k]); print('  접착 점', k.sum()); g.solve_setup(); L = {}; FF = []
     for cn, c in {**C.LAND, **C.REAL}.items():
         W = W0+c[5]*C.G0; Fz = c[0]*W/len(C.landfeet(c)); key = (abs(c[1])*Fz, c[2]*Fz, Fz, c[4])
@@ -117,7 +118,7 @@ def cornercut(g0, U, names, RC, h0, box=((-13., 14.5), (-24., 10.5), (-27., -3.)
     """08 의 센 자리 (두 관이 만나는 안쪽 구석) 만 잘라 잔 칸으로. 자른 면에는 거친 온 부품의 변위, 상자 속에는 같은 관 힘·접착 스프링. 1.5 를 같이 풀어 자르기 자체가 맞는지 봄."""
     import manifold3d as m3; V, F = GE['leg_corner']; b0, b1 = np.array(box).T; q = (m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube((b1-b0).tolist()).translate(b0.tolist())).to_mesh(); V, F = np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts); B_ = P['BARD']
     for h in hs:
-        g = Q.Grid(V, F, h=h, walls=P['LEGW'], rho=P['LEGF'], name=f'08 센 자리 {h}'); q = g.P; on = np.zeros(len(q), bool); print('  마디', g.nn, flush=True)
+        g = Q.Grid(V, F, h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(AX08, LAY8), name=f'08 센 자리 {h}'); q = g.P; on = np.zeros(len(q), bool); print('  마디', g.nn, flush=True)
         for ax in (1, 2):
             for v in box[ax]: on |= (np.abs(q[:, ax]-v) < 1e-2) & (np.abs(g.N[:, ax]) > .99)
         pt, kw = q[on], 3e3*g.W[on]; i, s_ = g0.locate(pt); Nq = Q.shp(s_)[0]; g.spring(pt, kw)

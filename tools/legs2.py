@@ -21,7 +21,7 @@ CT = math.cos(math.radians(TILT)); UG = (BAR['z']-ZG)/CT-RUB['D']/2*math.tan(mat
 PLG = dict(D=11.7, u0=SUS['uc']+SPR['L'], ins=9.)      # 마개 36: 관 속에 붙임, 윗면 u = 스프링 아래 끝
 NCH = None      # 먼저 부러지게 판 V 홈은 없앰 (남는 벽 0.8 mm 는 뽑기도 셈하기도 못 믿음, 독립 검사). dict(u=, R=) 로 다시 켤 수 있음
 SOK = dict(L=26., wall=2.8, end=2.)      # 모서리 이음의 가로대 자리: 길이, 벽, 가로대 끝 막음
-GR = {'06': 63.6, '07': 30.6, '08': 24.9, '36': 6.0, '38': 1.9, '34': 29.5, 'bolt': 13.}      # 3mf 순무게 g (한 개)
+GR = {'06': 63.6, '07': 30.6, '08': 29.9, '36': 6.0, '38': 1.9, '34': 29.5, 'bolt': 13.}      # 3mf 순무게 g (한 개)
 _dx = -(ZG-BAR['z'])*math.tan(math.radians(TILT))
 BX, RX, TB, PXL = 121., 137.5, 104.5, 96.5; REAR = lambda x: 405.-x      # 앞 틀: 가로대 x (두 나사 줄 한가운데), 안쪽 / 바깥 나사 줄 x, 받침 앞 끝. 뒤 틀 = 같은 것을 타공판 가운데 (x 202.5) 둘레로 180도 돌림 -> 나사 줄이 267.5 (타공판 격자)
 LEG = dict(front=dict(bar=BX, pad=(PXL, 143.5), foot=BX-_dx, rows=(RX,), tb=TB, sg=1), rear=dict(bar=REAR(BX), pad=(261.5, REAR(PXL)), foot=REAR(BX-_dx), rows=(REAR(RX),), tb=REAR(TB), sg=-1))      # sg = -1 : 앞 틀을 z 둘레로 돌림
