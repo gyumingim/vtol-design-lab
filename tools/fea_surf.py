@@ -1,34 +1,74 @@
 """겉면 응력 읽기 (12-25 독립 점검 뒤): 두께 방향으로 평균하지 않음. fea_grid.hot 은 반지름 2 mm 공 평균이라 얇은 벽의 휨이 앞뒤로 지워졌음.
-겉면 점마다 안쪽으로 다섯 깊이 (0 ~ 벽 두께) 의 응력을 변위장에서 바로 셈하고, 막 (가운데 값) + 휨 (겉면 값 - 가운데 값) 으로 가름. 평균은 같은 깊이, 같은 쪽을 보는 점끼리 면 안 반지름 R 만.
-칸 속 잔 칸 (d) 이 벽을 번지게 해서 휨 강성이 실제보다 큼 → 벽 휨을 k = 1 + 4.6 (d/t)^2 배로 되돌림 (점검자의 자유 판 16개에 맞춘 식. 힘으로 휘는 벽 기준이라 나쁜 쪽)."""
+겉면 점마다 안쪽으로 벽 두께 속 의 응력을 변위장에서 바로 셈하고, 막 (가운데 값) + 휨 (겉면 값 - 가운데 값) 으로 가름. 평균은 같은 깊이, 같은 쪽을 보는 점끼리 면 안 반지름 R 만.
+칸 속 잔 칸 (d) 이 벽을 번지게 해서 휨 강성이 실제보다 큼 → 벽 휨을 k = 1 + K (d/t)^2 배로 되돌림 (K = 4.6, 칸 안을 12로 나누면 2.5. 자유 판 시험에 맞춘 식. 힘으로 휘는 벽 기준이라 나쁜 쪽)."""
 import fea_core as C, fea_grid as Q, numpy as np
-KD = 4.6; DEP = np.linspace(0, 1, 5)
+KD = lambda n: 4.6 if n <= 6 else 2.5; DEP = np.linspace(0, 1, 3)
 def thick(g, cap=6.):      # 겉면 점마다 살 두께 (반대쪽 겉면까지) mm
     if getattr(g, 'T_', None) is None:
         T = np.full(len(g.P), cap); tr = C.cKDTree(g.P); st = np.arange(.3, cap+.01, .15)
         for d in st[::-1]:
-            dd, i = tr.query(g.P-g.N*d, workers=2, distance_upper_bound=.45); k = np.isfinite(dd); i = np.where(k, i, 0); z = np.einsum('ij,ij->i', g.P-g.P[i], g.N); k &= (np.einsum('ij,ij->i', g.N[i], g.N) < -.6) & (np.abs(z-d) < .12); T[k] = z[k]
+            dd, i = tr.query(g.P-g.N*d, workers=2, distance_upper_bound=.7); k = np.isfinite(dd); i = np.where(k, i, 0); z = np.einsum('ij,ij->i', g.P-g.P[i], g.N); k &= (np.einsum('ij,ij->i', g.N[i], g.N) < -.6) & (np.abs(z-d) < .15); T[k] = z[k]
         g.T_ = T
     return g.T_
 def at(g, u, p):      # 점의 응력 (m, 6), 살이 꽉 찬 PLA 로
     o = np.empty((len(p), 6), np.float32)
     for a in range(0, len(p), 40000): i, s = g.locate(p[a:a+40000]); o[a:a+40000] = np.einsum('sai,si->sa', Q._B(Q.shp(s)[1]*2/g.h), u[g.con[i]].reshape(len(i), 60), optimize=True)@C.C0.T*g.E
     return o
-def field(g, u, sel=None, fix=True):      # -> 점 번호, 응력 (점, 깊이 5, 6)
-    k = np.arange(len(g.P)) if sel is None else np.where(sel)[0]; T = thick(g)[k]; tw = g.tw[k]; t = np.where(T < 2*tw, T, np.minimum(tw, 6.)); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
-    S = np.stack([at(g, u, g.P[k]-g.N[k]*(e+(t-2*e)*z)[:, None]) for z in DEP], 1)
-    if fix: m = S[:, 2:3]; S = m+(S-m)*np.minimum(1+KD*(g.d/t)**2, 4.)[:, None, None]
+def mat(g, p):      # 점이 든 잔 칸이 벽 (강성이 PLA 의 반 넘음) 인가. 읽기용 격자 (Light) 는 모름 → 모두 참
+    if not hasattr(g, 'Ee'): return np.ones(len(p))
+    i, s = g.locate(p); q = np.clip(((s+1)/2*g.n).astype(int), 0, g.n-1); return (g.Ee[i, np.ravel_multi_index(q.T, (g.n,)*3)] > .5*g.E).astype(float)
+def field(g, u, sel=None, fix=True):      # -> 점 번호, 응력 (점, 깊이 3 = 겉, 가운데, 안쪽 면, 6)
+    k = (np.arange(len(g.P)) if len(g.P) < 6e5 else np.where(np.random.default_rng(1).random(len(g.P)) < np.clip(6*g.W, .02, 1))[0]) if sel is None else np.where(sel)[0]; T = thick(g)[k]; tw = g.tw[k]; t = np.where(T < 2*tw, T, np.minimum(tw, 6.)); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
+    ZF = np.array([.1, .3, .5, .7, .9]); thin = t <= 2; S = np.empty((len(k), 3, 6), np.float32)
+    if (~thin).any(): q = ~thin; S[q] = np.stack([at(g, u, g.P[k][q]-g.N[k][q]*(e+(t-2*e)*z)[q][:, None]) for z in DEP], 1)
+    if thin.any():      # 얇은 벽: 벽 속 다섯 깊이에 직선을 맞춰 두 겉면 값. 속채움으로 나간 점 (그 잔 칸의 강성이 PLA 의 반 밑) 은 뺌: 약한 칸의 변형은 벽의 응력이 아님
+        q = thin; p = [g.P[k][q]-g.N[k][q]*(t[q]*z)[:, None] for z in ZF]; Y = np.stack([at(g, u, x) for x in p], 1); v = np.stack([mat(g, x) for x in p], 1); v[v.sum(1) == 0, 1] = 1; sw = v.sum(1); zm = v@ZF/sw; ym = np.einsum('nz,nza->na', v, Y)/sw[:, None]; dz = ZF[None]-zm[:, None]; vz = (v*dz**2).sum(1); sl = np.where(vz[:, None] > .02, np.einsum('nz,nza->na', v*dz, Y)/np.maximum(vz, 1e-9)[:, None], 0); S[q] = np.stack([ym+sl*(z-zm)[:, None] for z in DEP], 1)
+    if getattr(g, 'tw_real', None) is not None: r = np.where(T >= 2*tw, np.minimum(tw, 6.)/np.minimum(g.tw_real[k], 6.), 1.)[:, None, None]; m = S[:, 1:2]; S = m*r+(S-m)*r*r      # 모델 벽이 실제보다 두꺼웠던 옛 풀이: 같은 힘이면 막 1/t, 휨 1/t^2
+    if fix: m = S[:, 1:2]; S = m+(S-m)*np.minimum(1+KD(g.n)*(g.d/t)**2, 4.)[:, None, None]
     return k, S
 def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, FS=None):
     """-> {'층 안': ..., '층 사이': ...} (fea_grid.hot 과 같은 모양). R = 면 안 평균 반지름 mm. FS = field 결과를 돌려쓸 때."""
-    k, S = FS or field(g, u, None, fix); ok = np.ones(len(k), bool)
-    if excl is not None: ok &= ~excl(g.P[k])
-    if only is not None: ok &= only(g.P[k])
+    k, S = FS or field(g, u, None, fix); k0, S0 = k, S; pre = np.ones(len(k), bool)
+    if only is not None: pre = only(g.P[k])      # 고른 자리 + 둘레 R 만 (평균에는 둘레 점도 들어감)
+    if not pre.any(): return {}
+    if only is not None and pre.mean() < .7: q = C.cKDTree(g.P[k][pre]).query(g.P[k], distance_upper_bound=R)[0]; q = np.isfinite(q); k, S, pre = k[q], S[q], pre[q]
+    ok = pre if excl is None else pre & ~excl(g.P[k])
     if not ok.any(): return {}
-    P, N, w = g.P[k], g.N[k], g.W[k]; tr = C.cKDTree(P); o = {}; a, b = C.measure(S, nL)
+    P, N, w = g.P[k], g.N[k], g.W[k]; w = w/np.clip(6*w, .02, 1) if len(g.P) >= 6e5 else w; tr = C.cKDTree(P); o = {}; a, b = C.measure(S, nL); a, b = np.asarray(a), np.asarray(b); f_ = lambda x: round(float(x), 2)
+    def avg(i, z):      # 점 i, 깊이 z 의 면 안 평균 텐서
+        A = np.empty((len(i), 6)); nb = tr.query_ball_point(P[i], R, workers=2)
+        for q, (l, i_, z_) in enumerate(zip(nb, i, z)): l = np.array(l); l = l[N[l]@N[i_] > .9]; A[q] = w[l]@S[l, z_]/w[l].sum()
+        return A
     for j, (nm, v, lim) in enumerate((('층 안', a, si), ('층 사이', b, sl))):
-        v = np.where(ok[:, None], v, -1); c = np.argsort(-v.ravel())[:4000]; c = c[::max(1, len(c)//1000)]; i, z = np.unravel_index(c, v.shape); nb = tr.query_ball_point(P[i], R, workers=2); A = np.empty((len(i), 6))
-        for q, (l, i_, z_) in enumerate(zip(nb, i, z)): l = np.array(l); l = l[N[l]@N[i_] > .9]; A[q] = np.average(S[l, z_], axis=0, weights=w[l])
-        m = C.measure(A, nL)[j]; q = int(m.argmax()); f_ = lambda x: round(float(x), 2)
-        o[nm] = dict(MPa=f_(m[q]), 안전율=f_(lim/max(m[q], 1e-6)), 자리=P[i[q]].round(1).tolist(), 깊이=float(DEP[z[q]]), 막MPa=f_(C.measure(A[q:q+1]*0+np.average(S[(l := np.array([x for x in nb[q] if N[x]@N[i[q]] > .9])), 2], axis=0, weights=w[l]), nL)[j][0]), 한점꼭대기MPa=f_(v.max()))
+        # 빠짐없이: 주응력 값은 볼록함수라 '평균의 값 <= 둘레 점들의 가장 큰 값'. 그래서 한 점 값이 지금 최고보다 큰 점들의 둘레 R 안만 다 보면 온 겉면을 본 것과 같음 (12-25 GPU 담당 지적: 전에는 5개마다 하나만 봤음)
+        best = (-1.,); nd = v.shape[1]; done = np.zeros(v.shape, bool); done[~ok] = True; near = np.where(ok[:, None], v, -1.)
+        if excl is not None or only is not None: vv = v      # 둘레 점은 뺀 자리에 있어도 씨앗이 됨
+        else: vv = near
+        od = np.argsort(-vv.ravel()); a0 = 0; m0 = 200
+        while a0 < len(od) and vv.ravel()[od[a0]] > best[0]:
+            sd = od[a0:a0+m0]; sd = sd[vv.ravel()[sd] > best[0]]; a0 += m0; m0 = min(m0*2, 20000); si_, sz = np.unravel_index(sd, v.shape); c = []
+            for z in np.unique(sz):
+                q = np.unique(np.concatenate([np.asarray(l) for l in tr.query_ball_point(P[si_[sz == z]], R, workers=2)]).astype(int)); q = q[~done[q, z]]; done[q, z] = True; c.append((q, np.full(len(q), z)))
+            i = np.concatenate([x for x, _ in c]); z = np.concatenate([x for _, x in c])
+            if len(i) == 0: continue
+            A = avg(i, z); m = C.measure(A, nL)[j]; q = int(m.argmax())
+            if m[q] > best[0]: best = (float(m[q]), int(i[q]), int(z[q]))
+        m_, i_, z_ = best; M_ = avg(np.array([i_]), np.array([1])); o[nm] = dict(MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=P[i_].round(1).tolist(), 깊이=float(DEP[z_]), 막MPa=f_(C.measure(M_, nL)[j][0]), 한점꼭대기MPa=f_(near.max()), 본점=int(done.sum()-(~ok).sum()*nd))
     return o
+def bond(g, u, P, N, W, sel, nrm, R=1., lim=C.S_BOND, u6=None):
+    """접착 면. P, N, W = 이음선 둘레 겉면 점 (sel 로 고름), nrm = 맞댄 면 법선: 벽 두께 방향은 막 + 휨, 이음선을 따라서만 반지름 R 평균 → 당김 + 전단 주값"""
+    k, S = field(g, u, sel); n = np.asarray(nrm, float); T = np.empty(S.shape[:-1]+(3, 3), S.dtype)
+    for q, (i, j) in enumerate(C.VOI): T[..., i, j] = T[..., j, i] = S[..., q]
+    t = T@n; P, N, W = g.P[k], g.N[k], g.W[k]; tr = C.cKDTree(P); nb = tr.query_ball_point(P, R, workers=2); A = np.array([np.average(t[(l := np.array([x for x in b if N[x]@N[i] > .9]))], axis=0, weights=W[l]) for i, b in enumerate(nb)]); sn = A@n; tau = np.linalg.norm(A-sn[..., None]*n, axis=-1); e = sn/2+np.hypot(sn/2, tau); i, z = np.unravel_index(e.argmax(), e.shape); return dict(MPa=round(float(e[i, z]), 2), 안전율=round(float(lim/e[i, z]), 2), 자리=P[i].round(1).tolist(), 깊이=float(DEP[z]), 막MPa=round(float(e[i, 1]), 2))
+def face(g, u, P, N, W, R=1., lim=C.S_BOND):      # 살 속에 있는 접착 면 (고리·입술 바깥 면): 면 위 점의 힘, 면 안에서만 평균
+    S = at(g, u, P); T = np.empty((len(P), 3, 3))
+    for q, (i, j) in enumerate(C.VOI): T[:, i, j] = T[:, j, i] = S[:, q]
+    t = np.einsum('kij,kj->ki', T, N); nb = C.cKDTree(P).query_ball_point(P, R, workers=2); A = np.array([np.average(t[(l := np.array([x for x in b if N[x]@N[i] > .9]))], axis=0, weights=W[l]) for i, b in enumerate(nb)]); sn = (A*N).sum(1); tau = np.linalg.norm(A-sn[:, None]*N, axis=1); e = sn/2+np.hypot(sn/2, tau); i = int(e.argmax()); return dict(MPa=round(float(e[i]), 2), 안전율=round(float(lim/e[i]), 2), 자리=P[i].round(1).tolist(), 점수=len(P))
+class Light:      # 저장된 마디 자리 X 만으로 만든 읽기용 격자 (잔 칸을 안 만들어 메모리 1 GB 밑)
+    locate = Q.Grid.locate
+    def __init__(g, X, h, V, F, walls, lay=None, solid=None, n=6, E=C.E_PLA):
+        X = np.asarray(X, float); g.h, g.n, g.d, g.E, g.nn, g.X = h, n, h/n, E, len(X), X; g.lo = X.min(0); I = np.rint((X-g.lo)*2/h).astype(np.int64); g.D = I.max(0)//2; r3 = g.D*2+1; key = np.ravel_multi_index(I.T, r3); o = np.argsort(key); ks = key[o]
+        c = I[(I % 2 == 0).all(1) & (I < 2*g.D).all(1)]//2; q = (c[:, None]*2+(Q.ND[None]+1)).astype(np.int64); k = np.ravel_multi_index(q.reshape(-1, 3).T, r3); j = np.minimum(np.searchsorted(ks, k), len(ks)-1); ok = (ks[j] == k).reshape(-1, 20).all(1); c = c[ok]; con = o[j].reshape(-1, 20)[ok]; ck = np.ravel_multi_index(c.T, g.D); p = np.argsort(ck); g.ck, g.con, g.cell = ck[p], con[p], c[p]; g.cx = g.lo+(g.cell+.5)*h
+        g.P, g.N, g.W = Q.surf_samples(np.asarray(V, float), np.asarray(F), 1.); q_ = g.P-.3*g.N; g.tw = .5*walls(q_)
+        if lay: g.tw = np.where(np.abs(g.N[:, lay[0]]) > .9, lay[1], g.tw)
+        if solid: g.tw = np.where(solid(q_), 99., g.tw)
