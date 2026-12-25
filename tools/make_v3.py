@@ -82,6 +82,7 @@ ROOT_GAP = 0.2     # 날개 뿌리 <-> 몸통 겉면 틈
 TAILB = 457.0      # 12-25: 몸통 3 꼬리 쪽 끝 띠 (x 457~465) 는 꽉 채워 뽑음 (전에는 24~50 % 만 차 있었음). make_3mf 와 fea_body 가 같이 씀
 RIB23 = (303.0, 4.0)      # 12-25: 이음 2-3 바로 앞 안쪽 테 (자리 x, 높이)
 ROOT_REL = (266.0, 0.7)      # 12-25: x 266 뒤는 0.7 더 비움 → 뿌리 판이 이음 2-3 (x 311.5) 둘레를 안 눌러 접착이 안 벌어짐
+ROOT_CON = (252.0, float(__import__('os').environ.get('VTOL_RELF', .7)))      # 12-25: x 252 앞도 0.7 더 비움 → 뿌리 판은 클램프 바로 앞 (x 252~266) 에서만 닿음. 스파가 날개에 붙어 양 날개를 묶을 때 앞쪽 판이 옆벽 (x 160) 을 240~410 N 으로 눌러 휘게 하던 길을 끊음. 0.7 = 착지 때 다가옴 0.28 + 출력 오차 양쪽 0.2 씩
 # ---- 몸통
 BCUT = [-70, 80.0, 311.5, 620*0.75, 640]   # 12-24 밤: 114 -> 80, 291.75 -> 311.5. 앞뒤 다리 틀이 모두 조각 2 하나에 앉게 이음을 옮김 (전에는 앞 틀이 1-2 이음을, 뒤 틀이 2-3 이음을 걸쳐 앉아, 앞뒤로 끌리면 접착면을 벌림: 독립 검사 1.33~1.6). 조각 2 높이 = 231.5 + 입술 8
 SLV = 3.0          # 스파 통 벽
@@ -453,7 +454,7 @@ def ear_outer(p):
         xe = min(x+18, BCUT[2]-.5)
         for s in (1, -1):
             y0, y1 = sorted((s*(a['y']-7), s*(a['y']+20))); o.append(m3.Manifold.hull_points([(X, Y_, Z_) for Y_ in (y0, y1) for X, Z_ in ((x-5.5-(t-2), 2.), (x-5.5, t), (x+min(8, xe-x-8), t), (xe, 2.))])); c.append(cyl((x, s*a['y'], -5), (x, s*a['y'], a['ins']+.1), D_CLR)+cyl((x, s*a['y'], a['ins']), (x, s*a['y'], t+1), D_INS))
-    for q in ([(112., 3.), (112., 11.), (117.6, 16.6), (123., 16.6), (123., 3.)], [(122.9, 9.6), (122.9, 16.6), (143.5, 16.6), (143.5, 9.6)], [(284., 2.), (284., 13.), (291.6, 12.), (296., 11.), *([(304., 11.), (311., 3.), (311., 2.)] if PADS else [(296., 2.)])]):      # 12-25 안쪽·바깥 덩이를 하나로 (사이 바닥 2.4 mm 가 뒤로 끌릴 때 1.43 이었음)
+    for q in ([(112., 3.), (112., 11.), (117.6, 16.6), (123., 16.6), (123., 3.)], [(122.9, 9.6), (122.9, 16.6), (143.5, 16.6), (143.5, 9.6)], [(284., 2.), (284., 13.), (291.6, 12.), (296., 11.), *([(304., 11.), (311., 3.), (311., 2.)] if PADS or BOSS else [(296., 2.)])]):      # 12-25 안쪽·바깥 덩이를 하나로 (사이 바닥 2.4 mm 가 뒤로 끌릴 때 1.43 이었음)
         o += [prism_y(q, *sorted((s*(EAR['y']-3.8), s*55))) for s in (1, -1)]
     return (add(*o) ^ box(BCUT[1]+RING12['b']+.4, BCUT[2], -60, 60, 0, 30)) ^ loft(p, .8, 85, BCUT[2]), add(*c)
 def fuselage(p, src):
@@ -528,7 +529,7 @@ def main():
     raw = man(trimesh.load(next(src.glob('02_*+Y*'))))
     FP, COL, plug, seat = fuselage(p, src)
     import legs2 as L2; L2.save_all(dst, p, add(*FP), COL[0])
-    wing = clean(raw-add(D['bores'], D['pocket'], D['groove'], D['wires'], seat, loft(p, -ROOT_GAP, 100, 450), loft(p, -ROOT_GAP-ROOT_REL[1], ROOT_REL[0], 450)))
+    wing = clean(raw-add(D['bores'], D['pocket'], D['groove'], D['wires'], seat, loft(p, -ROOT_GAP, 100, 450), loft(p, -ROOT_GAP-ROOT_REL[1], ROOT_REL[0], 450), *([loft(p, -ROOT_GAP-ROOT_CON[1], 100, ROOT_CON[0])] if ROOT_CON[1] else [])))
     import pitot as PI; pc = PI.cuts(raw)      # 12-19 피토관: 오른쪽 날개만 팜
     save(wing-pc, dst/'02_날개_오른쪽(+Y)_한덩어리_참고용_구멍있음_x0.75.stl')
     save(mir(wing), dst/'02_날개_왼쪽(-Y거울)_한덩어리_참고용_구멍있음_x0.75.stl')
