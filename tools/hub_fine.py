@@ -31,7 +31,7 @@ for b in BX:
             j = ins(p); nf += int(j.sum())
             if j.any(): f = f+gf.fpoint(p[j], v[j])
         FF.append(f)
-    br = gf.bridge(); print('상자', b, '칸', len(gf.ck), '틈을 이은 칸', len(br), '스프링 점', ns_, '힘 점', nf, flush=True); gf.solve_setup(); UU = gf.solve(np.array(FF)); gf.S.free(); kd = kinds(gf); tr = C.cKDTree(gf.P); inn = lambda x: ins(x, 3.)
+    br = gf.bridge(); print('상자', b, '칸', len(gf.ck), '틈을 이은 칸', len(br), '스프링 점', ns_, '힘 점', nf, flush=True); gf.solve_setup(); UU = gf.solve(np.array(FF)); gf.S.free(); kd = kinds(gf); tr = C.cKDTree(gf.P); inn = __import__('read_range').inside(gf.P, gf.N, bx, 3)[0]; __import__('read_range').note(gf.P, gf.N, gf.W, bx, inn, ex, f'허브 {hf}')      # 살을 자른 면에서만 3 mm 를 둠
     for c, t, u in zip(CS, ix, UU):
         FS = SF.field(gf, u, None, False); r = {'1.5': SF.hot(g, z['U'][t].astype(float), (0, 1, 0), ex, inn), f'{hf}': SF.hot(gf, u, (0, 1, 0), ex, inn, FS=FS)}
         for k, n in enumerate(('평벽', '모서리', '구멍')): r[n] = SF.hot(gf, u, (0, 1, 0), ex, lambda x, k=k: inn(x) & (kd[tr.query(x, workers=2)[1]] == k), FS=FS)

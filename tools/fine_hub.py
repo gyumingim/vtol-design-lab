@@ -10,7 +10,7 @@ on = np.zeros(len(g.P), bool)
 for ax in range(3):
     for v in bx[ax]: on |= (np.abs(g.P[:, ax]-v) < 1e-2) & (np.abs(g.N[:, ax]) > .99)
 pt, kw = g.P[on], 3e4*g.W[on]; i, s = gp.locate(pt); Nq = Q.shp(s)[0]; g.spring(pt, kw); g.solve_setup(); ns = [n for n in J['names'] if any(t in n for t in w)] if w else J['names'][:16]
-UP = [J['U'][J['names'].index(n)].astype(float) for n in ns]; UU = g.solve(np.array([g.fpoint(pt, np.einsum('ma,max->mx', Nq, u[gp.con[i]])*kw[:, None]) for u in UP])); inn = lambda x: np.all([(x[:, a] > bx[a][0]+2) & (x[:, a] < bx[a][1]-2) for a in range(3)], 0); ex = lambda x: dS(x) < 4.5; R = {}
+UP = [J['U'][J['names'].index(n)].astype(float) for n in ns]; UU = g.solve(np.array([g.fpoint(pt, np.einsum('ma,max->mx', Nq, u[gp.con[i]])*kw[:, None]) for u in UP])); inn = __import__('read_range').inside(g.P, g.N, bx, 2)[0]; ex = lambda x: dS(x) < 4.5; R = {}
 for n, u0, u in zip(ns, UP, UU):
     r = R[n] = {}
     for t, a, uu, fl in (('1.5 mm 칸 (전)', gp, u0, 0.), *[(f'1.5 mm 칸, 빈 칸 {f}', gp, u0, f) for f in (.1, .2, .35)], (f'{h} mm 칸 (전)', g, u, 0.), (f'{h} mm 칸, 빈 칸 0.2', g, u, .2)):

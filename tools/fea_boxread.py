@@ -23,7 +23,7 @@ def kinds(g):      # 겉면 점마다 0 평벽 / 1 모서리·뿌리·얇은 살
 R = {}; TB = []
 for nm, box in B.SUB.items():
     if ON and not any(o in nm for o in ON) or not (C.WORK/f'u_{VAR}_{nm}_{h}.npz'.replace(' ', '_').replace('·', '_')).exists(): continue
-    g, U, names = load(nm); R[nm] = {}; dm = lambda x: np.min([np.abs(x[:, a]-v) for a in range(3) for v in box[a]], 0); ex5 = lambda x: B.excl(x) | (dm(x) < B.EDGE.get(nm, 5)); kd = kinds(g); print(f'== {nm}: 칸 {len(g.ck)}, 칸 안 {g.n}, 겉면 몫 (살 0.6 밑, 평벽, 모서리, 구멍)', [round(float(g.W[kd == j].sum()/g.W.sum()), 3) for j in (-1, 0, 1, 2)], flush=True); key = C.cKDTree(g.P)
+    g, U, names = load(nm); R[nm] = {}; in_ = __import__('read_range').inside(g.P, g.N, box, B.EDGE.get(nm, 5))[0]; __import__('read_range').note(g.P, g.N, g.W, box, in_, B.excl, f'{nm} {h}'); ex5 = lambda x: B.excl(x) | ~in_(x); kd = kinds(g); print(f'== {nm}: 칸 {len(g.ck)}, 칸 안 {g.n}, 겉면 몫 (살 0.6 밑, 평벽, 모서리, 구멍)', [round(float(g.W[kd == j].sum()/g.W.sum()), 3) for j in (-1, 0, 1, 2)], flush=True); key = C.cKDTree(g.P)
     if FAST:      # 경우가 많을 때: 점 응력의 가장 큰 값은 평균 응력의 위쪽 한도 → 한도가 지금까지의 최고를 못 넘는 경우는 읽지 않음 (자리·종류별 최저는 전부 읽은 것과 같음, 경우별 값은 안 남음)
         t0 = time.time(); FSS = {}; UB = {}; mk_ = None
         for k, u in zip(names, U):
@@ -45,12 +45,12 @@ for nm, box in B.SUB.items():
                 if best[0] is None: continue
                 m = min(best, key=lambda b: b[1]); TB.append([f'{nm} ({gn})', w, h, *[b[1] for b in best], LIM[w], '넘음' if m[1] >= LIM[w] else '모자람', m[3]['자리'], m[2]+(' 의심' if m[3]['의심'] else '')]); print('표 |', ' | '.join(map(str, TB[-1])), flush=True)
         for n, J in (('이음12_접착', B.J12), ('이음23_접착', B.J23)):
-            if box[0][0]+8 < J < box[0][1]-8: q = min(((r_['안전율'], k, r_['자리']) for k, u in zip(names, U) for r_ in [B.bondsurf(g, np.asarray(u, float), J, lambda x: dm(x) > 5)]), key=lambda t: t[0]); R[nm][n] = q; print('접착 |', nm, n, q, flush=True)
+            if box[0][0]+8 < J < box[0][1]-8: q = min(((r_['안전율'], k, r_['자리']) for k, u in zip(names, U) for r_ in [B.bondsurf(g, np.asarray(u, float), J, in_)]), key=lambda t: t[0]); R[nm][n] = q; print('접착 |', nm, n, q, flush=True)
         print('   빨리 읽기:', len(names), '경우, 읽은 것', nr, '/', len(names)*3, f'응력 {t1-t0:.0f} s, 평균 {time.time()-t1:.0f} s', flush=True); del FSS; continue
     for k, u in zip(names, U):
         u = np.asarray(u, float); FS = SF.field(g, u); r = dict(겉면=SF.hot(g, u, (1, 0, 0), ex5, FS=FS)); r['종류별'] = {w: SF.hot(g, u, (1, 0, 0), ex5, only=lambda x, j=j: kd[key.query(x, workers=2)[1]] == j, FS=FS) for j, w in ((0, '평벽'), (1, '모서리'), (2, '구멍'), (-1, '얇음'))}; r['못 읽은 벽'] = SF.read_check(g, ex5)
         for n, J in (('이음12_접착', B.J12), ('이음23_접착', B.J23)):
-            if box[0][0]+8 < J < box[0][1]-8: r[n] = B.bondsurf(g, u, J, lambda x: dm(x) > 5)
+            if box[0][0]+8 < J < box[0][1]-8: r[n] = B.bondsurf(g, u, J, in_)
         R[nm][k] = r; print('  ', k, {a: (b['MPa'], b['안전율'], b['자리'], b['막MPa']) for a, b in r['겉면'].items()}, {n: (r[n]['안전율'], r[n]['자리']) for n in r if '접착' in n}, flush=True)
     if hasattr(g, '_pc'): R[nm]['거의 빈 칸'] = g._pc
 T = {} if FAST else {nm: {c: min((r['겉면'][c]['안전율'], k, r['겉면'][c]['자리']) for k, r in v.items() if '겉면' in r and c in r['겉면']) for c in ('층 안', '층 사이', '층 사이 (전단 11.4)')} for nm, v in R.items()}

@@ -109,7 +109,7 @@ def joint(g, S, J, RG, box=None, u=None):      # 이음 접착 (1-2 = 고리, 2-
         T = FU.ball(g, S, g.__dict__[key][1], pt, 3.)[0].cpu().numpy() if GP else np.array([Sq[a].mean(0) if len(a) else np.zeros(6) for a in tr.query_ball_point(pt, 3., workers=2)]); M = np.empty((len(T), 3, 3))
         for k, (a, b) in enumerate(C.VOI): M[:, a, b] = M[:, b, a] = T[:, k]
         t = np.einsum('kij,kj->ki', M, n); sn = (t*n).sum(1); tau = np.linalg.norm(t-sn[:, None]*n, axis=1); return sn, tau, sn/2+np.hypot(sn/2, tau)
-    inb = (lambda x: np.all([(x[:, a] > box[a][0]+5) & (x[:, a] < box[a][1]-5) for a in range(3)], 0)) if box else (lambda x: np.ones(len(x), bool))
+    inb = __import__('read_range').inside(g.P, g.N, box, 5)[0] if box else (lambda x: np.ones(len(x), bool))
     if GP and g.__dict__[key][2] is not None: pt = g.__dict__[key][2]
     else:
         xs = np.unique(Pq[:, 0].round(3)); xj = xs[np.abs(xs-J).argmin()]; dR, iR = C.cKDTree(RG[3]).query(Pq); b = (np.abs(Pq[:, 0]-xj) < .01) & ((((Pq-RG[3][iR])*RG[4][iR]).sum(1) > .1) | (dR > 4)); pt = Pq[b & inb(Pq)][::3]
@@ -203,7 +203,7 @@ def sub(g0, U, REC, names, R, hs=tuple(map(float, os.environ.get("FEA_HS", "2,1.
                         for (sx, sy), fs in zip(SCR, TF[names.index(k)]):
                             if box[0][0]+4 < sx < box[0][1]-4 and box[1][0]+4 < sy < box[1][1]-4 and box[2][1] > 60: m_ = scr_patch(g, sx, sy, False); f += g.fpoint(g.P[m_], fs[None]*g.W[m_][:, None]/g.W[m_].sum())
                     FF.append((k, f))
-            UU = g.solve(np.array([f for _, f in FF])); g.S.free(); savu(g, UU, [k for k, _ in FF], nm, h); ex5 = lambda x: excl(x) | (dm(x) < EDGE.get(nm, 5))
+            UU = g.solve(np.array([f for _, f in FF])); g.S.free(); savu(g, UU, [k for k, _ in FF], nm, h); in_ = __import__('read_range').inside(g.P, g.N, box, EDGE.get(nm, 5))[0]; __import__('read_range').note(g.P, g.N, g.W, box, in_, excl, f'{nm} {h}'); ex5 = lambda x: excl(x) | ~in_(x)
             if '--확대만' in sys.argv:      # 읽기는 저장한 변위로 fea_boxread 가 한 번만 함
                 for k, _ in FF: out[nm].setdefault(k, {})[f'칸 {h}'] = r = {'변위만': True}; ck and ck.put(r, '확대', nm, h, k)
                 print('   풂', nm, len(g.ck), '칸', flush=True); continue
@@ -263,7 +263,7 @@ if __name__ == '__main__':
     for k in names: R[k].setdefault('고를', [])
     for nm, box in ({} if ZO else SUB).items():
         f = lambda x: np.all([(x[..., a] > box[a][0]+5) & (x[..., a] < box[a][1]-5) for a in range(3)], 0); w = {k: float(np.sort(page[k][1][f(page[k][0])])[:50].mean()) for k in names}
-        jn = [n for n, J in (('이음12_접착', J12), ('이음23_접착', J23)) if box[0][0]+8 < J < box[0][1]-8]; zq = lambda k, fc: min([R[k][n][fc]['안전율'] for n in jn if all(box[a][0]+5 < R[k][n][fc]['자리'][a] < box[a][1]-5 for a in (1, 2))] or [99]); zb = lambda k: zq(k, '맞댄 면'); zr = lambda k: zq(k, '고리 면')
+        jn = [n for n, J in (('이음12_접착', J12), ('이음23_접착', J23)) if box[0][0]+8 < J < box[0][1]-8]; zq = lambda k, fc: min([R[k][n][fc]['안전율'] for n in jn if all(box[a][0] < R[k][n][fc]['자리'][a] < box[a][1] for a in (1, 2))] or [99]); zb = lambda k: zq(k, '맞댄 면'); zr = lambda k: zq(k, '고리 면')
         for gp, n1, n2 in ((lambda k: '참고' not in k and '순간' not in k, 3, 2), (lambda k: '순간' in k and '참고' not in k, 2, 1), (lambda k: '참고' in k and '순간' not in k, 1, 1), (lambda k: '참고 순간' in k, 1, 0)):      # 정적 목표 / 순간 / 참고 를 따로 골라 서로 밀어내지 않게
             for k in set(sorted(filter(gp, w), key=w.get)[:n1]) | set(k for z_ in (zb, zr) for k in sorted(filter(gp, names), key=z_)[:n2] if z_(k) < 99): R[k]['고를'].append(nm)
     setup[0] and g.S.free(); SB = sub(g, U, REC, names, R, TF=TF, ck=ck) if '--no-sub' not in sys.argv else {}
