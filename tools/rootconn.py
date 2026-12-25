@@ -23,7 +23,8 @@ FB = MY+MAL['shroud'][2]           # 수 판 앞면 = 날개 꽂이 뒷면 = 날
 def old_holes(): return M.box(195, 249, 49, 100, 66, 85)      # 예전 XT60·6핀 구멍이 있던 자리 (음수에서 지움)
 def body_cut():
     wx, wz = MAL['shroud'][0]/2+FLOAT+.2, MAL['shroud'][1]/2+FLOAT+.2
-    k = [b(wx, wz, 40, 60), m3.Manifold.batch_hull([b(wx, wz, WOUT-.8, WOUT-.79), b(wx+.8, wz+.8, WOUT, WOUT+.01)])]
+    rr = lambda e, y0, y1: [M.cyl((CX+sx*(wx-R), y0, CZ+z), (CX+sx*(wx-R), y1, CZ+z), 2*(R+e)) for sx in (-1, 1) for R, z in ((3., -wz+3.), (2., wz+1-2.))]
+    k = [M.hull(*rr(0, 40, 60)), M.hull(*rr(0, WOUT-.8, WOUT-.79), *rr(.8, WOUT, WOUT+.01))]      # 12-25 밤: 네모 구석에 옆벽 힘이 몰림 (x 233, z 69) → 아래 구석 반지름 3 (수 커넥터 아래 구석이 3 mm 깎여 있어 ±0.5 놀아도 안 닿음), 위 구석 2 (창을 위로 1 mm 넓힘)
     for s in (-1, 1): k += [cy(s*PS, 40, 60, 2.8), M.hull(cy(s*PS, WOUT-1.5, WOUT-1.49, 2.8), cy(s*PS, WOUT-.2, WOUT+1, 5.2))]      # M2.5 접시머리, 머리는 겉면 아래로
     return add(*k)
 def wing_cut():
