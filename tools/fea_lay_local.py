@@ -3,7 +3,7 @@ V 블록: PLA 벽 3줄 1.32, 위아래 2겹 0.4, 채움 15 %, 층 = x. 코 플�
 python tools/fea_lay_local.py vblock|plug h=1.5 [nw=12] [old] -> FEA_WORK/lay_<이름>_<h>_<n>.json. 계산값, 실물 시험 전."""
 import sys, os, json; A = sys.argv[1:]; o = {a.split('=')[0]: a.split('=')[1] for a in A if '=' in a}; NM = A[0]; h = float(o.get('h', 2)); n = int(o.get('nw', round(h/.5))); sys.argv = ['x']
 import fea_core as C, fea_grid as Q, fea_surf as FS, numpy as np, fea_local as L
-I0, S0 = Q.Grid.__init__, Q.Grid.stress; W, LY = dict(vblock=(2.64, .4), plug=(4.44, 1.2))[NM]; LY = float(o.get('ly', LY)); W = float(o.get('w', W)); RH = o.get('rho'); SFX = ''.join(f'_{k}{o[k]}' for k in ('ly', 'w', 'rho') if k in o)      # ly, w, rho = 고침 견줌
+I0, S0 = Q.Grid.__init__, Q.Grid.stress; W, LY = dict(vblock=(2.64, .4), plug=(4.44, 1.2))[NM]; LY = float(o.get('ly', LY)); W = float(o.get('w', W)); RH = o.get('rho'); SFX = ''.join(f'_{k}{o[k]}' for k in ('ly', 'w', 'rho', 'rh') if k in o)+('_cut' if 'cut' in A else '')      # ly, w, rho = 고침 견줌
 def init(g, *a, **k): k.update(n=n, walls=W, **(dict(rho=float(RH)) if RH else {})); 'old' in A or k.update(lay=(0, LY)); I0(g, *a, **k); g.tw = np.where(np.abs(g.N[:, 0]) > .9, LY, W/2); print('  마디', g.nn, '꽉 찬 살 몫', round(float(g.skin.sum()/(g.cov > .5).sum()), 3), flush=True)
 def stress(g, u, cells=None): g.u_ = u; g.fs_ = None; return np.zeros((1, 6))
 def hot(g, S, nL, excl=None, R=1., only=None, si=C.S_IN, sl=C.S_LAY):
@@ -12,4 +12,19 @@ def hot(g, S, nL, excl=None, R=1., only=None, si=C.S_IN, sl=C.S_LAY):
 def save(name, h, R, extra): (C.WORK/f"lay_{NM}_{h}_{n}{SFX}{'_old' if 'old' in A else ''}.json").write_text(json.dumps(C.clean(dict(이름=name, 벽=W/2, 위아래=LY, **extra, 경우=R)), ensure_ascii=False, indent=1), encoding='utf8')
 Q.Grid.__init__, Q.Grid.stress, Q.hot, L.save, L.page = init, stress, hot, save, lambda *a, **k: None
 def show(k, r): print('  ', k, {a: (b['MPa'], b['안전율'], b['자리']) for a, b in r.items() if isinstance(b, dict) and 'MPa' in b}, flush=True)
-L.show = show; L.vblock(h) if NM == 'vblock' else L.nose('plug', h)
+def vcut(h):
+    """V 블록의 센 쪽 (왼쪽 귀, 판 관 구멍 옆 얇은 살) 만 잘라 잔 칸으로: x 868~935, y < 3. 자른 두 면을 붙잡음 (블록 가운데가 훨씬 굵음). 힘은 vblock 과 같은 것, 왼쪽만. rh = 판 관 구멍 반지름 (지금 5.2, 줄이면 살이 두꺼워짐)."""
+    import manifold3d as m3, math; P, VT = L.P, L.P['VT']; ZT = VT['ZT']; gm = math.radians(VT['G']); s = -1; xr = P['rodx'][1]; e = np.array([0, s*math.cos(gm), math.sin(gm)]); O = np.array([xr, 0, ZT]); rh = float(o.get('rh', 5.2)); xc, yc = 868., 3.
+    m = m3.Manifold(m3.Mesh(np.asarray(L.GE['vblock'][0], np.float32), np.asarray(L.GE['vblock'][1], np.uint32))); v0 = m.volume()
+    if rh < 5.2:
+        import make_v3 as M; a_, b_ = tuple(O+e*8), tuple(O+e*39.99); m = m+((M.cyl(a_, b_, 10.6)-M.cyl(tuple(O+e*7), tuple(O+e*41), 2*rh)) ^ m3.Manifold.hull(m)); print('  더한 살 mm3 (한쪽)', round(m.volume()-v0))
+    q = (m ^ m3.Manifold.cube([200, 100, 200]).translate([xc, yc-100, 0])).to_mesh(); g = Q.Grid(np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=h, walls=3, rho=.15, name='V 블록 왼쪽 귀'); k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []
+    for c in L.CASES:
+        cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); a, _ = g.bore(e, O, rh, 6, 40, F_, M_, tol=.35 if rh > 5.15 else .25); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
+        if xp > xc: q_ = Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e); f = f+g.bore(e, op, 2.15, 26, 40, q_*n, np.zeros(3), tol=.35)[0]+g.bore(e, O, rh, 6, 40, -q_*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
+        else: f = f+g.bore(e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
+        FF.append(f)
+    U = g.solve(np.array(FF)); R = {}; ex = lambda x: (x[:, 1] > yc-8) | (x[:, 0] < xc+6)
+    for c, u in zip(L.CASES, U): S = g.stress(u); R[c] = Q.hot(g, S, (1, 0, 0), ex); show(c, R[c])
+    save('V 블록 왼쪽 귀만', h, R, {})
+L.show = show; vcut(h) if 'cut' in A else L.vblock(h) if NM == 'vblock' else L.nose('plug', h)

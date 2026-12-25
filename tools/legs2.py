@@ -40,7 +40,7 @@ def mesh_of(fn, lo, hi, h=.7):      # 거리 함수 -> 매끈한 덩어리
     m = m if m.volume() > 0 else m3.Manifold(m3.Mesh(v.astype(np.float32), f.astype(np.uint32))); assert m.status() == m3.Error.NoError and m.volume() > 0; return m.simplify(.015)
 def hbore(a, b, d, up, flat=.45):      # 눕혀 뽑는 구멍: 위쪽 (up) 을 45도 지붕으로 깎고 평평하게 자름 (서포트 없이). flat = 원 위로 더 파는 높이 mm
     a, b, up = (np.array(q, float) for q in (a, b, up)); r = d/2; e = (b-a)/np.linalg.norm(b-a); w = np.cross(up, e); h = r+flat; c = r*math.sqrt(2)-h; q = [r*math.sqrt(.5)*(up+w), r*math.sqrt(.5)*(up-w), h*up+c*w, h*up-c*w, 0*up]; pts = np.array([p+t for p in (a, b) for t in q]); return M.cyl(tuple(a), tuple(b), d)+m3.Manifold.hull_points(pts)
-EDGE = float(__import__('os').environ.get('SADDLE_EDGE', 1.5)); LIP = float(__import__('os').environ.get('SADDLE_LIP', 40.5))      # 07 등 끝: 모서리 둥글기 mm, 구멍 밑 살을 |y| LIP 에서 45도로 잘라 냄 (0 = 안 자름). 12-25: 예전 (4, 0) 은 밑 살 2.5 mm 가 끝에서 칼날처럼 얇아짐
+EDGE = float(__import__('os').environ.get('SADDLE_EDGE', 1.5)); FLARE = [float(v) for v in __import__('os').environ.get('SADDLE_FLARE', '36:1.4').split(':')]      # 07 등 끝: 모서리 둥글기 mm; 가로대 구멍 아래 반쪽을 |y| 36 부터 끝 (44) 에서 반지름 +1.4 가 되게 나팔꼴로 벌림 (접착제 채우지 않음). 12-25: 끝까지 붙이면 휘는 가로대가 밑 살 끝을 잡아당김. 예전 = 4, 0:0
 def saddle():
     """07 받침 (앞 자리, 뒤는 180도 돌림): 윗면이 배 밑에 닿는 평판 + 가로대가 지나는 둥근 등. 윗면을 바닥에 놓고 뽑음."""
     q = LEG['front']; x0, x1 = q['pad']; c, hx = (x0+x1)/2, (x1-x0)/2; r = BAR['D']/2+BAR['gap']/2+3.1; t = 10.5
@@ -48,8 +48,8 @@ def saddle():
         rp, e = 11., 3.5; qx, qy = np.abs(X-c)-hx+rp, np.abs(Y)-HB+rp; pad = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0))+np.minimum(np.maximum(qx, qy), 0)-rp+e; pz = np.maximum(-t-Z, Z-6)+e; pad = np.hypot(np.maximum(pad, 0), np.maximum(pz, 0))+np.minimum(np.maximum(pad, pz), 0)-e
         return smin(pad, rcyl(r, -HB, HB, EDGE, np.hypot(X-q['bar'], Z-BAR['z']), Y), 10.)
     m = mesh_of(f, (x0-4, -HB-4, -32), (x1+4, HB+4, 9)) ^ M.box(0, 420, -100, 100, -60, TOP); y = HB+6; m -= hbore((q['bar'], -y, BAR['z']), (q['bar'], y, BAR['z']), BAR['D']+BAR['gap'], (0, 0, -1))
-    if LIP:
-        for s in (1, -1): m -= m3.Manifold.hull_points(np.array([[q['bar']+a, s*b, z] for a in (-20, 20) for b, z in ((LIP, -40), (LIP, BAR['z']-9), (LIP+4, BAR['z']-5), (60, BAR['z']-5), (60, -40))], float))
+    if FLARE[1]:
+        for s in (1, -1): m -= m3.Manifold.cylinder(HB+2-FLARE[0], BAR['D']/2+BAR['gap']/2-.12, BAR['D']/2+BAR['gap']/2+FLARE[1]*(HB+2-FLARE[0])/(HB-FLARE[0]), 73).rotate([-90*s, 0, 0]).translate([q['bar'], s*FLARE[0], BAR['z']]) ^ M.box(q['bar']-30, q['bar']+30, -60, 60, -60, BAR['z'])
     for x, y in [(x, s*YS) for x in q['rows'] for s in (1, -1)]+[(q['tb'], s*YB) for s in (1, -1)]: m -= M.cyl((x, y, -40), (x, y, 6), D)+M.cyl((x, y, -40), (x, y, TOP-SEAT), CB)
     return max(m.decompose(), key=lambda t: t.volume())
 def corner():
