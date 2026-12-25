@@ -68,6 +68,9 @@ def new(a, d, W, cfg):
         for k, v in J['바뀐것'].items():
             for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
         for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src=v['src']))
+    import avionics as AV; RW = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['raw']      # 12-25 기성 비행 제어기: 옛 전장 4줄 (STM32 등 95 g) 대신
+    a = [q for q in a if not re.match('^(STM32|분배판|BEC|수신기|폰 받침)', q['n'])]+[dict(n=n, m=round(g, 1), x=x-N, src=s) for n, g, x, s in AV.items(RW)]; rep(a, '^GPS', n='GPS + 나침반 (Holybro Micro M9N)', m=16.0, src='제조사 16 g'); rep(a, r'^전선: 배터리 → 분배판', n='전선: 배터리 XT90-S · 10 AWG (뚜껑 밖으로)', m=24.0, x=100-N)
+    a += [dict(n='출력 '+n, m=round(sum(v for k, v in RW.items() if k.startswith(i)), 1), x=x-N, src='3mf 순무게') for n, i, x in (('꼬리관 덮개', '50_', 745.), ('꼬리 끝 마무리', '51_', 953.)) if cfg.get('cover', True)]
     SC = M.SPAR_CORE; a.append(dict(n=f"날개 안쪽 스파 속 심관 Ø14/{SC['d']:.0f} × {SC['L']:.0f} mm", m=round(np.pi/4*(SC['D']**2-SC['d']**2)*SC['L']*1.55e-3, 1), x=246., src='계산 (1.55 g/cm3)')); a.append(dict(n='날개 안쪽 스파 속 심관 접착 (에폭시)', m=2.0, x=246., src='추정'))      # 12-25
     import nose_mount as NM      # 12-24 앞 모터 실물 길이 43 mm (예전 32 가정) + 어댑터·코 고리
     rep(a, '^출력 코 모터 받침 플러그', m=NM.PLUG_G); rep(a, '^앞 모터', x=NM.XMOT-N, src='제조사 표 218 g, 자리 = 통 가운데'); rep(a, '^앞 프롭', x=NM.XPROP-N); rep(a, '^스피너', x=NM.XSPIN-N)
@@ -75,8 +78,8 @@ def new(a, d, W, cfg):
     import legs2 as L2      # 12-24 다리 아치 (레일 없앰), 타공판 채움 50 %
     a = [q for q in a if not q['n'].startswith('출력 다리 레일')]; rep(a, '^출력 타공판', n='출력 타공판 (벽 4·50 %)', m=L2.GR['06']); a = [q for q in a if not re.match('^출력 다리 (앞|뒤)', q['n'])]+[dict(n=n, m=round(g, 1), x=x-N, src='3mf 순무게 + 추정 (legs2.items)') for n, g, x, _ in L2.items()]      # 12-24 밤 카본 ⊓ 틀 + 서스펜션
     RW = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['raw']      # 12-25 몸통 2·3 은 마지막 3mf 순무게를 바로 읽음
-    for k, m, x in (('출력 몸통 1 ', 67.5, 75.9), ('출력 몸통 2', RW['01_몸통조각_2of4_가운데_세움_x0.75'], 262.6), ('출력 몸통 3', RW['01_몸통조각_3of4_뒤_세움_x0.75'], 451.5), ('출력 몸통 이음고리 1-2', 12.5, 140.8), ('출력 붐 허브', 324.1, None), ('출력 뒤 뚜껑', 45.4, None), ('출력 배터리 끈 다리', 13.6, None)): rep(a, '^'+re.escape(k), m=m, **({} if x is None else dict(x=x)))      # 12-24 밤: 마지막 3mf 순무게와 새 조각 자리 (겉면 무게중심, 코끝 0) 를 바로. 이음 2-3 맞춤 봉 1.2 g 은 몸통 2·3 에 나눠 넣음
-    T = dict(M.TRIM, x=cfg.get('batx', M.TRIM['x'])); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} (157×44×43)", m=T['g'], x=T['x']+T['L']/2-N, src='판매처 값 710 g (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
+    for k, m, x in (('출력 몸통 1 ', 67.5, 75.9), ('출력 몸통 2', RW['01_몸통조각_2of4_가운데_세움_x0.75'], 262.6), ('출력 몸통 3', RW['01_몸통조각_3of4_뒤_세움_x0.75'], 451.5), ('출력 몸통 이음고리 1-2', 12.5, 140.8), ('출력 붐 허브', 324.1, None), ('출력 뒤 뚜껑', 45.4, None), ('출력 배터리 끈 다리', 13.6, None), ('출력 배터리 윗뚜껑', RW['29_배터리뚜껑_PLA'], None), ('출력 배터리 뒤 멈춤', RW['31_배터리뒤멈춤_받침_PLA']+RW['31_배터리뒤멈춤_꽂는판_PLA'], None)): rep(a, '^'+re.escape(k), m=m, **({} if x is None else dict(x=x)))      # 12-24 밤: 마지막 3mf 순무게와 새 조각 자리 (겉면 무게중심, 코끝 0) 를 바로. 이음 2-3 맞춤 봉 1.2 g 은 몸통 2·3 에 나눠 넣음
+    T = dict(M.TRIM, **cfg.get('bat', {})); T['x'] = cfg.get('batx', M.TRIM['x']); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} ({T['L']:.0f}×{T['W']:.0f}×{T['H']:.0f})", m=T['g'], x=T['x']+T['L']/2-N, src=f"판매처 값 {T['g']:.0f} g"+' (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
     rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
     return a
 def W_BUSH(a):      # 부싱 순무게: 다시 슬라이스한 값 (weights_2m raw)

@@ -1,6 +1,6 @@
 {
- "made": "2026-12-25T15:06:41",
- "src": "tools/storage_case.py; 입력 results_2m/storage_parts.json, tools/storage_items.py (날개·몸통·V 판 도형), 다리 STL 07_/08_ (_pending_out\\임시_62a18c8\\출력_STL_075_v4_2m)",
+ "made": "2026-12-25T16:39:34",
+ "src": "tools/storage_case.py; 입력 results_2m/storage_parts.json, tools/storage_items.py (날개·몸통·V 판 도형), 다리 STL 07_/08_ (_pending_out\\임시_ba2a448\\출력_STL_075_v4_2m)",
  "방식": "C 격자 벽 틀 + 받침",
  "바깥_mm": [
   1080.0,
@@ -33,8 +33,8 @@
    ],
    "폭": 223.0,
    "zbar": 137.8,
-   "아래부품_위끝": 93.9,
-   "띠_아래부품_틈": 43.9
+   "아래부품_위끝": 94.1,
+   "띠_아래부품_틈": 43.7
   },
   "V 판 받침 1 (x 80.0)": {
    "c": [
@@ -619,5 +619,6 @@
     }
    ]
   }
- }
+ },
+ "슬라이스_참고": "12-25 15시 값. 그 뒤 몸통 받침 3 이 꼬리 덮개에 맞춰 조금 바뀜 (다시 슬라이스 안 함)"
 }

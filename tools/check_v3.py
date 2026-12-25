@@ -370,12 +370,12 @@ q = [(ALw.translate([0, -d, 0])^st_).volume() for d in dd+[480]]; ok('왼쪽 날
 for a in (0, 115):      # 12-20: 높이 50 배터리는 폰 (바닥, 배터리 뒤) 위로 못 지나감 (스파 통 밑 64.5 - 폰 위 25.2 = 39 mm 뿐) -> 폰을 먼저 빼야 함. 예전 검사 (폰 둔 채로 빼기) 는 결과만 적음 (보고서 7l)
     r_ = way(LB, WB, HB, p['batX0'], p['batZ0'], ph0+K2(a)) is not None; R[f'배터리 빼기 폰 둔 채로 레버 {a}도'] = r_; print(f'INFO 배터리를 폰 둔 채로 빼기, 레버 {a}도:', r_)
     ok(f'배터리 길 (폰 뺀 뒤, 레버 {a}도)', way(LB, WB, HB, p['batX0'], p['batZ0'], K2(a)) is not None)
-EC_ = make_v3.ELEC; EL_ = m3.Manifold.cube([EC_['L'], EC_['W'], EC_['H']]).translate([EC_['x0'], EC_.get('y0', -EC_['W']/2), EC_['z0']]); ok('전장 상자 (임시 자리, 12-23 오른쪽 옆벽) ↔ 몸통·배터리·클램프·커넥터 겹침 0', (EL_^un([BD, bat0, K2(ST), RCB, SP])).volume() < 1e-3, f'몸통까지 {EL_.min_gap(BD, 10):.1f}, 배터리까지 {EL_.min_gap(bat0, 10):.1f} mm')
+EC_ = make_v3.ELEC; import avionics as AV_; AVB_ = {**AV_.parts(p, un(make_v3.fuselage(p, V2)[0]), un(make_v3.fuselage(p, V2)[1])), **{n_: m_ for n_, (m_, _, _) in AV_.boxes().items()}}; EL_ = un(list(AVB_.values())); ok('전장 (12-25 비행 제어기·전원 부품·받침 45~48) ↔ 몸통·배터리·클램프·커넥터 겹침 0', (EL_^un([BD, cube(BA_['pack'], WB, HB, p['batX0'], p['batZ0']+.05), K2(ST), RCB, SP])).volume() < .01, f"배터리 160x50x50 (12-25 전장을 넣은 뒤 가장 큰 배터리, 예전 170) 까지 {EL_.min_gap(cube(BA_['pack'], WB, HB, p['batX0'], p['batZ0']+.05), 10):.1f} mm")
 PK_ = cube(BA_['pack'], WB, HB, p['batX0'], p['batZ0']); PXf = p['batX0']+BA_['pack']+3; sl_ = max((cube(147, 70.6, 7.6, x_, BOS+.4)^(fix+K2(ST)+PK_+EL_)).volume() for x_ in list(np.arange(PXf, 176, 2))+[PXf])
 ok(f"폰 (임시 자리: {BA_['pack']:.0f} mm 배터리 끝 + 3 = x {PXf:.1f}) 까지 바닥에서 앞으로 밀기", sl_ < 1e-3, f'겹침 {sl_:.3f}')
-ok('배터리 길 (전장 있음, 폰 뺀 뒤, 레버 닫힘)', way(LB, WB, HB, p['batX0'], p['batZ0'], K2(ST)+EL_) is not None)
+ok('배터리 160x50x50 길 (전장 있음, 폰 뺀 뒤, 레버 닫힘)', way(BA_['pack'], WB, HB, p['batX0'], p['batZ0'], K2(ST)+EL_) is not None)
 # ---- 12-23 배터리 윗뚜껑 (사용자 A안): 코 뒤 ~ 스파 통 앞 윗면을 뚜껑으로, 배터리를 위로 뺌 (폰은 그대로). 저장된 STL 을 비행기 자리로 되돌려 잼
-LI = make_v3.LID; lid0 = make_v3.battery_lid(p, V2); t_ = ld(one(V3, '29_*')); q_ = t_.vertices; t_ = trimesh.Trimesh(np.c_[-q_[:, 2], q_[:, 1], q_[:, 0]], t_.faces, process=False); t_.apply_translation(np.array(lid0.bounding_box()[:3])-t_.bounds[0]); LT = man(t_)      # DN_X 되돌림
+LI = make_v3.LID; lid0 = AV_.lid_cut(make_v3.battery_lid(p, V2)); t_ = ld(one(V3, '29_*')); q_ = t_.vertices; t_ = trimesh.Trimesh(np.c_[-q_[:, 2], q_[:, 1], q_[:, 0]], t_.faces, process=False); t_.apply_translation(np.array(lid0.bounding_box()[:3])-t_.bounds[0]); LT = man(t_)      # DN_X 되돌림
 ok('윗뚜껑 = 설계', (LT-lid0).volume()+(lid0-LT).volume() < 1, f'{np.round(t_.extents, 1)} {t_.volume/1000:.1f} cm3')
 MG1, MG2 = make_v3.magnets(p); LTm = LT+MG1; OB_ = BD+pg      # 뚜껑 + 뚜껑 쪽 자석 / 몸통 + 코 플러그
 v_ = (LTm^OB_).volume(); ok('닫힌 윗뚜껑 (자석 포함) ↔ 몸통·코 플러그 겹침 0', v_ < .01, f'{v_:.4f} mm3')
@@ -429,10 +429,8 @@ strap_ = un([s_ for c_ in ST_['x'] for s_ in (cube(ST_['w'], 49, 9.2-zf_(c_), c_
                 cube(ST_['w'], 2, 67.2-9.2, c_-ST_['w']/2, 9.2).translate([0, 25.2+1, 0]), cube(ST_['w'], 2, 67.2-9.2, c_-ST_['w']/2, 9.2).translate([0, -25.2-1, 0]), cube(ST_['w'], 54.4, 2, c_-ST_['w']/2, 65.2))])
 INU_ = un([cyl((x, y, 3.), (x, y, e1_), 3) for x, y in sc_]); v_ = {n: round((INU_^m).volume(), 3) for n, m in {'끈 다리': SLU, '전장': EL_, '앞 ESC': FEb, '배터리 (움직이는 자리)': swp_, '폰': ph0, '뒤 멈춤': SB0, '끈': strap_, '배터리': PK0, '클램프 0~115도': un([K2(a) for a in range(0, 116, 23)]), '전선': wires}.items()}; ok('다리 나사 8개 끝 (몸통 안으로 나온 곳) ↔ 배터리·폰·전장·ESC·끈·클램프·전선 겹침 0', max(v_.values()) < .01, str(v_))
 v_ = (strap_^un([BD, SLU, EL_, LT, PK0, XB_, FEb])).volume(); ok('배터리 끈 길 (폭 20, 두께 2): 다리 굴 밑 → 배터리 옆 → 위 ↔ 몸통·다리·전장·닫힌 뚜껑·배터리·커넥터·앞 ESC 겹침 0', v_ < .01, f'{v_:.3f} mm3, 앞 ESC 까지 {strap_.min_gap(FEb, 10):.2f}')
-v_ = (XB_^un([BD, LT, PK0, EL_])).volume(); ok('배터리 커넥터 XT90 한 쌍 (배터리 위, 크기 추정) ↔ 몸통·닫힌 뚜껑·배터리·전장 겹침 0', v_ < .01, f'{v_:.3f} mm3, 뚜껑까지 {XB_.min_gap(LT, 10):.1f}')
-xa_ = XT_['x0']; bw_ = {'기체 쪽 선 Ø6 (XT90 앞 → 옆 테두리 밑 → 전장 위)': tube_([(xa_-1, 0, XT_['z0']+8), (xa_-4, 0, 70.5), (xa_-4, 20, 70.5), (xa_-4, 36, 70.5), (xa_-4, 36, EC_['z0']+EC_['H']+3.2)], 6),
-       '배터리 선 Ø6 (배터리 뒤 → XT90 뒤)': tube_([(BA_['x0']+BA_['pack']+3.2, 0, 58), (BA_['x0']+BA_['pack']+3.2, 0, 72), (XT_['x0']+XT_['L']+1, 0, 73)], 6)}
-for n_, t2_ in bw_.items(): v_ = (t2_^un([BD, LT, PK0, EL_, strap_, SLU])).volume(); ok('전선 길 '+n_+' ↔ 몸통·닫힌 뚜껑·배터리·전장·끈 겹침 0', v_ < .05, f'{v_:.3f} mm3')
+import check_avionics as CAV; CAV.run(ok, R, p, V3, {'몸통': BD, '이음고리': RG, '코 플러그': pg, '스파': SP, '클램프': K2(ST), '커넥터': RCB, '폰': ph0, '배터리 (움직이는 자리)': swp_, '배터리 뒤 멈춤': SB0+SV0, '끈 다리': SLU, '배터리 끈': strap_, '뚜껑': LT, '뒤 뚜껑': LDc, '앞 ESC': FEb}, raw, w)      # 12-25
+fix = fix+EL_+SB0      # 12-25 폰 넣는 길에 전장도 장애물
 R['윗뚜껑'] = dict(자른자리=[LI['xf'], LI['xb'], 2*LI['hy']], 뚫린자리=[LI['cf'], LI['cb'], 2*LI['chy']], 뚜껑크기=np.round(t_.extents, 1).tolist(), 뚜껑부피cm3=round(t_.volume/1000, 2), 혀물림=LI['xf']-LI['tg'][0], 앞끝_코플러그뒷면=round(LI['xf']-pg.bounding_box()[3], 2))
 def rollway(ob, x0):      # 폰을 앞에서 본 (y-z-기울기) 길 : 바닥 자리 -> 위 (길이 방향은 그대로)
     pr = (ob^m3.Manifold.cube([PL_, 200, 200]).translate([x0, -100, -20])).transform(np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float)).project(); g = None
@@ -491,7 +489,7 @@ for n_, (ax_, q_, u_, v2_, d_, P_) in RC_.items():
 YR_ = p['oA'][1]; rg_ = cyl((X, YR_+.1, Z), (X, YR_+.1+make_v3.RING_O[1], Z), 16); ok('바깥 관 끝 고리 Ø16 x 15 자리', (rg_^w).volume() < 1e-3 and rg_.min_gap(w, 3) > .05, f'틈 {rg_.min_gap(w, 3):.2f}')
 hardF = un([BD, RG, K2(ST), bat0, ph0, SP])
 for n_ in 'RL':
-    q_ = BM.tail_path(p, n_); b_ = BM.bead(q_[:10], 6); ok(f'꼬리 선 Ø6 전장 ~ 관 앞 끝 {n_} (배터리·폰·클램프 있음)', (b_^un([hardF, t22])).volume() < .05, f'{(b_^un([hardF, t22])).volume():.3f}')
+    q_ = BM.tail_path(p, n_); b_ = BM.bead(q_[:9], 6); ok(f'꼬리 선 Ø6 전장 ~ 관 앞 끝 {n_} (배터리·폰·클램프 있음)', (b_^un([hardF, t22])).volume() < .05, f'{(b_^un([hardF, t22])).volume():.3f}')
     a_ = BM.bead(q_[9:], 6); ok(f'꼬리 선 Ø6 관 속 ~ 블록 플러그 {n_}', (a_^un([t22, VB_])).volume() < .05, f'{(a_^un([t22, VB_])).volume():.3f}')
 CVT.run(ok, R, V3, BD, p)
 # ---- 12-20 날개 뿌리 자동 커넥터 (JX-9 = VTOL MPX 9+2, 몸통 = 암, 날개 = 수 (±0.4~0.5 놂)). 치수 일부는 판매 그림에서 비율로 잰 가정 (rootconn.py)

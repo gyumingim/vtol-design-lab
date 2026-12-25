@@ -18,7 +18,7 @@ def signal_path(p, k): Y, BZ = p['boomY'], p['boomZ']; x, z, d = M.W_SIG; s = -1
 TUBE_Z = 46.5
 def tail_path(p, n):       # 전장 -> 몸통 오른쪽 벽 쪽 -> GPS 받침판 밑 -> 꼬리관 앞 끝 -> 관 속 -> (12-23 V 꼬리) 가운데 블록 선 길 -> 플러그 (R 오른쪽 판, L 왼쪽 판)
     import vtail as VTL; x1 = VTL.VT['x1T']
-    r = [(130, 30, 62), (145, 35, 52), (200, 36, 40), (240, 28.5, 33), (375, 24, 31), (430, 8, 30), (447, 2, 33), (452, 0, 42), (462, 0, TUBE_Z), (x1-14, 0, TUBE_Z)]
+    r = [(200, 42.3, 42), (218, 42.3, 39), (240, 28.5, 33), (375, 24, 31), (430, 8, 30), (447, 2, 33), (452, 0, 42), (462, 0, TUBE_Z), (x1-14, 0, TUBE_Z)]
     return r+[tuple(float(v) for v in q) for q in VTL.wire_path(1 if n in 'RE' else -1)]
 def placed(p):      # 비행기 자리: [(이름, 매니폴드, 종류)]
     out = []; D = M.design(p)

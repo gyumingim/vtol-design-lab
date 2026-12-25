@@ -14,12 +14,19 @@ def tube(a, b, d):
 for i, m in enumerate(FP): put(f'몸통 조각 {i+1}', m, 'body')
 for i, m in enumerate(COL): put(f'몸통 이음 고리 {i+1}', m, 'petg')
 put('코 모터받침 플러그 (PETG)', plug.translate([p['plugDX'], 0, 0]), 'petg')      # 12-25: 플러그 좌표는 코끝 x 0 이 아니라 몸통보다 63.75 뒤 → 제자리로
-put('배터리 윗뚜껑', M.battery_lid(p, V2), 'lid'); mg1_, mg2_ = M.magnets(p); put('윗뚜껑 자석 (뚜껑 쪽)', mg1_, 'lid'); put('윗뚜껑 자석 (몸통 쪽)', mg2_, 'motor')      # 12-23
+import avionics as AV, tail_cover as TCV; put('배터리 윗뚜껑', AV.lid_cut(M.battery_lid(p, V2)), 'lid'); mg1_, mg2_ = M.magnets(p); put('윗뚜껑 자석 (뚜껑 쪽)', mg1_, 'lid'); put('윗뚜껑 자석 (몸통 쪽)', mg2_, 'motor')      # 12-23
 for n_, m_ in zip(('앞', '뒤'), M.strap_legs(p)): put(f'배터리 끈 다리 {n_}', m_, 'body')
 for n_, m_ in zip(('받침', '꽂는 판'), M.battery_stop(p)): put(f'배터리 뒤 멈춤 {n_}', m_, 'clamp')      # 12-24
+for n_, m_ in AV.parts(p, M.add(*FP), M.add(*COL)).items(): put(n_.split('_', 1)[1].replace('_', ' '), m_, 'clamp')      # 12-25 비행 제어기·폰 받침
+for n_, (m_, g_, _) in AV.boxes().items(): g_ and put(n_, m_, 'motor')
+for n_, m_ in AV.leads().items(): put(n_, m_, 'wire')
+_x = M.XT90; put('XT90-S 한 쌍 (뚜껑 밖)', M.box(_x['x0'], _x['x0']+_x['L'], -_x['W']/2, _x['W']/2, _x['z0'], _x['z0']+_x['H']), 'motor')
+for n_, m_ in zip(('거리 센서 TFmini-S', '거리 센서 꽂이'), AV.rangef(M.man(trimesh.load(next(V2.glob('02_*+Y*')))))): put(n_, m_, 'motor' if '꽂이' not in n_ else 'clamp')
+for n_, m_ in TCV.parts().items(): put(n_.split('_', 1)[1].replace('_', ' '), m_, 'tail')
 put('날개 오른쪽', trimesh.load(next(V3.glob('02_날개_오른쪽*'))), 'wing')
 put('날개 왼쪽', trimesh.load(next(V3.glob('02_날개_왼쪽*'))), 'wing')
-for s_, g_ in (('오른쪽', '03_에일러론_오른쪽*'), ('왼쪽', '03_에일러론_왼쪽*')): put(f'에일러론 {s_}', trimesh.load(next(V2.glob(g_))), 'wing')      # 12-20: 전에는 에일러론이 빠져 있었음
+import surf as SF; ail_ = M.add(*M.aileron(M.SRC)); put('에일러론 오른쪽', ail_, 'wing'); put('에일러론 왼쪽', M.mir(ail_), 'wing'); cw_ = SF.wing_bay()[1]; put('에일러론 서보 뚜껑 오른쪽', cw_, 'clamp'); put('에일러론 서보 뚜껑 왼쪽', M.mir(cw_), 'clamp')      # 12-25 새 조종면
+for s_, sd_ in ((1, '오른쪽'), (-1, '왼쪽')): put(f'V 꼬리 서보 뚜껑 {sd_}', __import__('vtail').place(SF.tail_bay()[1], s_), 'clamp')
 put('붐 허브 오른쪽 (PLA 100 %)', D['block'], 'petg'); put('붐 허브 왼쪽 (PLA 100 %)', M.mir(D['block']), 'petg')
 for n, m in zip(('받침', '턱', '레버'), M.clamp()):
     put(f'날개 클램프 {n} 오른쪽 (PETG)', m, 'clamp'); put(f'날개 클램프 {n} 왼쪽 (PETG)', M.mir(m), 'clamp')
@@ -78,5 +85,5 @@ raw_ = M.man(trimesh.load(next(V2.glob('02_*+Y*')))); up_, dn_ = PI.holder()
 for n_, m_, g_ in PI.kit()+[('피토 꽂이 위 (PLA)', up_, 'petg'), ('피토 꽂이 아래 (PLA)', dn_, 'petg'), ('피토 칸 덮개 (PLA)', PI.cover(raw_), 'petg')]: put(n_, m_, g_)
 SUS_ = [dict(end=f'{L2.KO[k]} {L2.KO[s]}', ax=[L2.LEG[k]['sg']*float(np.sin(np.radians(L2.TILT))), 0., float(np.cos(np.radians(L2.TILT)))], o=[L2.LEG[k]['bar'], s*L2.FY, L2.BAR['z']], uc=L2.SUS['uc'], L=L2.SPR['L'], st=L2.SUS['st']) for k in L2.LEG for s in (1, -1)]      # 서스펜션 눌리는 모습 (index.html)
 sc.export(OUT/'scene.glb')
-json.dump(dict(parts=info, pivot=[FO.pivot(p, k) for k in (0, 1)], ground=round(lgI['zg'], 2), sus=SUS_, made='scene_v3.py', src=[str(V2), str(V3)]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(dict(parts=info, pivot=[FO.pivot(p, k) for k in (0, 1)], ground=round(lgI['zg'], 2), sus=SUS_, made='scene_v3.py', src=[V2.name, V3.name]), open(OUT/'parts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('ok', len(info), (OUT/'scene.glb').stat().st_size//1024, 'KB')

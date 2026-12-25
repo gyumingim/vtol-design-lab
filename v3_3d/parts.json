@@ -57,6 +57,78 @@
    "grp": "clamp"
   },
   {
+   "name": "비행제어기 선반 오른쪽",
+   "grp": "clamp"
+  },
+  {
+   "name": "비행제어기 선반 왼쪽",
+   "grp": "clamp"
+  },
+  {
+   "name": "비행제어기 받침판",
+   "grp": "clamp"
+  },
+  {
+   "name": "전장판 오른쪽벽",
+   "grp": "clamp"
+  },
+  {
+   "name": "폰받침",
+   "grp": "clamp"
+  },
+  {
+   "name": "Pixhawk 6C Mini Model-A",
+   "grp": "motor"
+  },
+  {
+   "name": "전류 센서 I2C-INA-BM",
+   "grp": "motor"
+  },
+  {
+   "name": "전원 모듈 PM02 V3 (5 V 만, 크기 추정)",
+   "grp": "motor"
+  },
+  {
+   "name": "서보 BEC UBEC 5A",
+   "grp": "motor"
+  },
+  {
+   "name": "수신기 RP3 (ELRS)",
+   "grp": "motor"
+  },
+  {
+   "name": "콘덴서 1000 µF 35 V",
+   "grp": "motor"
+  },
+  {
+   "name": "배터리 선 2",
+   "grp": "wire"
+  },
+  {
+   "name": "기체 전원선 2",
+   "grp": "wire"
+  },
+  {
+   "name": "XT90-S 한 쌍 (뚜껑 밖)",
+   "grp": "motor"
+  },
+  {
+   "name": "거리 센서 TFmini-S",
+   "grp": "motor"
+  },
+  {
+   "name": "거리 센서 꽂이",
+   "grp": "clamp"
+  },
+  {
+   "name": "꼬리관 덮개",
+   "grp": "tail"
+  },
+  {
+   "name": "꼬리끝 마무리",
+   "grp": "tail"
+  },
+  {
    "name": "날개 오른쪽",
    "grp": "wing"
   },
@@ -71,6 +143,22 @@
   {
    "name": "에일러론 왼쪽",
    "grp": "wing"
+  },
+  {
+   "name": "에일러론 서보 뚜껑 오른쪽",
+   "grp": "clamp"
+  },
+  {
+   "name": "에일러론 서보 뚜껑 왼쪽",
+   "grp": "clamp"
+  },
+  {
+   "name": "V 꼬리 서보 뚜껑 오른쪽",
+   "grp": "clamp"
+  },
+  {
+   "name": "V 꼬리 서보 뚜껑 왼쪽",
+   "grp": "clamp"
   },
   {
    "name": "붐 허브 오른쪽 (PLA 100 %)",
@@ -377,6 +465,10 @@
    "grp": "carbon"
   },
   {
+   "name": "스파 속 심관 Ø14/10 × 240 (붙임)",
+   "grp": "carbon"
+  },
+  {
    "name": "뒤 뚜껑 나사 접시 M3×8 1",
    "grp": "motor"
   },
@@ -453,6 +545,14 @@
    ]
   },
   {
+   "name": "접이 관절 2차 멈춤 끈 오른쪽 앞",
+   "grp": "rub",
+   "fold": [
+    1,
+    0
+   ]
+  },
+  {
    "name": "붐 짧은 관 오른쪽 뒤 (160 mm)",
    "grp": "carbon"
   },
@@ -479,6 +579,14 @@
   {
    "name": "접이 관절 잠금 고리 오른쪽 뒤",
    "grp": "joint",
+   "fold": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "접이 관절 2차 멈춤 끈 오른쪽 뒤",
+   "grp": "rub",
    "fold": [
     1,
     1
@@ -553,6 +661,14 @@
    ]
   },
   {
+   "name": "접이 관절 2차 멈춤 끈 왼쪽 앞",
+   "grp": "rub",
+   "fold": [
+    -1,
+    0
+   ]
+  },
+  {
    "name": "붐 짧은 관 왼쪽 뒤 (160 mm)",
    "grp": "carbon"
   },
@@ -579,6 +695,14 @@
   {
    "name": "접이 관절 잠금 고리 왼쪽 뒤",
    "grp": "joint",
+   "fold": [
+    -1,
+    1
+   ]
+  },
+  {
+   "name": "접이 관절 2차 멈춤 끈 왼쪽 뒤",
+   "grp": "rub",
    "fold": [
     -1,
     1
@@ -896,7 +1020,7 @@
  ],
  "made": "scene_v3.py",
  "src": [
-  "C:\\Users\\a3162\\Desktop\\출력_STL_075_v4_2m_src",
-  "C:\\Users\\a3162\\AppData\\Local\\Temp\\claude\\s\\489838114856\\scratchpad\\lg\\out"
+  "출력_STL_075_v4_2m_src",
+  "출력_STL_075_v4_2m"
  ]
 }

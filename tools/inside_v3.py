@@ -10,10 +10,12 @@ def box(name, g, w, xc, size, yc=0.0, z0=0.0, note=''):
 B = []; import trimesh; SY = float(trimesh.load(next(MV.SRC.glob('04_*+Y*'))).bounds[:, 1].mean())      # 에일러론 서보 y (04 음수에서)
 BA, EC = MV.BAT, MV.ELEC; TR = MV.TRIM; BX = TR['x']+TR['L']/2-N; PX = BA['x0']+BA['pack']+3+73.5-N      # 12-20: 코끝 기준 가운데 (배터리 = 칸 앞 끝에 붙인 160 mm 짜리, 폰 = 그 뒤 3 mm)
 B.append(box(f"배터리 6S {TR['L']:.0f}×{TR['W']:.0f}×{TR['H']:.0f} (앞뒤 {TR['xmax']-TR['xmin']:.1f} mm 조절, 그림 = 맨 앞)", '#3d7bd9', TR['g'], BX, [TR['L'], TR['W'], TR['H']], z0=BA['z0'], note='12-24: 끈 다리는 그대로, 배터리를 끈 밑에서 밀어 무게중심을 맞춤. 넣고 뺄 때는 약 9 mm 뒤로 당긴 뒤 위로'))
-B.append(box('폰 Galaxy S24', '#222', 177, PX, [147, 70.6, 7.6], z0=17.63, note='12-20 임시: 배터리 뒤 3 mm, 보스 높이. 배터리 길이가 바뀌면 같이 옮김. 받침 STL 아직 없음'))
-B.append(box('전장 4개 (STM32·분배판·BEC·수신기)', '#e08a1e', 95, EC['x0']+EC['L']/2-N, [EC['L'], EC['W'], EC['H']], yc=EC.get('y0', -EC['W']/2)+EC['W']/2, z0=EC['z0'], note='12-23 임시: 오른쪽 옆벽에 세움 (y 28~43, z 20~60) — 배터리를 윗뚜껑으로 곧게 들 길을 비움. 예전 = 배터리 위 천장'))
-XT = MV.XT90; B.append(box('배터리 커넥터 XT90 한 쌍', '#555', 0, XT['x0']+XT['L']/2-N, [XT['L'], XT['W'], XT['H']], z0=XT['z0'], note='12-23 배터리 위 뒤쪽 (크기 추정). 무게는 전선 줄에 들어 있음'))
-B.append(box('GPS + 나침반', '#9b59b6', 35, 476, [50, 50, 15], z0=41, note='몸통 받침판 (원래 자리, 판 위 z 41). ④ (300 으로 옮김) 안 함 → 무게중심 +1.2 mm (추정). 전원선과 멀어 나침반에 유리'))
+B.append(box('폰 Galaxy S24', '#222', 177, PX, [147, 70.6, 7.6], z0=17.63, note='기록·항법용 (자세 제어에 안 씀). 받침 48'))
+import avionics as AV      # 12-25 기성 비행 제어기·전원 부품
+for n_, (m_, g_, s_) in AV.boxes().items(): q_ = m_.bounding_box(); B.append(box(n_, '#1f8a70' if 'Pixhawk' in n_ else '#e08a1e', g_, (q_[0]+q_[3])/2-N, [round(q_[k+3]-q_[k], 1) for k in range(3)], yc=(q_[1]+q_[4])/2, z0=q_[2], note=s_+(' [확인 필요]' if '추정' in n_ or '추정' in s_ else '')))
+q_ = AV.rangef(MV.man(trimesh.load(next(MV.SRC.glob('02_*+Y*')))))[0].bounding_box(); B.append(box('거리 센서 TFmini-S (오른쪽 날개 밑)', '#8e44ad', 5, AV.RF['x']-N, [round(q_[k+3]-q_[k], 1) for k in range(3)], yc=AV.RF['y'], z0=q_[2], note='피토 칸 덮개 밑에 접착. 땅까지 높이'))
+XT = MV.XT90; B.append(box('배터리 커넥터 XT90-S 한 쌍', '#555', 0, XT['x0']+XT['L']/2-N, [XT['L'], XT['W'], XT['H']], z0=XT['z0'], note='12-25 윗뚜껑 바깥. 여기서 뽑아 전원을 끊음 (크기 추정). 무게는 전선 줄에'))
+B.append(box('GPS + 나침반 M9N', '#9b59b6', 16, 476, [34, 28, 11], z0=41, note='몸통 받침판 (원래 자리, 판 위 z 41). ④ (300 으로 옮김) 안 함 → 무게중심 +1.2 mm (추정). 전원선과 멀어 나침반에 유리'))
 B.append(box('앞 ESC (트랙터)', '#c0392b', 35, MV.FESC['x0']+MV.FESC['L']/2-N, [MV.FESC['L'], MV.FESC['W'], MV.FESC['H']], yc=MV.FESC['y0']+MV.FESC['W']/2, z0=MV.FESC['z0'], note='크기 추정 (6S ESC 미정). 12-24: 왼쪽 옆벽으로 옮김 (예전 가운데 자리는 배터리와 겹쳤음)'))
 for s in (1, -1):
     sd = '오른쪽' if s > 0 else '왼쪽'

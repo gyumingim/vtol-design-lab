@@ -5,7 +5,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, v3_
 V3 = M.OUT; p = v3_params.read(); D = M.design(p); bad = []; R = {}
 def ok(n, c, v=''): print('OK  ' if c else 'FAIL', n, v); R[n] = [bool(c), str(v)]; c or bad.append(n)
 ld = lambda g: M.man(trimesh.load(next(iter(sorted(V3.glob(g)))))); Y, BZ = p['boomY'], p['boomZ']
-wing = ld('02_날개_오른쪽*'); kit = M.add(*[m for _, m, _ in PI.kit()], *PI.holder()); FP = M.fuselage(p, M.SRC)[0]; body = M.add(*FP)
+wing = ld('02_날개_오른쪽*'); kit = M.add(*[m for _, m, _ in PI.kit()], *PI.holder(), *__import__('avionics').rangef(M.man(trimesh.load(next(M.SRC.glob('02_*+Y*')))))); FP = M.fuselage(p, M.SRC)[0]; body = M.add(*FP)
 import vtail as VTL; VTP = VTL.parts(); tail = M.add(*VTP.values()); ctr = VTP['V 꼬리 가운데 블록']      # 12-23 V 꼬리 (설계 도형, 비행기 자리)
 esc = M.add(BM.esc(p, 0, BM.ESC_LONG), BM.esc(p, 1, BM.ESC_LONG)); col = M.add(*D['collars'].values())
 fixed = {'날개': wing, '피토관': kit, '몸통': body, '꼬리': tail, '허브·ESC·관 고리': M.add(D['block'], esc, col)}
