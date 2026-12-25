@@ -95,7 +95,8 @@ def frame(k):      # 틀 한 벌의 고정된 부분 (받침 + 가로대 + 모�
     c = corner(); return dict(saddle=around(saddle(), k), bar=bar(k), **{f'corner_{s}': put(c, k, s) for s in (1, -1)})
 def legtube(k, s, sl=0.): return tube(k, s, sl) if ROD else M.add(tube(k, s, sl), put(plug().translate([0, 0, -UT]), k, s, sl))
 def plate_mod(pl):      # 타공판: 장착 구멍 접시 자리 (머리 Ø6 + 여유)
-    z0 = pl.bounding_box()[2]
+    X0, Y0, z0, X1, Y1, Z1 = pl.bounding_box(); r = 5.5      # 네 세로 모서리 R5.5 (몸통 홈 모서리 R4.5 에 안 닿게)
+    pl = pl^m3.Manifold.batch_hull([M.cyl((x, y, z0-1), (x, y, Z1+1), 2*r) for x in (X0+r, X1-r) for y in (Y0+r, Y1-r)])
     for x, y in MOUNT: pl -= m3.Manifold.cylinder(2.0, 3.35, 1.7, 48).translate([x, y, z0-.01])+m3.Manifold.cylinder(1, 3.35, 3.35, 48).translate([x, y, z0-1])
     return pl
 def payload_plate():
