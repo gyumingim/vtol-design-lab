@@ -62,7 +62,7 @@ if __name__ == '__main__':
     t0 = time.time(); a = load_aero(); meta = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 공력=dict(sha=a['sha'], 만든시각=a['made'], 판=a['ver']), 씨앗=SEED, 스크립트='study/flight/landing.py', 계획='study/flight/PREREG.md 4절·6절', 모양='리프트 모터 바깥 4도', 성격='계산값 (실측 아님). 제어기 = ArduPilot 구조를 흉내 낸 단순 제어기')
     RS = 'resum' in sys.argv      # 낱낱 값 csv 로 집계만 다시
     if RS: rd = lambda n: np.genfromtxt(io.StringIO(gzip.decompress((H/f'results/{n}.csv.gz').read_bytes()).decode()), delimiter=',', skip_header=1); D, rough = rd('landing_samples'), rd('landing_samples_rough'); meta.update(made=json.loads((H/'landing_loads.json').read_text(encoding='utf8'))['meta']['made'], 집계다시=meta['made'])
-    with (contextlib.nullcontext() if RS else mp.Pool(2)) as pool:
+    with (contextlib.nullcontext() if RS else mp.Pool(pin.NW)) as pool:
       if not RS:
         D = np.zeros((0, len(ALL)))
         while len(D) < 20000:

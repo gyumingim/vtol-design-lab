@@ -11,7 +11,7 @@ def ctl2(t, pay=0.):
 def one2(j):
     P = plant_(**j['plant']) if j.get('keep') else build(aero=_B.setdefault('a', load_aero()), **j['plant']); k = dict(j['fly']); k.setdefault('noise', SENS.tolist()); y, S, TD, _ = fly(P, ctl2(j['plant'].get('tilt', 0.), j['plant'].get('payload', 0.)), **k); return dict(tag=j['tag'], S=S.tolist(), TD=TD.tolist(), Ah=float(y[21]))
 def pm(J, chunk=8):
-    with mp.Pool(2) as p: return p.map(one2, J, chunksize=chunk)
+    with mp.Pool(pin.NW) as p: return p.map(one2, J, chunksize=chunk)
 def sd(*a): return S2+zlib.crc32(repr(a).encode()) % 900_000      # 모양은 안 넣음 = 짝 비교
 def rg(*a): return np.random.default_rng(sd(*a))
 def terr(r): return r.uniform(-1, 1, 8).tolist()      # 모터마다 바깥·앞뒤 각도 오차 ±1도
@@ -107,14 +107,14 @@ def T4():
 def T5a():
     """착지 짝 비교, 센서 보통"""
     N = 2000; R = {}; X = {}
-    with mp.Pool(2) as pool:
+    with mp.Pool(pin.NW) as pool:
         for s, t in SH.items(): X[s] = LD.batch2(range(N), t, 'nom', pool)
     for s in SH: q = LD.summ(X[s]); R[s] = dict(못내려옴=q['못내려옴'], 비율=q['비율'], **{c: {a: round(q[c]['백분위'][a], 3) for a in ('50', '95', '99')}|dict(최대=q[c]['최대']) for c in ('v_down', 'v_side', 'tilt_deg', 'foot_peak_N')})
     sv('T5a', dict(n=N, 결과=R))
 def T5b():
     """착지 + 추정기 오차 (새 모양)"""
     N = 2000; R = {}; X = {}
-    with mp.Pool(2) as pool:
+    with mp.Pool(pin.NW) as pool:
         for c in ('est', 'est2'): X[c] = LD.batch2(range(N), TN, c, pool)
     for c, nm in (('est', '추정기 오차 보통'), ('est2', '추정기 오차 2배')): q = LD.summ(X[c]); R[nm] = dict(못내려옴=q['못내려옴'], 비율=q['비율'], 자리오차m=[round(float(v), 2) for v in np.percentile(X[c][:, LD.ix['pos_err_m']], (50, 95, 99))], **{k: {a: round(q[k]['백분위'][a], 3) for a in ('50', '95', '99')}|dict(최대=q[k]['최대']) for k in ('v_down', 'v_side', 'tilt_deg', 'foot_peak_N')}); LD.savecsv(X[c], f'landing_samples_{c}')
     sv('T5b', dict(n=N, 뜻='LD.EST 의 분포 (모두 추정)', 결과=R))
