@@ -48,7 +48,8 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
     if i == 1: return [('뿌리 전체 채움', *full(41, 124, 15)), ('커넥터 자리 채움', bx(197, 248, 30, 60), fill(15)),
                        ('뿌리 스파 채움', bx(SX-15, SX+15, 30, 82), fill(15)), ('핀 채움', bx(PX-11, PX+11, 30, 125), fill(15)),
                        ('뿌리 스파 껍질', cy(SX, SZ, 20.4, W1, 30, 124), SHELL), ('핀 껍질', cy(PX, PZ, 10.3, W1, 30, 125), SHELL),
-                       ('커넥터 나사 껍질', ('screws',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5), SHELL)]
+                       ('커넥터 나사 껍질', ('screws',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5), SHELL),
+                       ('뿌리 겉면 안쪽 한 줄 더', ('skin', 225, 300, 40, 125, .95), SHELL), ('뿌리 면 꽉 채움', bx(235, 290, 40, 55.7), dict(SOL))]      # 12-25 옆힘 (fea_local wside, A3W2): 뿌리 판이 몸통 옆벽에 눌림. 겉벽은 안 끊고 속에 한 줄 (concentric)
     if i == 2: return [('이음 띠 2-3', *full(c-10, c+5.7, 20)), ('블록 주머니 채움', bx(HX0-6, HX1+6, a-7.7, c+5.7), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, a-15.7, a+.3), SHELL),
                        ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL)]
     if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(HX0-6, HX1+6, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
@@ -59,9 +60,10 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
 def wall3(k):      # 12-24 구조 해석에서 약한 곳만 벽 3줄 (make_v3.WALL3 = fea_body 와 같은 자리). k = 몸통 조각 번호
     a, b = M.BCUT[k-1], M.BCUT[k]; return [(f'벽 3줄 {i+1} (12-24 구조 해석)', bx(max(x0, a), min(x1, b), -60, 60, z0, z1), w(3)) for i, (x0, x1, _, z0, z1) in enumerate(M.WALL3) if min(x1, b)-max(x0, a) > 1]
 def solid23(k): a, b, y, c, d = M.SOLID23; x = (max(a, M.BCUT[k-1]), min(b, M.BCUT[k])); return [(f'이음 2-3 위쪽 덩이 {n} (꽉 채움, 맞춤 봉 자리)', bx(*x, *sorted((s*y, s*60)), c, d), w(3, 100)) for n, s in (('오른쪽', 1), ('왼쪽', -1))]
-def band23(k): J = M.BCUT[2]; a, b = (M.RIB23[0]-M.RIB23[1] if k == 2 else J-.1), J+8.5; return [('이음 2-3 띠 (꽉 채움)', bx(a, b, -60, 60, -10, 120), w(3, 100))]      # 12-25: 안쪽 테·입술·맞댄 벽. 해석은 속이 찬 것으로 풀었는데 입술 (두께 1.45) 이 55 % 만 차 있었음
+def connpad(): a, b, y, c, d = M.CONNPAD; return [(f'커넥터 창 둘레 {n} (벽 4줄, 꽉 채움)', bx(a, b, *sorted((s*y, s*60)), c, d), w(4, 100)) for n, s in (('오른쪽', 1), ('왼쪽', -1))]
+def band23(k): J = M.BCUT[2]; a, b = (J-9 if k == 2 else J-.1), J+8.5; return [('이음 2-3 띠 (꽉 채움)', bx(a, b, -60, 60, -10, 120), w(3, 100))]      # 12-25: 안쪽 테·입술·맞댄 벽. 해석은 속이 찬 것으로 풀었는데 입술 (두께 1.45) 이 55 % 만 차 있었음
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)
-    return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('이음고리 띠 (12-24, 껍질 3 mm 가 거의 속이 참: 고리 힘을 안·바깥 벽에 같이 넘김)', bx(M.BCUT[1]-.1, M.BCUT[1]+20, -60, 60, -10, 120), w(3)), ('뚜껑 띠 (12-24, 튀는 착지 15.6 g)', bx(M.BCUT[1]+20, 164, -60, 60, -10, 120), w(2)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]+wall3(2)+solid23(2)+[(f'다리 나사 덩이·배 밑 바닥 {i+1} (벽 4줄 40 %)', bx(max(a, M.BCUT[1]), min(b, M.BCUT[2]+8), -60, 60, c, d), w(4, 40)) for i, (a, b, c, d) in enumerate(M.LEGBOX)]+band23(2)
+    return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('이음고리 띠 (12-24, 껍질 3 mm 가 거의 속이 참: 고리 힘을 안·바깥 벽에 같이 넘김)', bx(M.BCUT[1]-.1, M.BCUT[1]+20, -60, 60, -10, 120), w(3)), ('뚜껑 띠 (12-24, 튀는 착지 15.6 g)', bx(M.BCUT[1]+20, 164, -60, 60, -10, 120), w(2)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]+wall3(2)+solid23(2)+[(f'다리 나사 덩이·배 밑 바닥 {i+1} (벽 4줄 40 %)', bx(max(a, M.BCUT[1]), min(b, M.BCUT[2]+8), -60, 60, c, d), w(4, 40)) for i, (a, b, c, d) in enumerate(M.LEGBOX)]+band23(2)+connpad()+[('이음고리 1-2 겹친 자리 (꽉 채움)', bx(M.BCUT[1]-.1, M.BCUT[1]+M.RING12['b'], -60, 60, -10, 120), w(3, 100))]
 def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 or (i == 4 and s == '오른쪽') else None)
 CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
 clampset = lambda s: [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
@@ -70,8 +72,8 @@ JOBS = {
  'PLA_0_먼저_시험조각3': ('PLA', [('1 뒤 뚜껑 나사 자리 (뚜껑 + 몸통) · 2 카본관 맞춤 · 3 다리 모서리 이음 1 + 마개 1', [P('40_시험1_뚜껑', dict(SU2, **w(3, 15))), P('40_시험1_몸통', dict(w(3, 15), brim_width='5')), P('40_시험2', dict(w(4, 15), brim_width='4')), P('08_', dict(w(5, 15), **SH11, brim_width='5')), P('36_', dict(w(4, 15), brim_width='5'))])]),
  'PLA_0_먼저_재료시편': ('PLA', [('층 사이 5 (세움) · 층 안 3 (눕힘)', [P('41_시편1', dict(w(4, 100), brim_width='6'))]*5+[P('41_시편2', dict(w(4, 100), brim_width='3'))]*3), ('접착 5쌍 (갈래 5 + 혀 5)', [P('41_시편3_접착_갈래', dict(w(3, 100), brim_width='3'))]*5+[P('41_시편3_접착_혀', dict(w(3, 100), brim_width='3'))]*5)]),
  'PLA_0_클램프시험대': ('PLA', [('시험대', [P('23_시험대_몸통벽', dict(w(2, 15), brim_width='5')), P('23_시험대_날개토막', dict(w(2, 15)))])]),
- 'PLA_1_몸통': ('PLA', [('몸통 1 앞코 (서포트, 12-23 윗뚜껑 앞 끝)', [P('01_몸통조각_1of4', SU2, [(0, 18, w(3)), (18, 24, w(2))], mods=(lambda: wall3(1), None, 1))]), ('몸통 2 가운데 (서포트)', [P('01_몸통조각_2of4', SU2, mods=(bodymods, None, '오른쪽'))]),
-                      ('몸통 3 뒤 (서포트, 벽 2줄: V 꼬리 하중에서도 한계 안, vtail_strength)', [P('01_몸통조각_3of4', dict(SU2, **w(2)), mods=(lambda: wall3(3)+solid23(3)+band23(3)+[('꼬리 쪽 끝 띠 (꽉 채움)', bx(M.TAILB, M.BCUT[3]+.1, -60, 60, -10, 120), w(3, 100))], None, 3))]), ('몸통 4 (12-23 V 꼬리 벽 3줄) + 이음고리 2', [P('01_몸통조각_4of4', w(3)), P('01_몸통_이음고리_조각1-2', w(3)), P('01_몸통_이음고리_조각3-4', w(3))]),
+ 'PLA_1_몸통': ('PLA', [('몸통 1 앞코 (서포트, 12-23 윗뚜껑 앞 끝)', [P('01_몸통조각_1of4', SU2, [(0, M.RING12['a'], w(3, 100)), (M.RING12['a'], 18, w(3)), (18, 24, w(2))], mods=(lambda: wall3(1), None, 1))]), ('몸통 2 가운데 (서포트)', [P('01_몸통조각_2of4', SU2, mods=(bodymods, None, '오른쪽'))]),
+                      ('몸통 3 뒤 (서포트, 벽 2줄: V 꼬리 하중에서도 한계 안, vtail_strength)', [P('01_몸통조각_3of4', dict(SU2, **w(2)), mods=(lambda: wall3(3)+solid23(3)+band23(3)+[('꼬리 쪽 끝 띠 (꽉 채움)', bx(M.TAILB, M.BCUT[3]+.1, -60, 60, -10, 120), w(3, 100))], None, 3))]), ('몸통 4 (12-23 V 꼬리 벽 3줄) + 이음고리 2', [P('01_몸통조각_4of4', w(3), [(0, 8, w(3, 100))]), P('01_몸통_이음고리_조각1-2', w(3)), P('01_몸통_이음고리_조각3-4', w(3))]),
                       ('배터리 윗뚜껑 + 끈 다리 2 (12-23)', [P('29_배터리뚜껑', dict(w(2), brim_width='8')), P('30_배터리끈다리_앞', w(3, 15)), P('30_배터리끈다리_뒤', w(3, 15)), P('31_배터리뒤멈춤_받침', w(4, 100)), P('31_배터리뒤멈춤_꽂는판', w(4, 100))])]),      # 12-23 사용자 A안
  'PLA_2_날개': ('PLA', [(f'날개 {i} 오른쪽+왼쪽'+(' (서포트)' if i == 1 else ''), [wing('오른쪽', i), wing('왼쪽', i)]) for i in (1, 2, 3, 5)]+[('날개 4 오른쪽 (피토)', [wing('오른쪽', 4)]), ('날개 4 왼쪽', [wing('왼쪽', 4)])]),      # 12-20: 5 는 좌우 따로 (오른쪽은 피토 칸)
  'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
@@ -114,6 +116,10 @@ def modmesh(src, part, t):
         def special(k):
             if k[0] == 'pocket': return M.add(*[D['pocket'].translate([a, 0, c]) for a, c in [(W2*math.cos(q), W2*math.sin(q)) for q in np.linspace(0, 2*math.pi, 17)[:16]]])^bx(0, 600, D['pocketY'][0]-2.7, D['pocketY'][1])
             if k[0] == 'rods': return M.add(*[cy(M.ROD[0], M._midz(ref, c), M.ROD[1], W1, c-M.ROD[2]-2, c+M.ROD[2]+2) for c in k[1:]])
+            if k[0] == 'skin':      # 겉면에서 t mm 안쪽까지의 띠 (x0, x1, y0, y1): 겉벽 0.5 + 한 줄 0.45
+                x0, x1, y0, y1, t_ = k[1:]; q = ref ^ bx(x0-5, x1+5, y0, y1, -50, 200); I = q
+                for a_ in np.linspace(0, 2*math.pi, 17)[:16]: I = I ^ q.translate([t_*math.cos(a_), 0, t_*math.sin(a_)])
+                return ((q-I) ^ bx(x0, x1, y0, y1, -50, 200)).simplify(.02)
             if k[0] == 'screws':      # 뿌리 커넥터 자리의 작은 나사 구멍 (단면에서 찾음)
                 from shapely.geometry import Polygon
                 import rootconn as RC; t0 = M.tm(ref ^ bx(0, 600, 30, 80, -50, 200)); y = RC.FB+4; h = [Polygon(e[:, [0, 2]]) for e in t0.section([0, 1, 0], [0, y, 0]).discrete]      # 12-20: 꽂이 나사 2개 (예전 XT60·6핀 4개)

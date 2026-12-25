@@ -39,13 +39,13 @@ def run(wall=3., lap=8., lipt=2., tape=(0., 0.), s0=5., Gc=.055, d=.25, L=30., b
         for nd, sg in ((nb, 1), (na, -1)):
             dof = ix[2*nd+(ax if c == 0 else 1-ax)]; k = dof >= 0; G[np.arange(m)[k]+c*m, dof[k]] += sg
     yb = pos[na, 1]; sgn = np.where((ax == 1) & (yb < 1e-6), -1., 1.); G[:m] *= sgn[:, None]      # 띠 (2) 는 벽 위: 법선 방향 뒤집음
-    kn = 3000/.1; e0, df = s0/kn, 2*Gc/s0; dmx = np.zeros(m); D = np.zeros(m); best = 0; out = []
-    for U in np.linspace(.001, .35, 350)*L/30:
-        for it in range(200):
-            op = np.ones(m) if it == 0 and U < .0011 else op; k_ = np.r_[kn*np.where(op > 0, 1-D, 1.), kn*(1-D)]*np.r_[w, w]; xb = np.linalg.solve(S+(G.T*k_)@G, -U*g); o = G@xb; op2 = (o[:m] > 0).astype(float); dl = np.hypot(np.maximum(o[:m], 0), o[m:]); dn = np.maximum(dmx, dl); D2 = np.where(dn <= e0, 0, np.minimum(1, df*(dn-e0)/np.maximum(dn*(df-e0), 1e-12))); ch = np.abs(D2-D).max()+np.abs(op2-op).max(); D, op = D2, op2
-            if ch < 1e-3: break
+    kn = 3000/.1; e0, df = s0/kn, 2*Gc/s0; dmx = np.zeros(m); D = np.zeros(m); op = np.ones(m); best = 0; out = []
+    for U in np.linspace(.002, .35, 175)*L/30:
+        for it in range(40):
+            k_ = np.r_[kn*np.where(op > 0, 1-D, 1.), kn*(1-D)]*np.r_[w, w]; xb = np.linalg.solve(S+(G.T*k_)@G, -U*g); o = G@xb; op2 = (o[:m] > 0).astype(float); dl = np.hypot(np.maximum(o[:m], 0), o[m:]); dn = np.maximum(dmx, dl); D2 = np.where(dn <= e0, 0, np.minimum(1, df*(dn-e0)/np.maximum(dn*(df-e0), 1e-12))); ch = np.abs(D2-D).max()+np.abs(op2-op).max(); D, op = D2, op2
+            if ch < 3e-3: break
         dmx = dn; N = float(U*Nu+Nb@xb); out.append((U, N)); best = max(best, N)
-        if N < .5*best: break
+        if N < .7*best: break
     return round(best, 1)
 if __name__ == '__main__':
     R = {}

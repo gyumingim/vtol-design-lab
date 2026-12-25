@@ -2,7 +2,7 @@
 python tools/fine_truth.py <VAR> <부모 상자 이름> <x0:x1:y0:y1:z0:z1> <칸 mm> "<경우>" [경우 ...]   (FEA_WORK 안의 u_<VAR>_*.npz 와 ck_<VAR>_*/ '무름' 을 씀) -> results_2m/fine_truth.json"""
 import sys, json, glob, pickle, hashlib, datetime, numpy as np; VAR, NM, bx, hf, *CS = sys.argv[1:]; sys.argv = ['x', '3', '--var='+VAR]
 import fea_body as B, root_contact as RC, fea_global as FG, fea_grid as Q, fea_surf as SF; from fea_body import C; hf = float(hf); bx = [float(v) for v in bx.split(':')]; bx = tuple((bx[2*i], bx[2*i+1]) for i in range(3)); W = C.WORK
-fn = lambda nm, h: W/f'u_{VAR}_{nm}_{h}.npz'.replace(' ', '_').replace('·', '_'); B.D['names'] = FG.names(); g = B.grid(3.); B.RC = RC; PT = B.PT = RC.patches(g, B.G, B.P["CP"]); z0 = np.load(fn('온몸통', 3.), allow_pickle=True); assert np.allclose(z0['X'], g.X)
+fn = lambda nm, h: W/f'u_{VAR}_{nm}_{h}.npz'.replace(' ', '_').replace('·', '_'); B.D['names'] = FG.names(); g = B.grid(3.); B.RC = RC; PT = B.PT = RC.patches(g, B.G, B.P['CP']); z0 = np.load(fn('온몸통', 3.), allow_pickle=True); assert np.allclose(z0['X'], g.X)
 AL = next((pickle.load(open(q, 'rb')) for q in glob.glob(str(W/f'ck_{VAR}_3.0_*'/(hashlib.sha256('무름'.encode()).hexdigest()[:20]+'.pkl')))), None); assert AL is not None; bm = RC.beam(); REC = {}
 for c in CS:
     k = c.split(' [')[0]; V = {}
