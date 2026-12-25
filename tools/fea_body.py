@@ -58,7 +58,7 @@ def loads(g, case, wt=None):
     if case in SNAP:      # 순간 하중: 끌림 있는 틀 풀이와 없는 틀 풀이를 발마다의 실제 끌림 비로 섞음 (합힘·모멘트가 맞게)
         sc_ = {}
         for q_ in SNAP[case]['부분']:
-            if max(q_['Fz']) > 1: SNAP[case].update(q_); F += legs(g, case); [sc_.setdefault(n_, {}).update({b_: sc_.get(n_, {}).get(b_, 0)+o[n_][b_] for b_ in o[n_]}) for n_ in list(o) if n_.startswith('다리 나사')]; [o.pop(n_) for n_ in list(o) if n_.startswith('다리 나사')]
+            if max(map(abs, q_['Fz'])) > 1: SNAP[case].update(q_); F += legs(g, case); [sc_.setdefault(n_, {}).update({b_: sc_.get(n_, {}).get(b_, 0)+o[n_][b_] for b_ in o[n_]}) for n_ in list(o) if n_.startswith('다리 나사')]; [o.pop(n_) for n_ in list(o) if n_.startswith('다리 나사')]
         o.update(sc_)
         x0, x1 = 202.5, 0; p_ = (N[:, 2] < -.9) & (np.min([np.abs(q[:, 0]-np.mean(P['LEG'][fr_]['pad']))-np.diff(P['LEG'][fr_]['pad'])/2 for fr_ in ('front', 'rear')], 0) < 0) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); R_ = SNAP[case]['나머지']; F += g.patch(p_, R_[0], R_[1], (202.5, 0, 0)); o['나머지'] = [np.round(R_[0], 1).tolist(), np.round(np.array(R_[1])/1e3, 1).tolist()]      # 발마다 다른 힘 (좌우 차, 옆 끌림의 앞뒤 차) 을 틀 풀이로 못 나눈 나머지: 두 받침 자리에 넣어 온 기체 평형을 맞춤
     for k, r, m in c['extra']: f = m*a0(r); F += g.patch((N[:, 2] < -.9) & (np.abs(q[:, 0]-202) < 47) & (np.abs(q[:, 1]) < 33) & (q[:, 2] < 14), f, (0, 0, 0), r)      # 짐
@@ -96,19 +96,19 @@ def gapcheck(g):      # 떨어져 있어야 할 두 곳이 한 칸에 같이 들
     a = J12+MV.RING12['b']; z = 4.4; b = MV.EARO['x'][0]-5.5-(MV.EARO['top']-2)+(z-2); i, j = [int(np.floor((v-g.lo[0])/g.h)) for v in (a-.2, b+.2)]; print(f'  틈 점검: 고리 끝 x {a:.1f} ↔ 덩이 x {b:.1f} (틈 {b-a:.1f} mm, z {z}), 칸 번호 {i} / {j}'); assert j > i
 def legs(g, case):
     """착지 경우의 다리 힘: 틀 해석 (fea_local 다리) 의 누름·나사 힘을 몸통 자리에. 넣은 힘의 합·모멘트를 발 힘과 견줌 (어긋나면 멈춤)."""
-    c = SNAP[case]['c'] if case in SNAP else LAND[case]; ng, mx, my, ft, sl, pay = c; LG = pickle.load(open(C.WORK/'legs.pkl', 'rb')); q, N = g.P, g.N; W0 = sum(m for *_, m in D['masses'])*C.G0; W = W0+pay*C.G0; ff = C.landfeet(c); Fz = ng*W/len(ff); F = np.zeros((g.nn, 3)); tot = np.zeros(3); mom = np.zeros(3); tm = np.zeros(3); tf = np.zeros(3)
+    c = SNAP[case]['c'] if case in SNAP else LAND[case]; ng, mx, my, ft, sl, pay = c; LG = pickle.load(open(C.WORK/'legs.pkl', 'rb')); q, N = g.P, g.N; W0 = sum(m for *_, m in D['masses'])*C.G0; W = W0+pay*C.G0; ff = C.landfeet(c); Fz = ng*W/len(ff); F = np.zeros((g.nn, 3)); tot = np.zeros(3); mom = np.zeros(3); tm = np.zeros(3); tf = np.zeros(3); fl = case in SNAP and SNAP[case].get('거울', False); my = -my if fl else my      # 거울 = 옆 끌림이 반대인 틀
     def add(p_, f):
         nonlocal tot, mom; p_ = np.atleast_2d(p_); f = np.broadcast_to(np.atleast_2d(f), p_.shape); tot = tot+f.sum(0); mom = mom+np.cross(p_, f).sum(0); return g.fpoint(p_, f)
     for i, fr in enumerate(('front', 'rear')):
         if case in SNAP: Fz = SNAP[case]['Fz'][i]
         ss = [s for j, s in ff if j == i]
-        if not ss or Fz < 1: continue
-        m_ = C.landmx(c, i); J = LG[fr, (m_, my, len(ss), sl)]; sc = Fz/W0; Lg = P['LEG'][fr]; x0, x1 = Lg['pad']; k = J['cf'] > 0; cf = J['cf'][k]*sc; F += add(under(g, J['cp'][k]), np.stack([0*cf, 0*cf, cf], 1)); fz = cf.sum()
+        if not ss or abs(Fz) < 1: continue
+        m_ = C.landmx(c, i); J = LG[fr, (m_, abs(my) if fl else my, len(ss), sl)]; J = dict(J, cp=J['cp']*[1, -1, 1], T={(a_[:-2]+a_[-1] if a_.endswith('-1') else a_[:-1]+'-1'): b_ for a_, b_ in J['T'].items()}) if fl else J; sc = Fz/W0; Lg = P['LEG'][fr]; x0, x1 = Lg['pad']; k = J['cf'] > 0; cf = J['cf'][k]*sc; F += add(under(g, J['cp'][k]), np.stack([0*cf, 0*cf, cf], 1)); fz = cf.sum()
         for s in (1, -1):
             for bn, bx, by, z0 in ((f'바깥 나사 {s}', Lg['tb'], s*P['YB'], MV.EARO['ins']), (f'안쪽 나사 {s}', Lg['rows'][0], s*P['YS'], MV.EAR['ins'])):
                 t = max(J['T'][bn], 0)*sc; fz -= t; k_ = (np.hypot(q[:, 0]-bx, q[:, 1]-by) < 2.4) & (q[:, 2] > z0-.1) & (q[:, 2] < z0+4.1) & (np.abs(N[:, 2]) < .5); assert k_.sum() > 6, bn
-                if t > 0: F += add(q[k_], np.array([[0, 0, -t]])*g.W[k_][:, None]/g.W[k_].sum())
-        f = np.array([m_*Fz, my*Fz, Fz])*len(ss); m_ = (N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); res = np.array([f[0], f[1], f[2]-fz]); assert abs(res[2]) < .1*f[2], (case, fr, res, f); Pm, w_ = q[m_], g.W[m_]/g.W[m_].sum(); r_ = Pm-(Pm*w_[:, None]).sum(0); Mz = sum(np.cross([Lg['foot'], s*P['FY'], 0], [C.landmx(c, i)*Fz, my*Fz, 0])[2] for s in ss)-np.cross((Pm*w_[:, None]).sum(0), res)[2]; tw = Mz*w_[:, None]*np.stack([-r_[:, 1], r_[:, 0], 0*w_], 1)/(w_*(r_[:, 0]**2+r_[:, 1]**2)).sum(); F += add(Pm, res[None]*w_[:, None]+tw); o['다리 나사 '+fr] = {a: round(max(b, 0)*sc) for a, b in J['T'].items()}
+                if t: F += add(q[k_], np.array([[0, 0, -t]])*g.W[k_][:, None]/g.W[k_].sum())
+        f = np.array([m_*Fz, my*Fz, Fz])*len(ss); m_ = (N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); res = np.array([f[0], f[1], f[2]-fz]); assert abs(res[2]) < .1*abs(f[2]), (case, fr, res, f); Pm, w_ = q[m_], g.W[m_]/g.W[m_].sum(); r_ = Pm-(Pm*w_[:, None]).sum(0); Mz = sum(np.cross([Lg['foot'], s*P['FY'], 0], [C.landmx(c, i)*Fz, my*Fz, 0])[2] for s in ss)-np.cross((Pm*w_[:, None]).sum(0), res)[2]; tw = Mz*w_[:, None]*np.stack([-r_[:, 1], r_[:, 0], 0*w_], 1)/(w_*(r_[:, 0]**2+r_[:, 1]**2)).sum(); F += add(Pm, res[None]*w_[:, None]+tw); o['다리 나사 '+fr] = {a: round(max(b, 0)*sc) for a, b in J['T'].items()}
         for s in ss: v = np.array([C.landmx(c, i)*Fz, my*Fz, Fz]); tf += v; tm += np.cross([Lg['foot'], s*P['FY'], -125.75+sl], v)
     dm = np.linalg.norm(tm-mom); o['다리 힘 점검'] = dict(발힘=tf.round(1).tolist(), 넣은힘=tot.round(1).tolist(), 발모멘트Nm=(tm/1e3).round(1).tolist(), 넣은모멘트Nm=(mom/1e3).round(1).tolist()); assert np.linalg.norm(tot-tf) < .01*np.linalg.norm(tf) and dm < .06*np.linalg.norm(tm)+2e3, o['다리 힘 점검']; return F
 SUB = {'꼬리 쪽 윗면·꼬리관 받침': ((405, 480), (-60, 60), (38, 75)), '뒤 뚜껑 구멍 뒤 모서리': ((340, 405), (-60, 60), (25, 95)), '뒤 뚜껑 구멍 앞 모서리': ((186, 240), (-60, 60), (55, 95)), '몸통 2-3 이음·뒤 다리 자리': ((262, 335), (-2, 60), (-2, 30)), '배터리 구멍 앞 모서리·코 나사': ((-40, 20), (-60, 60), (40, 95)), '핀 구멍·클램프 벽': ((250, 283), (30, 60), (50, 95)), '앞 다리 자리': ((62, 150), (-2, 60), (-2, 30)), '이음 2-3 위쪽 (뚜껑 테두리)': ((288, 336), (-60, 60), (42, 95)), '클램프 앞 뚜껑 테두리': ((230, 264), (-60, 60), (60, 95)), '이음 1-2 위쪽': ((58, 102), (-60, 60), (50, 95)), '스파 통 바닥': ((180, 225), (-60, 60), (-3, 25))}
@@ -155,6 +155,7 @@ if __name__ == '__main__':
     for nm, box in SUB.items():
         f = lambda x: np.all([(x[..., a] > box[a][0]+5) & (x[..., a] < box[a][1]-5) for a in range(3)], 0); w = {k: float(np.sort(page[k][1][f(page[k][0])])[:50].mean()) for k in names}
         jn = [n for n, J in (('이음12_접착', J12), ('이음23_접착', J23)) if box[0][0]+8 < J < box[0][1]-8]; zb = lambda k: min([R[k][n]['맞댄 면']['안전율'] for n in jn if all(box[a][0]+5 < R[k][n]['맞댄 면']['자리'][a] < box[a][1]-5 for a in (1, 2))] or [99])
-        for k in set(sorted(w, key=w.get)[:3]) | set(k for k in sorted(names, key=zb)[:2] if zb(k) < 99): R[k]['고를'].append(nm)
+        for gp, n1, n2 in ((lambda k: '참고' not in k and '순간' not in k, 3, 2), (lambda k: '순간' in k and '참고' not in k, 2, 1), (lambda k: '참고' in k and '순간' not in k, 1, 1), (lambda k: '참고 순간' in k, 1, 0)):      # 정적 목표 / 순간 / 참고 를 따로 골라 서로 밀어내지 않게
+            for k in set(sorted(filter(gp, w), key=w.get)[:n1]) | set(k for k in sorted(filter(gp, names), key=zb)[:n2] if zb(k) < 99): R[k]['고를'].append(nm)
     g.S.free(); SB = sub(g, U, REC, names, R, TF=TF) if '--no-sub' not in sys.argv else {}
     pickle.dump(dict(page=page, X=g.X, names=names), open(C.WORK/(f'var_{VAR}.pkl' if VAR else f'body_{h}.pkl'), 'wb')); f = C.ROOT/'results_2m/fea_body.json'; VAR and print('부피', g.mass, '벽 g', float(((g.Ee > 1e3)*g.cov).sum()*g.d**3*.00124)); J = json.loads(f.read_text(encoding='utf8')) if f.exists() else {}; J[f'칸 {h} mm'+(' 고침: '+VAR if VAR else '')] = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), git=P['git'], 뜻=__doc__, 마디=g.nn, 경우=R, 부분확대={**(J.get(f'칸 {h} mm'+(' 고침: '+VAR if VAR else ''), {}).get('부분확대', {}) if any(q.startswith('--sub=') for q in sys.argv) else {}), **SB}, 만든법='python '+' '.join(sys.argv), 입력=dict(geom=(C.WORK/'geom.pkl').stat().st_mtime, global_=(C.WORK/'global.pkl').stat().st_mtime, legs=(C.WORK/'legs.pkl').stat().st_mtime, J23=str(MV.J23), BCUT=str(MV.BCUT))); f.write_text(json.dumps(C.clean(J), ensure_ascii=False, indent=1), encoding='utf8')
