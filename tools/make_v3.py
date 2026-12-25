@@ -333,8 +333,9 @@ def lid_body(p, plug_air, outer):
     top = loft(p, W-.5, x0, x1)      # 껍질 속으로 0.5 겹쳐 붙임 (면이 겹치지 않게). 뚜껑 자리 위는 마지막에 LC 로 잘림
     frame = (top-loft(p, W+L['ft'], x0-1, x1+1)) ^ _pr(band, L['zin']-20)                                  # 테두리 판: 껍질 밑에 붙음 (자른 자리 밖 6 mm 보강 + 안쪽 4 mm 받침)
     if Q4:      # 12-26: 테두리 판이 x -3.5 에서 뚝 시작해 바깥 껍질과 0.5 mm 만 이어졌음 (코 뒤 위 모서리 (-4, 30, 70)) → 양옆만 앞으로 5.5 늘려 45도로 없앰. 가운데는 뚜껑 앞 혀 자리라 비움
-        from shapely.geometry import box as sb; a_ = L['cf']+1; q_ = (Lp.buffer(L['band']-.25, join_style=1, quad_segs=12)).intersection(sb(a_-7, 27.2, a_+1.2, 99).union(sb(a_-7, -99, a_+1.2, -27.2)))
-        frame = add(frame, (top-loft(p, lambda x: W+max(.01, min(L['ft']-.04, x-(a_-5.5))), x0-1, x1+1)) ^ _pr(q_, L['zin']-20))
+        from shapely.geometry import box as sb; a_ = L['cf']+1; q_ = __import__('shapely.ops', fromlist=['u']).unary_union([Lp.buffer(L['band']-.25, join_style=1, quad_segs=12).buffer(4, join_style=1).intersection(sb(a_-11, y0, a_+1.2, 99)) for y0 in (27.2,)]+[sb(a_-11, 22.9, a_-.8, 27.3), sb(a_-1, 26.2, a_+.6, 27.3)]); q_ = q_.union(__import__('shapely.affinity', fromlist=['scale']).scale(q_, 1, -1, origin=(0, 0)))
+        ped = (top-loft(p, lambda x: W+max(.01, min(L['ft']-.04, (x-(a_-9.2))/2)), x0-1, x1+1)) ^ _pr(q_, L['zin']-20)      # 앞은 1:2 비탈 (직각에 가까운 시작은 모서리 1.10), 옆 (|y| 23~27) 은 겉면에서 30도쯤 벌어지는 비탈
+        wd = m3.Manifold.hull_points(np.array([(x, y, z+.3*(x+8.6)) for x in (a_-12, a_+3) for y, z in ((22.9, 73.9), (22.9, 95.), (60., 95.), (60., 73.9-1.9*37.1))])); frame = add(frame, ped ^ both(wd))
     co = (top-loft(p, W+L['coam'][1], x0-1, x1+1)) ^ _pr(side, L['coam'][2])                  # 세운 테두리 (옆, 깊이 8, z 68 위)
     b = plug_air.bounding_box(); sw = m3.Manifold.batch_hull([plug_air.translate([dx, dy, dz]) for dx in (0.0, BCUT[1]+10-b[0]) for dy, dz in ((0, 0), (.3, 0), (-.3, 0), (0, .3), (0, -.3))])
     gain = add(frame, co)-(sw ^ box(-100, BCUT[1], -100, 100, -50, 200))-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)      # 스파 Ø20 지나는 길 (+0.5 씩) 은 비움
@@ -390,7 +391,7 @@ def rear_lid(p, src=None, outer=None):
     top = loft(p, W-.5, a, b); lip = (top-top.translate([0, 0, -dep-.5])) ^ _pr(lg, 30); D, h = H['head']; o = []
     for x, y in H['scr']:
         m = m3.Manifold.revolve(m3.CrossSection([[(0, -30), (H['hole']/2/math.cos(math.pi/64), -30), (H['hole']/2/math.cos(math.pi/64), -h), (D/2, 0), (D/2, 6), (0, 6)]]), 64); o.append(both(scr_axis(outer, m, x, y)))      # 겉면 기울기에 맞춘 접시 자리
-    if RCH: skin = skin-seat_wedge(p, Lp, .4, .15)
+    if RCH: skin = skin-seat_wedge(p, Lp, .5, .25)
     return clean(add(skin, lip)-add(*o), 5)
 def strap_legs(p):
     """배터리 끈 다리 (끈이 지나는 굴): x-z 단면 = 위 판 + 45도 다리 2개, y 로 +-24. 밑면 = 몸통 속면에서 0.1 (접착)."""
