@@ -2,6 +2,7 @@
 python tools/fine_truth.py <VAR> <부모 상자 이름[,이름..]> <x0:x1:y0:y1:z0:z1[,상자..]> <칸 mm> "<경우>" [경우 ...]   (FEA_WORK 안의 u_<VAR>_*.npz 와 ck_<VAR>_*/ '무름' 을 씀) -> results_2m/fine_truth.json"""
 import os, sys, json, glob, pickle, hashlib, datetime, numpy as np; VAR, NM, bx, hf, *CS = sys.argv[1:]; sys.argv = ['x', '3', '--var='+VAR]
 import fea_body as B, root_contact as RC, fea_global as FG, fea_grid as Q, fea_surf as SF; from fea_body import C; hf = float(hf); BXS = [tuple((b[2*i], b[2*i+1]) for i in range(3)) for b in ([float(v) for v in q.split(':')] for q in bx.split(','))]; NMS = NM.split(','); assert len(NMS) == len(BXS); W = C.WORK
+assert not (no_ := [n for n in NMS if n not in B.SUB]), f'확대 상자 이름이 FEA_BOX 에 없음 {no_} (있는 것 {list(B.SUB)})'
 src_ = open(C.ROOT/'tools/fea_boxread.py', encoding='utf8').read(); K_ = dict(np=np, C=C, SF=SF); exec(src_[src_.index('LIM = {'):src_.index('R = {}; TB')], K_)      # 종류 가르기와 문턱은 fea_boxread 와 같은 것
 fn = lambda nm, h: W/f'u_{VAR}_{nm}_{h}.npz'.replace(' ', '_').replace('·', '_'); B.D['names'] = FG.names(); g = B.grid(3.); B.RC = RC; PT = B.PT = RC.patches(g, B.G, B.P['CP']); z0 = np.load(fn('온몸통', 3.), allow_pickle=True); assert np.allclose(z0['X'], g.X)
 AL = next((pickle.load(open(q, 'rb')) for q in glob.glob(str(W/f'ck_{VAR}_3.0_*'/(hashlib.sha256('무름'.encode()).hexdigest()[:20]+'.pkl')))), None); assert AL is not None; bm_a, bm_s = RC.beam(), RC.beam(True); REC = {}
