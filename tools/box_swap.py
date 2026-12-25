@@ -22,6 +22,7 @@ for q in GS.split(','):
     for bx, h, n, kk, mg in ((bxs[0], 1.5, 12, 3e3, 5), *((b, .5, 6, 3e4, 3) for b in bxs[1:])):
         gf = U = kd = tr = FS = None; __import__('gc').collect(); gf, U = box(*B.cutgeo(bx), h, n, bx, par, Up, kk); kd = K_['kinds'](gf); tr = C.cKDTree(gf.P); inn = lambda x: np.all([(x[:, a] > bx[a][0]+mg) & (x[:, a] < bx[a][1]-mg) for a in range(3)], 0); z = gf.P[:, 2]; nz = gf.N[:, 2]
         RG = {'온 상자': np.ones(len(z), bool), '바깥 모서리 (z 61.5 위)': (z > 61.5) & (nz > -.3), '턱 바닥 모서리 (z 58.5~61.5)': (z > 58.5) & (z <= 61.5) & (nz > -.3), '안쪽 비스듬·아래 면': nz <= -.3}
+        for q_ in filter(None, os.environ.get('BS_REG', '').split(',')): k_, _, r_ = q_.partition('='); v_ = [float(t) for t in r_.split(':')]; RG['자리 '+k_] = (gf.P[:, 0] > v_[0]) & (gf.P[:, 0] < v_[1]) & (np.abs(gf.P[:, 1]) > v_[2]) & (np.abs(gf.P[:, 1]) < v_[3]) & (z > v_[4]) & (z < v_[5])      # $BS_REG 이름=x0:x1:|y|0:|y|1:z0:z1,..
         for c in CS:
             FS = SF.field(gf, U[c], None, h > 1); i_ = lambda x: tr.query(x, workers=2)[1]
             for r, m in {**RG, **{'종류 '+w: kd == k for k, w in enumerate(('평벽', '모서리', '구멍'))}}.items():
