@@ -1,7 +1,7 @@
 """리프트 모터 4개를 붐 축 둘레 (y-z 면) 로 바깥으로 기울일 때 틈·접기·붐 하중 (12-25 확인용. 형상에는 안 넣음). python tools/tilt_check.py -> results_2m/tilt_check.json
 ㄱ = 모터 받침 (사는 Ø25 관 클램프) 만 관 둘레로 돌림 / ㄴ = 붐 관 전체 (접이 관절 포함) 를 돌림. 프롭 원판 = 18", 두께 12 (날 휨 여유)."""
 import sys, json, math, pathlib, numpy as np, trimesh, datetime; sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v3 as M, fold as F, pitot as PI, vtail as V, legs2 as L, nose_mount as NM, make_boom_mounts as BM
-p = v3_params.read(); O = M.OUT; ld = lambda g: M.man(trimesh.load(next(iter(sorted(O.glob(g)))))); Y, BZ = p['boomY'], p['boomZ']; ZG = -125.75
+p = v3_params.read(); O = M.OUT; ld = lambda g: M.man(trimesh.load(next(iter(sorted(O.glob(g)))))); Y, BZ = p['boomY'], p['boomZ']; ZG = L.ZG
 D = M.design(p); wing = ld('02_날개_오른쪽*'); FP = M.add(*M.fuselage(p, M.SRC)[0]); tail = M.add(*V.parts().values()); X0 = NM.XPROP; nose = M.cyl((X0-10, 0, p['trZ']), (X0+10, 0, p['trZ']), 254)
 b = M.LEGBOX if hasattr(M, 'LEGBOX') else None; q = L.LEG; legs = M.add(*[M.add(M.cyl((k['bar'], -112, L.BAR['z']), (k['bar'], 112, L.BAR['z']), 28), *[M.cyl((k['foot'], s*L.FY, ZG), (k['foot'], s*L.FY, 5), 22) for s in (1, -1)]) for k in q.values()])      # 다리 = 관·모서리 이음보다 큰 원기둥
 pit = M.add(*[m for _, m, _ in PI.kit()], *PI.holder()); esc = M.add(BM.esc(p, 0, BM.ESC_LONG), BM.esc(p, 1, BM.ESC_LONG)); col = M.add(*D['collars'].values()); fix = {'날개': wing, '몸통': FP, '다리': legs, '꼬리': tail, '앞 프롭': nose, '피토관': pit}
