@@ -14,7 +14,7 @@ ST = float(__import__('os').environ.get('LEG_ST', 56)); ZG, FY = -100.75-ST, 121
 BAR = dict(D=20., d=18., z=-14., gap=.2, L=224.)      # 가로대
 TUB = dict(D=14., d=12., L=108.); TILT = 0.      # 다리 관, 앞뒤 기울기 (도)
 RUB = dict(D=17., d2=17., h=16., t=4., gap=.15)      # 발캡 38 (12-24 밤: 고무 캡 대신 뽑는 딱딱한 PLA 캡, 에폭시. 고무는 마른 콘크리트에서 0.6~0.85 로 붙잡아 끌림 힘이 큼, 딱딱한 플라스틱은 약 0.3): 바깥지름, 높이, 바닥 두께
-if ST >= 40: RUB = dict(D=32., d2=32., h=4., t=4., gap=.15)      # 12-25: 발 38 + 마개 36 을 한 조각으로 (관 밑 원판 Ø32 x 4 + 관 속 마개). 원판이 커서 넘어짐 각을 맞추고 (닿는 끝 = 반지름 - 1.5), 관을 겉에서 감싸지 않아 56 mm 눌려도 모서리 통에 안 닿음
+if ST >= 40: RUB = dict(D=34., d2=34., h=4., t=4., gap=.15)      # 12-25: 발 38 + 마개 36 을 한 조각으로 (관 밑 원판 Ø32 x 4 + 관 속 마개). 원판이 커서 넘어짐 각을 맞추고 (닿는 끝 = 반지름 - 1.5), 관을 겉에서 감싸지 않아 56 mm 눌려도 모서리 통에 안 닿음
 SUS = dict(st=ST, gap=.4, wall=3.2, roof=5., ub=31.+ST if ST < 40 else 100.75+ST-14.-4.-ST-1.75, uc=-26.5)      # 행정, 미끄럼 여유 (지름), 통 벽, 지붕 두께, 통 입구 u, 통 천장 u
 ORG = dict(u=SUS['ub']-5., w=3.2, D=18.1)      # O링 P14 (13.8 x 2.4) 홈: 가운데 u, 폭, 지름 (눌림 20 %)
 SPR = dict(D=11.6, wire=1.6, L0=85.5, k=3.61, L=69.5) if ST < 40 else dict(D=11.6, wire=1.6, L0=172.5, k=1.805, L=145.)      # 두 개 + 사이 고리 판 1.5 (L0 에 넣음): 예압 49.6 N, 다 눌린 힘 150.7 N      # 스프링 RS PRO 121-214: 바깥지름, 선 (추정), 자유 길이, 상수 N/mm / L = 끼운 길이 (펴졌을 때)
@@ -58,9 +58,10 @@ def saddle():
 def corner():
     """08 모서리 이음 (넷 같음). 자기 좌표: 다리 관 축 = z 축 (아래 = -u), 가로대는 -y 쪽에서 들어옴, 가로대 축 z 0. 눕혀 뽑음 (위 = +x): 두 관 축이 층 안에 있음."""
     S = SUS; rb = (TUB['D']+S['gap'])/2; R = rb+S['wall']; ro = (BAR['D']+BAR['gap'])/2; Rs = ro+SOK['wall']; ye = -(rb+SOK['end']); z1 = -S['uc']+S['roof']
-    f = lambda X, Y, Z: smin(rcyl(R, -S['ub'], z1, 3.5, np.hypot(X, Y), Z), rcyl(Rs, ye-SOK['L'], 0, 3.5, np.hypot(X, Z), Y), 9.)
+    wl, zt = S.get('wl') or S['wall'], 30.; tp = lambda z: (S['wall']-wl)*np.clip((-z-zt)/(S['ub']-zt), 0, 1)      # wl = 통 아래 끝 벽: 이음에서 30 mm 아래부터 곧게 얇아짐 (굽힘은 이음 쪽이 큼)
+    f = lambda X, Y, Z: smin(rcyl(R, -S['ub'], z1, 3.5, np.hypot(X, Y)+tp(Z), Z), rcyl(Rs, ye-SOK['L'], 0, 3.5, np.hypot(X, Z), Y), S.get('fk', 9.))
     m = mesh_of(f, (-Rs-3, ye-SOK['L']-4, -S['ub']-4), (Rs+3, R+4, z1+4)); up = (1., 0, 0); xb = Rs-.5
-    m = (m+hbore((0, 0, -S['ub']), (0, 0, z1), 2*R, (-1., 0, 0), xb-R)+hbore((0, ye-SOK['L'], 0), (0, 0, 0), 2*Rs, (-1., 0, 0), xb-Rs)) ^ M.box(-xb, 50, -200, 200, -200, 200)      # 바닥 (-x) 을 평평하게, 둥근 밑은 45도로 (서포트 없이)
+    m = (m+M.add(*[hbore((0, 0, a_), (0, 0, b_), 2*(R-float(tp(a_))), (-1., 0, 0), xb-R+float(tp(a_))) for a_, b_ in ([(-zt, z1)]+[(-zt-(S['ub']-zt)*(i+1)/8, -zt-(S['ub']-zt)*i/8+.05) for i in range(8)] if wl < S['wall'] else [(-S['ub'], z1)])])+hbore((0, ye-SOK['L'], 0), (0, 0, 0), 2*Rs, (-1., 0, 0), xb-Rs)) ^ M.box(-xb, 50, -200, 200, -200, 200)      # 바닥 (-x) 을 평평하게, 둥근 밑은 45도로 (서포트 없이)
     m -= hbore((0, 0, -S['ub']-5), (0, 0, -S['uc']), 2*rb, up)+hbore((0, ye-SOK['L']-5, 0), (0, ye, 0), 2*ro, up)+M.cyl((0, 0, 0), (0, 0, z1+5), 3.5)+M.cyl((0, 0, -ORG['u']-ORG['w']/2), (0, 0, -ORG['u']+ORG['w']/2), ORG['D'])
     if NCH: r, k, h = NCH['R'], 12., 0.3; m -= m3.Manifold.revolve(m3.CrossSection([[(r, -h), (r+k, -h-k*.7), (r+k, h+k*.7), (r, h)]]), 96).translate([0, 0, -NCH['u']]) ^ M.box(-40, 40, -40, 40, -NCH['u']-4, -NCH['u']+4)
     return max(m.decompose(), key=lambda t: t.volume())

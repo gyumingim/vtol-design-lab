@@ -3,7 +3,7 @@ V 블록: PLA 벽 3줄 1.32, 위아래 2겹 0.4, 채움 15 %, 층 = x. 코 플�
 python tools/fea_lay_local.py vblock|plug h=1.5 [nw=12] [old] -> FEA_WORK/lay_<이름>_<h>_<n>.json. 계산값, 실물 시험 전."""
 import sys, os, json; A = sys.argv[1:]; o = {a.split('=')[0]: a.split('=')[1] for a in A if '=' in a}; NM = A[0]; h = float(o.get('h', 2)); n = int(o.get('nw', round(h/.5))); sys.argv = ['x']
 import fea_core as C, fea_grid as Q, fea_surf as FS, numpy as np, fea_local as L
-I0, S0 = Q.Grid.__init__, Q.Grid.stress; W, LY = dict(vblock=(2.64, .4), plug=(4.44, 1.2))[NM]; LY = float(o.get('ly', LY)); W = float(o.get('w', W)); RH = o.get('rho'); SFX = ''.join(f'_{k}{o[k]}' for k in ('ly', 'w', 'rho', 'rh') if k in o)+('_cut' if 'cut' in A else '')      # ly, w, rho = 고침 견줌
+I0, S0 = Q.Grid.__init__, Q.Grid.stress; W, LY = dict(vblock=(2.64, .4), plug=(4.44, 1.2))[NM]; LY = float(o.get('ly', LY)); W = float(o.get('w', W)); RH = o.get('rho'); SFX = ''.join(f'_{k}{o[k]}' for k in ('ly', 'w', 'rho', 'rh', 'th') if k in o)+('_cut' if 'cut' in A else '')      # ly, w, rho = 고침 견줌
 def init(g, *a, **k): k.update(n=n, walls=W, **(dict(rho=float(RH)) if RH else {})); 'old' in A or k.update(lay=(0, LY)); I0(g, *a, **k); g.tw = np.where(np.abs(g.N[:, 0]) > .9, LY, W/2); print('  마디', g.nn, '꽉 찬 살 몫', round(float(g.skin.sum()/(g.cov > .5).sum()), 3), flush=True)
 def stress(g, u, cells=None): g.u_ = u; g.fs_ = None; return np.zeros((1, 6))
 def hot(g, S, nL, excl=None, R=1., only=None, si=C.S_IN, sl=C.S_LAY):
@@ -22,7 +22,10 @@ def vcut(h):
         import make_v3 as M; w0, w1 = (float(v) for v in o.get('tw', '27:39.99').split(':')); full = m; m = m+(M.cyl(tuple(O+e*w0), tuple(O+e*w1), 2*(6.9+float(o['th'])))-M.cyl(tuple(O+e*7), tuple(O+e*41), 10.4)); print('  더한 살 mm3 (한쪽)', round(m.volume()-v0, 1), '상자', np.round(m.bounding_box(), 1), np.round(full.bounding_box(), 1))
     LV = __import__('pickle').load(open(C.WORK/'land_v.pkl', 'rb')) if (C.WORK/'land_v.pkl').exists() else {}; c0 = L.cut; L.cut = lambda c, pr, x: (LV[c][1], LV[c][2]) if c in LV else c0(c, pr, x)
     if LV: L.CASES = [c for c in L.CASES if 'V 꼬리' in c or c == '네 발 15.6 g + 뒤로 끌림 0.4 + 짐']+list(LV)
-    q = (m ^ m3.Manifold.cube([200, 100, 200]).translate([xc, yc-100, 0])).to_mesh(); g = Q.Grid(np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=h, walls=3, rho=.15, name='V 블록 왼쪽 귀'); k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []
+    q = (m ^ m3.Manifold.cube([200, 100, 200]).translate([xc, yc-100, 0])).to_mesh(); g = Q.Grid(np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=h, walls=3, rho=.15, name='V 블록 왼쪽 귀'); SL = o.get('sol')
+    if SL:      # sol = 반지름:처음:끝 (판 길이 방향) : 관 구멍 둘레만 꽉 채우는 수정자 볼륨
+        sr, s0, s1 = map(float, SL.split(':')); near = lambda x: (np.linalg.norm((x-O)-((x-O)@e)[..., None]*e, axis=-1) < sr) & ((x-O)@e > s0) & ((x-O)@e < s1); ks = near(g.pts()) & (g.cov > .3); g.Ee[ks] = g.E*g.cov[ks]; g.skin[ks] = True; g.tw = np.where(near(g.P-.3*g.N), 99., g.tw)
+    k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []
     MF = float(o.get('mf', 1.)); nv = np.array([0, math.sin(gm), math.cos(gm)]); w_ = (g.P-O)@e; fc_ = (np.abs(w_-VT['sJ']) < .3) & (g.N@e > .7); us, ws = P['XL']+VT['scr'][0], VT['sJ']+VT['scr'][1]; d_ = g.P-O-e*ws; d_[:, 0] -= us-xr; hol = (np.abs(np.hypot(d_[:, 0], d_@e)-2.) < .35) & (np.abs(d_@nv) < 3.3) & (d_@e > .5)      # mf = 앞뒤 휨 가운데 관 구멍이 나르는 몫. 나머지 = 판 뿌리 면이 블록 면을 누르고 (끝 10 mm) 혀의 M3 가 당기는 짝힘 (관은 구멍에서 0.2 mm 놀아 이 길이 먼저 섬). 반대쪽 (앞 끝을 누르는 쪽) 은 나사가 바로 그 자리라 팔이 없어 구멍이 다 나름
     for c in L.CASES:
         cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); mb = max(float(M_@nv), 0)*(1-MF); M_ = M_-mb*nv; fx = 0
