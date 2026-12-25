@@ -18,12 +18,10 @@ def man(t):
     m = m3.Manifold(m3.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32))); assert m.status() == m3.Error.NoError, m.status(); return m
 def cyl(a, b, d): return man(trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=180))
 one = lambda d, g: next(iter(sorted(d.glob(g))))
-fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_', '31_', '32_', '33_', '06_', '07_', '08_', '34_', '36_', '38_', '40_', '10_')]
+fs = sorted(V3.glob('*.stl')); new = [f for f in fs if f.name[:3] in ('01_', '02_', '03_', '11_', '12_', '13_', '19_', '20_', '21_', '22_', '23_', '24_', '26_', '27_', '28_', '29_', '30_', '31_', '32_', '33_', '06_', '07_', '08_', '34_', '36_', '38_', '40_', '43_', '44_', '10_')]
 for f in new:
     t = ld(f); ok('닫힘+양의 부피 '+f.name, t.is_watertight and t.is_winding_consistent and t.volume > 0 and t.body_count == 1, f'{t.volume/1000:.2f} cm3, 덩어리 {t.body_count}')
     if '한덩어리' not in f.name: ok('240 안 '+f.name, max(t.extents) <= 240, np.round(t.extents, 1))
-for f in sorted(V2.glob('*.stl')):
-    if f.name[:3] not in ('01_', '02_', '03_', '05_', '15_', '19_'): ok('v2 와 같은 파일 '+f.name, hashlib.md5(f.read_bytes()).digest() == hashlib.md5((V3/f.name).read_bytes()).digest()) if f.name[:3] in ('04_', ) else None
 CLN = [f for f in sorted(V2.glob('*.stl')) if f.name[:3] not in ('01_', '02_', '03_', '04_', '05_', '06_', '07_', '08_', '09_', '19_', '10_')+make_v3.TAIL_OLD]      # 12-24: 10 은 새 설계 (나사로 묶는 뒤 뚜껑) 와 따로 견줌
 def solidof(t): return m3.Manifold.batch_boolean([man(q) for q in t.split(only_watertight=False) if abs(q.volume) > 1], m3.OpType.Add)
 tri = lambda t: sorted(map(tuple, np.round(t.triangles_center, 3)))
@@ -50,7 +48,7 @@ for n, t in tubes.items():
     for m, s in (('날개', w), ('블록', bl)):
         ok(f'{n} 과 {m} 겹침 0', (t^s).volume() < 1e-3, f'{(t^s).volume():.4f} mm3, 틈 {t.min_gap(s, 30):.2f} mm')
 ok('블록 ↔ 날개 겹침 0', (bl^w).volume() < 1e-3, f'{(bl^w).volume():.4f} mm3, 최소 틈 {bl.min_gap(w, 5):.2f}')
-servo = man(ld(one(V3, '04_*+Y*'))); ok('블록 ↔ 서보 주머니', bl.min_gap(servo, 200) > 5, f'{bl.min_gap(servo, 200):.1f} mm'); ok('스파 구멍 ↔ 서보 주머니', min(t.min_gap(servo, 200) for t in tubes.values()) > 5, f'{min(t.min_gap(servo, 200) for k, t in tubes.items() if "붐" not in k):.1f} mm')
+import surf as SF; servo = SF.wing_bay()[0]; ok('블록 ↔ 서보 주머니', bl.min_gap(servo, 200) > 5, f'{bl.min_gap(servo, 200):.1f} mm'); ok('스파 구멍 ↔ 서보 주머니', min(t.min_gap(servo, 200) for t in tubes.values()) > 5, f'{min(t.min_gap(servo, 200) for k, t in tubes.items() if "붐" not in k):.1f} mm')
 ay = ld(one(V2, '03_*+Y*')).bounds[0][1]; ok('블록 ↔ 에일러론 (y 간격)', ay > bt.bounds[1][1]+5, f'{ay-bt.bounds[1][1]:.1f} mm')
 # 조립: 블록을 밑에서 똑바로 올림 / 스파를 뿌리에서 밀어 넣음 / 붐을 앞에서 밀어 넣음 / 드라이버
 ok('블록 밑에서 끼우기 (40 mm 내림, 2 mm 씩)', max((bl.translate([0, 0, -d])^w).volume() for d in range(0, 42, 2)) < 1e-3)
@@ -110,13 +108,13 @@ for a_, b_ in zip([f for f in fs if '날개조각_오른쪽' in f.name], [f for 
 # ---- 에일러론 조각: 저장된 출력 자세 -> 비행기 자리로 되돌려 v2 원본과 비교
 at = ld(one(V2, '03_*+Y*')); at.merge_vertices(); at.fix_normals(); ar = man(at); AY = make_v3.AIL['y']
 def ail(side, n):      # 오른쪽 안쪽·왼쪽 바깥쪽: z = -y / 나머지: 출력 (x,y,z) -> 비행기 (y,z,x)
-    t = ld(one(V3, f'03_에일러론조각_{side}_{n}*')); v = t.vertices; d = (side == '오른쪽') == (n == '안쪽'); v = np.c_[v[:, 0], -v[:, 2], v[:, 1]] if d else v[:, [1, 2, 0]]
+    t = ld(one(V3, f'03_에일러론조각_{side}_{n}*')); v = t.vertices; d = side == '왼쪽'; v = np.c_[v[:, 0], -v[:, 2], v[:, 1]] if d else v[:, [1, 2, 0]]
     t = trimesh.Trimesh(v, t.faces, process=False); s = 1 if side == '오른쪽' else -1; L, H = (at.bounds[0][1], AY) if n == '안쪽' else (AY, at.bounds[1][1])
-    ref = ar ^ m3.Manifold.cube([900, H-L, 300]).translate([0, L, -50]); rb = np.array(ref.bounding_box()); lo = np.array([rb[0], min(s*L, s*H), rb[2]]); t.apply_translation(lo-t.bounds[0]); return t, ref, s
+    ref = make_v3.aileron(V2)[0 if n == '안쪽' else 1]; rb = np.array(ref.bounding_box()); lo = np.array([rb[0], min(s*L, s*H), rb[2]]); t.apply_translation(lo-t.bounds[0]); return t, ref, s
 for side in ('오른쪽', '왼쪽'):
     for n in ('안쪽', '바깥쪽'):
         t, ref, s = ail(side, n); m = man(t).mirror([0, 1, 0]) if s < 0 else man(t); rods = [cyl((x, AY-15, z), (x, AY+15, z), 3) for x, z in make_v3.AIL['rods']]
-        ok(f'에일러론 {side} {n}: 원본 안, 봉 구멍만 다름', (m-ref).volume() < .5 and abs((ref-m).volume()-2*(math.pi*1.6**2*15+math.pi*1.6**3/3)) < 3, f'밖 {(m-ref).volume():.3f}, 뺀 {(ref-m).volume():.1f} mm3')
+        ok(f'에일러론 {side} {n}: STL = 설계 (12-25 경첩 홈·혼 포함), 원본에서 혼만 밖으로', (m-ref).volume() < .5 and (ref-m).volume() < .5 and (m-ar-(SF.ail_horn() if n == '안쪽' else m3.Manifold())).volume() < .5, f'{(m-ref).volume():.3f} / {(ref-m).volume():.3f} mm3')
         ok(f'에일러론 {side} {n}: Ø3 봉 2개 겹침 0', sum((r_^m).volume() for r_ in rods) < 1e-3)
         g = ld(one(V3, f'03_에일러론조각_{side}_{n}*')); dn = (g.face_normals[:, 2] < -math.cos(math.radians(45))-1e-3) & (g.triangles_center[:, 2] > .05); oh = float(g.area_faces[dn].sum()); ok(f'에일러론 {side} {n}: 45도 넘게 뜬 면 0', oh < .5, f'{oh:.2f} mm2, 바닥 {g.area_faces[(g.face_normals[:, 2] < -.99) & (g.triangles_center[:, 2] < .05)].sum():.0f} mm2')
         q = sec(t, s*AY-s*(1 if n == '안쪽' else -1)*3); out = max(q, key=lambda k: k.area); hs = [k for k in q if k is not out]; ok(f'에일러론 {side} {n}: 봉 구멍 2개, 살 1.5 넘음', len(hs) == 2 and min(h.distance(out.exterior) for h in hs) > 1.5, [round(h.distance(out.exterior), 2) for h in hs])

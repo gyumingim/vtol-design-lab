@@ -36,8 +36,6 @@ def run(ok, R, V3, BD, p):
         ov = vol(scw, pan[s]); ok(f'{n} 나사 머리가 판 접시 자리 안쪽 벽을 누름 (쐐기, 판을 블록 쪽으로 당김)', 0 < ov < 3, f'겹침 {ov:.3f} mm3 (= 누르는 자리), 판 구멍 축이 바깥으로 {sd} mm')
         ok(f'{n} 나사 ↔ 블록 (인서트 구멍만 지남) · 관·봉 겹침 0', vol(scw, B) < 1e-3 and vol(scw, H_) < 1e-3, f'{vol(scw, B):.4f}')
         eng = min(top-1.6, V['tongue'][2]/2)-max(top-12, -V['tongue'][2]/2); tip_ = top-12; ok(f'{n} 나사 물림 (혀 두께 6, 인서트 5.7) 5 mm 넘음, 끝이 판 윗면을 안 뚫음', eng >= 5 and tip_ > -vs+.5, f'물림 {eng:.1f}, 끝 ↔ 윗면 {tip_+vs:.2f} mm')
-        sp = VT.place(VT.lbox(VT.XL+V['srvP'][1]*V['c'], VT.XL+V['srvP'][1]*V['c']+V['srv'][2], VT.half(VT.XL+V['srvP'][1]*V['c']+V['srv'][2])-8.3, VT.half(VT.XL+V['srvP'][1]*V['c']+V['srv'][2])-.3, sJ+V['srvP'][0], sJ+V['srvP'][0]+V['srv'][0]), s)
-        ok(f'{n} 서보 KST X08 (23.5 x 8 x 16.8) 주머니 안, 관까지 1 mm 넘음', vol(sp, pan[s]) < 1e-3 and sp.min_gap(H_, 5) > 1, f'관까지 {sp.min_gap(H_, 5):.1f} mm')
         # 선 길: 블록 (관 속 → 블록 밑 → 수 플러그 뒤) Ø6 선, 판 (암 플러그 뒤 → 서보 주머니) Ø3 선
         wp = VT.wire_path(s); wire = un([m3.Manifold.batch_hull([m3.Manifold.sphere(3, 24).translate(list(a)), m3.Manifold.sphere(3, 24).translate(list(b))]) for a, b in zip(wp[:-1], wp[1:])])
         ok(f'{n} 서보 선 Ø6: 꼬리관 속 → 블록 → 플러그 (블록·관·봉 겹침 0)', vol(wire, un([B, H_, un(HD[-s].values()), tubei])) < .05, f'{vol(wire, un([B, H_, un(HD[-s].values()), tubei])):.3f}, 관·봉까지 {wire.min_gap(un([H_, un(HD[-s].values())]), 9):.1f} mm')
@@ -64,4 +62,5 @@ def run(ok, R, V3, BD, p):
     tailall = un(list(PT.values())); pts = np.asarray(M.tm(tailall).vertices); gp = min(np.hypot(pts[:, 0]-xr_, np.abs(pts[:, 1])-Y))-Rp
     disc = un([M.cyl((xr_, s*Y, zp-6), (xr_, s*Y, zp+6), 2*Rp) for s in (1, -1)]); R['V 꼬리 ↔ 뒤 리프트 프롭'] = {'위에서': round(float(gp), 1), '3D': round(tailall.min_gap(disc, 200), 1), '프롭면높이': round(zp, 1)}
     ok('V 꼬리 ↔ 뒤 리프트 프롭 원판 (위에서 봄 = 호버 바람 기둥 밖) 틈 > 0', gp > 0 and vol(tailall, disc) < 1e-3, R['V 꼬리 ↔ 뒤 리프트 프롭'])
+    import check_surf as CS; CS.run(ok, R, V3)      # 12-25 진짜 서보·팔·막대·선 움직임 검사 (V 꼬리 + 에일러론). 예전 빈 상자 검사를 대신함
     return R

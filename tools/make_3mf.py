@@ -53,14 +53,16 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
     if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(HX0-6, HX1+6, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
                        ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, c-4.3, c+5.7), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, E-15, E+6), SHELL),
                        ('바깥 관 끝 고리 껍질', cy(SX, SZ, M.RING_O[0], W1, E+3.5, E+3.75+M.RING_O[1]+1), SHELL), ('바깥 관 시작 껍질', cy(SX, SZ, 14.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, M.CUTS[2]), SHELL)]
-    if i == 4: return [('피토 칸 둘레', bx(144, 182, 588, 672), fill(40))]      # 12-19 오른쪽만: 덮개 나사·꽂이 자리
+    import surf as SF
+    if i == 4: return [('피토 칸 둘레', bx(144, 182, 588, 672), fill(40))]+SF.mods_wing(4)      # 12-19 덮개 나사·꽂이 자리 (오른쪽만, wing 에서 거름) + 12-25 경첩·서보 칸
+    if i == 5: return SF.mods_wing(5)
     return []
 def wall3(k):      # 12-24 구조 해석에서 약한 곳만 벽 3줄 (make_v3.WALL3 = fea_body 와 같은 자리). k = 몸통 조각 번호
     a, b = M.BCUT[k-1], M.BCUT[k]; return [(f'벽 3줄 {i+1} (12-24 구조 해석)', bx(max(x0, a), min(x1, b), -60, 60, z0, z1), w(3)) for i, (x0, x1, _, z0, z1) in enumerate(M.WALL3) if min(x1, b)-max(x0, a) > 1]
 def solid23(k): a, b, y, c, d = M.SOLID23; x = (max(a, M.BCUT[k-1]), min(b, M.BCUT[k])); return [(f'이음 2-3 위쪽 덩이 {n} (꽉 채움, 맞춤 봉 자리)', bx(*x, *sorted((s*y, s*60)), c, d), w(3, 100)) for n, s in (('오른쪽', 1), ('왼쪽', -1))]
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)
     return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('이음고리 띠 (12-24, 껍질 3 mm 가 거의 속이 참: 고리 힘을 안·바깥 벽에 같이 넘김)', bx(M.BCUT[1]-.1, M.BCUT[1]+20, -60, 60, -10, 120), w(3)), ('뚜껑 띠 (12-24, 튀는 착지 15.6 g)', bx(M.BCUT[1]+20, 164, -60, 60, -10, 120), w(2)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]+wall3(2)+solid23(2)+[(f'다리 나사 덩이·배 밑 바닥 {i+1} (벽 4줄 40 %)', bx(max(a, M.BCUT[1]), min(b, M.BCUT[2]+8), -60, 60, c, d), w(4, 40)) for i, (a, b, c, d) in enumerate(M.LEGBOX)]
-def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 or (i == 4 and s == '오른쪽') else None)
+def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=((lambda k: [q for q in wingmods(k) if s == '오른쪽' or '피토' not in q[0]]), i, s))
 CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
 clampset = lambda s: [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
 HUB = lambda s: P(f'20_붐날개_허브_{s}', dict(w(4, 100), brim_width='5')); RINGS = [P('24_붐관_고리_'+n, dict(w(4, 100), brim_width='5')) for n in ('오른쪽_앞', '오른쪽_뒤', '왼쪽_앞', '왼쪽_뒤')]; BUSH = P('21_', w(4, 100))
@@ -72,10 +74,11 @@ JOBS = {
                       ('몸통 3 뒤 (서포트, 벽 2줄: V 꼬리 하중에서도 한계 안, vtail_strength)', [P('01_몸통조각_3of4', dict(SU2, **w(2)), mods=(lambda: wall3(3)+solid23(3), None, 3))]), ('몸통 4 (12-23 V 꼬리 벽 3줄) + 이음고리 2', [P('01_몸통조각_4of4', w(3)), P('01_몸통_이음고리_조각1-2', w(3)), P('01_몸통_이음고리_조각3-4', w(3))]),
                       ('배터리 윗뚜껑 + 끈 다리 2 (12-23)', [P('29_배터리뚜껑', dict(w(2), brim_width='8')), P('30_배터리끈다리_앞', w(3, 15)), P('30_배터리끈다리_뒤', w(3, 15)), P('31_배터리뒤멈춤_받침', w(4, 100)), P('31_배터리뒤멈춤_꽂는판', w(4, 100))])]),      # 12-23 사용자 A안
  'PLA_2_날개': ('PLA', [(f'날개 {i} 오른쪽+왼쪽'+(' (서포트)' if i == 1 else ''), [wing('오른쪽', i), wing('왼쪽', i)]) for i in (1, 2, 3, 5)]+[('날개 4 오른쪽 (피토)', [wing('오른쪽', 4)]), ('날개 4 왼쪽', [wing('왼쪽', 4)])]),      # 12-20: 5 는 좌우 따로 (오른쪽은 피토 칸)
- 'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
-                             ('V 꼬리 고정판 4조각 (12-23, 뿌리 조각 아래 30 mm = 혀 홈·나사·플러그 자리만 벽 3줄 25 %, 나머지는 날개처럼 프리셋)', [P(f'12_V판_{s}_고정_{k}', None, [(0, 30, w(3, 25))] if k.startswith('1') else ()) for s in ('오른쪽', '왼쪽') for k in ('1of2', '2of2')]),
-                             ('러더베이터 4조각 (12-23)', [P(f'13_러더베이터_{s}_{k}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for k in ('1of2', '2of2')]),
-                             ('V 꼬리 가운데 블록 (서포트, 벽 3줄 15 %: 관 구멍·혀)', [P('11_V꼬리_가운데블록', dict(SU3, **w(3, 15)))])]),
+ 'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5'), mods=('surf', 'ail', n, s)) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
+                             ('V 꼬리 고정판 4조각 (12-23, 뿌리 조각 아래 30 mm = 혀 홈·나사·플러그 자리만 벽 3줄 25 %, 나머지는 날개처럼 프리셋)', [P(f'12_V판_{s}_고정_{k}', None, [(0, 30, w(3, 25))] if k.startswith('1') else (), mods=('surf', 'panel', k, s) if k.startswith('1') else None) for s in ('오른쪽', '왼쪽') for k in ('1of2', '2of2')]),
+                             ('러더베이터 4조각 (12-23)', [P(f'13_러더베이터_{s}_{k}', dict(brim_width='5'), mods=('surf', 'rudder', k, s) if k.startswith('1') else None) for s in ('오른쪽', '왼쪽') for k in ('1of2', '2of2')]),
+                             ('V 꼬리 가운데 블록 (서포트, 벽 3줄 15 %: 관 구멍·혀)', [P('11_V꼬리_가운데블록', dict(SU3, **w(3, 15)))]),
+                             ('서보 뚜껑 4 (12-25, 에일러론 2 + V 꼬리 2)', [P(f'{a}_{s}', dict(w(4, 100), brim_width='6')) for a in ('43_에일러론서보_뚜껑', '44_V꼬리서보_뚜껑') for s in ('오른쪽', '왼쪽')])]),
  'PLA_4_뚜껑_타공판_다리': ('PLA', [('뒤 뚜껑 (서포트, 12-24 벽 3줄 15 %) + 타공판', [P('10_', dict(SU2, **w(3, 15)), (), 'side'), P('06_', w(4, 50))]), ('다리: 받침 2 + 모서리 이음 4 (눕힘) + 관 마개 4 + 발캡 4 (서포트 없이)', [P('07_', dict(w(5, 15), brim_width='4'))]*2+[P('08_', dict(w(5, 15), brim_width='5'))]*4+[P('36_', dict(w(4, 15), brim_width='5'))]*4+[P('38_', dict(w(4, 100), brim_width='3'))]*4), ('짐판 (12-24, 짐 달 때만)', [P('34_', w(4, 100))])]),
  'PLA_6_코고리': ('PLA', [('코 연장 고리 (12-24)', [P('33_', dict(w(3, 15), brim_width='5'))])]),
  'PETG_0_먼저_클램프오른쪽': ('PETG', [('클램프 오른쪽', clampset('오른쪽'))]),
@@ -106,6 +109,7 @@ def solid(src, part):
 def modmesh(src, part, t):
     """수정자 볼륨을 조각의 출력 자리로 옮김 (save() 와 같은 축 바꿈 + 같은 이동)."""
     if not part['mods']: return []
+    if part['mods'][0] == 'surf': return surfmods(*part['mods'][1:], t)      # 12-25 조종면 조각 (판·에일러론)
     fn, i, s = part['mods']; L = fn(i) if i else fn()
     if i:
         ref = M.man(trimesh.load(next(src.glob('02_날개_오른쪽*참고용*')))); D = M.design(params()); ys = [0]+[c or D['pocketY'][1] for c in M.CUTS]+[2000]
@@ -129,6 +133,16 @@ def modmesh(src, part, t):
     if r is not None: assert np.allclose(np.ptp(q, 0), t.extents, atol=.02), (np.ptp(q, 0), t.extents)
     for n, m, c in L:
         k = M.tm(m); k.vertices = k.vertices@A.T+off; h = M.man(k)^M.box(-200, 200, -200, 200, -1, t.extents[2]+1); k = M.tm(h); assert k.is_watertight, n; hit = (h^M.man(t)).volume(); assert hit > 5, n; out.append((n, k, c, hit))
+    return out
+def surfmods(kind, n, s, t):
+    """조종면 수정자: 설계 도형 (저장한 STL 과 같은 것) 의 구석으로 자리를 맞춤."""
+    import surf as SF, vtail as VT
+    if kind == 'ail': m = dict(zip(('안쪽', '바깥쪽'), M.aileron(M.SRC)))[n]; L = SF.mods_ail(n); f = M.mir; ax = M.UP_R if s == '오른쪽' else M.UP_L
+    else: m = (VT.panel_fixed if kind == 'panel' else VT.rudder)(1 if s == '오른쪽' else -1) ^ M.box(0, 2000, -100, 100, -10, VT.SPLIT); L = SF.mods_panel() if kind == 'panel' else SF.mods_rudder(); f = lambda q: q.mirror([0, 1, 0]); ax = np.eye(3)
+    if s == '왼쪽': m = f(m); L = [(a, f(q), c) for a, q, c in L]
+    A = np.array(ax, float); q = M.tm(m).vertices@A.T; assert np.allclose(np.ptp(q, 0), t.extents, atol=.03), (kind, n, np.ptp(q, 0), t.extents); off = -np.array([*(q.min(0)+q.max(0))[:2]/2, q[:, 2].min()]); out = []
+    for a, k, c in L:
+        k = M.tm(k); k.vertices = k.vertices@A.T+off; h = M.man(k) ^ M.box(-200, 200, -200, 200, -1, t.extents[2]+1); hit = (h ^ M.man(t)).volume(); assert hit > 5, a; out.append((a, M.tm(h), c, hit))
     return out
 BODYZ = 0.0192      # 몸통 조각 2 의 가장 낮은 점 (z)
 _P = []

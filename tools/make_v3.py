@@ -173,6 +173,7 @@ UP_L = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]    # 왼쪽: -y -> 출력 Z
 UP_X = [[0, 1, 0], [0, 0, 1], [1, 0, 0]]     # 블록: 붐 축 x -> 출력 Z
 
 DN_X = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]    # 꼬리 쪽(+x)이 베드
+UP_C = [[0, 1, 0], [0, 0, 1], [1, 0, 0]]     # 서보 뚜껑: 앞 모서리가 바닥 (팔 창이 짧은 다리로)
 
 def design(p, src=None):
     X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
@@ -261,7 +262,7 @@ def aileron(src):
     """오른쪽 에일러론 (안쪽, 바깥쪽) 조각. v2 파일은 면 방향이 섞여 있어 먼저 바로잡음 (모양은 그대로)."""
     t = trimesh.load(next(src.glob('03_*+Y*'))); t.merge_vertices(); t.fix_normals(); a = man(t); y, r, h = AIL['y'], AIL['d']/2/math.cos(math.pi/N), AIL['deep']
     rod = man(trimesh.creation.revolve([(0, -h-r), (r, -h), (r, h), (0, h+r)], sections=N)).rotate([-90, 0, 0])    # 끝은 45도 원뿔 -> 세워 뽑을 때 뜬 천장 없음
-    a -= add(*[rod.translate([x, y, z]) for x, z in AIL['rods']])
+    import surf as SF; a = a-add(*[rod.translate([x, y, z]) for x, z in AIL['rods']])-SF.hinge_slots(1)+SF.ail_horn()      # 12-25 경첩 홈 + 혼
     return a ^ box(0, 600, 0, y, -50, 200), a ^ box(0, 600, y, 2000, -50, 200)
 
 def loft(p, w, x0=-1e9, x1=1e9, hold=None):
@@ -477,7 +478,7 @@ def main():
     dst.mkdir(exist_ok=True)
     p = v3_params.read(); D = design(p, src)
     for f in sorted(src.glob('*.stl')):
-        if f.name[:3] in ('04_', ): shutil.copy2(f, dst/f.name)
+        if f.name[:3] in ('04_', ): continue      # 12-25 예전 서보 주머니 음수: 안 씀 (surf.py). 자리 계산 (신호 길 끝) 에만 원본을 읽음
         elif f.name[:3] in ('06_', '07_', '08_', '09_', '10_'): continue      # 12-24 타공판·다리·짐판: 아래 legs2 가 만듦 (레일 09 는 없앰)
         elif f.name[:3] not in ('01_', '02_', '03_', '05_', '19_')+TAIL_OLD: clean_copy(f, dst/f.name)      # 12-20 검사: 면 방향이 안쪽·두께 0 면·겹친 덩어리 -> 한 덩어리로 정리 (모양은 그대로)
     save_safe(rear_lid(p, src), dst/'10_뚜껑_x0.75.stl')      # 12-24 나사로 묶는 뒤 뚜껑 (비행기 자리)
@@ -492,7 +493,8 @@ def main():
     servo = man(trimesh.load(next(src.glob('04_*+Y*'))))
     cuts = [c or D['pocketY'][1] for c in CUTS]; ys = [0]+cuts+[2000]
     rods = add(*[cyl((ROD[0], c-ROD[2], _midz(raw, c)), (ROD[0], c+ROD[2], _midz(raw, c)), ROD[1]) for c in cuts])
-    w2 = wing-servo-rods
+    import surf as SF; AC, ACOV = SF.wing_bay(); w2 = wing-AC-SF.hinge_slots(-1)-rods      # 12-25 에일러론 서보 주머니 (surf.SERVO_AIL) + CA 경첩 홈. 예전 04 음수는 안 씀
+    save(ACOV, dst/'43_에일러론서보_뚜껑_오른쪽_PLA100.stl', UP_C); save(mir(ACOV), dst/'43_에일러론서보_뚜껑_왼쪽_PLA100.stl', UP_C)
     for i in range(5):
         c = w2 ^ box(0, 600, ys[i], ys[i+1], -50, 200)
         a, b = (UP_L, UP_R) if i in TIP_DOWN else (UP_R, UP_L)        # 조각 1·5 는 날개 끝 쪽이 바닥
@@ -500,7 +502,7 @@ def main():
         save(mir(c), dst/f'02_날개조각_왼쪽_{i+1}of5_세움_x0.75.stl', b)
     up, dn = PI.holder(); save(up, dst/'26_피토_꽂이_위_PLA100.stl', np.eye(3)); save(dn, dst/'26_피토_꽂이_아래_PLA100.stl', [[1, 0, 0], [0, -1, 0], [0, 0, -1]]); save(PI.cover(raw), dst/'27_피토칸_덮개_PLA100.stl', [[0, 0, 1], [1, 0, 0], [0, 1, 0]])      # 꽂이는 가른 면이 바닥, 덮개는 세움
     import rootconn as RC; save(RC.holder_body(), dst/'28_뿌리커넥터_꽂이_몸통_PLA100_같은것2개.stl', UP_R); save(RC.holder_wing(), dst/'28_뿌리커넥터_꽂이_날개_PLA100_같은것2개.stl', UP_L)
-    for m, n, a, b in zip(aileron(src), ('안쪽', '바깥쪽'), (UP_L, UP_R), (UP_R, UP_L)):      # 둘 다 자른 면이 바닥
+    for m, n, a, b in zip(aileron(src), ('안쪽', '바깥쪽'), (UP_R, UP_R), (UP_L, UP_L)):      # 12-25: 둘 다 몸통 쪽 끝이 바닥 (혼의 45도 받침 때문에 안쪽 조각을 뒤집음)
         save(m, dst/f'03_에일러론조각_오른쪽_{n}_세움_x0.75.stl', a); save(mir(m), dst/f'03_에일러론조각_왼쪽_{n}_세움_x0.75.stl', b)
     save(D['block'], dst/'20_붐날개_허브_오른쪽_PLA100_x0.75.stl', UP_R); save(mir(D['block']), dst/'20_붐날개_허브_왼쪽_PLA100_x0.75.stl', UP_L)
     for s, q in (('오른쪽', D['collars']), ('왼쪽', D['collars_L'])):
@@ -542,6 +544,7 @@ def vtail_local():      # 출력 자세: 판 조각은 판 자리 (u, v, w) 그�
             else: out[f'러더베이터 {n_} 뿌리'], out[f'러더베이터 {n_} 끝'] = (a_, np.eye(3)), (b_, np.eye(3))
     return out
 def vtail_save(dst):
+    import surf as SF; CV = SF.tail_bay()[1]; save(CV, dst/'44_V꼬리서보_뚜껑_오른쪽_PLA100.stl', UP_C); save(CV.mirror([0, 1, 0]), dst/'44_V꼬리서보_뚜껑_왼쪽_PLA100.stl', UP_C)      # 12-25
     for k, (m, ax) in vtail_local().items(): save(m, dst/VT_FILES[k], ax)
 def _midz(raw, y):
     s = raw ^ box(ROD[0]-.2, ROD[0]+.2, y-.2, y+.2, 0, 200); b = s.bounding_box(); return (b[2]+b[5])/2

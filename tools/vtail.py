@@ -12,7 +12,7 @@ VT = dict(G=42.0, c=140.0, bv=340.0, TE=990.0, ZT=46.5,      # 판 기울기 (�
           rod=(10.0, 8.0, 10.4, 200.0, 6.0), rodX=(0.30, 13.0),          # 판 카본관 지름·속·구멍 / 판 속 길이 / 블록 구멍이 시작하는 w (꼭짓점 넘지 않음 → 밑으로 선 길) / x = 시위 30 %, 왼쪽은 13 mm 뒤 (꼭짓점 가까이에서 두 구멍이 안 만나게)
           pin=(4.0, 4.3, 12.0, 20.0, 14.0),                               # 맞춤 봉 Ø4: 구멍, 앞전에서 x, 판 속, 블록 속 길이
           tongue=(17.0, 31.0, 6.0, 20.0), scr=(24.0, 12.0, 0.3),          # 혀: 앞전에서 x0~x1, 두께, 길이 / 나사: 앞전에서 x, 이음 면에서 w, 쐐기 당김 (판 구멍이 바깥으로)
-          srv=(23.5, 8.0, 16.8), srvP=(25.0, 0.46),                       # KST X08 (제조사 23.5 x 8 x 16.8) / 주머니: 이음 면에서 w, 앞쪽 x/c
+          srv=(23.5, 8.0, 16.8), srvP=(28.65, 0.4832),                    # KST X08: 무게중심·보기용 가운데 자리만 맞춤. 진짜 치수·자리 = surf.SERVO_TAIL, surf.TAIL (12-25)
           con=(7.8, 2.8, 15.0, 6.5), conX=0.486,                          # 서보 플러그 (JR 3핀) 하우징 폭·두께·길이 (가정, [확인 필요]), 판 쪽 (암) 이 이음 면 밖으로 나오는 길이 / x/c
           knuck=((6, 18), (78, 90), (180, 192), (284, 296)), split=None,  # 힌지 마디 (이음 면 밖 w) / 조각 나눔 w (None = 가운데)
           gap=0.4, hgap=1.5,
@@ -44,7 +44,7 @@ def knuck_w(): return [(VT['sJ']+a, VT['sJ']+b) for a, b in VT['knuck']]
 # ---- 판 (판 자리 좌표, 오른쪽 기준. 왼쪽은 관 x 만 다르게 만들고 거울)
 def panel_fixed(side=1):
     sJ, bv = VT['sJ'], VT['bv']; w0, w1 = sJ, bv; xf = XH-RH-VT['gap']; F = ext(foil(x1=xf), w0, w1)      # 고정판 뒤 끝 = 힌지 앞 (러더베이터 둥근 앞전 반지름 + 틈)
-    kn = M.add(*[(lcyl_w(XH, 0, a, b, 2*RK)+lbox(xf-1, XH, -RK, RK, a, b)) ^ ext(foil(), a, b) for a, b in knuck_w()])      # 힌지 마디: 힌지 축 둘레 원통 + 고정판까지 다리
+    kn = M.add(*[((lcyl_w(XH, 0, a, b, 2*RK)+lbox(xf-1, XH, -RK, RK, a, b)) ^ ext(foil(), a, b))-m3.Manifold.hull_points([(u, v, w) for v in (-20, 20) for u, w in ((xf, a-1), (xf, a), (XH+20, a+XH+20-xf), (XH+20, a-1))]) for a, b in knuck_w()])      # 힌지 마디: 힌지 축 둘레 원통 + 고정판까지 다리. 12-25 밑면 45도 (서포트 없음)
     F = F+kn
     D, _, Dh, Lin, _ = VT['rod']; xr = xR(side); pd, ph, px, pin_in, _ = VT['pin']; t0, t1, tt, tl = VT['tongue']; sx, sw, sd = VT['scr']
     cut = [lcyl_w(xr, 0, w0-1, w0+Lin+.5, Dh),                                  # 카본관 구멍 (접착)
@@ -53,13 +53,11 @@ def panel_fixed(side=1):
            lcyl_w(XH, 0, w0-1, w1+1, 3.2)]                                       # 힌지 봉 Ø3 (마디에 접착)
     us, ws = XL+sx, w0+sw+sd; vs = half(us)                                      # 나사: 판 밑면 (v +) 에서 위로. 판 구멍은 쐐기만큼 바깥 (w +)
     cut += [lcyl_v(us, ws, -vs+.9, vs+1, 3.9), cone_v(us, ws, vs)]
-    # 서보 주머니 (밑면에서 깊이 8.6, 귀 자리 포함 길이 33)
-    L_, T_, W_ = VT['srv']; pw0 = w0+VT['srvP'][0]; pu0 = XL+VT['srvP'][1]*VT['c']-.3; vb = half(pu0+W_+.6)
-    cut += [lbox(pu0, pu0+W_+.6, vb-8.6, 20, pw0-4.75, pw0+L_+.6+4.75)]
-    # 플러그 (암, 판에 붙음): 이음 면에서 안쪽으로 8.5 깊이 (0.3 놂), 선 길 → 서보 주머니
+    import surf; cut += [surf.tail_bay()[0]]      # 12-25 서보 주머니·뚜껑 턱·선 길 (축이 w 방향)
+    # 플러그 (암, 판에 붙음): 이음 면에서 안쪽으로 8.5 깊이 (0.3 놂)
     cw, ct, cl, co = VT['con']; cu = XL+VT['conX']*VT['c']
-    cut += [lbox(cu-cw/2-.3, cu+cw/2+.3, -ct/2-.3, ct/2+.3, w0-1, w0+cl-co), lcyl_w(cu, 0, w0+cl-co-1, pw0, 4.5)]
-    return F-M.add(*cut)
+    cut += [lbox(cu-cw/2-.3, cu+cw/2+.3, -ct/2-.3, ct/2+.3, w0-1, w0+cl-co)]
+    return M.clean(F-M.add(*cut), 1)
 def cone_v(u, w, vs):       # 접시머리 M3 (머리 Ø6, 90도) 자리: 밑면 (v = vs) 에서 Ø6.4 → 안으로
     h = 3.2; c = m3.Manifold.cylinder(h, 0.0, 3.2, 67).rotate([0, 0, 2.7])     # z 0 (점) → z h (Ø6.4). 67 각 = 구멍 다각형과 꼭짓점이 겹치지 않게 (겹치면 닫힘 깨짐)
     c = c.transform(np.array([[1, 0, 0, u], [0, 0, 1, vs+.6-h], [0, -1, 0, w]], float))     # z -> v, 넓은 쪽이 밑면 밖 0.6
@@ -68,7 +66,8 @@ def rudder(side=1):
     sJ, bv = VT['sJ'], VT['bv']; w0, w1 = sJ+VT['hgap'], bv
     R = ext(foil(x0=XH), w0, w1)+(lcyl_w(XH, 0, w0, w1, 2*RH-.1) ^ ext(foil(), w0, w1))      # 앞 원통 반지름 RH-0.05: 날개꼴 겉면과 접하면 닫힘이 깨짐
     cut = [lcyl_w(XH, 0, w0-1, w1+1, 3.3)]+[lcyl_w(XH, 0, a-.5, b+.5, 2*RK+1.0)+lbox(0, XH+RK+.5, -50, 50, a-.5, b+.5) for a, b in knuck_w()]      # 마디 자리는 힌지 뒤 RK+0.5 까지 비움
-    return R-M.add(*cut)
+    ue = XH+RK+.5; cut += [m3.Manifold.hull_points([(u, v, w) for v in (-50, 50) for u, w in ((ue, b), (ue, b+.5), (ue-20, b+20.5), (ue-20, b))]) for a, b in knuck_w()]      # 12-25 마디 홈 천장 45도 (서포트 없음)
+    import surf; return (R-M.add(*cut))+surf.tail_horn()
 def rods_local(side=1):     # (이름, 축 점 2개, 지름) 판 자리. 꽂힌 자리 그대로
     D, d, Dh, Lin, w0r = VT['rod']; sJ = VT['sJ']; pd, ph, px, pin_in, pin_out = VT['pin']; xr = xR(side)
     L = VT['cut']; r0, p0, h0 = w0r+1, sJ-pin_out+1, sJ+VT['knuck'][0][0]+.5      # 자를 길이 (1 mm 단위) 그대로, 구멍 시작에서 1 / 0.5 mm 띄움
