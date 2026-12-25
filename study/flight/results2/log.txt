@@ -44,3 +44,8 @@ a7bf363 Flight round 3: T2lo (fresh seeds)
  M study/aero/results/s2_rans2d.json
  M study/flight/results2/log.txt
 ===== T2hi 09:08:06
+edee280 Flight round 3: T2hi (fresh seeds)
+## wip/aero-study...origin/wip/aero-study
+ M study/aero/results/s2_rans2d.json
+?? tools/__pycache__/
+===== T2v 09:15:54
