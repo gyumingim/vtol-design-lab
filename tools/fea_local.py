@@ -36,9 +36,9 @@ def hub(h):
         f = 0; L[c] = {}
         for nm, x0, x1, xm, k_ in (('앞', B['x0'], B['xa'], B['x0'], 131), ('뒤', B['xb'], B['x1'], B['x1'], 315)): cm = np.array([(x0+x1)/2, Y, BZ]); F_, M0 = o['허브'][k_]; a, _ = g.bore(0, (Y, BZ), 12.65, x0, x1, F_, M0+np.cross(np.array([xm, Y, BZ])-cm, F_), tol=.5); f = f+a; L[c][nm] = dict(힘N=F_.round(1).tolist(), 입구굽힘Nm=round(float(np.hypot(M0[1], M0[2]))/1e3, 2), 비틀림Nm=round(float(M0[0])/1e3, 2))
         FF.append(f)
-    U = g.solve(np.array(FF)); R = {}; SS = {}; ex = lambda x: (dS(x) < 4.5) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2)
+    U = g.solve(np.array(FF)); keepu(g, 'hub', [np.asarray(U)], names, L); R = {}; SS = {}; ex = lambda x: (dS(x) < 4.5) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2)
     m_ = g.skin & (g.cov > .6)
-    for c, u in zip(names, U): S = g.stress(u); SS[c] = S[m_].astype(np.float32); R[c] = dict(하중=L[c], **Q.hot(g, S, (0, 1, 0), ex), 처짐mm=round(float(np.abs(u).max()), 3), 세워뽑으면_층사이=Q.hot(g, S, (1, 0, 0), ex)['층 사이']['안전율']); show(c, R[c]); print('      세워', R[c]['세워뽑으면_층사이'], L[c]['앞']['입구굽힘Nm'], L[c]['뒤']['입구굽힘Nm'])
+    for c, u in zip(names, U): S = g.stress(u); SS[c] = S[m_].astype(np.float32); R[c] = dict(하중=L[c], **Q.hot(g, S, (0, 1, 0), ex), 겉면=__import__('fea_surf').hot(g, u, (0, 1, 0), ex), 처짐mm=round(float(np.abs(u).max()), 3), 세워뽑으면_층사이=Q.hot(g, S, (1, 0, 0), ex)['층 사이']['안전율']); show(c, R[c]); show('   겉면', R[c]['겉면']); print('      세워', R[c]['세워뽑으면_층사이'], L[c]['앞']['입구굽힘Nm'], L[c]['뒤']['입구굽힘Nm'])
     save('붐 허브', h, R, dict(재료='PLA 100 %, 층 = 붐 옆 방향')); page('hub', g, h, SS, U, (0, 1, 0), C.S_IN, C.S_LAY)
 def vblock(h):
     VT = P['VT']; ZT = VT['ZT']; import math; gm = math.radians(VT['G']); g = Q.Grid(*GE['vblock'], h=h, walls=3, rho=.15, name='V 블록'); r = np.hypot(g.P[:, 1], g.P[:, 2]-ZT); k = (np.abs(r-11.2) < .3) & (g.P[:, 0] < VT['x1T']) & (g.P[:, 1]*g.N[:, 1]+(g.P[:, 2]-ZT)*g.N[:, 2] < 0); g.spring(g.P[k], 200*g.W[k]); g.solve_setup(); FF, L = [], {}
