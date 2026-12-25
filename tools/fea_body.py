@@ -124,16 +124,19 @@ def rodpull(g, u):
         c = np.where((g.tb == k).any(1))[0]; xs = g.cx[c][:, 0]; c = c[np.abs(xs-J23) < g.h/2+1e-6]; q = g.pts(c); i = np.abs(q[..., 0]-J23); on = (g.tb[c] == k) & (i < i.min()+.01)
         e = np.einsum('sai,ci->csa', Q._B(Q.shp(g.sub)[1]*2/g.h), u[g.con[c]].reshape(len(c), 60)); s = e@C.cf(0)[0]; out.append(float(s[on].sum()/on.sum()*np.pi*4))
     return out
-def carbon(g, u, xs=((0, (470, 480, 490, 500)), (1, (302, J23, 321)), (2, (302, J23, 321)))):      # 카본관·봉이 자리 x 에서 받는 힘: 당김 N, 휨 (위아래 / 옆) N m. 격자 속 관이 실제로 넘긴 힘 (단면 배율 포함)
+def carbon(g, u):      # 카본관·봉이 자리 x 에서 받는 힘: 당김 N, 휨 (위아래 / 옆) N m. 격자 속 관이 실제로 넘긴 힘 (단면 배율 포함). 봉은 길이를 따라 12 mm 마다 (정착 길이를 보려고)
     out = {}
-    for m, X_ in xs:
-        cy, cz = g.tubes[m][1]
+    for m, t in enumerate(g.tubes):
+        cy, cz = t[1]; X_ = (470, 480, 490, 500) if m == 0 else (302, J23, 321) if m < 3 else np.r_[t[4]+1.5, np.arange(t[4]+6, t[5]-3, 12), t[5]-1.5]; o = []
         for x in X_:
             c = np.where((g.tb == m+1).any(1) & (np.abs(g.cx[:, 0]-x) <= g.h/2+1e-6))[0]
             if not len(c): continue
             q = g.pts(c); i = np.abs(q[..., 0]-x); on = (g.tb[c] == m+1) & (i < i[g.tb[c] == m+1].min()+.01); e = np.einsum('sai,ci->csa', Q._B(Q.shp(g.sub)[1]*2/g.h), u[g.con[c]].reshape(len(c), 60)); s = (e@C.cf(0)[0])[on]*g.d**2*g.tbs[m]; q = q[on]
-            out[f'{("꼬리관", "봉 +y", "봉 -y")[m]} x {x:.0f}'] = [round(float(s.sum()), 1), round(float((s*(q[:, 2]-cz)).sum()/1e3), 2), round(float((s*(q[:, 1]-cy)).sum()/1e3), 2)]
+            o.append([round(float(x), 1), round(float(s.sum()), 1), round(float((s*(q[:, 2]-cz)).sum()/1e3), 2), round(float((s*(q[:, 1]-cy)).sum()/1e3), 2), round(float(on.sum()*g.d**2*g.tbs[m]/(np.pi*(TRUE[m][1]**2-TRUE[m][0]**2))), 2)])      # 마지막 = 그 자리 넓이비 (배율 뒤)
+        out[f'{m} {"꼬리관" if m == 0 else "이음 2-3 봉" if m < 3 else "바닥 봉"} y{cy:+.0f}'] = o
     return out
+def boxmin(g, u, FS):      # 확대 상자 자리마다 온 몸통 겉면 최저 (3 mm 후보 견줌용. 좌우 다)
+    f = lambda box: lambda q: np.all([(v > box[a][0]) & (v < box[a][1]) for a, v in enumerate((q[:, 0], np.abs(q[:, 1]) if box[1][0] > -5 else q[:, 1], q[:, 2]))], 0); return {n: SF.hot(g, u, (1, 0, 0), excl, only=f(b), FS=FS) for n, b in {**SUB, '창 둘레': ((195, 247), (40, 60), (62, 90))}.items()}
 def ringpts(n, xmin):      # 접착 면 점: 고리 / 입술의 바깥 면. [0~2] = 성긴 점·법선·넓이, [3~4] = 모든 점 (안팎 가르기)
     P_, N_, W_ = Q.surf_samples(*G['geo'][n], 1.5); yz = P_[:, 1:]-[0, 43.]; k = (np.abs(N_[:, 0]) < .3) & ((N_[:, 1:]*yz).sum(1) > 0) & (P_[:, 0] > xmin); P_, N_, W_ = P_[k]+N_[k]*.07, N_[k], W_[k]; j = np.random.default_rng(0).random(len(P_)) < .3; return P_[j], N_[j], W_[j], P_, N_
 def gapcheck(g):      # 떨어져 있어야 할 두 곳이 한 칸에 같이 들어가면 (칸 안에서 이어짐) 안 됨: 이음고리 1-2 뒤 끝 ↔ 바깥 나사 덩이 앞면
@@ -230,7 +233,8 @@ if __name__ == '__main__':
     Q.GPU and hasattr(g, 'S') and g.S.free(); U = [got[k][0] for k in names]; savu(g, U, names, '온몸통', h); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
     TF, UL = ([got[k][j] for k in names] if got[names[0]][j] is not None else None for j in (1, 2))
     for ic, (k, u) in enumerate(zip(names, U)):
-        S = g.stress(u, dev=True); FS = SF.field(g, u); r = dict(하중=OO[k], 겉면={n: SF.hot(g, u, (1, 0, 0), excl, f, FS=FS) for n, f in REG.items()}, 부위={n: Q.hot(g, S, (1, 0, 0), excl, only=f) for n, f in REG.items()}, 이음12_접착=joint(g, S, J12, RG12), 이음23_접착=joint(g, S, J23, RG23, u=u), 최대변위mm=round(float(np.linalg.norm(u, axis=1).max()), 2)); r['못 읽은 벽'] = SF.read_check(g, excl); R[k] = r; r['카본 [당김 N, 휨 위아래 N m, 휨 옆 N m]'] = carbon(g, u); print('   카본', g.tbs, r['카본 [당김 N, 휨 위아래 N m, 휨 옆 N m]'])
+        S = g.stress(u, dev=True); FS = SF.field(g, u); r = dict(하중=OO[k], 겉면={n: SF.hot(g, u, (1, 0, 0), excl, f, FS=FS) for n, f in REG.items()}, 부위={n: Q.hot(g, S, (1, 0, 0), excl, only=f) for n, f in REG.items()}, 이음12_접착=joint(g, S, J12, RG12), 이음23_접착=joint(g, S, J23, RG23, u=u), 최대변위mm=round(float(np.linalg.norm(u, axis=1).max()), 2)); r['못 읽은 벽'] = SF.read_check(g, excl); R[k] = r; r['카본 [x, 당김 N, 휨 위아래 N m, 휨 옆 N m, 넓이비]'] = cb_ = carbon(g, u); print('   카본 배율', [round(t, 3) for t in g.tbs], cb_)
+        if '--no-sub' in sys.argv: r['상자별 겉면'] = bm_ = boxmin(g, u, FS); [print('상자 |', k, '|', n, '|', {a: (b['안전율'], b['자리']) for a, b in v.items()}) for n, v in bm_.items()]
         if TF is not None: t_ = TF[ic]; r['뚜껑 나사 힘 N'] = {f'{a[0]:.0f},{a[1]:.0f}': [round(float(np.hypot(b[0], b[1]))), round(float(b[2]))] for a, b in zip(SCR, t_)}; r['뚜껑'] = Q.hot(g.mate, g.mate.stress(UL[ic], dev=True), (0, 1, 0), lambda x: np.min([np.hypot(x[:, 0]-a, x[:, 1]-b) for a, b in SCR], 0) < 4.2); print('  나사 최대 [옆, 당김]', np.hypot(t_[:, 0], t_[:, 1]).max().round(), t_[:, 2].max().round(), t_[:, 2].min().round(), '뚜껑', {a: (b['MPa'], b['안전율'], b['자리']) for a, b in r['뚜껑'].items()})
         r['이음12_접착']['겉면'], r['이음23_접착']['겉면'] = bondsurf(g, u, J12), bondsurf(g, u, J23); print('   겉면', {n: {a: (b['안전율'], b['자리']) for a, b in v.items()} for n, v in r['겉면'].items()}, r['이음12_접착']['겉면'], r['이음23_접착']['겉면'])
         print('\n'+k, r['최대변위mm']); [print('  ', n, {a: (b['MPa'], b['안전율'], b['자리'], b['한점꼭대기MPa']) for a, b in v.items()}) for n, v in r['부위'].items()]; print('  ', r['이음12_접착'], '\n  ', '2-3', r['이음23_접착'])

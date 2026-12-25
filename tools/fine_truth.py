@@ -1,6 +1,6 @@
 """읽는 법의 기준값 (12-25 밤): 센 자리 하나를 0.5 mm 칸으로 따로 풀어, 3 mm / 1.5 mm 칸의 겉면 읽기와 같은 자리에서 견줌. 자른 면은 1.5 mm 확대 풀이의 변위, 상자 속 바깥 힘은 온 몸통과 같은 것.
 python tools/fine_truth.py <VAR> <부모 상자 이름> <x0:x1:y0:y1:z0:z1> <칸 mm> "<경우>" [경우 ...]   (FEA_WORK 안의 u_<VAR>_*.npz 와 ck_<VAR>_*/ '무름' 을 씀) -> results_2m/fine_truth.json"""
-import sys, json, glob, pickle, hashlib, datetime, numpy as np; VAR, NM, bx, hf, *CS = sys.argv[1:]; sys.argv = ['x', '3', '--var='+VAR]
+import os, sys, json, glob, pickle, hashlib, datetime, numpy as np; VAR, NM, bx, hf, *CS = sys.argv[1:]; sys.argv = ['x', '3', '--var='+VAR]
 import fea_body as B, root_contact as RC, fea_global as FG, fea_grid as Q, fea_surf as SF; from fea_body import C; hf = float(hf); bx = [float(v) for v in bx.split(':')]; bx = tuple((bx[2*i], bx[2*i+1]) for i in range(3)); W = C.WORK
 fn = lambda nm, h: W/f'u_{VAR}_{nm}_{h}.npz'.replace(' ', '_').replace('·', '_'); B.D['names'] = FG.names(); g = B.grid(3.); B.RC = RC; PT = B.PT = RC.patches(g, B.G, B.P['CP']); z0 = np.load(fn('온몸통', 3.), allow_pickle=True); assert np.allclose(z0['X'], g.X)
 AL = next((pickle.load(open(q, 'rb')) for q in glob.glob(str(W/f'ck_{VAR}_3.0_*'/(hashlib.sha256('무름'.encode()).hexdigest()[:20]+'.pkl')))), None); assert AL is not None; bm = RC.beam(); REC = {}
@@ -21,6 +21,7 @@ for c in CS: ub = np.einsum('ma,max->mx', Nq, u1[c][gp.con[i]]); pr, fr, ac = RE
 gf.solve_setup(); UU = gf.solve(np.array(FF)); inn = lambda x: np.all([(x[:, a] > bx[a][0]+3) & (x[:, a] < bx[a][1]-3) for a in range(3)], 0); fj = C.ROOT/'results_2m/fine_truth.json'; J = json.loads(fj.read_text(encoding='utf8')) if fj.exists() else {}
 for c, uf in zip(CS, UU):
     r = {}; U0 = z0['U'][list(z0['names']).index(c)].astype(float); T = {'3 mm (휨 되돌림)': (g, U0, True), '3 mm (그대로)': (g, U0, False), '1.5 mm (휨 되돌림)': (gp, u1[c], True), '1.5 mm (그대로)': (gp, u1[c], False), f'{hf} mm (기준)': (gf, uf, False)}
+    if os.environ.get('FT_ONLY'): T = {n: v for n, v in T.items() if n.startswith('1.5 mm (휨') or '기준' in n}      # 빨리: 확대 풀이와 기준만
     for n, (a, u, fx) in T.items(): FS = SF.field(a, u, None, fx); r[n] = {f'반지름 {R}': {q: (v['안전율'], v['자리']) for q, v in SF.hot(a, u, (1, 0, 0), B.excl, inn, R=R, FS=FS).items()} for R in (1., 2.)}; print(c, n, r[n], flush=True)
     J.setdefault(f'{VAR} | {NM} | {bx}', {})[c] = r
 J['만든때'] = datetime.datetime.now().isoformat(timespec='seconds'); fj.write_text(json.dumps(J, ensure_ascii=False, indent=1), encoding='utf8')
