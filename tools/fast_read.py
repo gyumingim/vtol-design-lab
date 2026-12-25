@@ -44,7 +44,7 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
         A = M[kk](S); LAST[0] = (S, R, A, F.meas(A, nL), F.meas(S, nL))
     _, _, A, mv, m1 = LAST[0]; f_ = lambda x: round(float(x), 2); o = {}; oi = np.where(ok)[0]
     for (nm, lim), v, v1 in zip((('층 안', si), ('층 사이', sl), ('층 사이 (전단 11.4)', sl)), mv, m1):
-        q = v[oi]; i_, z_ = np.unravel_index(int(q.argmax()), q.shape); m_ = float(q[i_, z_]); i_ = oi[i_]; t_, r_ = F.trac(A[[i_], [0]], g.N[k][[i_]]) if hasattr(F, 'trac') else ([0.], [0.]); o[nm] = dict(**(dict(겉면힘MPa=f_(t_[0]), 겉면힘몫=f_(r_[0]), 의심=bool(t_[0] > F.FREE*m_)) if hasattr(F, 'trac') else {}), MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=g.P[k[i_]].round(1).tolist(), 깊이=float(F.DEP[z_]), 막MPa=f_(v[i_, 1]), 한점꼭대기MPa=f_(v1[oi].max()), 본점=int(q.size))
+        q = v[oi]; i_, z_ = np.unravel_index(int(q.argmax()), q.shape); m_ = float(q[i_, z_]); i_ = oi[i_]; t_, r_ = F.trac(A[[i_], [0]], g.N[k][[i_]]) if hasattr(F, 'trac') else ([0.], [0.]); o[nm] = dict(**(dict(겉면힘MPa=f_(t_[0]), 겉면힘몫=f_(r_[0]), 의심=bool(t_[0] > F.FREE*m_)) if hasattr(F, 'trac') else {}), 성분=dict(zip(('x', '층사이y', 'z', 'yz', 'xz', 'xy'), A[i_, z_].round(1).tolist())), MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=g.P[k[i_]].round(1).tolist(), 깊이=float(F.DEP[z_]), 막MPa=f_(v[i_, 1]), 한점꼭대기MPa=f_(v1[oi].max()), 본점=int(q.size))
     return o
 def on():
     FS.at, FS.mat, FS.hot = at, mat, hot

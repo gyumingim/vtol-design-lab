@@ -89,9 +89,9 @@ for c, (H, Ty, (ux, uz), Fa, Ma) in JB.items():
     f = f+g.patch(e1, (0, 0, 0), (0, 0 if 'sub' in opt else Ty, 0), (X, yb, Z)); FH.append(f); TG.append(t); LD[c] = dict(허브힘N=np.round(Fs, 1).tolist(), 스파둘레모멘트Nm=np.round(Ms/1e3, 2).tolist())
 MG = 15 if yb-ya > 60 else 4
 ex = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2) & ((x[:, 1] < pY[0]) | (x[:, 1] > pY[1])); al = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG)
-gl = (T == 2) & (cv > .6); pg = g.pts()[gl]; hp, hn, _ = Q.surf_samples(*K['hub'], .6); jn = C.cKDTree(hp).query(pg)[1] if gl.any() else []; ng = hn[jn] if gl.any() else hp[:0]; tg = C.cKDTree(pg) if gl.any() else None; near = [] if NH else tg.query_ball_point(pg, 2.)
+gl = (T == 2) & (cv > .6); pg = g.pts()[gl]; hp, hn, _ = Q.surf_samples(*K['hub'], .6); jn = C.cKDTree(hp).query(pg)[1] if gl.any() else []; ng = hn[jn] if gl.any() else hp[:0]; tg = C.cKDTree(pg) if gl.any() else None; near = [] if NH or tg is None else tg.query_ball_point(pg, 2.)
 def glue_s(S):
-    if NH: return dict(MPa=0, 안전율=99., 자리=[], 고른값MPa=0)
+    if NH or tg is None: return dict(MPa=0, 안전율=99., 자리=[], 고른값MPa=0)
     # 접착면 당김·전단 (반지름 2 mm 평균)
     s = S[gl]; Tn = np.empty((len(s), 3, 3), np.float32)
     for k, (i, j) in enumerate(C.VOI): Tn[..., i, j] = Tn[..., j, i] = s[..., k]
@@ -129,7 +129,7 @@ for var in opt.get('ab', 'AB'):
     if 'uonly' in opt: continue      # 변위만 (다른 풀이의 sub 로 쓸 때)
     ih, sh_ = g.locate(P[hb]); Nh = Q.shp(sh_)[0]; i0, s_0 = g.locate(P[e0]); N0 = Q.shp(s_0)[0]
     if 'fs' in opt:      # 새 겉면 읽기 (fea_surf bebac88) 로 자리마다: 살 = 날개 PLA 만 (허브·접착 겉면 빼고)
-        import fea_surf as FS; __import__('fast_read').on() if os.environ.get('FEA_GPU') == '1' and not os.environ.get('NOFAST') else None; S0_ = opt.get('fs'); r_ = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); RZ = {f'{q} y {a:.0f}~{a+10:.0f}': (lambda x, a=a, w=w: (x[:, 1] >= a) & (x[:, 1] < a+10) & (near_(x, IDX) == w)) for a in np.arange(ya, yb-1, 10) for q, w in (('껍질', True), ('그밖', False))} if S0_ == 'map' else {'겉껍질·속벽': lambda x: r_(x) > 11.5, '스파 구멍 벽': lambda x: r_(x) <= 11.5}
+        import fea_surf as FS; __import__('fast_read').on() if os.environ.get('FEA_GPU') == '1' and not os.environ.get('NOFAST') else None; S0_ = opt.get('fs'); r_ = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); RZ = {f'{q} y {a:.0f}~{a+10:.0f}': (lambda x, a=a, w=w: (x[:, 1] >= a) & (x[:, 1] < a+10) & ((r_(x) <= 11.2) if w is None else (near_(x, IDX) == w) & (r_(x) > 11.2))) for a in np.arange(ya, yb-1, 10) for q, w in (('껍질', True), ('그밖', False), ('스파벽', None))} if S0_ == 'map' else {'겉껍질·속벽': lambda x: r_(x) > 11.5, '스파 구멍 벽': lambda x: r_(x) <= 11.5}
         RB_ = [float(v) for v in opt['rb'].split(':')] if 'rb' in opt else None; g.tw = np.full(len(P), 6.); og_ = {}; FLD = []
         for (c, _), u in zip(JB.items(), U):
             f3 = FS.field(g, u); o_ = {}
@@ -141,7 +141,7 @@ for var in opt.get('ab', 'AB'):
             for nm_, sel in (RZ.items() if S0_ == 'map' else ()):
                 e_ = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG) | (x[:, 0] < xa_+MG) | (x[:, 0] > xb_-MG) | (np.any([(x[:, a_] < RB_[2*a_]) | (x[:, a_] > RB_[2*a_+1]) for a_ in range(3)], 0) if RB_ else False)      # rb = x0:x1:y0:y1:z0:z1 이 안만 읽음
                 if (sel(P) & ~e_(P)).sum() < 50: continue
-                o_[nm_] = {a: dict(안전율=b['안전율'], MPa=b['MPa'], 막MPa=b['막MPa'], 자리=b['자리']) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
+                o_[nm_] = {a: dict(안전율=b['안전율'], MPa=b['MPa'], 막MPa=b['막MPa'], 자리=b['자리'], 성분=b.get('성분')) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
             og_[c] = o_; print('읽기', var, c, json.dumps(C.clean(o_), ensure_ascii=False), flush=True)
         (C.WORK/f"pocket_fs_{opt.get('n', 'a')}_{var}.json").write_text(json.dumps(C.clean(og_), ensure_ascii=False), encoding='utf8'); pickle.dump(dict(P=P, N=N, W=W, F=FLD, names=list(JB)), open(C.WORK/f"fld_{opt['n']}{'_'+var if len(opt.get('ab', 'AB')) > 1 else ''}.pkl", 'wb')) if 'dump' in opt else None; continue
     for (c, _), u, t in zip(JB.items(), U, TG):
