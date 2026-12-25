@@ -6,8 +6,10 @@ def cut(V, F, bx): m = m3.Manifold(m3.Mesh(np.asarray(V, np.float32), np.asarray
 I0, S0, P0, R0 = Q.Grid.__init__, Q.Grid.spring, Q.Grid.solve_setup, Q.refill; TR0, SV0 = Q.Grid.stress, Q.Grid.solve
 HF = float(os.environ.get('HF', 1)); BX = [(b.split(':')[0], np.array([float(v) for v in b.split(':')[1:]]).reshape(3, 2)) for b in os.environ['BOX'].split(',')]; KEYS = [int(k) for k in os.environ['KEYS'].split(',')] if os.environ.get('KEYS') else None
 def init(g, *a, **k): I0(g, *a, **k); g.kw = (a, k); g.sp = []; g.fp = []
+LAT = float(os.environ.get('LAT', 1))
 def spring(g, p, k, dirs=None):
     if not g.extra: g.sp = []
+    if LAT != 1 and dirs is not None and abs(np.sum(k)-800) < 1: k = np.asarray(k)*LAT      # 나사 머리 옆 단단함 (800 N/mm 추정) 을 바꿔 봄
     g.sp.append((np.asarray(p, float), np.broadcast_to(k, len(p)).astype(float), dirs)); return S0(g, p, k, dirs)
 SOL = os.environ.get('SOL')      # 받침 윗면 덩이 (가로대 위 x ±반폭 : y 처음 : y 끝 : 깊이) 를 꽉 채움
 def solidify(g, name):
@@ -62,6 +64,8 @@ def stress(g, u, cells=None):
         if getattr(g, 'gapf', None): q = np.all((g.gapf[0] > bx[:, 0]) & (g.gapf[0] < bx[:, 1]), 1); ff = ff+f.fpoint(g.gapf[0][q], g.gapf[1][q])      # 몸통 바닥과의 처음 틈
         with contextlib.redirect_stdout(io.StringIO()): P0(f); uf = SV0(f, ff[None])[0]; f.S.free()
         inn = lambda x: np.all((x > bx[:, 0]+(2.5*(bx[:, 0] > g.lo+3))) & (x < bx[:, 1]-(2.5*(bx[:, 1] < g.lo+g.D*g.h-3))), 1); nL = (0, 0, 1.) if abs(bx[1]).max() < 60 else (1., 0, 0); r = {}
+        for p, k, d in g.sp:      # 나사 머리가 옆으로 받는 힘 (1 g)
+            if d is not None and abs(np.sum(k)-800*LAT) < 1: ci, s_ = g.locate(p); print('      머리 옆 힘 N', p.mean(0).round(1).tolist(), np.asarray(d)[0].tolist(), round(float((np.einsum('ma,max,mx->m', Q.shp(s_)[0], u[g.con[ci]], np.asarray(d))*k).sum()), 1))
         for lab, q, v in (('3 mm', g, u), (f'{HF} mm', f, uf)):
             r[lab] = {}
             for R in (1., 2.):
