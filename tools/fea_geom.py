@@ -13,6 +13,7 @@ if __name__ == '__main__':
     def shadow(ring, g): return g ^ M.add(*[ring.translate([0, a, b]) for a, b in ((.25, 0), (-.25, 0), (0, .25), (0, -.25))])
     lip = FP[1] ^ M.box(c2, c2+9, -60, 60, -10, 120)
     fill = M.add(shadow(COL[0], gap1), shadow(lip, gap2), shadow(COL[1], gap3))
+    if M.SCARF: fill += (M.scarf(p, -.05)-M.scarf(p, .2)-M.loft(p, 5.15, 0, 200, (c1, 1))) ^ M._pr(M.lid_shapes()[2].union(M.lid_shapes()[3]))      # 비스듬한 겹침의 접착 틈
     zt = (COL[1].bounding_box()[2]+COL[1].bounding_box()[5])/2; tube = M.cyl((453.75+.5, 0, 46.5), (700, 0, 46.5), 22.5)-M.cyl((400, 0, 46.5), (720, 0, 46.5), 20.0)      # 꼬리관 (접착)
     body = M.add(solids, fill); O['body'] = arr(M.add(body, tube)); O['body_notube'] = arr(body)
     slit = M.box(c1-.1, c1+.1, -70, 70, -20, 130) ^ (M.loft(p, -1, c1-20, c1+20)-M.loft(p, 2.95, c1-20, c1+20)); O['body_nobutt'] = arr(M.add(body, tube)-slit)      # 맞댄 면이 안 붙은 경우: 0.2 mm 틈
