@@ -10,6 +10,8 @@ import vtail as VTL; VTP = VTL.parts(); tail = M.add(*VTP.values()); ctr = VTP['
 esc = M.add(BM.esc(p, 0, BM.ESC_LONG), BM.esc(p, 1, BM.ESC_LONG)); col = M.add(*D['collars'].values())
 fixed = {'날개': wing, '피토관': kit, '몸통': body, '꼬리': tail, '허브·ESC·관 고리': M.add(D['block'], esc, col)}
 st = M.add(*[F.still(p, k)+F.cx(p, *F.tubes(p, k)[0], 25) for k in (0, 1)])
+for k in (0, 1):      # 12-25 2차 멈춤 끈
+    g_ = F.J['mid']/2+F.J['deep'][1]-F.J['ring'][1]/2-.5; s_ = F.strap(p, k); n_ = min(s_.min_gap(m, 60) for m in fixed.values()); ok(f"{'앞뒤'[k]} 2차 멈춤 끈 (폭 {F.STRAP['w']:.0f}) 이 고리 뒤 관절 통 위에 앉음, 둘레 틈", g_ > F.STRAP['w'] and n_ > 5 and s_.min_gap(F.motor(p, k), 60) > 5, f'통 위 빈 길이 {g_:.1f}, 고정 부품까지 {n_:.1f}')
 mv = []      # 도는 길의 틈은 60 mm 까지만 잼 (60 = 60 넘음)
 for k in (0, 1):
     arm = M.add(F.cx(p, *F.tubes(p, k)[1], 25), F.half(p, k), F.motor(p, k)); q = '앞뒤'[k]

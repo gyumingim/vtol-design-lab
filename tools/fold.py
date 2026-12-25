@@ -18,6 +18,8 @@ def still(p, k):           # 안 움직이는 쪽 관절 반쪽
 def half(p, k):            # 움직이는 쪽 관절 반쪽 + 고리 (고리는 모터 쪽으로 밀어 둠 -> 열린 모습)
     s, x = sgn(k), XH[k]; return cx(p, *sorted((x, x+s*(J['mid']/2+J['deep'][1]))), J['od'])
 def ring(p, k, slid=0.0): s, x = sgn(k), XH[k]+sgn(k)*slid; return cx(p, x-J['ring'][1]/2, x+J['ring'][1]/2, J['ring'][0])
+STRAP = dict(w=20.0, t=3.0, g=3.0)      # 12-25 2차 멈춤: 벨크로 끈 (폭 20, 길이 200) 을 잠근 고리 바로 뒤 (모터 쪽) 관절 통에 두 바퀴. 고리가 풀려도 모터 쪽으로 못 밀려 접히지 않음. 두께·무게 추정
+def strap(p, k): s, x = sgn(k), XH[k]+sgn(k)*(J['ring'][1]/2+.5); return cx(p, *sorted((x, x+s*STRAP['w'])), J['od']+2*STRAP['t'])-cx(p, *sorted((x-1, x+s*STRAP['w']+1)), J['od'])      # 편 채 (관절 통 바깥 반쪽 위)
 def motor(p, k): x, Z = p['liftX'][k], p['boomZ']; return M.cyl((x, p['boomY'], Z+12.5), (x, p['boomY'], Z+12.5+MOT_H), MOT)+M.box(x-30, x+30, p['boomY']-30, p['boomY']+30, Z-18, Z+18)      # 모터 + 클램프 둘레 (60 x 60 x 36 상자, 넉넉히)
 def blade(p, k): x, Y, Z = p['liftX'][k], p['boomY'], p['boomZ']+14+MOT_H; return M.box(x-PROP/2, x+PROP/2, Y-BLADE/2, Y+BLADE/2, Z, Z+12)      # 프롭을 붐과 나란히 돌려 둔 것
 def pivot(p, k): return (XH[k], p['boomY']+J['pin'])

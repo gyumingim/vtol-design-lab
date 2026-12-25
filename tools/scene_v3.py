@@ -13,7 +13,7 @@ def tube(a, b, d):
     a, b = np.array(a, float), np.array(b, float); t = trimesh.creation.cylinder(radius=d/2, segment=[a, b], sections=48); return t
 for i, m in enumerate(FP): put(f'몸통 조각 {i+1}', m, 'body')
 for i, m in enumerate(COL): put(f'몸통 이음 고리 {i+1}', m, 'petg')
-put('코 모터받침 플러그 (PETG)', plug, 'petg')
+put('코 모터받침 플러그 (PETG)', plug.translate([p['plugDX'], 0, 0]), 'petg')      # 12-25: 플러그 좌표는 코끝 x 0 이 아니라 몸통보다 63.75 뒤 → 제자리로
 put('배터리 윗뚜껑', M.battery_lid(p, V2), 'lid'); mg1_, mg2_ = M.magnets(p); put('윗뚜껑 자석 (뚜껑 쪽)', mg1_, 'lid'); put('윗뚜껑 자석 (몸통 쪽)', mg2_, 'motor')      # 12-23
 for n_, m_ in zip(('앞', '뒤'), M.strap_legs(p)): put(f'배터리 끈 다리 {n_}', m_, 'body')
 for n_, m_ in zip(('받침', '꽂는 판'), M.battery_stop(p)): put(f'배터리 뒤 멈춤 {n_}', m_, 'clamp')      # 12-24
@@ -56,7 +56,7 @@ for s in (1, -1):
     for q_, k_ in (('앞', 0), ('뒤', 1)):
         sd_ = '오른쪽' if s > 0 else '왼쪽'; (a_, b_), (c_, d_) = FO.tubes(p, k_); f_ = lambda m: m if s > 0 else M.mir(m)
         put(f'붐 짧은 관 {sd_} {q_} ({b_-a_:.0f} mm)', tube((a_, s*Y, BZ), (b_, s*Y, BZ), 25), 'carbon'); put(f'붐 바깥 관 {sd_} {q_} ({d_-c_:.0f} mm)', tube((c_, s*Y, BZ), (d_, s*Y, BZ), 25), 'carbon', (s, k_))
-        put(f'접이 관절 안쪽 {sd_} {q_}', f_(FO.still(p, k_)), 'joint'); put(f'접이 관절 바깥쪽 {sd_} {q_}', f_(FO.half(p, k_)), 'joint', (s, k_)); put(f'접이 관절 잠금 고리 {sd_} {q_}', f_(FO.ring(p, k_)), 'joint', (s, k_))
+        put(f'접이 관절 안쪽 {sd_} {q_}', f_(FO.still(p, k_)), 'joint'); put(f'접이 관절 바깥쪽 {sd_} {q_}', f_(FO.half(p, k_)), 'joint', (s, k_)); put(f'접이 관절 잠금 고리 {sd_} {q_}', f_(FO.ring(p, k_)), 'joint', (s, k_)); put(f'접이 관절 2차 멈춤 끈 {sd_} {q_}', f_(FO.strap(p, k_)), 'rub', (s, k_))
     for k, lx in enumerate(p['liftX']):
         put(f'리프트 모터 MN501-S {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+12.5), (lx, s*Y, BZ+12.5+MOT_H), MOT_D), 'motor', (s, k))
         put(f'리프트 프롭 18인치 {"오른쪽" if s > 0 else "왼쪽"} {"앞" if k == 0 else "뒤"}', tube((lx, s*Y, BZ+16.5+MOT_H), (lx, s*Y, BZ+17.5+MOT_H), PROP_D), 'prop', (s, k))
