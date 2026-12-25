@@ -14,6 +14,7 @@ TUBES = [(0, (0., ZT), 10., 11.2)]+[(0, (s*MV.J23['rod'][0], MV.J23['rod'][1]), 
 def walls(q): x = q[:, 0]; c1, c2, c3 = P['BCUT'][1:4]; return np.select([(x >= c1-18) & (x < c1+20), (x >= c1-24) & (x < 200), (x >= 252) & (x < 281), x < c2, x < c3], [3, 2, 2, 1, 2], 3).astype(float)      # = make_v3.body_walls
 def legbox(q): return np.any([(q[:, 0] > a) & (q[:, 0] < b) & (q[:, 2] > c) & (q[:, 2] < d) for a, b, c, d in MV.LEGBOX], 0)
 inrod = lambda q: np.any([np.zeros(len(q), bool)]+[(q[:, 0] > a-4) & (q[:, 0] < b) & (np.abs(np.abs(q[:, 1])-y) < 4.2) & (np.abs(q[:, 2]-z) < 5.5) for y, z, a, b in MV.RODS], 0)      # 카본 봉 둘레 살 (꽉 채움)
+inear = lambda q: np.any([np.zeros(len(q), bool)]+[(q[:, 0] > a) & (q[:, 0] < b) & (np.abs(q[:, 1]) > c) & (np.abs(q[:, 1]) < d) & (q[:, 2] > e) & (q[:, 2] < f) for a, b, c, d, e, f in MV.EARSOLID], 0)      # 다리 안쪽 나사 구멍 둘레 (꽉 채움)
 inseat = lambda q: (q[:, 0] > MV.SEATSOLID[0]) & (q[:, 0] < MV.SEATSOLID[1]) & (np.abs(q[:, 1]) > MV.SEATSOLID[2]) & (q[:, 2] > MV.SEATSOLID[3]) & (q[:, 2] < MV.SEATSOLID[4]) & bool(MV.PADS)
 inpad = lambda q: np.any([np.zeros(len(q), bool)]+[(q[:, 0] > a) & (q[:, 0] < b) & (np.abs(q[:, 1]) > y) & (q[:, 2] > c) & (q[:, 2] < d) for a, b, y, c, d in MV.padzone()], 0)      # 옆벽 덧댐 (make_v3.PADS)
 WZ = __import__('make_v3').WALL3; _w0 = walls
@@ -24,7 +25,7 @@ def walls(q):      # 12-24: 약한 곳만 벽 3줄 (make_3mf 수정 상자와 �
     return np.where(legbox(q), 4., np.where(m, 3., w)) if 'oldwalls' not in VAR else w
 def rho(q): x = q[:, 0]; return np.where(legbox(q), .4, np.where(inpad(q), max(MV.PADF, .15), np.where(((x > 164) & (x < 200)) | ((x > 252) & (x < 281)), .15, .05)))
 J34_ = MV.TAILB
-def solid(q): x = q[:, 0]; return ((x > J12-MV.RING12['a']) & (x < J12+MV.RING12['b'])) | ((x > J23-9) & (x < J23+8)) | ((x > MV.SOLID23[0]) & (x < MV.SOLID23[1]) & (np.abs(q[:, 1]) > MV.SOLID23[2]) & (q[:, 2] > MV.SOLID23[3]) & (q[:, 2] < MV.SOLID23[4])) | ((x > J34_) & (x < 473)) | seatbox(q) | inseat(q) | inrod(q) | (inpad(q) & (MV.PADF > .99)) | ((x > MV.CONNPAD[0]) & (x < MV.CONNPAD[1]) & (np.abs(q[:, 1]) > MV.CONNPAD[2]) & (q[:, 2] > MV.CONNPAD[3]) & (q[:, 2] < MV.CONNPAD[4]))      # 고리·입술이 겹쳐 붙은 곳 = 거의 속이 참
+def solid(q): x = q[:, 0]; return ((x > J12-MV.RING12['a']) & (x < J12+MV.RING12['b'])) | ((x > J23-9) & (x < J23+8)) | ((x > MV.SOLID23[0]) & (x < MV.SOLID23[1]) & (np.abs(q[:, 1]) > MV.SOLID23[2]) & (q[:, 2] > MV.SOLID23[3]) & (q[:, 2] < MV.SOLID23[4])) | ((x > J34_) & (x < 473)) | inear(q) | seatbox(q) | inseat(q) | inrod(q) | (inpad(q) & (MV.PADF > .99)) | ((x > MV.CONNPAD[0]) & (x < MV.CONNPAD[1]) & (np.abs(q[:, 1]) > MV.CONNPAD[2]) & (q[:, 2] > MV.CONNPAD[3]) & (q[:, 2] < MV.CONNPAD[4]))      # 고리·입술이 겹쳐 붙은 곳 = 거의 속이 참
 TRUE = [(10., 11.), (0., 2.), (0., 2.)]+[(0., 2.)]*(2*len(MV.RODS))      # 관의 진짜 안·바깥 반지름 (꼬리관 Ø22/20, 봉 Ø4)
 LAY = (0, .4) if '--껍질벽' not in sys.argv else None; LAYL = (1, .4) if LAY else None      # 12-25: 몸통은 x 로 쌓음, 위·아래 껍질 2겹 = 0.4 mm (--껍질벽 = 전처럼 벽 두께만큼 참). 뒤 뚜껑은 y 로 쌓음
 VAR = next((a[6:] for a in sys.argv if a.startswith('--var=')), '')      # 고침 견줌: walls = 뚜껑 자리 x 200~400 벽 3줄 / hatch = 뒤 뚜껑이 몸통에 붙어 같이 힘을 받음
