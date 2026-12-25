@@ -505,7 +505,7 @@ def fuselage(p, src):
     q = lambda v: v*0.75
     cool = both(add(box(q(5-85), q(20-85), q(6), q(16), q(30), q(62)), box(q(18), q(40), q(40), q(80), q(28), q(38))))
     c3 = BCUT[3]; tz = (neg ^ box(600, 610, -20, 20, 0, 90)).bounding_box(); tz = (tz[2]+tz[5])/2; boss = cyl((c3-10, 0, tz), (c3+4, 0, tz), 28.6)
-    tail = cyl((c3-14, 0, tz), (700, 0, tz), TAIL_D)           # 꼬리관 길을 한 번에 (칸막이·천장·고리 모두)
+    tail = m3.Manifold.batch_hull([cyl((c3-12, 0, tz), (700, 0, tz), TAIL_D), cyl((c3-14.6, 0, tz), (c3-14.5, 0, tz), TAIL_D-3)]) if Q4 else cyl((c3-14, 0, tz), (700, 0, tz), TAIL_D)           # 꼬리관 길을 한 번에 (칸막이·천장·고리 모두). 12-26: 관 앞끝 (454.2) 앞은 30도 원뿔 (전에는 천장을 0.6 직각으로 파서 모서리 1.31)
     body = body-add(neg, tail, *bores, both(RC.body_cut()))-cool
     # 플러그 나사 자리 4곳에 몸통 속면까지 (틈 0.15) 닿는 받침 -> 나사가 3 mm 벽을 안으로 당기지 않음
     reach = loft(p, W+0.15, xm+D-7.5, xm+D+7.5).translate([-D, 0, 0]); rx = lambda y0, y1, z0, z1: reach ^ box(bb[0], bb[3], y0, y1, z0, z1)
