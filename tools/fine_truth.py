@@ -32,7 +32,7 @@ for c in CS:
     lk, N, _ = RC.solve(bm, PT, AL, RC.forces(B.D, c, B.SNAP.get(c)), **V); D_ = B.D['cases'][c]; D_['link'] = {**D_['link'], **lk}; D_['side'] = N; B.o.clear(); g.rec = []; B.loads(g, c); REC[c] = (np.concatenate([a for a, _ in g.rec]), np.concatenate([b for _, b in g.rec]), g.acc); g.rec = None
 mk = lambda V, F, h, n: Q.Grid(V, F, h=h, walls=B.walls_v, rho=B.rho, solid=B.solid, tubes=B.TUBES, true=B.TRUE, n=n, name=f'칸 {h}', lay=B.LAY)
 for NM, bx in zip(NMS, BXS):
-    gf = S = None
+    gf = gp = z1 = u1 = FF = UU = uf = kd = tr = FS = T = U0 = a = u = None; __import__('gc').collect()      # 앞 상자를 먼저 놓아줌 (12-25: 네 번째 상자에서 메모리 5 GB 넘음)
     gp = mk(*B.cutgeo(B.SUB[NM]), 1.5, 12); z1 = np.load(fn(NM, 1.5), allow_pickle=True); assert np.allclose(z1['X'], gp.X); gf = mk(*B.cutgeo(bx), hf, 6); on = np.zeros(len(gf.P), bool)
     for ax in range(3):
         for v in bx[ax]: on |= (np.abs(gf.P[:, ax]-v) < 1e-2) & (np.abs(gf.N[:, ax]) > .99)
