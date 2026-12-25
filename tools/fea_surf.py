@@ -3,6 +3,10 @@
 칸 속 잔 칸 (d) 이 벽을 번지게 해서 휨 강성이 실제보다 큼 → 벽 휨을 k = 1 + K (d/t)^2 배로 되돌림 (K = 4.6, 칸 안을 12로 나누면 2.5. 자유 판 시험에 맞춘 식. 힘으로 휘는 벽 기준이라 나쁜 쪽)."""
 import fea_core as C, fea_grid as Q, numpy as np
 KD = lambda n: 4.6 if n <= 6 else 2.5; DEP = np.linspace(0, 1, 3)
+S_SH = 11.4      # 층 사이 전단 세기 MPa (Reverte 2020, ASTM D2344, 눕힌 시편. 논문 범위 11.4~22.1 의 아래쪽)
+def lay2(S, nL):      # 층 사이 당김과 전단을 제곱합으로: sqrt((당김/20)^2 + (전단/11.4)^2) x 20 MPa. 누름은 0 으로 (마찰 도움은 안 봄)
+    n = np.asarray(nL, float); n = n/np.linalg.norm(n); t = np.stack([S[..., 0]*n[0]+S[..., 5]*n[1]+S[..., 4]*n[2], S[..., 5]*n[0]+S[..., 1]*n[1]+S[..., 3]*n[2], S[..., 4]*n[0]+S[..., 3]*n[1]+S[..., 2]*n[2]], -1); sn = t@n; tau2 = np.clip((t**2).sum(-1)-sn**2, 0, None); return np.sqrt(np.clip(sn, 0, None)**2+tau2*(C.S_LAY/S_SH)**2)
+def meas(S, nL): return (*C.measure(S, nL), lay2(S, nL))
 def thick(g, cap=6.):      # 겉면 점마다 살 두께 (반대쪽 겉면까지) mm
     if getattr(g, 'T_', None) is None:
         T = np.full(len(g.P), cap); tr = C.cKDTree(g.P); st = np.arange(.3, cap+.01, .15)
@@ -43,12 +47,14 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
     if only is not None and pre.mean() < .7: q = C.cKDTree(g.P[k][pre]).query(g.P[k], distance_upper_bound=R)[0]; q = np.isfinite(q); k, S, pre = k[q], S[q], pre[q]
     ok = pre if excl is None else pre & ~excl(g.P[k])
     if not ok.any(): return {}
-    P, N, w = g.P[k], g.N[k], g.W[k]; w = w/np.clip(6*w, .02, 1) if len(g.P) >= 6e5 else w; tr = C.cKDTree(P); o = {}; a, b = C.measure(S, nL); a, b = np.asarray(a), np.asarray(b); f_ = lambda x: round(float(x), 2)
+    P, N, w = g.P[k], g.N[k], g.W[k]; w = w/np.clip(6*w, .02, 1) if len(g.P) >= 6e5 else w; tr = C.cKDTree(P); o = {}; a, b, c2 = meas(S, nL); f_ = lambda x: round(float(x), 2)
     def avg(i, z):      # 점 i, 깊이 z 의 면 안 평균 텐서
-        A = np.empty((len(i), 6)); nb = tr.query_ball_point(P[i], R, workers=2)
-        for q, (l, i_, z_) in enumerate(zip(nb, i, z)): l = np.array(l); l = l[N[l]@N[i_] > .9]; A[q] = w[l]@S[l, z_]/w[l].sum()
+        A = np.empty((len(i), 6))
+        for a_ in range(0, len(i), 5000):
+            I, Z = i[a_:a_+5000], z[a_:a_+5000]; nb = tr.query_ball_point(P[I], R, workers=2, return_length=False); ln = np.array([len(l) for l in nb]); fl = np.concatenate(nb).astype(int); ow = np.repeat(np.arange(len(I)), ln); q = np.einsum('ij,ij->i', N[fl], N[I][ow]) > .9; fl, ow = fl[q], ow[q]; ww = w[fl]; T_ = S[fl, Z[ow]]*ww[:, None]; sw = np.bincount(ow, ww, len(I))
+            for c_ in range(6): A[a_:a_+5000, c_] = np.bincount(ow, T_[:, c_], len(I))/sw
         return A
-    for j, (nm, v, lim) in enumerate((('층 안', a, si), ('층 사이', b, sl))):
+    for j, (nm, v, lim) in enumerate((('층 안', a, si), ('층 사이', b, sl), ('층 사이 (전단 11.4)', c2, sl))):
         # 빠짐없이: 주응력 값은 볼록함수라 '평균의 값 <= 둘레 점들의 가장 큰 값'. 그래서 한 점 값이 지금 최고보다 큰 점들의 둘레 R 안만 다 보면 온 겉면을 본 것과 같음 (12-25 GPU 담당 지적: 전에는 5개마다 하나만 봤음)
         best = (-1.,); nd = v.shape[1]; done = np.zeros(v.shape, bool); done[~ok] = True; near = np.where(ok[:, None], v, -1.)
         if excl is not None or only is not None: vv = v      # 둘레 점은 뺀 자리에 있어도 씨앗이 됨
@@ -60,9 +66,9 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
                 q = np.unique(np.concatenate([np.asarray(l) for l in tr.query_ball_point(P[si_[sz == z]], R, workers=2)]).astype(int)); q = q[~done[q, z]]; done[q, z] = True; c.append((q, np.full(len(q), z)))
             i = np.concatenate([x for x, _ in c]); z = np.concatenate([x for _, x in c])
             if len(i) == 0: continue
-            A = avg(i, z); m = C.measure(A, nL)[j]; q = int(m.argmax())
+            A = avg(i, z); m = meas(A, nL)[j]; q = int(m.argmax())
             if m[q] > best[0]: best = (float(m[q]), int(i[q]), int(z[q]))
-        m_, i_, z_ = best; M_ = avg(np.array([i_]), np.array([1])); o[nm] = dict(MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=P[i_].round(1).tolist(), 깊이=float(DEP[z_]), 막MPa=f_(C.measure(M_, nL)[j][0]), 한점꼭대기MPa=f_(near.max()), 본점=int(done.sum()-(~ok).sum()*nd))
+        m_, i_, z_ = best; M_ = avg(np.array([i_]), np.array([1])); o[nm] = dict(MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=P[i_].round(1).tolist(), 깊이=float(DEP[z_]), 막MPa=f_(meas(M_, nL)[j][0]), 한점꼭대기MPa=f_(near.max()), 본점=int(done.sum()-(~ok).sum()*nd))
     return o
 def read_check(g, excl=None, step=10., big=20.):      # 못 읽은 겉면이 10 mm 상자 하나에 20 mm2 넘게 모인 곳 = 응력을 못 본 벽. 있으면 칸 안을 더 잘게 나눠 다시 풀어야 함
     k = g.unread; k = k[~excl(g.P[k])] if excl is not None and len(k) else k

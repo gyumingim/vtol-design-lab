@@ -3,7 +3,7 @@
 보 모델의 '스파-몸통 옆 고정' 을 빼고, 몸통 격자에서 잰 옆벽 무름 (자리마다 1 N) 을 넣어 닿음 힘을 풂 (밀기만 = NNLS). fea_body 가 씀."""
 import numpy as np, fea_global as FG, legs2
 from scipy.optimize import nnls
-XE = (100., 182., 222., 252., 266., 301., 400.); XC = (160., 205., 240., 259., 285., 325.); XMAX, REL = __import__('make_v3').ROOT_REL; KJ, P0 = 700., 50.      # 클램프 턱 용수철 판 + 원뿔의 당김 단단함 N/mm 와 미리 조인 힘 N (추정: 2.2 mm 판, 원뿔 1:2, 고리 틈 0.35)
+XE = (100., 182., 222., 252., 266., 301., 400.); XC = (160., 205., 240., 259., 285., 325.); XMAX, REL = __import__('make_v3').ROOT_REL; KJ, P0 = 60., 100.      # (12-25 밤: 핀 끝 압축 스프링 하나 안. 전: 700, 50) 클램프 턱 용수철 판 + 원뿔의 당김 단단함 N/mm 와 미리 조인 힘 N (추정: 2.2 mm 판, 원뿔 1:2, 고리 틈 0.35)
 def patches(g, G, CP):      # [(이름, 쪽, 방향 d, 점 번호, 가운데)]
     import fea_grid as Q; P_, N_, _ = Q.surf_samples(*G['geo']['wingR'], 2.); k = (N_[:, 1] < -.9) & (P_[:, 1] < 53) ; T = __import__('scipy.spatial', fromlist=['x']).cKDTree(P_[k]); o = []
     for s in (1, -1):
@@ -44,4 +44,5 @@ def solve(f, PT, A, L, kj=KJ, p0=P0, gap=0., rel=REL, xr=XMAX):
         for nd, sg in ((b, 1), (a, -1)): i = 6*f.key[nd]; r = x-f.X[f.key[nd]]; H[j, i+1] += sg*d; H[j, i+3:i+6] += sg*d*np.cross(r, [0, 1., 0])
     fr = np.setdiff1d(np.arange(n), np.arange(6*f.key[('w', 0)], 6*f.key[('w', 0)]+6)); u = np.zeros((n, nc+1)); u[fr] = np.linalg.solve(f.K[np.ix_(fr, fr)], R[fr]); B = -(H@u[:, :nc]); d0 = H@u[:, nc]; cl = np.array([p[0] == '클램프' for p in PT])
     M = (B+B.T)/2+A+np.diag(cl/kj); r = d0+np.where(cl, p0/kj, -gap-rel*np.array([p[0] != '클램프' and p[4][0] > xr for p in PT])); w = np.linalg.eigvalsh(M); assert w[0] > 0, w[0]; Lc = np.linalg.cholesky(M); N, _ = nnls(Lc.T, np.linalg.solve(Lc, r), maxiter=1000)
+    solve.gap = M@N-r; assert solve.gap.min() > -1e-3, solve.gap.min()      # 자리마다 남은 틈 mm (0 = 닿음, 비운 자리는 처음 틈 포함)
     U = u[:, nc]+u[:, :nc]@N; re = (f.K@U-R[:, nc]-R[:, :nc]@N); return f.links(U), N, float(np.abs(re[6*f.key[('w', 0)]:][:3]).max())
