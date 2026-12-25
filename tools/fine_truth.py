@@ -9,6 +9,7 @@ AL = next((pickle.load(open(q, 'rb')) for q in glob.glob(str(W/f'ck_{VAR}_3.0_*'
 if any('순간' in c for c in CS): import snap_land; snap_land.bodycases(B.D, FG.model()[0], B)      # 순간 하중 경우 ($FEA_WORK/snap.pkl)
 def lidf(cs):      # 뚜껑 나사 힘: 온몸통 이어하기 저장에서 같은 변위를 찾음 {경우: (나사, 3)}
     TF = {}
+    if B.PLT.saved(VAR): return {c: np.asarray(B.PLT.saved(VAR)[c]['tf']) for c in cs}
     for f in glob.glob(str(W/f'ck_{VAR}_3.0_*'/'*.pkl')):
         if os.path.getsize(f) < 1e6 or len(TF) == len(cs): continue
         d = pickle.load(open(f, 'rb'))
@@ -27,10 +28,11 @@ for c in CS:
     if gt:      # ' [9.3 g]': fea_body 의 --곱 과 같은 식
         w_ = float(gt[0][:-2])/B.LAND[k][0]; d_ = B.D['cases'][k]; B.D['cases'][c] = dict(d_, a=d_['a']*w_, al=d_['al']*w_, L=[(n_, r_, np.asarray(f_)*w_, np.asarray(m_)*w_) for n_, r_, f_, m_ in d_['L']], link={a_: tuple(np.asarray(v_)*w_ for v_ in b_) for a_, b_ in d_['link'].items()}); B.LAND[c] = (float(gt[0][:-2]), *B.LAND[k][1:])
     elif '[미끄러짐]' in c: B.D['cases'][c] = dict(B.D['cases'][k])
+    if c not in B.D['cases']: B.D['cases'][c] = dict(B.D['cases'][k])
     if '[비움 ' in c: q = c.split('[비움 ')[1].rstrip(']').split(); V = dict(xr=float(q[0]), rel=float(q[1])); B.D['cases'][c] = dict(B.D['cases'][k])
     if c not in B.LAND and k in B.LAND: B.LAND[c] = B.LAND[k]
     if k in B.SNAP: B.SNAP[c] = B.SNAP[k]
-    lk, N, _ = RC.solve(bm, PT, AL, RC.forces(B.D, c, B.SNAP.get(c)), **V); D_ = B.D['cases'][c]; D_['link'] = {**D_['link'], **lk}; D_['side'] = N; B.o.clear(); g.rec = []; B.loads(g, c); REC[c] = (*Q.pack(g.rec), g.acc); g.rec = None
+    lk, N, _ = RC.solve(bm, PT, AL, RC.forces(B.D, c, B.SNAP.get(c)), **V); D_ = B.D['cases'][c]; D_['link'] = {**D_['link'], **lk}; D_['side'] = N; B.o.clear(); g.rec = []; B.loads(g, c); rc_ = list(g.rec); zp = (B.PLT.saved(VAR) or {}).get(c); assert zp is not None or not B.PLT.ON, c; zp is not None and rc_.append((zp['pts'], zp['f'])); REC[c] = (*Q.pack(rc_), g.acc); g.rec = None
 mk = lambda V, F, h, n: Q.Grid(V, F, h=h, walls=B.walls_v, rho=B.rho, solid=B.solid, tubes=B.TUBES, true=B.TRUE, n=n, name=f'칸 {h}', lay=B.LAY)
 for NM, bx in zip(NMS, BXS):
     gf = gp = z1 = u1 = FF = UU = uf = kd = tr = FS = T = U0 = a = u = None; __import__('gc').collect()      # 앞 상자를 먼저 놓아줌 (12-25: 네 번째 상자에서 메모리 5 GB 넘음)

@@ -43,7 +43,7 @@ def grid(h, geo='body_pads', box=None):
     return g
 KS = (3e3, 3e3, 6e3)      # 나사 하나의 단단함 N/mm (옆, 옆, 당김): M3 + PLA 눌림, 추정
 KL = tuple(float(v) for v in (os.environ.get('FEA_LIDK') or '3e3,3e3,6e3').split(','))      # 배터리 뚜껑 나사 하나의 단단함 (옆, 옆, 당김) N/mm: 0 = 뚜껑 없이 (같은 몸통, 견줌) / 완전 고정 1e5,1e5,1e5 / 무른 고정 430,430,1000 (추정: 구멍 틈 한쪽 0.2 mm 를 100 N 에서 다 쓴 값 1/(1/3000+0.2/100), 당김 = 인서트가 0.5~1 kN 에서 0.5~1 mm)
-LSCR = [(x, s*y) for x, y in P['LID'].get('scr', ()) for s in (1, -1)] if 'LID' in P and isinstance(P['LID'], dict) and 'nolid' not in VAR and os.environ.get('FEA_LIDK') != '0' else []; HSCR = [(x, s*y) for x, y in P['HATCH']['scr'] for s in (1, -1)] if 'HATCH' in P else []; SCR = HSCR+LSCR; XL = 187.      # 배터리 뚜껑 (x 170 앞) 과 뒤 뚜껑 (x 205 뒤) 을 가르는 자리
+LSCR = [(x, s*y) for x, y in P['LID'].get('scr', ()) for s in ((1, -1) if y else (1,))] if 'LID' in P and isinstance(P['LID'], dict) and 'nolid' not in VAR and os.environ.get('FEA_LIDK') != '0' else []; HSCR = [(x, s*y) for x, y in P['HATCH']['scr'] for s in ((1, -1) if y else (1,))] if 'HATCH' in P else []; SCR = HSCR+LSCR; XL = 187.      # 배터리 뚜껑 (x 170 앞) 과 뒤 뚜껑 (x 205 뒤) 을 가르는 자리
 top_ = lambda m, z: m & (z > z[m].max()-12) if m.any() else m      # 인서트 구멍은 위쪽 12 mm 안. 전에는 같은 (x, y) 의 아래 옆벽 (z 4~13) 까지 잡아 나사 힘의 일부가 배 쪽에 걸렸음 (x 247, 287 나사, 12-26)
 def scr_patch(g, x, y, lid):      # 나사 자리 겉면 점 (뚜껑 = 접시·구멍 벽, 몸통 = 인서트 구멍 벽)
     H = P['LID'] if (x, y) in LSCR else P['HATCH']; r = np.hypot(g.P[:, 0]-x, g.P[:, 1]-y); return (r < H.get('head', (6.2,))[0]/2+.2) & (np.abs(g.N[:, 2]) < .9) if lid else top_((r < H['ins']/2+.35) & (np.abs(g.N[:, 2]) < .5), g.P[:, 2])
@@ -60,10 +60,12 @@ def supports(g):
     q = g.P; r = np.hypot(q[:, 0]-X, q[:, 2]-Z); d = np.stack([q[:, 0]-X, 0*r, q[:, 2]-Z], 1)/r[:, None]; k = (np.abs(r-10.2) < .3) & ((d*g.N).sum(1) < -.7) & (np.abs(q[:, 1]) < 52.6); print('  스파 통 점', k.sum()); g.spring(q[k], 300*g.W[k], d[k]); g.spring(q[k], .5*g.W[k]); return k
 def under(g, cp):      # 받침이 미는 점 -> 몸통의 아래 보는 겉면. 타공판에 닿는 점은 판을 거쳐 판이 앉은 홈 바닥 (z 약 9.7) 으로 (전에는 빈 곳 z 0 에 힘을 줬음)
     k = np.where((g.N[:, 2] < -.9) & (g.P[:, 2] < 14) & (np.abs(g.P[:, 1]) < 50))[0]; d, i = C.cKDTree(g.P[k][:, :2]).query(cp[:, :2]); q = g.P[k][i]; assert np.percentile(d, 95) < 4, np.percentile(d, 95); o['다리 누름 점'] = dict(배밑=int((q[:, 2] < 2).sum()), 홈바닥=int((q[:, 2] >= 2).sum())); return q
+import plate_tie as PLT      # 타공판을 별도 부품으로 (FEA_PLATE=1)
 SNAP = {}      # 순간 하중 (snap_land.bodycases)
 def selfw(g, acc):
     vv = g.body(1., (1, 0, 0))[:, 0]; return sum((vv*((g.X[:, 0] >= lo) & (g.X[:, 0] < hi))*r_)[:, None]*np.asarray(a_, float)[None] for lo, hi, r_, a_ in acc)
 def loads(g, case, wt=None):
+    PLT.PLF.pop(case, None)
     c = D['cases'][case]; F = np.zeros((g.nn, 3)); key = D['key']; inv = {v: k for k, v in key.items()}; a0 = c['fn'] if 'fn' in c else lambda r: -(c['a']+np.cross(c['al'], np.asarray(r)-c['c'])); q, N = g.P, g.N; tail_F, tail_M = np.zeros(3), np.zeros(3); T0 = np.array([700., 0, ZT]); bat = [np.zeros(3), np.zeros(3)]; o_b = np.array([66., 0, 34.]); nose = [np.zeros(3), np.zeros(3)]; o_n = np.array([-21.25, 0, H]); un = 0
     if not hasattr(g, '_fl'): g._fl = np.where((N[:, 2] > .5) & (np.abs(q[:, 1]) < 40) & (q[:, 2] < 45))[0]; g._fq = q[g._fl]      # 바닥 점은 한 번만 고름 (경우 x 부품마다 온 겉면을 훑어 느렸음)
     floor = lambda x, w=13.: g._fl[(np.abs(g._fq[:, 0]-x) < w) & (g._fq[:, 2] < (14 if x < 375 else 45))]
@@ -97,14 +99,14 @@ def loads(g, case, wt=None):
             if n_ > .5: F += RC.pforce(g, p_, n_)
         o['뿌리 옆힘 N'] = {f'{p_[0]} {p_[1]:+d}': round(float(n_)) for p_, n_ in zip(PT, c['side']) if n_ > .5}
     e = (q[:, 0] > 672) & (N[:, 0] < .5); F += g.patch(e, tail_F, tail_M, T0)
-    for s_ in (22., 86.): w = (86-66)/64 if s_ == 22 else (66-22)/64; m_ = (N[:, 2] > .5) & (np.any([(q[:, 0] > a) & (q[:, 0] < b) for a, b in BATLEG[s_]], 0) & (np.abs(q[:, 1]) < 23) if BATLEG else (np.abs(q[:, 0]-s_) < 10) & (np.abs(q[:, 1]) < 26)) & (q[:, 2] < 14); F += g.patch(m_, bat[0]*w, bat[1]*0, (s_, 0, 34.)); BATLEG and o.setdefault('배터리 발 mm2', []).append([round(float(g.W[m_ & (q[:, 0] > a) & (q[:, 0] < b)].sum())) for a, b in BATLEG[s_]])
+    for s_ in (BATF, 86.): w = (86-66)/(86-BATF) if s_ == BATF else (66-BATF)/(86-BATF); m_ = (N[:, 2] > .5) & (np.any([(q[:, 0] > a) & (q[:, 0] < b) for a, b in BATLEG[s_]], 0) & (np.abs(q[:, 1]) < 23) if BATLEG else (np.abs(q[:, 0]-s_) < 10) & (np.abs(q[:, 1]) < 26)) & (q[:, 2] < 14); F += g.patch(m_, bat[0]*w, bat[1]*0, (s_, 0, 34.)); BATLEG and o.setdefault('배터리 발 mm2', []).append([round(float(g.W[m_ & (q[:, 0] > a) & (q[:, 0] < b)].sum())) for a, b in BATLEG[s_]])
     screws = (np.abs(q[:, 0]+21.25) < 5) & (np.minimum(np.hypot(q[:, 0]+21.25, q[:, 1]), np.hypot(q[:, 0]+21.25, q[:, 2]-H)) < 5); F += g.patch(screws, nose[0], nose[1], o_n)
     for s in (1, -1):
         fp, mp = c['link'][('f', 266), ('pin', s)]; pin = np.array([P['CP']['x'], s*49, P['CP']['z']]); r = np.hypot(q[:, 0]-P['CP']['x'], q[:, 2]-P['CP']['z']); k = (np.abs(r-5.15) < .4) & (s*q[:, 1] > 36); f, got = g.bore(1, (P['CP']['x'], P['CP']['z']), 5.15, *sorted((s*46.5, s*52.6)), (fp[0], 0, fp[2]), (0, 0, 0), tol=.4); F += f; o['핀힘N'] = max(o.get('핀힘N', 0), round(float(np.hypot(fp[0], fp[2])), 1)); assert abs(np.linalg.norm(got)-np.hypot(fp[0], fp[2])) < .1*np.hypot(fp[0], fp[2])+.5, (got, fp)
     o['꼬리관끝'] = [tail_F.round(1).tolist(), (tail_M/1e3).round(2).tolist()]; o['합힘N'] = F.sum(0).round(1).tolist(); o['코'] = [nose[0].round(1).tolist(), (nose[1]/1e3).round(2).tolist()]; return F
 o = {}
 REG = {'코 나사 자리': lambda x: x[..., 0] < 0, '배터리 뚜껑 구멍 둘레': lambda x: (x[..., 0] > 0) & (x[..., 0] < J12-14) | (x[..., 0] > J12+10) & (x[..., 0] < 160) & (x[..., 2] > 30), '몸통 1-2 이음 (고리)': lambda x: (x[..., 0] > J12-14) & (x[..., 0] < J12+10), '앞 다리 자리': lambda x: (x[..., 0] > 90) & (x[..., 0] < 160) & (x[..., 2] < 30), '뒤 다리 자리': lambda x: (x[..., 0] > 255) & (x[..., 0] < J23-9) & (x[..., 2] < 30), '스파 통': lambda x: (x[..., 0] > 160) & (x[..., 0] < 205), '클램프·핀 자리': lambda x: (x[..., 0] > 205) & (x[..., 0] < J23-9) & (x[..., 2] > 30), '몸통 2-3 이음': lambda x: (x[..., 0] > J23-9) & (x[..., 0] < J23+9), '몸통 3': lambda x: (x[..., 0] > J23+9) & (x[..., 0] < 461), '몸통 4 (꼬리관)': lambda x: x[..., 0] > 461}
-BATLEG = {22.: ((3.9, 9.2), (37.7, 42.6)), 86.: ((66.8, 71.4), (103.1, 107.9))} if os.environ.get('FEA_BATLEG') == '1' else None      # 12-26: 배터리 힘을 끈 다리 2개의 발 네 줄 (접착 자리) 에만. 앞뒤 힘과 높이 34 의 모멘트는 두 발의 위아래 힘 차이가 됨. 예전에는 바닥 x 22±10, 86±10 (이음 1-2 를 덮음)
+BATF = 27. if os.environ.get('FEA_BATLEG') == '2' else 22.; BATLEG = {BATF: ((8.5, 14.), (43., 48.)) if BATF == 27 else ((3.9, 9.2), (37.7, 42.6)), 86.: ((66.8, 71.4), (103.1, 107.9))} if os.environ.get('FEA_BATLEG') in ('1', '2') else None      # 12-26: 배터리 힘을 끈 다리 2개의 발 네 줄 (접착 자리) 에만. 앞뒤 힘과 높이 34 의 모멘트는 두 발의 위아래 힘 차이가 됨. 예전에는 바닥 x 22±10, 86±10 (이음 1-2 를 덮음)
 batx = lambda x: np.any([(x[:, 0] > a-1) & (x[:, 0] < b+1) for v in BATLEG.values() for a, b in v], 0) if BATLEG else (np.abs(x[:, 0]-22) < 11) | (np.abs(x[:, 0]-86) < 11)
 def excl(x):      # 힘을 넣은 자리 바로 옆 (스파·핀 구멍 둘레 1.5 mm, 다리 막대 자리 밑면)
     return seatbox(x) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.7) | (np.hypot(x[:, 0]-P['CP']['x'], x[:, 2]-P['CP']['z']) < 6.5) | ((np.abs(x[:, 0]+21.25) < 6) & (np.minimum(np.hypot(x[:, 0]+21.25, x[:, 1]), np.hypot(x[:, 0]+21.25, x[:, 2]-H)) < 6)) | (x[:, 0] > 628) | (np.abs(x[:, 1]) < 28) & (x[:, 2] < 14) & (x[:, 2] > 2.5) & batx(x) | (np.min([np.hypot(x[:, 0]-a, x[:, 1]-b) for a, b in SCR] or [np.full(len(x), 1e9)], 0) < 4.) & (x[:, 2] > 50)
@@ -162,7 +164,9 @@ def legs(g, case):
         if case in SNAP: Fz = SNAP[case]['Fz'][i]
         ss = [s for j, s in ff if j == i]
         if not ss or abs(Fz) < 1: continue
-        m_ = C.landmx(c, i); J = LG[fr, (m_, abs(my) if fl else my, len(ss), sl)]; J = dict(J, cp=J['cp']*[1, -1, 1], T={(a_[:-2]+a_[-1] if a_.endswith('-1') else a_[:-1]+'-1'): b_ for a_, b_ in J['T'].items()}) if fl else J; sc = Fz/W0; Lg = P['LEG'][fr]; x0, x1 = Lg['pad']; k = J['cf'] > 0; cf = J['cf'][k]*sc; F += add(under(g, J['cp'][k]), np.stack([0*cf, 0*cf, cf], 1)); fz = cf.sum()
+        m_ = C.landmx(c, i); J = LG[fr, (m_, abs(my) if fl else my, len(ss), sl)]; J = dict(J, cp=J['cp']*[1, -1, 1], T={(a_[:-2]+a_[-1] if a_.endswith('-1') else a_[:-1]+'-1'): b_ for a_, b_ in J['T'].items()}) if fl else J; sc = Fz/W0; Lg = P['LEG'][fr]; x0, x1 = Lg['pad']; k = J['cf'] > 0; cf = J['cf'][k]*sc; q_u = under(g, J['cp'][k]); fv = np.stack([0*cf, 0*cf, cf], 1); on_ = (q_u[:, 2] >= 2) if PLT.ON else np.zeros(len(q_u), bool); fz = cf.sum()
+        if (~on_).any(): F += add(q_u[~on_], fv[~on_])
+        if on_.any(): PLT.PLF.setdefault(case, []).append((J['cp'][k][on_], fv[on_])); tot = tot+fv[on_].sum(0); mom = mom+np.cross(J['cp'][k][on_], fv[on_]).sum(0)      # 판 밑에 닿는 몫은 판으로
         for s in (1, -1):
             for bn, bx, by, z0 in ((f'바깥 나사 {s}', Lg['tb'], s*P['YB'], MV.EARO['ins']), (f'안쪽 나사 {s}', Lg['rows'][0], s*P['YS'], MV.EAR['ins'])):
                 t = max(J['T'][bn], 0)*sc; fz -= t; k_ = (np.hypot(q[:, 0]-bx, q[:, 1]-by) < 2.4) & (q[:, 2] > z0-.1) & (q[:, 2] < z0+4.1) & (np.abs(N[:, 2]) < .5); assert k_.sum() > 6, bn
@@ -251,12 +255,17 @@ if __name__ == '__main__':
     for k in names:
         L_ = RC.forces(D, k, SNAP.get(k)); bm = bm_s if '[미끄러짐]' in k else bm_a; lk, N_, re_ = RC.solve(bm, PT, AL_, L_, **VV[k]); c_ = D['cases'][k]; c_['link'] = {**c_['link'], **lk}; c_['side'] = N_; f_ = lambda **q_: (lambda n_: (lambda h_: [round(n_[h_-1]), round(n_[-1]), round(n_[:h_-1].sum()), round(n_[h_:-1].sum())])(len(n_)//2))(RC.solve(bm, PT, AL_, L_, **{**VV[k], **q_})[1])
         print('옆힘', k, '반력', round(re_, 2), '[클램프 +, -, 뿌리판 +, -]', f_(), '클램프 단단함 300/3000', f_(kj=300.), f_(kj=3000.), '틈 0.2', f_(gap=.2))
+    if PLT.ON and os.environ.get('FEA_PLGAP'):      # 견줌: 뒤 끝을 안 채움 / 기둥이 안 닿음 (이름에 이 글자들이 다 든 경우만)
+        for k in [k for k in names if all(w_ in k for w_ in os.environ['FEA_PLGAP'].split('&'))]:
+            for m_ in PLT.MARKS: t_ = k+' '+m_; D['cases'][t_] = dict(D['cases'][k]); VV[t_] = dict(VV[k]); names.append(t_); k in LAND and LAND.__setitem__(t_, LAND[k]); k in SNAP and SNAP.__setitem__(t_, SNAP[k])
     for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (*Q.pack(g.rec), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     sg_ = lambda k: (k, hash_(FF[names.index(k)])); hash_ = lambda f: __import__('hashlib').sha256(np.round(f, 4).tobytes()).hexdigest()[:16]; got = {k: ck.get('변위', *sg_(k)) for k in names}; todo = [k for k in names if got[k] is None]; print('이어 하기: 끝난 경우', len(names)-len(todo), '남은', len(todo))
     nb_ = 24 if Q.GPU else 4      # GPU 는 여럿을 한 번에 풀어도 시간이 거의 같음
     for a in range(0, len(todo), nb_):
         ks_ = todo[a:a+nb_]; ready(); U_ = g.solve(np.array([FF[names.index(k)] for k in ks_])); t1, t2 = getattr(g, 'tf', None), getattr(g, 'Um', None)
         for i, k in enumerate(ks_): got[k] = (U_[i], None if t1 is None else t1[i], None if t2 is None else t2[i]); ck.put(got[k], '변위', *sg_(k))
+    if PLT.ON:
+        setup[0] and Q.GPU and g.S.free(); pl_ = PLT.Plate(sys.modules[__name__], g); run_ = pl_.run; pb_ = pl_.body; pl_.body = lambda: (g.solve_setup(), pb_()); setup[0] = True; got = run_(names, got, REC, VAR)
     Q.GPU and hasattr(g, 'S') and g.S.free(); U = [got[k][0] for k in names]; savu(g, U, names, '온몸통', h); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
     TF, UL = ([got[k][j] for k in names] if got[names[0]][j] is not None else None for j in (1, 2))
     ZO = '--확대만' in sys.argv      # 온 몸통 읽기는 건너뛰고 고른 상자마다 모든 경우를 잔 칸으로 (후보 견줌: 경우를 후보마다 다르게 고르지 않게)
