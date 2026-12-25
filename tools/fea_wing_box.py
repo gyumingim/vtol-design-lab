@@ -116,10 +116,15 @@ for var in opt.get('ab', 'AB'):
         o_ = pickle.load(open(C.WORK/f'pocket_{RE}.pkl', 'rb')); U = o_['U'][var].astype(float); FF = []
         if U.shape[1] != g.nn: og = types.SimpleNamespace(**o_['g']); j_, q_ = Q.Grid.locate(og, g.X); U = np.einsum('ma,cmax->cmx', Q.shp(q_)[0], U[:, og.con[j_]]); print('  격자가 조금 달라 옛 변위를 옮겨 읽음', len(q_))
     elif 'dry' in opt: print('마른 시험 끝: 마디', g.nn, '경우', len(FH)); sys.exit()
-    else: g.solve_setup(); FF = [f+g.fpoint(P[bb], (KB*W[bb]*(t[bb]*d[bb]).sum(1))[:, None]*d[bb])+g.fpoint(P[e0], KE*W[e0][:, None]*t[e0])+g.fpoint(P[e1], KE*W[e1][:, None]*t[e1]) for f, t in zip(FH, TG)]; U = g.solve(np.array(FF)); g.S.free()
-    SV[var] = U.astype(np.float32); ih, sh_ = g.locate(P[hb]); Nh = Q.shp(sh_)[0]; i0, s_0 = g.locate(P[e0]); N0 = Q.shp(s_0)[0]
+    else: g.solve_setup(); FF = np.empty((len(FH), g.nn, 3)); i_ = 0
+    if not RE:      # 경우마다 하중을 하나씩만 만듦 (메모리)
+        for f, t in zip(FH, TG): FF[i_] = np.asarray(f+g.fpoint(P[bb], (KB*W[bb]*(t[bb]*d[bb]).sum(1))[:, None]*d[bb])+g.fpoint(P[e0], KE*W[e0][:, None]*t[e0])+g.fpoint(P[e1], KE*W[e1][:, None]*t[e1])).reshape(g.nn, 3); i_ += 1
+        FH = None if len(opt.get('ab', 'AB')) == 1 else FH; U = g.solve(FF); FF = None; g.S.free()
+    SV[var] = U.astype(np.float32); pickle.dump(dict(names=list(JB), U=SV, g=dict(lo=g.lo, h=g.h, D=g.D, ck=g.ck, con=g.con, cx=g.cx)), open(C.WORK/f"pocket_{opt['save']}.pkl", 'wb')) if 'save' in opt else None      # 읽기 전에 저장
+    if 'uonly' in opt: continue      # 변위만 (다른 풀이의 sub 로 쓸 때)
+    ih, sh_ = g.locate(P[hb]); Nh = Q.shp(sh_)[0]; i0, s_0 = g.locate(P[e0]); N0 = Q.shp(s_0)[0]
     if 'fs' in opt:      # 새 겉면 읽기 (fea_surf bebac88) 로 자리마다: 살 = 날개 PLA 만 (허브·접착 겉면 빼고)
-        import fea_surf as FS; S0_ = opt.get('fs'); r_ = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); RZ = {f'{q} y {a:.0f}~{a+10:.0f}': (lambda x, a=a, w=w: (x[:, 1] >= a) & (x[:, 1] < a+10) & (near_(x, IDX) == w)) for a in np.arange(ya, yb-1, 10) for q, w in (('껍질', True), ('그밖', False))} if S0_ == 'map' else {'겉껍질·속벽': lambda x: r_(x) > 11.5, '스파 구멍 벽': lambda x: r_(x) <= 11.5}
+        import fea_surf as FS; __import__('fast_read').on() if __import__('os').environ.get('FEA_GPU') == '1' else None; S0_ = opt.get('fs'); r_ = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); RZ = {f'{q} y {a:.0f}~{a+10:.0f}': (lambda x, a=a, w=w: (x[:, 1] >= a) & (x[:, 1] < a+10) & (near_(x, IDX) == w)) for a in np.arange(ya, yb-1, 10) for q, w in (('껍질', True), ('그밖', False))} if S0_ == 'map' else {'겉껍질·속벽': lambda x: r_(x) > 11.5, '스파 구멍 벽': lambda x: r_(x) <= 11.5}
         g.tw = np.full(len(P), 6.); og_ = {}; FLD = []
         for (c, _), u in zip(JB.items(), U):
             f3 = FS.field(g, u); o_ = {}
@@ -127,7 +132,7 @@ for var in opt.get('ab', 'AB'):
                 k_ = f3[0]; Pk, Nk = P[k_], N[k_]; t_ = np.minimum(FS.thick(g)[k_], FS.solidto(g)[k_]); B_ = Pk-Nk*(t_+.6)[:, None]; i_b, s_b = g.locate(B_); q_b = np.clip(((s_b+1)/2*g.n).astype(int), 0, g.n-1); eb = g.Ee[i_b, np.ravel_multi_index(q_b.T, (g.n,)*3)]; jy = np.min([np.abs(Pk[:, 1]-a) for a in (193.5, *K['pocketY'])], 0); SKM = (t_ < .8) & (eb > 0) & (eb < .1*g.E) & (np.abs(Nk[:, 1]) < .2) & (np.hypot(Pk[:, 0]-X, Pk[:, 2]-Z) > 12.5) & (jy > 2.)
                 if not NH: SKM &= C.cKDTree(np.concatenate([hub_v, glue_v])).query(Pk)[0] > 2.
                 IDX = np.zeros(len(P), bool); IDX[k_[SKM]] = True; print('새 읽기를 쓴 점 몫 (넓이)', round(float(W[k_][SKM].sum()/W[k_].sum()), 3), flush=True)
-            S_ = f3[1].copy(); S_[SKM] = __import__('skin_read').proj(f3[1][SKM], N[f3[0]][SKM]); f3 = (f3[0], S_); near_ = lambda x, m: m[TP_.query(x)[1]]; TP_ = globals().get('TP_') or C.cKDTree(P); FLD.append(f3) if 'dump' in opt else None
+            S_ = f3[1].copy(); S_[SKM] = __import__('skin_read').proj(f3[1][SKM], N[f3[0]][SKM]); f3 = (f3[0], S_); NM_ = globals().get('NM_') or {}; near_ = lambda x, m: m[NM_[(len(x), float(x.sum()))] if (len(x), float(x.sum())) in NM_ else NM_.setdefault((len(x), float(x.sum())), TP_.query(x)[1])]; TP_ = globals().get('TP_') or C.cKDTree(P); FLD.append((f3[0].astype(np.int32), f3[1].astype(np.float16))) if 'dump' in opt else None
             for nm_, sel in (RZ.items() if S0_ == 'map' else ()):
                 e_ = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG) | (x[:, 0] < xa_+MG) | (x[:, 0] > xb_-MG)
                 if (sel(P) & ~e_(P)).sum() < 50: continue
@@ -141,7 +146,7 @@ for var in opt.get('ab', 'AB'):
         r['조각 맞댄 면 접착'] = joint_s(u); print('  맞댄 면', r['조각 맞댄 면 접착'])
         Fh = np.array(LD[c]['허브힘N']); r.update(주머니둘레=r2, 접착=glue_s(S), 하중=LD[c], 스파로바로N=np.round(-Fsp, 1).tolist(), 접착에서날개PLA로N=np.round(Fh+Fsp, 1).tolist(), 날개PLA로비틀림Nm=LD[c]['스파둘레모멘트Nm'][1], 안쪽끝반력비틀림Nm=round(T0/1e3, 2), 변위mm=round(float(np.abs(u).max()), 2)); R[f'{var}: {c}'] = r; print(var, c, {a: (r[a]['안전율'], r[a]['자리']) for a in ('층 안', '층 사이')}, '주머니', {a: (b['안전율'], b['자리']) for a, b in r2.items()}, '접착', r['접착']['안전율'], '힘', LD[c]['허브힘N'], '→스파', r['스파로바로N'], '→PLA', r['접착에서날개PLA로N'], 'Nm', r['날개PLA로비틀림Nm'], T0/1e3)
 if 'save' in opt: pickle.dump(dict(names=list(JB), U=SV, g=dict(lo=g.lo, h=g.h, D=g.D, ck=g.ck, con=g.con, cx=g.cx)), open(C.WORK/f"pocket_{opt['save']}.pkl", 'wb'))
-if 'fs' in opt: sys.exit()
+if 'fs' in opt or 'uonly' in opt: sys.exit()
 mi = {v: {a: min((r[a]['안전율'], c) for c, r in R.items() if c[0] == v) for a in ('층 안', '층 사이', '접착')} | {'주머니둘레 '+a: min((r['주머니둘레'][a]['안전율'], c) for c, r in R.items() if c[0] == v) for a in ('층 안', '층 사이')} for v in sorted({c[0] for c in R})}
 print('맞댄 면 가장 낮은 셋', {(y0, R_): sorted((r['조각 맞댄 면 접착'][y0][R_]['안전율'], c[:40], r['조각 맞댄 면 접착'][y0][R_]['자리']) for c, r in R.items())[:3] for y0 in JT for R_ in ('판정', 'TCD s0 5', 'TCD s0 10', 'TCD s0 15', 'R2.0')}); print(json.dumps(mi, ensure_ascii=False, indent=1)); f = C.WORK/f"pocket_{opt.get('n', 'a')}_{h}.json"; f.write_text(json.dumps(C.clean(dict(뜻=__doc__, made=datetime.datetime.now().isoformat(timespec='seconds'), 입력=dict(채움=FSRC, 형상git=L.P['git'], 칸=h, y=[ya, yb]), 재료비_해석나누기Gcode=dict(전체=round(used/real, 3), **mat), 최저=mi, 경우=R)), ensure_ascii=False, indent=1), encoding='utf8')
 
