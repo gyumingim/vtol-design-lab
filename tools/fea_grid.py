@@ -111,12 +111,15 @@ class Grid:
         if L is None: return g.S(F.T).T.reshape(-1, g.nn, 3)
         U = g.S(np.hstack([F, np.zeros((len(F), 3*L.nn))]).T).T.reshape(len(F), -1, 3); g.Um = U[:, g.nn:]; U = U[:, :g.nn]
         g.tf = np.array([[k*(vb@ul[nb]-va@u[na]) for na, va, nb, vb, k in g.tl] for u, ul in zip(U, g.Um)]); return U      # tf = 나사마다 뚜껑이 몸통에 주는 힘 (경우, 나사, 3)
-    def stress(g, u, cells=None):      # 작은 칸마다 응력 (c, n^3, 6) MPa. 출력 재료만 (카본 0)
+    def stress(g, u, cells=None, dev=False):      # 작은 칸마다 응력 (c, n^3, 6) MPa. 출력 재료만 (카본 0). dev = GPU 에 둔 채로 (hot 이 그대로 받음)
+        if GPU and cells is None: import fea_gpu; S = fea_gpu.stress(g, u); return S if dev else S.cpu().numpy()
         cells = np.arange(len(g.ck)) if cells is None else cells; B = np.einsum('ab,sbi->sai', C.C0, _B(shp(g.sub)[1]*2/g.h)); return (np.einsum('sai,ci->csa', B, u[g.con[cells]].reshape(len(cells), 60), optimize=True)*g.E).astype(np.float32)
 def _B(d):
     B = np.zeros((len(d), 6, d.shape[1]*3)); x, y, z = d[..., 0], d[..., 1], d[..., 2]; B[:, 0, 0::3] = x; B[:, 1, 1::3] = y; B[:, 2, 2::3] = z; B[:, 3, 1::3] = z; B[:, 3, 2::3] = y; B[:, 4, 0::3] = z; B[:, 4, 2::3] = x; B[:, 5, 0::3] = y; B[:, 5, 1::3] = x; return B
 def hot(g, S, nL, excl=None, R=2., only=None, si=C.S_IN, sl=C.S_LAY):
     """겉벽 점에서 (층 안, 층 사이) 가장 센 곳. 값 = 반지름 R 안 평균 텐서 (모서리 특이점에 덜 흔들림), 꼭대기 = 한 점 값. excl = f(점) → 뺄 곳 (힘을 넣은 자리)."""
+    if GPU and os.environ.get('FEA_GPU_HOT', '1') == '1': import fea_gpu; return fea_gpu.hot(g, S, nL, excl, R, only, si, sl)
+    if not isinstance(S, np.ndarray): S = S.cpu().numpy()
     p = g.pts(); m = g.skin & (g.cov > .6)
     for fn, inv in ((excl, True), (only, False)):
         if fn is not None: i = np.where(m); m[i] = fn(p[i]) != inv
