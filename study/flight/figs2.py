@@ -13,4 +13,9 @@ f, ax = plt.subplots(1, 2, figsize=(7.6, 2.8), sharey=True); R = v['결과']; U 
 for s in CO:
     ax[0].plot(U, [fr(R[f'{s}, {u} km/h']['자리2m_기울기30_합격']) for u in U], 'o-' if s == '0도' else 's--', color=CO[s], label=EN[s]); z = b['결과'][s]['방향별']['90']['합격_잃음']; ax[1].plot([int(k) for k in z], [5*q[0] for q in z.values()], 'o-' if s == '0도' else 's--', color=CO[s], label=EN[s])
 ax[0].set_title('nose into wind (n = 50)\npass = within 2 m, tilt < 30 deg', fontsize=8); ax[1].set_title('heading fixed, wind from the side (n = 20)\npass also needs heading and motor margin', fontsize=8); ax[0].set_ylabel('runs that pass (%)'); ax[0].set_ylim(-3, 104); ax[1].legend(frameon=False, fontsize=7); [x.set_xlabel('mean wind at 6 m (km/h)') for x in ax]; f.tight_layout(); sv(f, 'r3_heading', b['meta']['공력']['sha'])
+rdc = lambda n: np.genfromtxt(gzip.open(H/f'results/{n}.csv.gz', 'rt'), delimiter=',', skip_header=1); D, D3 = rdc('landing_samples'), rdc('landing_samples_rough'); D3 = D3[D3[:, LD.ix['foot_peak_N']] > 0]; f, ax = plt.subplots(1, 4, figsize=(9.6, 2.7))
+for x, c, n in zip(ax, ('v_down', 'v_side', 'tilt_deg', 'foot_peak_N'), ('sink speed at touchdown (m/s)', 'side speed at touchdown (m/s)', 'tilt to ground (deg)', 'peak force on one foot (N)')):
+    for d, k, l in ((D, B, 'nominal sensors (6000)'), (D3, O, '3x velocity bias (1817 of 2000 landed)')): v = np.sort(d[:, LD.ix[c]]); x.plot(v, 100*(1-np.arange(len(v))/len(v)), color=k, label=l)
+    x.set_yscale('log'); x.set_ylim(.02, 100); x.set_xlabel(n)
+ax[0].axvline(1.4, color=GY, ls=':'); ax[0].set_ylabel('exceedance (%)'); ax[1].legend(frameon=False, fontsize=6, loc='upper right'); f.tight_layout(); sv(f, 'r3_landing', 'fad8ab204c')
 print('ok')
