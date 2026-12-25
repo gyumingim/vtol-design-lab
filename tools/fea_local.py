@@ -152,13 +152,14 @@ def wbend(h):
     for c, u in zip(cs, U): S = g.stress(u); SS[c] = S; R[c] = dict(스파곡률_1_m=round(ku[c]*1e3, 3), **Q.hot(g, S, (0, 1, 0), ex)); show(c, R[c])
     save('날개 뿌리 휨 (스파 따라)', h, R, dict(재료='PLA 벽 1줄, 층 = 날개 길이 방향')); page('wbend', g, h, SS, U, (0, 1, 0), C.S_IN, C.S_LAY)
 def nnls_(A, b): from_ = __import__('scipy.optimize', fromlist=['nnls']); return from_.nnls(A, b, maxiter=5000)[0]
+_wr = lambda k: (lambda v: '' if v is None else ':'.join(map(str, v)) if isinstance(v, tuple) else str(v))(__import__('make_v3').WROOT[k])      # 환경변수가 없으면 출력 설정과 같은 값
 def wside(h):
     """날개 1번 조각, 세 힘을 한꺼번에 (12-25 독립 검사): 스파 휨을 따라 휨 + 핀 힘 (비틀림) + 뿌리 판이 몸통 옆벽에 눌리는 힘과 클램프가 핀을 당기는 힘 (root_contact, fea_body 결과의 '뿌리 옆힘 N').
     바깥 끝 (y 193.5) = 다음 조각에 붙어 스파 기울기를 따라감. 벽 = 실제 두께 (1줄 0.42, 2줄 0.87, 바깥 스파 통 y > 124 는 1줄 + 채움 5 %), 층과 나란한 면 0.4 mm. 왼쪽 날개는 거울로 같은 격자에. 환경변수 WKEYS = fea_body 열쇠 (쉼표)."""
     import os; YE = float(os.environ.get('WYE', 193.5))      # 바깥 끝을 자르는 y (110 = 뿌리만 가볍게)
     import manifold3d as m3, fea_global as FG, root_contact as RC, fea_surf as SF; from scipy.interpolate import CubicHermiteSpline as CH; V, F = GE['wingR']; m = m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube([400, YE-40, 200]).translate([0, 40, 0]); q = max(m.decompose(), key=lambda t: t.volume()).to_mesh(); V, F = np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts); X, Z = p['sparX'], p['sparZ']; cx, cz = P['CP']['x'], P['CP']['z']; r1 = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); r2 = lambda x: np.hypot(x[:, 0]-cx, x[:, 2]-cz)
-    WS = [tuple(map(float, q_.split(':'))) for q_ in os.environ.get('WSOLID', '').split(',') if q_]; SOL = (lambda x: np.any([np.all([(x[:, i] > w_[2*i]) & (x[:, i] < w_[2*i+1]) for i in range(len(w_)//2)], 0) for w_ in WS], 0)) if WS else None; TOP = float(os.environ.get('WTOP', LAYT))      # 고침 견줌: WSOLID = 꽉 채울 상자 x0:x1:y0:y1[:z0:z1],... / WTOP = 뿌리 면 (인쇄 때 맨 위) 껍질 mm
-    WB = [tuple(map(float, q_.split(':'))) for q_ in os.environ.get('WWALL', '').split(',') if q_]      # 벽 줄 수를 바꿀 상자 x0:x1:y0:y1:줄수
+    WS = [tuple(map(float, q_.split(':'))) for q_ in os.environ.get('WSOLID', _wr('solid')).split(',') if q_]; SOL = (lambda x: np.any([np.all([(x[:, i] > w_[2*i]) & (x[:, i] < w_[2*i+1]) for i in range(len(w_)//2)], 0) for w_ in WS], 0)) if WS else None; TOP = float(os.environ.get('WTOP', _wr('top')))      # 고침 견줌: WSOLID = 꽉 채울 상자 x0:x1:y0:y1[:z0:z1],... / WTOP = 뿌리 면 (인쇄 때 맨 위) 껍질 mm
+    WB = [tuple(map(float, q_.split(':'))) for q_ in os.environ.get('WWALL', _wr('wall')).split(',') if q_]      # 벽 줄 수를 바꿀 상자 x0:x1:y0:y1:줄수
     def WLL(x):
         w = np.where(((r1(x) < 12) | (r2(x) < 7)) & (x[:, 1] < 124), 1.74, .84)
         for a, b_, c, d_, n in WB: w = np.where((x[:, 0] > a) & (x[:, 0] < b_) & (x[:, 1] > c) & (x[:, 1] < d_), np.maximum(w, (.42+.45*(n-1))/.5), w)

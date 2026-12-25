@@ -49,7 +49,7 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
                        ('뿌리 스파 채움', bx(SX-15, SX+15, 30, 82), fill(15)), ('핀 채움', bx(PX-11, PX+11, 30, 125), fill(15)),
                        ('뿌리 스파 껍질', cy(SX, SZ, 20.4, W1, 30, 124), SHELL), ('핀 껍질', cy(PX, PZ, 10.3, W1, 30, 125), SHELL),
                        ('커넥터 나사 껍질', ('screws',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5), SHELL),
-                       ('뿌리 겉면 안쪽 한 줄 더', ('skin', 225, 300, 40, 125, .95), SHELL), ('뿌리 면 꽉 채움', bx(235, 290, 40, 55.7), dict(SOL))]      # 12-25 옆힘 (fea_local wside, A3W2): 뿌리 판이 몸통 옆벽에 눌림. 겉벽은 안 끊고 속에 한 줄 (concentric)
+                       *([('뿌리 겉면 안쪽 한 줄 더', ('skin', *M.WROOT['wall'][:4], .5+.45*(M.WROOT['wall'][4]-1)), SHELL)] if M.WROOT['wall'] else []), *([('뿌리 면 꽉 채움', bx(*M.WROOT['solid']), dict(SOL))] if M.WROOT['solid'] else [])]      # 12-25 옆힘 (fea_local wside, A3W2): 뿌리 판이 몸통 옆벽에 눌림. 겉벽은 안 끊고 속에 한 줄 (concentric)
     if i == 2: return [('이음 띠 2-3', *full(c-10, c+5.7, 20)), ('블록 주머니 채움', bx(HX0-6, HX1+6, a-7.7, c+5.7), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, a-15.7, a+.3), SHELL),
                        ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL)]
     if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(HX0-6, HX1+6, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
@@ -66,7 +66,7 @@ def connpad(): a, b, y, c, d = M.CONNPAD; return [(f'커넥터 창 둘레 {n} (�
 def band23(k): J = M.BCUT[2]; a, b = (J-9 if k == 2 else J-.1), J+8.5; return [('이음 2-3 띠 (꽉 채움)', bx(a, b, -60, 60, -10, 120), w(3, 100))]      # 12-25: 안쪽 테·입술·맞댄 벽. 해석은 속이 찬 것으로 풀었는데 입술 (두께 1.45) 이 55 % 만 차 있었음
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)
     return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('이음고리 띠 (12-24, 껍질 3 mm 가 거의 속이 참: 고리 힘을 안·바깥 벽에 같이 넘김)', bx(M.BCUT[1]-.1, M.BCUT[1]+20, -60, 60, -10, 120), w(3)), ('뚜껑 띠 (12-24, 튀는 착지 15.6 g)', bx(M.BCUT[1]+20, 164, -60, 60, -10, 120), w(2)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]+wall3(2)+padmods(2)+solid23(2)+[(f'다리 나사 덩이·배 밑 바닥 {i+1} (벽 4줄 40 %)', bx(max(a, M.BCUT[1]), min(b, M.BCUT[2]+8), -60, 60, c, d), w(4, 40)) for i, (a, b, c, d) in enumerate(M.LEGBOX)]+band23(2)+connpad()+[('이음고리 1-2 겹친 자리 (꽉 채움)', bx(M.BCUT[1]-.1, M.BCUT[1]+M.RING12['b'], -60, 60, -10, 120), w(3, 100))]
-def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', SU2 if i == 1 else None, mods=(wingmods, i, s) if i < 4 or (i == 4 and s == '오른쪽') else None)
+def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', dict(SU2, top_shell_layers=str(max(2, round(M.WROOT['top']/.2)))) if i == 1 else None, mods=(wingmods, i, s) if i < 4 or (i == 4 and s == '오른쪽') else None)
 CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
 clampset = lambda s: [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
 HUB = lambda s: P(f'20_붐날개_허브_{s}', dict(w(4, 100), brim_width='5')); RINGS = [P('24_붐관_고리_'+n, dict(w(4, 100), brim_width='5')) for n in ('오른쪽_앞', '오른쪽_뒤', '왼쪽_앞', '왼쪽_뒤')]; BUSH = P('21_', w(4, 100))
