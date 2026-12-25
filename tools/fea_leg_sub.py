@@ -11,8 +11,15 @@ def spring(g, p, k, dirs=None):
     g.sp.append((np.asarray(p, float), np.broadcast_to(k, len(p)).astype(float), dirs)); return S0(g, p, k, dirs)
 def refill(g, f, name, keep=None): g.rf = (f, name, keep); return R0(g, f, name, keep)
 Q.Grid.__init__, Q.Grid.spring, Q.refill = init, spring, refill
-import fea_leg_reread_core as RR      # 저장 변위 읽기 + 읽는 법
-OUT = {}; FINE = {}; rst = RR.stress
+KC = os.environ.get('KC'); CASE = os.environ.get('CASE', '').split('|')      # KC = 몸통 바닥 누름 단단함 N/mm3: 주면 저장 변위 대신 다시 풂 (CASE 에 든 말이 있는 경우만, FR = front / rear)
+if KC:
+    class RR:
+        N = {}
+        def st(g): return [None, RR.N[id(g)]]
+    def rst(g, u, cells=None): g.tw = np.full(len(g.P), 2.5); RR.N[id(g)] = RR.N.get(id(g), 0)+(cells is None); return TR0(g, u, cells)
+else: import fea_leg_reread_core as RR; rst = RR.stress      # 저장 변위 읽기 + 읽는 법
+def tens(S, nL): T = np.empty(S.shape[:-1]+(3, 3)); [T.__setitem__((..., i, j), S[..., k]) or T.__setitem__((..., j, i), S[..., k]) for k, (i, j) in enumerate(C.VOI)]; e = np.linalg.eigvalsh(T); return e[..., 2], -e[..., 0], e[..., 2]      # 가장 큰 당김, 가장 큰 누름
+OUT = {}; FINE = {}
 def stress(g, u, cells=None):
     r = rst(g, u, cells); i = RR.st(g)[1]-1
     if KEYS is not None and i not in KEYS: return r
@@ -28,16 +35,25 @@ def stress(g, u, cells=None):
         for p, k, d in g.sp:
             q = np.all((p > bx[:, 0]) & (p < bx[:, 1]), 1)
             if q.any(): S0(f, p[q], k[q], None if d is None else np.asarray(d)[q])
-        with contextlib.redirect_stdout(io.StringIO()): P0(f); uf = SV0(f, f.fpoint(pt, ub*kw[:, None])[None])[0]; f.S.free()
+        ff = f.fpoint(pt, ub*kw[:, None])
+        if getattr(g, 'gapf', None): q = np.all((g.gapf[0] > bx[:, 0]) & (g.gapf[0] < bx[:, 1]), 1); ff = ff+f.fpoint(g.gapf[0][q], g.gapf[1][q])      # 몸통 바닥과의 처음 틈
+        with contextlib.redirect_stdout(io.StringIO()): P0(f); uf = SV0(f, ff[None])[0]; f.S.free()
         inn = lambda x: np.all((x > bx[:, 0]+(2.5*(bx[:, 0] > g.lo+3))) & (x < bx[:, 1]-(2.5*(bx[:, 1] < g.lo+g.D*g.h-3))), 1); nL = (0, 0, 1.) if abs(bx[1]).max() < 60 else (1., 0, 0); r = {}
         for lab, q, v in (('3 mm', g, u), (f'{HF} mm', f, uf)):
             r[lab] = {}
             for R in (1., 2.):
                 for fx in (True, False): r[lab][f'R{R:.0f}{"" if fx else " 그대로"}'] = {a: (w['MPa'], w['자리']) for a, w in FS.hot(q, v, nL, None, inn, R=R, FS=FS.field(q, v, None, fx)).items()}
-            print('   ', b, i, lab, r[lab], flush=True)
-        OUT[f'{b} | 단위힘 {i}'] = r; (C.WORK/'leg_sub.json').write_text(json.dumps(OUT, ensure_ascii=False, indent=1), encoding='utf8')
+            fs = FS.field(q, v, None, True); m0 = FS.meas; FS.meas = tens; w = FS.hot(q, v, nL, None, inn, R=1., FS=fs); FS.meas = m0; r[lab]['주응력'] = {n: (w[a]['MPa'], w[a]['자리'], w[a]['깊이']) for n, a in (('당김', '층 안'), ('누름', '층 사이')) if a in w}
+            band = lambda x: inn(x) & ~((x[:, 2] > -1.5) & (np.abs(x[:, 1]) > 34)); w = FS.hot(q, v, nL, None, band, R=1., FS=fs); r[lab]['윗면 끝띠 빼고'] = {a: (z['MPa'], z['자리']) for a, z in w.items()}
+            print('   ', b, i, lab, {k: z for k, z in r[lab].items() if k in ('R1', '주응력', '윗면 끝띠 빼고')}, flush=True)
+        OUT[f'{b} | 단위힘 {i}'] = r; (C.WORK/f"leg_sub{'_k'+KC if KC else ''}_{nm}.json").write_text(json.dumps(OUT, ensure_ascii=False, indent=1), encoding='utf8')
     return r
 def refill_part(f, F, name, keep):      # 상자 밖 재료가 있으니 부피 검사는 건너뜀
     try: R0(f, F, name, keep)
     except AssertionError: pass
-Q.Grid.stress = stress; f = str(pathlib.Path(__file__).with_name('fea_local.py')); sys.argv[0] = f; runpy.run_path(f, run_name='__main__')
+Q.Grid.stress = stress; f = pathlib.Path(__file__).with_name('fea_local.py')
+if KC:
+    t = f.read_text(encoding='utf8'); fr = os.environ.get('FR', 'front')
+    for a, b in ((" ((40, [0, 0, 1.])", f" (({KC}, [0, 0, 1.])"), ("0)*40*Wt[act]", f"0)*{KC}*Wt[act]"), ("cases = {**C.LAND, **C.REAL}; LG", f"cases = {{k: v for k, v in {{**C.LAND, **C.REAL}}.items() if any(q in k for q in {CASE!r})}}; LG"), ("(('front', '앞'), ('rear', '뒤'))", "(('front', '앞'),)" if fr == 'front' else "(('rear', '뒤'),)"), ("ckf.exists()", "False"), ("Pt, Wt = g.P[top], g.W[top];", "Pt, Wt = g.P[top], g.W[top]; GQ = np.load(C.WORK/'leg_gap.npz'); from scipy.interpolate import RegularGridInterpolator as RGI; GP0 = RGI((GQ['xs'], GQ['ys']), GQ['gap'], bounds_error=False, fill_value=None)(Pt[:, :2]);"), ("act = np.ones(len(Pt), bool);", "GP = GP0/sc; act = GP0 < .05;"), ("u = g.solve(f[None])[0];", f"g.gapf = (Pt[act], np.outer({KC}*GP[act]*Wt[act], [0, 0, 1.])); u = g.solve((f+g.fpoint(*g.gapf))[None])[0];"), ("new = uz > 0;", "new = uz > GP;"), ("cf = np.maximum(uz[act], 0)", "cf = np.maximum((uz-GP)[act], 0)"), ("pickle.dump(UN, open(ckf, 'wb'))", "None"), ("pickle.dump(LG, open(fl, 'wb'))", "None")): assert t.count(a) >= 1, a; t = t.replace(a, b)
+    f = f.with_name(f'_kc_{fr}.py'); f.write_text(t, encoding='utf8')
+f = str(f); sys.argv[0] = f; runpy.run_path(f, run_name='__main__')
