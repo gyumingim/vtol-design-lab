@@ -170,3 +170,30 @@ def hot(g, S, nL, excl, R, only, si, sl):
         t, k = v.topk(min(3000, len(v))); top = float(t[0]); k = k[::STEP]; Pk = P[k_[k].cpu().numpy()]; w = measure(AVG(g, S, M, Pk, R) if AVG else ball(g, S, M, Pk, R)[0], nL)[0 if nm == '층 안' else 1]; j = int(w.argmax()); wj = float(w[j]); q = .999*(len(v)-1); f = int(q); n = len(v)-f; z = v.topk(n)[0]; lo, hi = float(z[n-1]), float(z[max(n-2, 0)])
         o[nm] = dict(MPa=round(wj, 1), 안전율=round(lim/wj, 2), 자리=Pk[j].round(1).tolist(), 한점꼭대기MPa=round(top, 1), p999=round(lo+(hi-lo)*(q-f), 1))
     return o
+# ---- fea_surf.at (겉면 읽기에서 점마다 응력) 의 GPU 판. 같은 식, 칸 첫 마디 변위를 뺌
+def dshp(s):      # fea_grid.shp 의 dN (m, 20, 3)
+    import fea_grid as Q; nd = T(Q.ND); a = 1+s[:, None]*nd[None]; d = torch.empty((len(s), 20, 3), dtype=F8, device=DEV); c = a[:, :8]; p = c.prod(-1); t = (s[:, None]*nd[None, :8]).sum(-1)-2; e = a[:, 8:]; z = nd[8:] == 0; e1 = torch.where(z, 1., e); b = 1-(s[:, None]*z).sum(-1)**2
+    for q in range(3): r = [i for i in range(3) if i != q]; d[:, :8, q] = nd[:8, q]*(c[..., r].prod(-1)*t+p)/8; o = e1[..., r].prod(-1); d[:, 8:, q] = torch.where(z[:, q], -2*s[:, q, None]*o/4, b*nd[8:, q]*o/4)
+    return d
+def at(g, u, p):
+    if getattr(g, '_gu', (None,))[0] is not u: g._gu = (u, T(np.asarray(u)))      # 변위장은 경우마다 한 번만 올림
+    U = g._gu[1]; C0 = T(C.C0)*g.E; o = np.empty((len(p), 6), np.float32)
+    for a in range(0, len(p), 100000):
+        i, s = g.locate(p[a:a+100000]); d = dshp(T(s))*2/g.h; q = U[T(g.con[i].astype(np.int64))].to(F8); q = q-q[:, :1]; G = torch.einsum('mni,mnj->mij', d, q)      # G[i, j] = d u_j / d x_i
+        e = torch.stack([G[:, 0, 0], G[:, 1, 1], G[:, 2, 2], G[:, 1, 2]+G[:, 2, 1], G[:, 0, 2]+G[:, 2, 0], G[:, 0, 1]+G[:, 1, 0]], 1); o[a:a+100000] = (e@C0.T).to(F4).cpu().numpy()
+    return o
+class Near:      # 가장 가까운 점 찾기 (cKDTree.query 의 GPU 판): r 상자마다 점을 모아 두고 둘레 27 상자를 모두 견줌. 한도 r 안에서만 정확
+    def __init__(s, P, r): s.r = r; s.P = P = T(P, F8); s.lo = P.min(0).values-r*1.01; c = torch.floor((P-s.lo)/r).long(); s.D = c.max(0).values+2; k = (c[:, 0]*s.D[1]+c[:, 1])*s.D[2]+c[:, 2]; k, s.o = torch.sort(k); M = int(s.D.prod()); s.st = torch.zeros(M+1, dtype=torch.long, device=DEV); s.st[1:] = torch.cumsum(torch.bincount(k, minlength=M), 0); s.Q = P[s.o]; a = torch.arange(-1, 2, device=DEV); s.O = torch.stack(torch.meshgrid(a, a, a, indexing='ij'), -1).view(-1, 3)
+    def __call__(s, q, st=150000):      # q (m, 3) -> 거리 (없으면 inf), 점 번호
+        d_, i_ = [], []
+        for a in range(0, len(q), st):
+            x = q[a:a+st]; m = len(x); c = torch.floor((x-s.lo)/s.r).long()[:, None]+s.O; ok = ((c >= 0) & (c < s.D)).all(-1); k = torch.where(ok, (c[..., 0]*s.D[1]+c[..., 1])*s.D[2]+c[..., 2], 0); b = s.st[k]; n = torch.where(ok, s.st[k+1]-b, 0).view(-1); w = torch.repeat_interleave(n); j = b.view(-1)[w]+torch.arange(len(w), device=DEV)-(torch.cumsum(n, 0)-n)[w]; w //= 27
+            d = (x[w]-s.Q[j]).pow(2).sum(1); mn = torch.full((m,), float('inf'), dtype=F8, device=DEV).scatter_reduce_(0, w, d, 'amin'); h = d == mn[w]; i = torch.zeros(m, dtype=torch.long, device=DEV); i[w[h]] = s.o[j[h]]; mn = mn.sqrt(); mn[mn >= s.r] = float('inf'); d_.append(mn); i_.append(i)
+        return torch.cat(d_), torch.cat(i_)
+def thick(g, cap=6.):      # fea_surf.thick 과 같은 답. 가까운 깊이부터 보고 찾은 점은 뺌 (원래도 가장 얕은 답이 남음)
+    if getattr(g, 'T_', None) is None:
+        tr = Near(g.P, .7); P, N = tr.P, T(g.N, F8); t = torch.full((len(P),), cap, dtype=F8, device=DEV); live = torch.arange(len(P), device=DEV)
+        for d in np.arange(.3, cap+.01, .15):
+            p, n = P[live], N[live]; dd, i = tr(p-n*d); z = ((p-P[i])*n).sum(1); k = torch.isfinite(dd) & ((N[i]*n).sum(1) < -.6) & ((z-d).abs() < .15); t[live[k]] = z[k]; live = live[~k]
+        g.T_ = t.cpu().numpy(); del tr, P, N, t, live; torch.cuda.empty_cache()
+    return g.T_

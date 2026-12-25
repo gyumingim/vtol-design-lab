@@ -77,7 +77,7 @@ class Grid:
     def spring(g, p, k, dirs=None):      # 점마다 바닥 스프링 k N/mm (dirs 있으면 그 방향만)
         i, s = g.locate(p); N = shp(s)[0]; k = np.broadcast_to(k, len(p)).astype(float); D = np.eye(3)[None]*k[:, None, None] if dirs is None else np.einsum('n,ni,nj->nij', k, dirs, dirs); g.extra.append((i, N, D))
     def solve_setup(g, void=2e-5, raw=False):
-        if GPU and not raw: import fea_gpu; g.S = fea_gpu.Solver(g, void); print(f'  GPU 준비 {3*g.S.nn} 자유도, {g.S.setup_s:.0f}s {g.S.t}, 거친 상자 {g.S.box:.0f} mm x {g.S.na}', flush=True); return g
+        if GPU and not raw: import sys, fea_gpu; [setattr(sys.modules['fea_surf'], k_, getattr(fea_gpu, k_)) for k_ in ('at', 'thick') if 'fea_surf' in sys.modules]; g.S = fea_gpu.Solver(g, void); print(f'  GPU 준비 {3*g.S.nn} 자유도, {g.S.setup_s:.0f}s {g.S.t}, 거친 상자 {g.S.box:.0f} mm x {g.S.na}', flush=True); return g
         t0 = time.time(); iu = np.triu_indices(60); B0 = g.base(C.C0); Ke = np.concatenate([(g.Ee[a:a+4000].astype(float)+void*g.E)@B0 for a in range(0, len(g.Ee), 4000)])
         for m, tb in enumerate(g.tubes):
             c = np.where((g.tb == m+1).any(1))[0]; Ke[c] += (g.tb[c] == m+1).astype(float)@g.base(C.cf(tb[0]))
