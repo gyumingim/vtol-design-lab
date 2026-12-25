@@ -19,8 +19,9 @@ def rod(B, pa, pb, wa, wb):      # 막대 + 양 끝 꺾은 다리. wa, wb = (다
 def run_one(ok, R, nm, B, fixed, surf, cover, hard, p0, p1, wB, wire, step=1.0):
     """fixed = 고정판/날개, surf = 조종면 (자리 좌표, 중립), hard = 관·봉들, p0 p1 = 힌지 축, wB = 막대 다리가 혼을 지난 끝 w, wire = 서보 선."""
     sv = S.servo_solid(B); lim = B['throw']; uH, vH = p0[0], p0[1]; ws = S.wrod(B); k = (ws-p0[2])/(p1[2]-p0[2]); uH, vH = p0[0]+k*(p1[0]-p0[0]), p0[1]+k*(p1[1]-p0[1])
-    wA = S.wtop(B)+B['S']['arm'][0]-S.KEEP[1]-.2; st = M.add(fixed, cover)
-    ok(f'{nm} 서보 ({B["S"]["name"]}) 진짜 모양 ↔ 판·뚜껑 겹침 0', vol(sv, st) < E, f'{vol(sv, st):.4f} mm3, 뚜껑까지 {sv.min_gap(cover, 3):.2f}, 판까지 {sv.min_gap(fixed, 3):.2f} mm')
+    wA = S.wtop(B)+B['S']['arm'][0]-S.KEEP[1]-.2; st = M.add(fixed, cover); rb, rc = S.ribs(B); fs, cs = fixed-rb, cover-rc; ss = M.add(fs, cs)      # fs, cs = 뭉개지는 갈비를 뺀 것 (서보와 견줄 때만)
+    ok(f'{nm} 서보 ({B["S"]["name"]}) 진짜 모양 ↔ 판·뚜껑 겹침 0', vol(sv, ss) < E, f'{vol(sv, ss):.4f} mm3, 갈비 뺀 뚜껑까지 {sv.min_gap(cs, 3):.2f}, 판까지 {sv.min_gap(fs, 3):.2f} mm')
+    pu, pv = B['S']['crush']; ok(f'{nm} 뭉개지는 갈비가 서보를 앞뒤로 묾', vol(sv, rb) > .2 and pu > S.TOL['u'], f"가장 큰 서보에서 한쪽 {pu-S.TOL['u']:.2f} mm 눌림, 길이가 {2*(pu-S.TOL['u']):.1f} 짧은 서보까지 놀음 0")
     ok(f'{nm} 서보·선 ↔ 관·봉 겹침 0', vol(M.add(sv, wire), hard) < E, f'관까지 {sv.min_gap(hard, 9):.2f} mm'); ok(f'{nm} 선이 서보에서 플러그까지 (판·뚜껑 겹침 0)', vol(wire, st) < E, f'{vol(wire, st):.4f}')
     ok(f'{nm} 뚜껑 ↔ 판 겹침 0', vol(cover, fixed) < E, f'{vol(cover, fixed):.4f}')
     T = []; worst = dict(면_고정=0., 팔=0., 막대=0., 면_봉=0.); gap = dict(면_고정=9., 팔=9., 막대=9., 면_봉=9.)
@@ -28,12 +29,12 @@ def run_one(ok, R, nm, B, fixed, surf, cover, hard, p0, p1, wB, wire, step=1.0):
         th, a, b, ratio, L = link(B, uH, vH, d); sf = rot(surf, d, p0, p1); ar = S.arm_solid(B, th); rd = rod(B, a, b, wA+S.ROD_D/2, wB+S.ROD_D/2)+keeper(B, a); allst = M.add(st, sv, hard, wire); T.append((float(d), round(float(th), 2), round(float(ratio), 3)))
         for key, q, o in (('면_고정', sf, M.add(st, sv)), ('팔', ar, M.add(st, hard, wire, sf)), ('막대', rd, M.add(allst, sf)), ('면_봉', sf, hard)): worst[key] = max(worst[key], vol(q, o)); gap[key] = min(gap[key], q.min_gap(o, 9) if int(round(d)) % 5 == 0 else 9.)
     ok(f'{nm} ±{lim:.0f}도 (1도씩) 조종면 ↔ 판·뚜껑·서보 겹침 0, 틈 0.4 넘음', worst['면_고정'] < E and gap['면_고정'] > .4, f"{worst['면_고정']:.4f} mm3, 가장 가까운 틈 {gap['면_고정']:.2f}"); ok(f'{nm} ±{lim:.0f}도 조종면 ↔ 힌지 봉·관 겹침 0 (봉 구멍 놂)', worst['면_봉'] < E, f"{worst['면_봉']:.4f} mm3, 틈 {gap['면_봉']:.2f}")
-    ok(f'{nm} ±{lim:.0f}도 팔 ↔ 모두 겹침 0', worst['팔'] < E, f"{worst['팔']:.4f} mm3, 틈 {gap['팔']:.2f}"); ok(f'{nm} ±{lim:.0f}도 막대 ↔ 모두 겹침 0 (혼·팔 구멍 놂 0.1)', worst['막대'] < E, f"{worst['막대']:.4f} mm3, 틈 {gap['막대']:.2f}")
+    ok(f'{nm} ±{lim:.0f}도 팔 ↔ 모두 겹침 0', worst['팔'] < E, f"{worst['팔']:.4f} mm3, 틈 {gap['팔']:.2f}"); ok(f'{nm} ±{lim:.0f}도 막대 ↔ 모두 겹침 0 (혼·팔 구멍 놂 0.05)', worst['막대'] < E, f"{worst['막대']:.4f} mm3, 틈 {gap['막대']:.2f}")
     am = max(abs(t[1]) for t in T); ok(f'{nm} 팔 각이 서보 ±60도 안 (55 아래)', am < 55, f'최대 {am:.1f}도, 막대 길이 (구멍 ~ 구멍) {L:.1f} mm'); R[nm+' 링크'] = dict(막대_mm=round(float(L), 1), 각도표=[t for t in T if abs(t[0]) % 10 == 0], 틈={k_: round(float(v), 2) for k_, v in gap.items()})
     # 넣고 빼기: 뚜껑을 떼고 서보 + 팔 (중립) 을 밑면 쪽으로 곧게 40 mm
-    q = [vol(M.add(sv, S.arm_solid(B)).translate([0, x, 0]), M.add(fixed, surf, hard)) for x in np.arange(0, 40.1, .5)]; ok(f'{nm} 서보 + 팔 넣고 빼기 (뚜껑만 떼고, 0.5 씩 40 mm)', max(q) < E, f'최대 {max(q):.4f}')
-    rd = rod(B, *link(B, uH, vH, 0)[1:3], wA+S.ROD_D/2, wB+S.ROD_D/2); ln = B['S']['arm'][1]+S.KEEP[1]+3; q = [vol(rd.translate([0, 0, x]), M.add(fixed, surf, sv, cover, S.arm_solid(B))) for x in np.arange(0, 20.1, .5)]; ok(f'{nm} 막대 끼우고 빼기 (다 조립한 채, 멈춤 튜브만 빼고 w + 쪽으로 곧게)', max(q) < E, f'최대 {max(q):.4f}')
-    q = [vol(cover.translate([0, x, 0]), M.add(fixed, surf, sv, S.arm_solid(B))) for x in np.arange(0, 20.1, .5)]; ok(f'{nm} 뚜껑 떼고 붙이기 (막대만 뺀 채)', max(q) < E, f'최대 {max(q):.4f}')
+    q = [vol(M.add(sv, S.arm_solid(B)).translate([0, x, 0]), M.add(fs, surf, hard)) for x in np.arange(0, 40.1, .5)]; ok(f'{nm} 서보 + 팔 넣고 빼기 (뚜껑만 떼고, 0.5 씩 40 mm)', max(q) < E, f'최대 {max(q):.4f}')
+    rd = rod(B, *link(B, uH, vH, 0)[1:3], wA+S.ROD_D/2, wB+S.ROD_D/2); ln = B['S']['arm'][1]+S.KEEP[1]+3; q = [vol(rd.translate([0, 0, x]), M.add(fixed, surf, cover, S.arm_solid(B))+sv) for x in np.arange(0, 20.1, .5)]; ok(f'{nm} 막대 끼우고 빼기 (다 조립한 채, 멈춤 튜브만 빼고 w + 쪽으로 곧게)', max(q) < E, f'최대 {max(q):.4f}')
+    q = [vol(cs.translate([0, x, 0]), M.add(fixed, surf, sv, S.arm_solid(B))) for x in np.arange(0, 20.1, .5)]; ok(f'{nm} 뚜껑 떼고 붙이기 (막대만 뺀 채)', max(q) < E, f'최대 {max(q):.4f}')
     for w_ in (-1, 1): ok(f'{nm} 서보가 판 길이 방향으로 안 빠짐 (귀 홈, {w_:+d} mm)', vol(sv.translate([0, 0, w_]), fixed) > .5, '걸림')
     for u_ in (-1, 1): ok(f'{nm} 서보가 앞뒤로 안 밀림 ({u_:+d} mm)', vol(sv.translate([u_, 0, 0]), fixed) > .5, '걸림')
     ok(f'{nm} 뚜껑이 서보를 누름 (0.3 mm 밖으로 못 나감)', vol(sv.translate([0, .3, 0]), cover) > 5, f'닿는 넓이 약 {vol(sv.translate([0, .3, 0]), cover)/.28:.0f} mm2')
@@ -72,11 +73,32 @@ def wing(ok, R, d=None):
             for i, (y0, y1) in ((4, ys[:2]), (5, ys[1:])): ref = m_(raw ^ M.box(0, 600, y0, y1, -50, 200)); q.append(m_(fit(stl(d, f'02_날개조각_{n}_{i}of5_세움_x0.75.stl', ax[0] if i == 4 else ax[1]), ref)))
             W = M.add(*q); A = M.add(*[m_(fit(stl(d, f'03_에일러론조각_{n}_{k}_세움_x0.75.stl', ax[0]), m_(a))) for k, a in zip(('안쪽', '바깥쪽'), A0)]); cov = m_(fit(stl(d, f'43_에일러론서보_뚜껑_{n}_PLA100.stl', M.UP_C), m_(cov0)))
         ok(f'에일러론 {n} CA 경첩 {len(S.HINGE["y"])}개 ↔ 날개·에일러론 홈 겹침 0, 스파·맞춤 봉 겹침 0', vol(hw, W) < E and vol(ha, A) < E and vol(hw+ha, spar) < E, f'{vol(hw, W):.4f} / {vol(ha, A):.4f}')
-        w = S.wrod(B); y0, y1 = 560., 960.; P = [(S.axis(y)[0], -S.axis(y)[1], y) for y in (y0, y1)]; zs, xs = M.W_SIG[1], M.W_SIG[0]; e = B['dir']; ub = B['u0']+e*3
-        wire = wire_solid([(xs+1.5, -zs, 545.), (xs+1.5, -zs, 574.), ((xs+ub)/2, B['v0'], 578.), (ub, B['v0'], B['wb']-1.8)], 3.0)
+        w = S.wrod(B); y0, y1 = 560., 960.; up = M.add(*[S.arm_solid(B, t).translate([0, 0, q]) for t in (-27, 0, 27) for q in (-1., 1.5)])      # 팔 높이가 서보마다 다름
+        P = [(S.axis(y)[0], -S.axis(y)[1], y) for y in (y0, y1)]; zs, xs = M.W_SIG[1], M.W_SIG[0]; e = B['dir']; ub = B['u0']+e*3
+        wire = wire_solid([(xs, -zs, 545.), (xs, -zs, 570.), (246., B['v0']+3.5, 575.), (258., B['v0']+3.5, 576.), (267.5, B['v0'], 579.), (267.5, B['v0'], B['wb']+1.5)], 3.0)-S.servo_solid(B)
+        q = vol(up, M.add(W.transform(L), cov.transform(L))); ok(f'에일러론 {n} 팔이 1 mm 낮거나 1.5 mm 높아도 (±27도) 판·뚜껑 겹침 0', q < E, f'{q:.4f}')
+        if s > 0:
+            path = plug_path(W.transform(L)+(M.box(200, 280, -90, -40, 530, 560)-S.wcyl(xs, -zs, 520, 561, 9.)), xs, -zs); ok('에일러론 서보 플러그 (7.6 x 2.6 x 14) 가 신호 길 → 칸 → 밖으로 돌아 나옴', path is not None, '길 찾기: '+str(path))
         run_one(ok, R, f'에일러론 {n}', B, W.transform(L), A.transform(L), cov.transform(L), spar.transform(L), P[0], P[1], S.wrod(B)-ROD_LEG(B, -1), wire, 1.0)
         if s > 0: import pitot as PI; pc = PI.cuts(raw); ok('에일러론 서보 칸 ↔ 피토 칸·선 길 겹침 0 (오른쪽)', vol(cut, pc) < E, f'틈 {cut.min_gap(pc, 60):.1f} mm')
     b = A0[0].bounding_box(); torque(ok, R, '에일러론', B, 350.6-P[0][0], 417., 15.7, '9 g 급 (SG90 1.6 kgf·cm 4.8 V, 흔한 값), 상표 모름, 산 것으로 다시', P[0][0], -S.axis(S.wrod(B))[1])
+def plug_path(ob, u0, v0, dims=(7.6, 2.6, 14.0)):
+    """플러그를 1 mm / 10도 걸음으로 옮기고 돌려 밖 (밑면) 까지 가는 길을 찾음 (겹침 0.2 mm3 아래, 밖에 가까운 쪽부터). 되면 걸음 수. 신호 길 속 선은 아직 당길 수 있다고 봄."""
+    import heapq; base = m3.Manifold.cube(dims, True); C = {}; st = (0, 0, 0, 0, 0); ob = ob ^ M.box(u0-14, u0+24, v0-10, v0+22, 540, 604)
+    def free(q):
+        if q not in C: C[q] = (base.rotate([0, 0, 15.*q[4]]).rotate([10.*q[3], 0, 0]).translate([u0+q[0], v0+q[1], 553+q[2]]) ^ ob).volume() < .2
+        return C[q]
+    if not free(st): return None
+    Q = [(0, 0, st)]; D = {st: 0}
+    while Q and len(C) < 60000:
+        q = heapq.heappop(Q)[2]
+        if q[1] >= 19: return D[q]
+        for i in range(5):
+            for d in (1, -1):
+                t = list(q); t[i] += d; t = tuple(t)
+                if t in D or not -8 <= t[0] <= 18 or t[1] < -7 or not 0 <= t[2] <= 34 or abs(t[3]) > 9 or abs(t[4]) > 6: continue
+                if free(t): D[t] = D[q]+1; heapq.heappush(Q, (-3*t[1]-abs(t[3])-min(t[2], 22), len(D), t))
+    return None
 def torque(ok, R, nm, B, c, L, Ts, src, uH, vH, cont=None):
     lim = B['throw']; H = hinge_moment(.012, c/1e3, L/1e3, lim, Ts); H10 = hinge_moment(.012, c/1e3, L/1e3, 10, Ts); r = link(B, uH, vH, lim)[3]; r1 = link(B, uH, vH, 10)[3]; need = H*1/(1/r) if 0 else H/r
     o = dict(힌지모멘트_최대각_Ncm=round(H, 1), 서보에서_Ncm=round(need, 1), 서보힘=src, 안전율=round(Ts/need, 2), 열도_서보에서_Ncm=round(H10/r1, 1), 연속허용_Ncm=cont, 가정='88 km/h, Ch = 0.012/도 + 0.06, 마찰·막대 기울기 빼고. 추정'); R[nm+' 힌지 힘'] = o; ok(f'{nm} 서보 힘 ÷ 필요한 힘 (88 km/h, 끝까지) 1.5 넘음', Ts/need > 1.5, f"필요 {need:.1f} N·cm, 안전율 {Ts/need:.2f} (추정)")
