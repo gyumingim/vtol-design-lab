@@ -8,7 +8,7 @@ plt.rcParams['font.family'] = 'Malgun Gothic'; plt.rcParams['axes.unicode_minus'
 V3 = pathlib.Path(sys.argv[1]); O = pathlib.Path(sys.argv[2]); O.mkdir(exist_ok=True); p = v3_params.read()
 one = lambda g: trimesh.load(next(V3.glob(g)))
 w = one('02_날개_오른쪽*'); b0 = one('20_*오른쪽*'); X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']; E = p['sparEnd']; DD = make_v3.design(p); WY = DD['wireY']; SY0 = WY['sig'][0]-make_v3.SIG_END[0]   # 12-19: 붐·스파 끝·전선 자리는 계산
-HB = make_v3.HUB; b = trimesh.Trimesh(b0.vertices[:, [1, 2, 0]], b0.faces, process=False); b.apply_translation([make_v3.hub_x()[2]-b.bounds[0][0], Y-HB['yin']-b.bounds[0][1], BZ-HB['pad']-b.bounds[0][2]])      # 12-19 허브
+HB = make_v3.HUB; b = trimesh.Trimesh(b0.vertices[:, [1, 2, 0]], b0.faces, process=False); b.apply_translation([make_v3.hub_x()[2]-b.bounds[0][0], Y-HB['yin']+make_v3.HUB_END[0]-b.bounds[0][1], BZ-HB['pad']-b.bounds[0][2]])      # 12-19 허브
 def cut(ax, m, ax_i, at, c, i, j):
     from matplotlib.path import Path; from matplotlib.patches import PathPatch
     n = [0, 0, 0]; n[ax_i] = 1; o = [0, 0, 0]; o[ax_i] = at; s = m.section(plane_origin=o, plane_normal=n); V = []; C = []

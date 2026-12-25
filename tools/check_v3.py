@@ -41,7 +41,7 @@ a, b = mv(wt), mv(trimesh.Trimesh(lt.vertices*[1, -1, 1], lt.faces, process=Fals
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']; E = p['sparEnd']; oa, ob = np.array([X, p['oA'][1], Z]), np.array([X, p['oB'][1], Z])   # 바깥 관 = 안쪽 관과 한 줄 (v3)
 assert p['dih'] == 0; R['페이지 바깥 관 축과 차이'] = [float(np.hypot(*(np.array(p[k])[[0, 2]]-[X, Z]))) for k in ('oA', 'oB')]; print('페이지 바깥 관 축과 차이', R['페이지 바깥 관 축과 차이'])
 HB_ = make_v3.HUB; hxa, hxb, hx0, hx1 = make_v3.hub_x(); bt = ld(one(V3, '20_*오른쪽*')); v = bt.vertices[:, [1, 2, 0]]; bt = trimesh.Trimesh(v, bt.faces, process=False)
-bt.apply_translation([hx0-bt.bounds[0][0], Y-HB_['yin']-bt.bounds[0][1], BZ-HB_['pad']-bt.bounds[0][2]]); bl = man(bt)
+bt.apply_translation([hx0-bt.bounds[0][0], Y-HB_['yin']+make_v3.HUB_END[0]-bt.bounds[0][1], BZ-HB_['pad']-bt.bounds[0][2]]); bl = man(bt)
 tubes = {'안쪽 스파 Ø20': cyl((X, 0, Z), (X, E, Z), p['sparD']), '바깥 스파 Ø14': cyl(oa, ob, p['oSparD']), '핀 Ø10': cyl((C['x'], C['y0'], C['z']), (C['x'], C['y0']+C['L'], C['z']), C['d']),
          '붐 Ø25': cyl((p['boomX0'], Y, BZ), (hxa, Y, BZ), p['boomD'])+cyl((hxb, Y, BZ), (p['boomX1'], Y, BZ), p['boomD'])}      # 12-19: 앞·뒤 관 2개
 u = (ob-oa)/np.linalg.norm(ob-oa)
