@@ -3,7 +3,7 @@
 import fea_core as C, fea_global as F, legs2 as L, numpy as np, json, pickle, datetime, math, os, sys
 SNP = 'snap_표본.pkl' if os.environ.get('SNAP') == '표본' else 'snap.pkl'; SECX = (80., 311.6, 361.); SXA = (-29., 21., 61., 80., 151., 201., 236., 267., 311.6, 361., 421.); CS = {}
 for d, w in (((-1, 0), '앞으로 미끄러짐'), ((1, 0), '뒤로 미끄러짐'), ((0, -1), '옆으로 미끄러짐')):
-    CS[f'순간 5 km/h 마찰 0.7 {w}'] = (d, 3., .7); CS[f'참고 순간 5 km/h 마찰 0.7 {w} 0.18 m/s'] = (d, .18, .7)
+    CS[f'순간 5 km/h 마찰 0.7 {w}'] = (d, 3., .7); CS.update({f'참고 순간 5 km/h 마찰 0.7 {w} {q} m/s': (d, q, .7) for q in (.18, .5)})
 def at(E, el, X, x, Q_=(4, 5)):      # 몸통 단면 휨 (My, Mz) N m
     for (a, b, *_, nm), e in zip(el, E):
         if nm == '몸통 껍질' and X[a][0] <= x < X[b][0]: t = (x-X[a][0])/(X[b][0]-X[a][0]); return np.array([(e[0][q]*(1-t)+e[1][q]*t)/1e3 for q in Q_])
@@ -48,10 +48,11 @@ def bodycases(D, f, BD):      # fea_body 에 경우로 넣기: 마디마다 다�
     d = pickle.load(open(C.WORK/SNP, 'rb')); M = d['M']; G0 = C.G0; N = []; seen = {}; dm, MI = C.cKDTree(f.X).query(f.X*[1, -1, 1]); assert dm.max() < 13.1 and len(set(MI)) == len(MI)
     for nm, c in d['O'].items():
         M = d['Mp'] if c.get('짐') else d['M']; sm = '표본' in nm
-        if '참고' in nm and '옆' in nm: continue      # 옆 끌림이 되튄 뒤 반대로 바뀐 순간 = 다리 풀이가 없음
+        if sm and os.environ.get('SNAP1', '') not in nm: continue
         for x, s in c['몸통'].items():
             if any(n0 == nm and abs(t-s['t']) < 1.5e-3 for n0, t in seen.items()) or (x in (80., '비틀림') and '옆' not in nm): continue      # 표본은 x 가 글자
             seen[nm] = s['t']; k = f'{nm} @{x}' if isinstance(x, str) else f'{nm} @x{x:.0f}'; ac, us = s['acc'], s['u'].reshape(-1, 6)
+            if '옆' in nm and s['fr'].reshape(4, 2)[:, 1].sum() > 0: mm_ = np.array([1, -1, 1, -1, 1, -1.]); s = dict(s, F=s['F'].reshape(2, 2)[:, ::-1].ravel(), fr=s['fr'].reshape(2, 2, 2)[:, ::-1]*[1, -1]); ac, us = [q[MI]*mm_ for q in (ac, us)]      # 되튀어 끌림이 반대로 바뀐 순간: 좌우 거울로 뒤집음
             if '옆' not in nm and not sm: ac, us = [(q+q[MI]*np.array([1, -1, 1, -1, 1, -1.]))/2 for q in (ac, us)]      # 앞뒤 경우: 자기와 거울상의 평균 (좌우 발이 번갈아 튀는 몫을 뺌, 둘 다 평형이라 평균도 평형)
             us = us.reshape(-1); tab = {}
             for kk, r, m in M: i = f.key[kk]; tab[tuple(np.round(r, 3))] = -(ac[i, :3]+np.cross(ac[i, 3:], np.array(r)-f.X[i])+[0, 0, G0])
