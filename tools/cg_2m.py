@@ -68,12 +68,14 @@ def new(a, d, W, cfg):
         for k, v in J['바뀐것'].items():
             for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
         for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src=v['src']))
+    SC = M.SPAR_CORE; a.append(dict(n=f"날개 안쪽 스파 속 심관 Ø14/{SC['d']:.0f} × {SC['L']:.0f} mm", m=round(np.pi/4*(SC['D']**2-SC['d']**2)*SC['L']*1.55e-3, 1), x=246., src='계산 (1.55 g/cm3)')); a.append(dict(n='날개 안쪽 스파 속 심관 접착 (에폭시)', m=2.0, x=246., src='추정'))      # 12-25
     import nose_mount as NM      # 12-24 앞 모터 실물 길이 43 mm (예전 32 가정) + 어댑터·코 고리
     rep(a, '^출력 코 모터 받침 플러그', m=NM.PLUG_G); rep(a, '^앞 모터', x=NM.XMOT-N, src='제조사 표 218 g, 자리 = 통 가운데'); rep(a, '^앞 프롭', x=NM.XPROP-N); rep(a, '^스피너', x=NM.XSPIN-N)
     for n, (m, x, s) in NM.MASS.items(): a.append(dict(n=n, m=m, x=x-N, src=s))
     import legs2 as L2      # 12-24 다리 아치 (레일 없앰), 타공판 채움 50 %
     a = [q for q in a if not q['n'].startswith('출력 다리 레일')]; rep(a, '^출력 타공판', n='출력 타공판 (벽 4·50 %)', m=L2.GR['06']); a = [q for q in a if not re.match('^출력 다리 (앞|뒤)', q['n'])]+[dict(n=n, m=round(g, 1), x=x-N, src='3mf 순무게 + 추정 (legs2.items)') for n, g, x, _ in L2.items()]      # 12-24 밤 카본 ⊓ 틀 + 서스펜션
-    for k, m, x in (('출력 몸통 1 ', 67.5, 75.9), ('출력 몸통 2', 245.5, 260.7), ('출력 몸통 3', 106.4, 452.4), ('출력 몸통 이음고리 1-2', 12.5, 140.8), ('출력 붐 허브', 324.1, None), ('출력 뒤 뚜껑', 45.4, None), ('출력 배터리 끈 다리', 13.6, None)): rep(a, '^'+re.escape(k), m=m, **({} if x is None else dict(x=x)))      # 12-24 밤: 마지막 3mf 순무게와 새 조각 자리 (겉면 무게중심, 코끝 0) 를 바로. 이음 2-3 맞춤 봉 1.2 g 은 몸통 2·3 에 나눠 넣음
+    b2 = json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['raw']['01_몸통조각_2of4_가운데_세움_x0.75']; B2 = (round(b2, 1), round((245.5*260.7+(b2-245.5)*305)/b2, 1))      # 12-25 순무게는 마지막 3mf 에서. 늘어난 몫의 자리 = 넓힌 3줄 벽·테 가운데 (코끝에서 약 305, 어림)
+    for k, m, x in (('출력 몸통 1 ', 67.5, 75.9), ('출력 몸통 2', *B2), ('출력 몸통 3', 106.4, 452.4), ('출력 몸통 이음고리 1-2', 12.5, 140.8), ('출력 붐 허브', 324.1, None), ('출력 뒤 뚜껑', 45.4, None), ('출력 배터리 끈 다리', 13.6, None)): rep(a, '^'+re.escape(k), m=m, **({} if x is None else dict(x=x)))      # 12-24 밤: 마지막 3mf 순무게와 새 조각 자리 (겉면 무게중심, 코끝 0) 를 바로. 이음 2-3 맞춤 봉 1.2 g 은 몸통 2·3 에 나눠 넣음
     T = dict(M.TRIM, x=cfg.get('batx', M.TRIM['x'])); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} (157×44×43)", m=T['g'], x=T['x']+T['L']/2-N, src='판매처 값 710 g (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
     rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
     return a
