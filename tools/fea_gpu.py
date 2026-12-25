@@ -74,7 +74,7 @@ class Solver:
                     nb = p.t[k0+int((o[0]*p.D[1]+o[1])*p.D[2]+o[2])]; r = torch.nonzero(nb >= 0)[:, 0]; nb = nb[r]+o0; v = s.kt[nb][:, tri if s.pack else ful].to(F8); j = sm[nb]; h = torch.nonzero(j >= 0)[:, 0]
                     if len(h): v[h] += s.ks[j[h]][:, tri]
                     A[r[:, None], to[None]] += v
-                q = A.view(-1, 60, 60); d = q.diagonal(dim1=1, dim2=2).clone().pow(-.5); q = q*d[:, :, None]*d[:, None]; l, info = torch.linalg.cholesky_ex(q+3e-7*e); assert not info.any(), '칸 역행렬'; W = d*w[c[o0+a:o0+a+2048]].repeat_interleave(3, 1); q = (torch.cholesky_inverse(l)*W[:, :, None]*W[:, None]).to(F4); s.M[o0+a:o0+a+2048] = q[:, iu[0], iu[1]] if s.pack else q.reshape(-1, 3600)
+                q = A.view(-1, 60, 60); d = q.diagonal(dim1=1, dim2=2).clone().pow(-.5); q = q*d[:, :, None]*d[:, None]; l, info = torch.linalg.cholesky_ex(q+3e-7*e); assert not info.any(), '칸 역행렬'; W = d*w[c[o0+a:o0+a+len(k0)]].repeat_interleave(3, 1); q = (torch.cholesky_inverse(l)*W[:, :, None]*W[:, None]).to(F4); s.M[o0+a:o0+a+len(k0)] = q[:, iu[0], iu[1]] if s.pack else q.reshape(-1, 3600)
         torch.cuda.empty_cache()
     def coarse(s, X, con, h, g, L):      # 상자마다 (이어진 조각끼리) 강체 움직임 6개
         part = np.r_[np.zeros(g.nn, int), np.ones(s.nn-g.nn, int)]; lo = X.min(0)-1e-6

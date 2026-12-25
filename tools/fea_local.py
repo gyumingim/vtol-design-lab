@@ -1,6 +1,6 @@
 """구조 해석 3단계: 작은 부품 (격자 유한요소). python tools/fea_local.py [hub] [vblock] [adapter] [plug] [leg] -> results_2m/fea_local.json
 힘 = fea_global 경우에서 자른 면의 합힘 (바깥쪽 무게 x 가속도 + 바깥 힘). 다리 = 발 힘 (무게 x g / 4 등), 배 밑은 누름만, 볼트는 당김만 (되풀이해서 맞춤)."""
-import fea_core as C, fea_grid as Q, numpy as np, pickle, json, datetime, sys, functools
+import fea_core as C, fea_grid as Q, numpy as np, pickle, json, datetime, sys, functools, math
 print = functools.partial(print, flush=True); G = pickle.load(open(C.WORK/'geom.pkl', 'rb')); D = pickle.load(open(C.WORK/'global.pkl', 'rb')); P = G['meta']; p = P['p']; GE = G['geo']; H = p['trZ']
 def cut(case, pred, o):      # pred(마디 이름, 자리) 바깥쪽 전부의 합힘·점 o 둘레 모멘트
     c = D['cases'][case]; inv = {v: k for k, v in D['key'].items()}; F, M = np.zeros(3), np.zeros(3); o = np.asarray(o, float)
@@ -19,6 +19,8 @@ def page(name, g, h, SS, U, nL, si, sl):
     m = g.skin & (g.cov > .6); q = g.pts()[m].astype(np.float32); o = {}
     for k, S in SS.items(): a, b = C.measure(S if S.ndim == 2 else S[m], nL); o[k] = np.minimum(si/np.maximum(a, .05), sl/np.maximum(b, .05)).astype(np.float32)
     pickle.dump(dict(q=q, sf=o), open(C.WORK/f'local_{name}.pkl', 'wb'))
+def keepu(g, name, UF, nm, L):      # 변위장과 격자를 남겨 다시 풀지 않고 다시 읽기 (12-25 독립 점검): $FEA_WORK/u_<이름><꼬리표>.pkl
+    if UF: d = {k: v for k, v in g.__dict__.items() if k not in ('S', 'extra', 'rec')}; t = C.WORK/f'u_{name}{TAG.strip()}.tmp'; pickle.dump(dict(grid=d, U=np.concatenate(UF), names=nm[:sum(map(len, UF))], L=L), open(t, 'wb')); t.replace(t.with_suffix('.pkl'))
 def show(k, r): print('  ', k, {a: (b['MPa'], b['안전율'], b['자리'], b['한점꼭대기MPa']) for a, b in r.items() if isinstance(b, dict) and 'MPa' in b})
 CASES = list(D['cases'])
 def hub(h):
@@ -149,6 +151,66 @@ def wbend(h):
     U = g.solve(np.array(FF)); R = {}; SS = {}; ex = lambda x: (x[:, 1] > 178) | (r1(x) < 11.7)
     for c, u in zip(cs, U): S = g.stress(u); SS[c] = S; R[c] = dict(스파곡률_1_m=round(ku[c]*1e3, 3), **Q.hot(g, S, (0, 1, 0), ex)); show(c, R[c])
     save('날개 뿌리 휨 (스파 따라)', h, R, dict(재료='PLA 벽 1줄, 층 = 날개 길이 방향')); page('wbend', g, h, SS, U, (0, 1, 0), C.S_IN, C.S_LAY)
+def nnls_(A, b): from_ = __import__('scipy.optimize', fromlist=['nnls']); return from_.nnls(A, b, maxiter=5000)[0]
+def wside(h):
+    """날개 1번 조각, 세 힘을 한꺼번에 (12-25 독립 검사): 스파 휨을 따라 휨 + 핀 힘 (비틀림) + 뿌리 판이 몸통 옆벽에 눌리는 힘과 클램프가 핀을 당기는 힘 (root_contact, fea_body 결과의 '뿌리 옆힘 N').
+    바깥 끝 (y 193.5) = 다음 조각에 붙어 스파 기울기를 따라감. 벽 = 실제 두께 (1줄 0.42, 2줄 0.87, 바깥 스파 통 y > 124 는 1줄 + 채움 5 %), 층과 나란한 면 0.4 mm. 왼쪽 날개는 거울로 같은 격자에. 환경변수 WKEYS = fea_body 열쇠 (쉼표)."""
+    import os; YE = float(os.environ.get('WYE', 193.5))      # 바깥 끝을 자르는 y (110 = 뿌리만 가볍게)
+    import manifold3d as m3, fea_global as FG, root_contact as RC, fea_surf as SF; from scipy.interpolate import CubicHermiteSpline as CH; V, F = GE['wingR']; m = m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube([400, YE-40, 200]).translate([0, 40, 0]); q = max(m.decompose(), key=lambda t: t.volume()).to_mesh(); V, F = np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts); X, Z = p['sparX'], p['sparZ']; cx, cz = P['CP']['x'], P['CP']['z']; r1 = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); r2 = lambda x: np.hypot(x[:, 0]-cx, x[:, 2]-cz)
+    WS = [tuple(map(float, q_.split(':'))) for q_ in os.environ.get('WSOLID', '').split(',') if q_]; SOL = (lambda x: np.any([np.all([(x[:, i] > w_[2*i]) & (x[:, i] < w_[2*i+1]) for i in range(len(w_)//2)], 0) for w_ in WS], 0)) if WS else None; TOP = float(os.environ.get('WTOP', LAYT))      # 고침 견줌: WSOLID = 꽉 채울 상자 x0:x1:y0:y1[:z0:z1],... / WTOP = 뿌리 면 (인쇄 때 맨 위) 껍질 mm
+    WB = [tuple(map(float, q_.split(':'))) for q_ in os.environ.get('WWALL', '').split(',') if q_]      # 벽 줄 수를 바꿀 상자 x0:x1:y0:y1:줄수
+    def WLL(x):
+        w = np.where(((r1(x) < 12) | (r2(x) < 7)) & (x[:, 1] < 124), 1.74, .84)
+        for a, b_, c, d_, n in WB: w = np.where((x[:, 0] > a) & (x[:, 0] < b_) & (x[:, 1] > c) & (x[:, 1] < d_), np.maximum(w, (.42+.45*(n-1))/.5), w)
+        return w
+    g = Q.Grid(V, F, h=h, walls=WLL, rho=lambda x: np.where(x[:, 1] < 124, .15, .05), name='날개 1 옆힘', lay=(1, lambda x: np.where(x[:, 1] < 100, TOP, LAYT)), solid=SOL); print('무게 g', round(float((np.clip(g.Ee/g.E, 0, 1)+np.where(g.pts()[..., 1] < 124, .15, .05)*np.clip(g.cov-np.clip(g.Ee/g.E, 0, 1), 0, 1)).sum()*g.d**3*.00124), 1)); bore = (np.abs(r1(g.P)-10.2) < .3) & (((g.P[:, 0]-X)*g.N[:, 0]+(g.P[:, 2]-Z)*g.N[:, 2]) < 0); d = np.stack([g.P[bore, 0]-X, 0*g.P[bore, 0], g.P[bore, 2]-Z], 1); d /= np.linalg.norm(d, axis=1)[:, None]; g.spring(g.P[bore], 300*g.W[bore], d); g.spring(g.P[bore], .02*g.W[bore]); e = (g.N[:, 1] > .99) & (g.P[:, 1] > YE-.1); g.spring(g.P[e], 3e3*g.W[e]); g.solve_setup()
+    pin = (np.abs(r2(g.P)-5.15) < .3) & (((g.P[:, 0]-cx)*g.N[:, 0]+(g.P[:, 2]-cz)*g.N[:, 2]) < 0); py = g.P[pin, 1]; print('핀 구멍 y', py.min().round(1), py.max().round(1)); P_, N_, _ = Q.surf_samples(*GE['body_pads'], 2.); k = (N_[:, 1] > .9) & (P_[:, 1] > 45); dn = C.cKDTree(P_[k]).query(g.P, distance_upper_bound=1.2)[0]; root = np.isfinite(dn) & (g.N[:, 1] < -.9) & (g.P[:, 1] < 53); ib = np.digitize(g.P[:, 0], RC.XE)-1; print('뿌리 닿는 넓이 mm2', g.W[root].sum().round())
+    f, _ = FG.model(); J = json.loads((C.ROOT/'results_2m/fea_body.json').read_text(encoding='utf8')); snp = pickle.load(open(C.WORK/'snap.pkl', 'rb'))['O'] if (C.WORK/'snap.pkl').exists() else {}; CA = []
+    for ky in os.environ['WKEYS'].split(','):
+        for c, x in J['칸 3.0 mm 고침: '+ky]['경우'].items():
+            if os.environ.get('WCASES') and not any(q_ in c for q_ in os.environ['WCASES'].split(',')): continue
+            c0 = c.split(' [')[0]
+            if c0 in D['u']: u = D['u'][c0]
+            else:
+                n_, t_ = c0.rsplit(' @', 1); o_ = snp.get(n_, {}).get('몸통', {}); k_ = next((a for a in o_ if a == t_ or not isinstance(a, str) and f'x{a:.0f}' == t_), None)
+                if k_ is None: continue
+                u = o_[k_]['u']
+            CA.append((c, np.asarray(u).reshape(-1, 6), x['하중']['뿌리 옆힘 N']))
+    ks = sorted((k[1], i) for k, i in D['key'].items() if k[0] == 'w' and -420 <= k[1] <= 420); FF, nm = [], []; L = {}
+    def add(c, u, N, s):      # s = -1: 왼쪽 날개를 y 거울로
+        z = [(s*a, u[i, 2], s*u[i, 3]) for a, i in ks if s*a >= 0]; z = np.array(sorted(z)); W_ = CH(z[:, 0], z[:, 1], z[:, 2]); th = W_.derivative()(YE); T = np.zeros((bore.sum(), 3)); T[:, 2] = W_(g.P[bore, 1])-W_(YE)
+        A = g.fpoint(g.P[bore], (T*d).sum(1)[:, None]*d*(300*g.W[bore])[:, None]+T*(.02*g.W[bore])[:, None]); B = np.zeros((e.sum(), 3)); B[:, 1] = -th*(g.P[e, 2]-Z); A = A+g.fpoint(g.P[e], B*(3e3*g.W[e])[:, None])
+        fp = -f.links(u.ravel())[('f', 266), ('pin', s)][0]; A = A+g.bore(1, (cx, cz), 5.15, py.min()-.1, min(py.max(), 122)+.1, [fp[0], 0, fp[2]], (0, 0, 0))[0]; o = dict(핀N=[round(float(fp[0])), round(float(fp[2]))], 뿌리판N=0, 클램프N=0)
+        for a, v in N.items():
+            if not a.endswith('+1' if s > 0 else '-1') or not v: continue
+            if a.startswith('클램프'): w = g.W[pin]; A = A+g.fpoint(g.P[pin], np.array([[0, -float(v), 0]])*w[:, None]/w.sum()); o['클램프N'] += v
+            else: xx = float(a.split('x')[1].split()[0]); i = RC.XC.index(xx); mk = root & (ib == i); zc = np.average(g.P[mk, 2], weights=g.W[mk]); mk &= (g.P[:, 2] > zc) == ('위' in a); w = g.W[mk]; assert mk.sum() > 10, a; A = A+g.fpoint(g.P[mk], np.array([[0, float(v), 0]])*w[:, None]/w.sum()); o['뿌리판N'] += v
+        n = f'{c} {"오른쪽" if s > 0 else "왼쪽"}'; L[n] = o; nm.append(n); FF.append(A)
+        if CT: PR = [(a, v) for a, v in N.items() if a.endswith('+1' if s > 0 else '-1') and v and not a.startswith('클램프')]; con.append((n, len(FF)-1, PR))
+    CT = 'WCONTACT' in os.environ; con = []
+    if os.environ.get('WFLEX'):      # 뿌리 판 자리마다 1 N 에 날개 뿌리가 눌리는 거리 mm/N (root_contact 의 옆벽 무름에 더해 닿음 힘을 다시 구할 때)
+        PF, NF = [], []
+        for i, xx in enumerate(RC.XC):
+            mk0 = root & (ib == i)
+            if mk0.sum() < 30: continue
+            zc = np.average(g.P[mk0, 2], weights=g.W[mk0])
+            for up in (0, 1): mk = mk0 & ((g.P[:, 2] > zc) == bool(up)); w = g.W[mk]; NF.append((xx, '위' if up else '아래')); PF.append(g.fpoint(g.P[mk], np.array([[0, 1., 0]])*w[:, None]/w.sum()))
+        PF = np.array(PF); AW = g.solve(PF).reshape(len(PF), -1)@PF.reshape(len(PF), -1).T; pickle.dump((NF, (AW+AW.T)/2), open(C.WORK/(os.environ['WFLEX']+'.pkl'), 'wb')); print('날개 뿌리 무름 mm/N', dict(zip([f'{a}{b}' for a, b in NF], AW.diagonal().round(6).tolist())))
+    for c, u, N in CA: [add(c, u, N, s) for s in (1, -1)]
+    if CT:      # 견줌: 같은 합힘·모멘트를 자리마다 고르게 주지 않고, 곧은 단단한 판에 닿는 것 (밀기만) 으로. 뿌리 면을 6 mm 조각으로 나눠 조각마다 1 N 의 눌림을 풀고, 판의 옮김 1 + 기울기 2 와 누름 >= 0 을 맞춤
+        ri = np.where(root)[0]; kk = np.unique(np.floor(g.P[ri][:, [0, 2]]/6).astype(int), axis=0, return_inverse=True); lab = kk[1].ravel(); gs = [ri[lab == j] for j in range(len(kk[0]))]; gs = [a for a in gs if g.W[a].sum() > 6]; yv = np.array([[0, 1., 0]]); T1 = np.array([g.fpoint(g.P[a], yv*g.W[a][:, None]/g.W[a].sum()) for a in gs]); U1 = np.concatenate([g.solve(T1[a:a+12]) for a in range(0, len(gs), 12)]); AC = U1.reshape(len(gs), -1)@T1.reshape(len(gs), -1).T; AC = (AC+AC.T)/2; pc = np.array([np.average(g.P[a], axis=0, weights=g.W[a]) for a in gs]); print('닿음 조각', len(gs)); H_ = np.c_[np.ones(len(gs)), pc[:, 0]-X, pc[:, 2]-Z]
+        for n, i, PR in con:
+            if not PR: continue
+            fl_ = np.zeros_like(FF[i]); w0 = np.zeros(3)
+            for a, v in PR: xx = float(a.split('x')[1].split()[0]); mk = root & (ib == RC.XC.index(xx)); zc = np.average(g.P[mk, 2], weights=g.W[mk]); mk &= (g.P[:, 2] > zc) == ('위' in a); w = g.W[mk]; fl_ += g.fpoint(g.P[mk], np.array([[0, float(v), 0]])*w[:, None]/w.sum()); w0 += float(v)*np.array([1, *(np.average(g.P[mk], axis=0, weights=w)[[0, 2]]-[X, Z])])
+            rest = FF[i]-fl_; d0 = T1.reshape(len(gs), -1)@g.solve(rest[None])[0].ravel(); use = pc[:, 0] < (RC.XMAX if not any('x285' in a or 'x325' in a for a, _ in PR) else 1e9); sc = np.array([1, .02, .02]); K_ = AC[np.ix_(use, use)]; h_ = H_[use]*sc; m0 = w0*sc; pen = 1e3*np.trace(K_)/len(K_); q_ = nnls_(np.vstack([np.linalg.cholesky(K_+1e-9*np.eye(len(K_))).T, math.sqrt(pen)*h_.T]), np.r_[-np.linalg.solve(np.linalg.cholesky(K_+1e-9*np.eye(len(K_))), d0[use]), math.sqrt(pen)*m0]); full = np.zeros(len(gs)); full[use] = q_; got = H_.T@full
+            FF.append(rest+np.einsum('i,ijk->jk', full, T1)); nm.append(n+' (닿음)'); L[nm[-1]] = dict(L[n], 닿은조각=int((full > .5).sum()), 가장센누름MPa=round(float(max(a_/g.W[b_].sum() for a_, b_ in zip(full, gs))), 1), 합=[np.round(w0, 1).tolist(), np.round(got, 1).tolist()]); print(nm[-1], L[nm[-1]])
+    R, SS = {}, {}; ex = lambda x: (x[:, 1] > YE-15) | (r1(x) < 11.7) | (r2(x) < 6); ZN = {'바깥 스파 통 y 124 뒤': lambda x: (x[:, 1] > 124) & (r1(x) < 16), '뿌리 면 둘레 y < 60': lambda x: x[:, 1] < 60, '핀 구멍 둘레': lambda x: (r2(x) < 11) & (x[:, 1] < 126), '나머지 껍질': lambda x: (x[:, 1] >= 60) & (r1(x) > 16) & (r2(x) >= 11)}
+    UF = []; keepu(g, 'wside', UF, nm, L)
+    for a in range(0, len(FF), 12):
+        U_ = g.solve(np.array(FF[a:a+12])); UF.append(U_.astype(np.float32)); keepu(g, 'wside', UF, nm, L)
+        for n, u in zip(nm[a:a+12], U_): S = g.stress(u); R[n] = dict(하중=L[n], **Q.hot(g, S, (0, 1, 0), ex), 자리={z_: {k_: v_ for k_, v_ in Q.hot(g, S, (0, 1, 0), ex, only=fn).items()} for z_, fn in ZN.items() if YE > 150 or '바깥' not in z_}); FS = SF.field(g, u); R[n]['겉면읽기'] = {z_: SF.hot(g, u, (0, 1, 0), ex, fn, FS=FS) for z_, fn in {'모두': None, **ZN}.items()}; show(n, R[n]); print('     겉면', {z_: {k_: (v_['안전율'], v_['자리'], v_['깊이'], v_['막MPa']) for k_, v_ in q_.items()} for z_, q_ in R[n]['겉면읽기'].items() if z_ != '모두'}); SS[n] = None
+    save('날개 1 옆힘까지', h, R, dict(재료='PLA 벽 실제 두께, 층 = 날개 길이 방향', 열쇠=os.environ['WKEYS'], 꽉채움=os.environ.get('WSOLID', ''), 벽상자=os.environ.get('WWALL', ''), 뿌리껍질mm=TOP, 바깥끝y=YE, 잔칸=g.n))
 if __name__ == '__main__':
     a = sys.argv[1:]; hh = float(next((x[2:] for x in a if x.startswith('h=')), 0)); w = [x for x in a if not x.startswith(('h=', '--', 'tag='))] or ['hub', 'vblock', 'adapter', 'plug']
-    for x in w: print('\n==', x); dict(hub=lambda: hub(hh or 2.), vblock=lambda: vblock(hh or 2.), adapter=lambda: nose('adapter', hh or 1.5), plug=lambda: nose('plug', hh or 2.), leg=lambda: leg(hh or 3.), corner=lambda: corner(hh or 1.5), wroot=lambda: wroot(hh or 3.), wbend=lambda: wbend(hh or 3.))[x]()
+    for x in w: print('\n==', x); dict(hub=lambda: hub(hh or 2.), vblock=lambda: vblock(hh or 2.), adapter=lambda: nose('adapter', hh or 1.5), plug=lambda: nose('plug', hh or 2.), leg=lambda: leg(hh or 3.), corner=lambda: corner(hh or 1.5), wroot=lambda: wroot(hh or 3.), wbend=lambda: wbend(hh or 3.), wside=lambda: wside(hh or 3.))[x]()

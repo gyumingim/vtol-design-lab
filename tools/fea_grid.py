@@ -31,17 +31,18 @@ def inside(V, F, xs, ys, zs):      # 점 격자가 도형 안인지 (x 마다 �
         j = np.arange(len(k))-np.repeat(np.cumsum(b-a)-(b-a), b-a)+a[k]; zc = P[k, 0, 1]+(ys[j]-y0[k])/(y1[k]-y0[k])*(P[k, 1, 1]-P[k, 0, 1]); np.add.at(cnt, (j, np.searchsorted(zs, zc)), 1); out[i] = np.cumsum(cnt, 1)[:, :-1] % 2 == 1
     return out
 class Grid:
-    def __init__(g, V, F, h=3., n=6, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), org=None, name='', emod=None, lay=None):
+    def __init__(g, V, F, h=3., n=None, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), org=None, name='', emod=None, lay=None):
         """walls, rho = 수 또는 f(점) → 벽 줄 수, 채움. solid = f(점) → 참이면 속이 참. lay = (층 쌓는 축, 위·아래 껍질 mm): 층과 나란한 면은 벽 줄이 아니라 위·아래 껍질만큼만 참 (12-25: 프리셋은 2겹 = 0.4 mm. 전에는 벽 두께만큼 참으로 봤음). tubes = [(축 0/1/2, 가운데 두 좌표, 안, 바깥 반지름, (자리 처음, 끝))] 카본."""
-        t0 = time.time(); V = np.asarray(V, float); F = np.asarray(F); g.h, g.n = h, n; lo = V.min(0)-1e-3 if org is None else np.asarray(org, float)-h*np.ceil((np.asarray(org)-V.min(0))/h+.01); D = np.maximum(1, np.ceil((V.max(0)-lo)/h+1e-6)).astype(int); g.lo, g.D = lo, D; d = h/n; g.d = d
+        t0 = time.time(); n = n or int(os.environ.get('FEA_N', 6)); V = np.asarray(V, float); F = np.asarray(F); g.h, g.n = h, n; lo = V.min(0)-1e-3 if org is None else np.asarray(org, float)-h*np.ceil((np.asarray(org)-V.min(0))/h+.01); D = np.maximum(1, np.ceil((V.max(0)-lo)/h+1e-6)).astype(int); g.lo, g.D = lo, D; d = h/n; g.d = d
         ax = [lo[i]+(np.arange(D[i]*n)+.5)*d for i in range(3)]; g.P, g.N, g.W = surf_samples(V, F, .6); tr = cKDTree(g.P); wk = int(os.environ.get('FEA_WORKERS', 2)); from scipy.ndimage import binary_dilation; ip = np.clip(np.floor((g.P-lo)/d).astype(np.int32), 0, D*n-1); io = np.argsort(ip[:, 0], kind='stable'); ix0 = ip[io, 0]
         if lay is not None: fl = np.abs(g.N[np.arange(len(g.P)), lay[0](g.P)] if callable(lay[0]) else g.N[:, lay[0]]) > .9; tl = [cKDTree(g.P[k]) if k.any() else None for k in (~fl, fl)]
+        tG = .5*float(np.max(walls(g.P-.3*g.N))) if callable(walls) else .5*float(walls)      # 찾는 거리 한도는 온 도형의 가장 두꺼운 벽으로 (토막마다 다르면 값이 조금 달라짐)
         O = []; nb = max(1, int(SLAB//(D[1]*D[2]*n**3)))      # x 로 얇게 잘라 차례로 (메모리: 전에는 온 몸통을 한꺼번에)
         for cx0 in range(0, D[0], nb):
             x0, x1 = cx0*n, min(cx0+nb, D[0])*n; m0, m1 = max(x0-1, 0), min(x1+1, D[0]*n); I = inside(V, F, ax[0][x0:x1], ax[1], ax[2]); near = np.zeros((m1-m0, D[1]*n, D[2]*n), bool); q = ip[io[np.searchsorted(ix0, m0):np.searchsorted(ix0, m1)]]; near[q[:, 0]-m0, q[:, 1], q[:, 2]] = True
             near = binary_dilation(near, iterations=1)[x0-m0:x1-m0]; ix = np.argwhere(I | near)
             if len(ix) == 0: continue
-            ins = I[tuple(ix.T)]; ix[:, 0] += x0; del I, near; p = np.stack([ax[i][ix[:, i]] for i in range(3)], 1); w_ = walls(p) if callable(walls) else np.full(len(p), float(walls)); r_ = rho(p) if callable(rho) else np.full(len(p), float(rho)); tm = w_*.5; tM = float(tm.max())
+            ins = I[tuple(ix.T)]; ix[:, 0] += x0; del I, near; p = np.stack([ax[i][ix[:, i]] for i in range(3)], 1); w_ = walls(p) if callable(walls) else np.full(len(p), float(walls)); r_ = rho(p) if callable(rho) else np.full(len(p), float(rho)); tm = w_*.5; tM = max(tG, float(tm.max()))
             dd, i = tr.query(p, k=3, workers=wk, distance_upper_bound=tM+1.2); ok = np.isfinite(dd); i = np.where(ok, i, 0); q = -np.einsum('mkx,mkx->mk', p[:, None]-g.P[i], g.N[i]); q = np.where(ok & (dd < dd[:, :1]+.5), np.abs(q), 1e9).min(1); sg = np.where(ins, 1, -1); sd = np.where(ok[:, 0], sg*q, np.where(ins, 1e9, -1e9))
             cov = np.clip(sd/d+.5, 0, 1); skin = cov-np.clip((sd-tm)/d+.5, 0, 1)
             if lay is not None:
@@ -56,6 +57,9 @@ class Grid:
             for a, v in zip(o, (e[keep], cov[keep], skin[keep] > .5, ti[keep]*(cov[keep] > .3))): a[inv, sb] = v
             O.append([ck]+o)
         g.ck, g.Ee, g.cov, g.skin, g.tb = [np.concatenate([o.pop(0) for o in O]) for _ in range(5)]; nc = len(g.ck); g.cell = np.stack(np.unravel_index(g.ck, D), 1); g.tubes = tubes; g.E = E
+        q_ = g.P-.3*g.N; g.tw = .5*(walls(q_) if callable(walls) else np.full(len(q_), float(walls)))      # 겉면 점마다 출력 벽 두께 mm (fea_surf 가 씀)
+        if lay is not None: g.tw = np.where(np.abs(g.N[np.arange(len(g.P)), lay[0](g.P)] if callable(lay[0]) else g.N[:, lay[0]]) > .9, lay[1](q_) if callable(lay[1]) else lay[1], g.tw)
+        if solid is not None: g.tw = np.where(solid(q_), 99., g.tw)
         r3 = D*2+1; nid = ((g.cell[:, None]*2)+(ND[None]+1)).astype(np.int64); k = np.ravel_multi_index(nid.reshape(-1, 3).T, r3); u, i = np.unique(k, return_inverse=True); g.con = i.reshape(nc, 20); g.nn = len(u); g.X = np.stack(np.unravel_index(u, r3), 1)*h/2+lo; c1 = (np.arange(n)+.5)/n*2-1; g.sub = np.array([(a, b, c) for a in c1 for b in c1 for c in c1]); g.cx = lo+(g.cell+.5)*h; g.look = {int(q): i for i, q in enumerate(g.ck)}
         g.mass = float(g.cov.sum()*d**3); g.extra = []; print(f'칸 {name}: h {h}, 칸 {nc}, 마디 {g.nn}, 부피 {g.mass:.0f} (도형 {trimesh.Trimesh(V, F, process=False).volume:.0f}), {time.time()-t0:.0f}s', flush=True)
     def pts(g, i=slice(None)): return g.cx[i][:, None]+g.sub[None]*g.h/2
@@ -74,7 +78,7 @@ class Grid:
         i, s = g.locate(p); N = shp(s)[0]; k = np.broadcast_to(k, len(p)).astype(float); D = np.eye(3)[None]*k[:, None, None] if dirs is None else np.einsum('n,ni,nj->nij', k, dirs, dirs); g.extra.append((i, N, D))
     def solve_setup(g, void=2e-5, raw=False):
         if GPU and not raw: import fea_gpu; g.S = fea_gpu.Solver(g, void); print(f'  GPU 준비 {3*g.S.nn} 자유도, {g.S.setup_s:.0f}s {g.S.t}, 거친 상자 {g.S.box:.0f} mm x {g.S.na}', flush=True); return g
-        t0 = time.time(); iu = np.triu_indices(60); Ke = (g.Ee.astype(float)+void*g.E)@g.base(C.C0)
+        t0 = time.time(); iu = np.triu_indices(60); B0 = g.base(C.C0); Ke = np.concatenate([(g.Ee[a:a+4000].astype(float)+void*g.E)@B0 for a in range(0, len(g.Ee), 4000)])
         for m, tb in enumerate(g.tubes):
             c = np.where((g.tb == m+1).any(1))[0]; Ke[c] += (g.tb[c] == m+1).astype(float)@g.base(C.cf(tb[0]))
         for i, N, D in g.extra:
