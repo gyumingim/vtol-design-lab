@@ -10,13 +10,13 @@ for i, p in enumerate(PT):
         if p[1] == q[1] and p[0] in ix and q[0] in ix: M[i, j] += aw[ix[p[0]], ix[q[0]]]
 sc = lambda L, k: [(a, r, np.asarray(F)*k, np.asarray(m)*k) for a, r, F, m in L]; cs = {k: RC.forces(B.D, k) for k in B.D['cases']}; p0 = '당김 3.8 g + 앞 모터'; cs['돌풍 5 g (3.8 g 를 늘림)'] = sc(cs[p0], 5/3.8); cs['음의 1.9 g (3.8 g 의 -0.5배)'] = sc(cs[p0], -.5); cs['가만히 (힘 없음)'] = sc(cs[p0], 1e-9)
 for c, L in cs.items():
-    for kj, pre in ((60., 100.), (40., 100.), (90., 100.), (410., 142.), (300., 142.), (600., 142.), (20000., 300.)):
+    for kj, pre in ((70., 105.), (60., 100.), (40., 100.), (90., 100.), (410., 142.), (300., 142.), (600., 142.), (20000., 300.)):
         for wn, W_ in (('날개 무름 넣음', M), ('날개 단단 (나쁜 쪽)', A)):
             for rel in (.7, .2):
                 _, N, _ = RC.solve(bm, PT, W_, L, kj=kj, p0=pre, rel=rel); h = len(PT)//2; cl = [float(N[h-1]), float(N[-1])]; pl = [float(N[:h-1].sum()), float(N[h:-1].sum())]
                 R[f'{c} | kj {kj:.0f} | {wn} | 비움 {rel}'] = dict(클램프N=[round(x) for x in cl], 뿌리판N=[round(x) for x in pl], 바깥으로밀림mm=[round((x-pre)/kj, 3) for x in cl], 뿌리안떨어짐=[x > 1 for x in pl], 뿌리틈mm=[[round(float(x), 3) for x in RC.solve.gap[a:b]] for a, b in ((0, h-1), (h, 2*h-1))])
 (B.C.ROOT/'results_2m/root_clamp.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻=__doc__, 날개무름=fx, 경우=R), ensure_ascii=False, indent=1), encoding='utf8')
 for k, r in R.items():
-    if '비움 0.2' in k and ('kj 60 ' in k or '20000' in k and '끌림' in k): print(k, r)
-for kj in ('60', '40', '90', '410', '300', '600', '20000'):
+    if '비움 0.2' in k and ('kj 70 ' in k or '20000' in k and '끌림' in k): print(k, r)
+for kj in ('70', '60', '40', '90', '410', '300', '600', '20000'):
     for t in ('네 발', '참고', ''): S = [(max(r['클램프N']), k) for k, r in R.items() if f'kj {kj} ' in k and (t in k if t else not any(q in k for q in ('네 발', '참고', '한 발')))]; print('최대 클램프 힘 kj', kj, t or '비행·그 밖', max(S))
