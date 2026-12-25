@@ -177,9 +177,9 @@ def dshp(s):      # fea_grid.shp 의 dN (m, 20, 3)
     return d
 def at(g, u, p):
     if getattr(g, '_gu', (None,))[0] is not u: g._gu = (u, T(np.asarray(u)))      # 변위장은 경우마다 한 번만 올림
-    U = g._gu[1]; C0 = T(C.C0)*g.E; o = np.empty((len(p), 6), np.float32)
+    U = g._gu[1]; C0 = T(C.C0)*g.E; loc = __import__('fea_surf').place; o = np.empty((len(p), 6), np.float32)
     for a in range(0, len(p), 100000):
-        i, s = g.locate(p[a:a+100000]); d = dshp(T(s))*2/g.h; q = U[T(g.con[i].astype(np.int64))].to(F8); q = q-q[:, :1]; G = torch.einsum('mni,mnj->mij', d, q)      # G[i, j] = d u_j / d x_i
+        i, s = loc(g, p[a:a+100000]); d = dshp(T(s))*2/g.h; q = U[T(g.con[i].astype(np.int64))].to(F8); q = q-q[:, :1]; G = torch.einsum('mni,mnj->mij', d, q)      # G[i, j] = d u_j / d x_i
         e = torch.stack([G[:, 0, 0], G[:, 1, 1], G[:, 2, 2], G[:, 1, 2]+G[:, 2, 1], G[:, 0, 2]+G[:, 2, 0], G[:, 0, 1]+G[:, 1, 0]], 1); o[a:a+100000] = (e@C0.T).to(F4).cpu().numpy()
     return o
 class Near:      # 가장 가까운 점 찾기 (cKDTree.query 의 GPU 판): r 상자마다 점을 모아 두고 (점이 든 상자만) 둘레 27 상자를 모두 견줌. 한도 r 안에서만 정확
