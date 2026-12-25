@@ -449,8 +449,8 @@ def pocket_fill():
     for x, d in zip(q['x'], (1, -1)):
         arc = [(x+d*(r-r*math.cos(u)), q['y']-(r-r*math.sin(u))) for u in np.linspace(0, math.pi/2, 13)]
         for s in (1, -1):
-            pl = [(X, s*Y) for X, Y in arc+[(x+d*r, q['y']+e), (x-d*e, q['y']+e), (x-d*e, q['y']-r)]]; a = sum(pl[i][0]*pl[(i+1) % len(pl)][1]-pl[(i+1) % len(pl)][0]*pl[i][1] for i in range(len(pl))); o.append(m3.Manifold.extrude(m3.CrossSection([pl if a > 0 else pl[::-1]]), q['z']+e-.6).translate([0, 0, .6]))
-        o.append(prism_y([(x-d*e, q['z']+e), (x+d*(c+e), q['z']+e), (x+d*c, q['z']), (x, q['z']-c), (x-d*e, q['z']-c)], -q['y']-e, q['y']+e))
+            pl = [(X, s*Y) for X, Y in arc[1:-1]+[(x+d*r, q['y']+e), (x-d*e, q['y']+e), (x-d*e, q['y']-r)]]; a = sum(pl[i][0]*pl[(i+1) % len(pl)][1]-pl[(i+1) % len(pl)][0]*pl[i][1] for i in range(len(pl))); o.append(m3.Manifold.extrude(m3.CrossSection([pl if a > 0 else pl[::-1]]), q['z']+e-.6).translate([0, 0, .6]))
+        o.append(prism_y([(x-d*e, q['z']+e), (x+d*(c+e), q['z']+e), (x+d*c, q['z']), (x-d*e, q['z']-c-e)], -q['y']-e, q['y']+e))
     return add(*o)
 def ear_blocks():
     """바닥 안쪽 모서리 덩이 4개 + 타공판까지 내려온 기둥. 전에는 귀 나사가 두께 6 타공판에만 걸려 몸통까지 20 mm 외팔보였음 (끌리는 착지에서 판 안전율 약 1.1). 조각 2 는 코 쪽이 바닥 -> 코 쪽 면은 45도. 꼬리 쪽은 길게 비스듬히 낮춤 (딱 끊으면 옆벽 x 283 에 힘이 몰려 1.0)."""
