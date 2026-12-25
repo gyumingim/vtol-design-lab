@@ -332,10 +332,9 @@ def lid_body(p, plug_air, outer):
     cut = add(_pr(Lp, L['zin']-20)-loft(p, W+.01, x0, x1), _pr(C, L['zin']))      # 속면 0.01 아래까지 (면이 겹치지 않게, 뚜껑 밑과 0.01 틈)                                                  # 윗면 껍질 (Lp 안) + 뚫린 자리 안쪽 (z 66 위)
     top = loft(p, W-.5, x0, x1)      # 껍질 속으로 0.5 겹쳐 붙임 (면이 겹치지 않게). 뚜껑 자리 위는 마지막에 LC 로 잘림
     frame = (top-loft(p, W+L['ft'], x0-1, x1+1)) ^ _pr(band, L['zin']-20)                                  # 테두리 판: 껍질 밑에 붙음 (자른 자리 밖 6 mm 보강 + 안쪽 4 mm 받침)
-    if Q4:      # 12-26: 테두리 판이 x -3.5 에서 뚝 시작해 바깥 껍질과 0.5 mm 만 이어졌음 (코 뒤 위 모서리 (-4, 30, 70)) → 양옆만 앞으로 5.5 늘려 45도로 없앰. 가운데는 뚜껑 앞 혀 자리라 비움
-        from shapely.geometry import box as sb; a_ = L['cf']+1; q_ = __import__('shapely.ops', fromlist=['u']).unary_union([Lp.buffer(L['band']-.25, join_style=1, quad_segs=12).buffer(4, join_style=1).intersection(sb(a_-11, y0, a_+1.2, 99)) for y0 in (27.2,)]+[sb(a_-11, 22.9, a_-.8, 27.3), sb(a_-1, 26.2, a_+.6, 27.3)]); q_ = q_.union(__import__('shapely.affinity', fromlist=['scale']).scale(q_, 1, -1, origin=(0, 0)))
-        ped = (top-loft(p, lambda x: W+max(.01, min(L['ft']-.04, (x-(a_-9.2))/2)), x0-1, x1+1)) ^ _pr(q_, L['zin']-20)      # 앞은 1:2 비탈 (직각에 가까운 시작은 모서리 1.10), 옆 (|y| 23~27) 은 겉면에서 30도쯤 벌어지는 비탈
-        wd = m3.Manifold.hull_points(np.array([(x, y, z+.3*(x+8.6)) for x in (a_-12, a_+3) for y, z in ((22.9, 73.9), (22.9, 95.), (60., 95.), (60., 73.9-1.9*37.1))])); frame = add(frame, ped ^ both(wd))
+    if Q4:      # 12-26: 테두리 판이 x -3.5 에서 뚝 시작해 바깥 껍질과 0.5 mm 만 이어졌음 (덧살을 더 넓힌 안은 0.5 mm 비교에서 코 앞 1.07→1.05, 코 뒤 1.49→1.26 이라 버림. 힘길을 다시 찾는 중) (코 뒤 위 모서리 (-4, 30, 70)) → 양옆만 앞으로 5.5 늘려 45도로 없앰. 가운데는 뚜껑 앞 혀 자리라 비움
+        from shapely.geometry import box as sb; a_ = L['cf']+1; q_ = (Lp.buffer(L['band']-.25, join_style=1, quad_segs=12)).intersection(sb(a_-7, 27.2, a_+1.2, 99).union(sb(a_-7, -99, a_+1.2, -27.2)))
+        frame = add(frame, (top-loft(p, lambda x: W+max(.01, min(L['ft']-.04, x-(a_-5.5))), x0-1, x1+1)) ^ _pr(q_, L['zin']-20))
     co = (top-loft(p, W+L['coam'][1], x0-1, x1+1)) ^ _pr(side, L['coam'][2])                  # 세운 테두리 (옆, 깊이 8, z 68 위)
     b = plug_air.bounding_box(); sw = m3.Manifold.batch_hull([plug_air.translate([dx, dy, dz]) for dx in (0.0, BCUT[1]+10-b[0]) for dy, dz in ((0, 0), (.3, 0), (-.3, 0), (0, .3), (0, -.3))])
     gain = add(frame, co)-(sw ^ box(-100, BCUT[1], -100, 100, -50, 200))-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)      # 스파 Ø20 지나는 길 (+0.5 씩) 은 비움
@@ -371,6 +370,7 @@ RCH = float(__import__('os').environ.get('VTOL_RCH', 0))      # 12-25: 뒤 뚜�
 def seat_wedge(p, Lp, dw=0., dz=0.):
     n = 12 if Q4 else 6; h = RCH/n; bx = Lp.buffer(1).bounds; q = __import__('shapely.geometry', fromlist=['box']).box(338-dw, -99, 420, 99); a, b = 330, bx[2]+3
     return add(*[(loft(p, p['wall']-(i+1)*h-dz, a, b)-loft(p, p['wall']+.6, a-1, b+1)) ^ _pr((Lp.buffer(.5 if not dw else 2)-Lp.buffer(-(RCH-i*h+dw), quad_segs=12)).intersection(q), 40) for i in range(n)])
+HR = int(__import__('os').environ.get('VTOL_HR', 0))
 def hatch_body(p, outer=None):
     """몸통에서 뺄 것, 더할 것 (테두리 + 나사 받침)."""
     from shapely.geometry import Polygon; outer = outer or _outer()
@@ -379,6 +379,9 @@ def hatch_body(p, outer=None):
     cut = add(_pr(Lp, 40)-loft(p, W+.01, a, b), _pr(C, 40)-loft(p, W+25, a, b)); top = loft(p, W-.5, a, b); cut = cut-seat_wedge(p, Lp) if RCH else cut
     low = lambda k: top-top.translate([0, 0, -k-.5]); d, dep = H['boss']      # 천장에서 아래로 k mm 만 (옆벽을 타고 내려가지 않게)
     xr, tr_ = H['ftr']; frame = (low(H['ft']+tr_+3)-loft(p, lambda x: W+max(0.01, min(H['ft']+min(tr_, max(0, x-xr)), x-f0, f1-x)), a-1, b+1)) ^ _pr(band, 30)
+    if HR:      # 12-26 뒤 뚜껑 바로 뒤 지붕 (382, 24, 62.8): 힘이 뚜껑 밑 턱으로 내려가며 휘는 자리 → 테두리 뒤 비탈을 45도에서 1:2 로 길게, HR 2 는 뒤 테두리를 2 mm 더 두껍게
+        from shapely.geometry import box as sb; e = H['ft']+tr_+(2. if HR == 2 else -.03); a2, b2, xk = 356., 404., 378.2; t2 = loft(p, W-.5, a2, b2); bd = band.intersection(sb(a2, -99, 379., 99)).union(Lp.buffer(20, quad_segs=12).intersection(sb(378.5, -30.5, b2, 30.5)))
+        frame = add(frame, ((t2-t2.translate([0, 0, -e-3.5]))-loft(p, lambda x: W+max(.01, min(e, x-(362.-e), e-(x-xk)/2)), a2-1, b2+1)) ^ _pr(bd, 30))
     r0, r1, rt = H['rib']; frame = add(frame, (low(H['ft']+3)-loft(p, lambda x: W+H['ft']+max(.01, min(rt, x-r0, r1-x)), r0-2, r1+2)) ^ _pr(band.intersection(Polygon([(r0, -44.4), (r1, -44.4), (r1, 44.4), (r0, 44.4)])), 30))      # 클램프 둘레 두꺼운 테두리, 앞뒤 45도
     bos = low(dep) ^ add(*[both(scr_axis(outer, cyl((0, 0, -20), (0, 0, 20), d), x, y)) for x, y in H['scr']])
     gain = add(frame, bos, j23_block(p))-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
