@@ -14,8 +14,10 @@ def kinds(g):      # 겉면 점마다 0 평벽 / 1 모서리·뿌리·얇은 살
     P, N = g.P, g.N; tr = C.cKDTree(P); K = np.zeros(len(P), int); hol = np.zeros(len(P), bool)
     for a in range(0, len(P), 10000):
         s = slice(a, a+10000); d, i = tr.query(P[s], k=160, distance_upper_bound=2., workers=2); ok = np.isfinite(d); i = np.where(ok, i, 0); dt = np.einsum('mkx,mx->mk', N[i], N[s]); K[s] = (ok & (dt < .9) & (dt > -.9)).any(1)
-        q = ok & (dt > .3); n = np.maximum(q.sum(1), 1)[:, None]; dP = (P[i]-(P[i]*q[..., None]).sum(1, keepdims=True)/n[..., None])*q[..., None]; dN = (N[i]-(N[i]*q[..., None]).sum(1, keepdims=True)/n[..., None])*q[..., None]; v = (dN**2).sum((1, 2)); r = -(dP*dN).sum((1, 2))/np.maximum(v, 1e-9)
-        e = np.linalg.norm((dP+r[:, None, None]*dN)-np.einsum('mkx,mx,my->mky', dP, (ax := np.linalg.svd(dN, full_matrices=False)[2][:, 2]), ax), axis=-1).max(1); hol[s] = (v/n[:, 0] > .02) & (r > .8) & (r < 3.4) & (e < .25)
+        h_ = np.where((ok & (dt < .97) & (dt > .3)).any(1))[0]; i, ok, dt = i[h_], ok[h_], dt[h_]      # 휜 면만 원에 맞춤
+        if not len(h_): continue
+        q = (ok & (dt > .3))[..., None]; n = np.maximum(q.sum(1, keepdims=True), 1); p, m = P[i], N[i]; dP = (p-(p*q).sum(1, keepdims=True)/n)*q; dN = (m-(m*q).sum(1, keepdims=True)/n)*q; v = (dN**2).sum((1, 2)); r = -(dP*dN).sum((1, 2))/np.maximum(v, 1e-9)
+        ax = np.linalg.eigh(np.einsum('mkx,mky->mxy', dN, dN))[1][:, :, 0]; f = dP+r[:, None, None]*dN; e = np.linalg.norm(f-np.einsum('mkx,mx->mk', f, ax)[..., None]*ax[:, None], axis=-1).max(1); hol[a+h_] = (v/n[:, 0, 0] > .02) & (r > .8) & (r < 3.4) & (e < .25)
     if hol.any(): K[np.isfinite(C.cKDTree(P[hol]).query(P, distance_upper_bound=2.)[0])] = 2
     T = np.minimum(SF.thick(g), SF.solidto(g)); K[(T < .8) & (K == 0)] = 1; K[T < .6] = -1; return K
 R = {}; TB = []
