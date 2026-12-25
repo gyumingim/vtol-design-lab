@@ -16,7 +16,7 @@ import fea_local as L, manifold3d as m3; print = L.print
 h = float(opt.get('h', 3)); ya, yb = float(opt.get('y0', 193.5)), float(opt.get('y1', 500)); p, D = L.p, L.D; X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']; B = L.P['hub']
 K = pickle.load(open(C.WORK/'pocket.pkl', 'rb')); FL = np.load(C.WORK/f"{opt.get('fill', 'fill_wing')}.npz"); FSRC = str(FL['src']); mn = lambda k: m3.Manifold(m3.Mesh(K[k][0].astype(np.float32), K[k][1].astype(np.uint32))); xa_, xb_ = (float(v) for v in opt.get('xb', '0:600').split(':')); box = m3.Manifold.cube([xb_-xa_, yb-ya, 300]).translate([xa_, ya, -50])
 def out(m): q = m.to_mesh(); return np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts)
-wing, hub, glue = mn('wing') ^ box, mn('hub'), mn('glue'); NH = 'nohub' in opt; tot = wing if NH else m3.Manifold.batch_boolean([wing, hub, glue], m3.OpType.Add); tot = max(tot.decompose(), key=lambda t: t.volume()); n = int(opt.get('nf', round(h/.5))); FINE = n != round(h/.5); g = Q.Grid(*out(tot), h=h, n=n, walls=1, rho=.05, org=FL['lo'], name='허브 주머니')
+wing, hub, glue = mn('wing') ^ box, mn('hub'), mn('glue'); hub_v, glue_v = (Q.surf_samples(*K[a], 1.)[0] for a in ('hub', 'glue')); NH = 'nohub' in opt; tot = wing if NH else m3.Manifold.batch_boolean([wing, hub, glue], m3.OpType.Add); tot = max(tot.decompose(), key=lambda t: t.volume()); n = int(opt.get('nf', round(h/.5))); FINE = n != round(h/.5); g = Q.Grid(*out(tot), h=h, n=n, walls=1, rho=.05, org=FL['lo'], name='허브 주머니')
 ax = [g.lo[i]+(np.arange(g.D[i]*n)+.5)*g.d for i in range(3)]; lab = Q.inside(*out(hub), *ax).astype(np.int8); lab[(lab == 0) & Q.inside(*out(glue), *ax)] = 2; lab *= not NH
 sc = np.stack(np.unravel_index(np.arange(n**3), (n,)*3), 1); I = g.cell[:, None]*n+sc[None]; T = lab[tuple(I.reshape(-1, 3).T)].reshape(I.shape[:2]); off = np.round((g.lo-FL['lo'])/.5).astype(int); J = I+off if not FINE else np.floor((g.pts()-FL['lo'])/.5+1e-6).astype(int); sh = FL['solid'].shape; ok = np.all((J >= 0) & (J < sh), 2) & (T == 0)
 from scipy.ndimage import uniform_filter; S0, G0 = FL['solid'], FL['sparse']; s0 = np.minimum(S0, 1); void = 1-s0; rho = uniform_filter(G0, 13)/np.maximum(uniform_filter(np.where(G0+uniform_filter(G0, 7) > 0, void, 0), 13), .05); rho = np.minimum(rho, 1)      # 자이로이드 몫을 6.5 mm 상자로 고름
@@ -62,7 +62,7 @@ if 'lw' in opt:      # 비행 경우 + 새 착지 순간 (land_wing.py)
         kk = sorted((abs(k[1]), i) for k, i in LW['key'].items() if k[0] == 'w' and k[1]*s >= 0 and abs(k[1]) <= 560); y = np.array([a for a, _ in kk]); u = u[[i for _, i in kk]].copy()
         if s < 0: u[:, [1, 3, 5]] *= -1
         return CH(y, u[:, 0], -u[:, 5]), CH(y, u[:, 2], u[:, 3])
-    for lab, n_ in (('비틀림 -', 3), ('비틀림 +', 3), ('허브 옆휨', 2), ('뿌리 휨', 2)):
+    for lab, n_ in (('비틀림 -', 3), ('비틀림 +', 3), ('허브 옆휨', 2), ('뿌리 휨', 2), ('당김+전단 y160', 6), ('당김+전단 y300', 6)):      # 당김+전단 = 가장 큰 값의 70 % 넘는 것 모두 (y225 는 이 둘과 같은 순간)
         for c in sorted((c for c in LW['O'] if lab in c), key=lambda c: -LW['O'][c]['v'])[:n_]: o = LW['O'][c]; JB[c] = (o['H'], o['out'][int(5*round(yb/5))], sp2(o['u'], o['s']), o['Fa'], o['Ma'])
 print('경우', list(JB))
 import types; SN_ = opt.get('sub') or opt.get('subin'); SUB = pickle.load(open(C.WORK/f"pocket_{SN_}.pkl", 'rb')) if SN_ else None      # sub = 두 끝 모두, subin = 안쪽 끝만 더 넓은 풀이의 변위를 따라감
@@ -119,13 +119,18 @@ for var in opt.get('ab', 'AB'):
     else: g.solve_setup(); FF = [f+g.fpoint(P[bb], (KB*W[bb]*(t[bb]*d[bb]).sum(1))[:, None]*d[bb])+g.fpoint(P[e0], KE*W[e0][:, None]*t[e0])+g.fpoint(P[e1], KE*W[e1][:, None]*t[e1]) for f, t in zip(FH, TG)]; U = g.solve(np.array(FF)); g.S.free()
     SV[var] = U.astype(np.float32); ih, sh_ = g.locate(P[hb]); Nh = Q.shp(sh_)[0]; i0, s_0 = g.locate(P[e0]); N0 = Q.shp(s_0)[0]
     if 'fs' in opt:      # 새 겉면 읽기 (fea_surf bebac88) 로 자리마다: 살 = 날개 PLA 만 (허브·접착 겉면 빼고)
-        import fea_surf as FS; S0_ = opt.get('fs'); r_ = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); RZ = {f'y {a:.0f}~{a+10:.0f}': (lambda x, a=a: (x[:, 1] >= a) & (x[:, 1] < a+10)) for a in np.arange(ya, yb-1, 10)} if S0_ == 'map' else {'겉껍질·속벽': lambda x: r_(x) > 11.5, '스파 구멍 벽': lambda x: r_(x) <= 11.5}
+        import fea_surf as FS; S0_ = opt.get('fs'); r_ = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); RZ = {f'{q} y {a:.0f}~{a+10:.0f}': (lambda x, a=a, w=w: (x[:, 1] >= a) & (x[:, 1] < a+10) & (near_(x, IDX) == w)) for a in np.arange(ya, yb-1, 10) for q, w in (('껍질', True), ('그밖', False))} if S0_ == 'map' else {'겉껍질·속벽': lambda x: r_(x) > 11.5, '스파 구멍 벽': lambda x: r_(x) <= 11.5}
         g.tw = np.full(len(P), 6.); og_ = {}; FLD = []
         for (c, _), u in zip(JB.items(), U):
-            f3 = FS.field(g, u); f3 = (f3[0], __import__('skin_read').proj(f3[1], g.N[f3[0]])) if NH else f3; o_ = {}; FLD.append(f3) if 'dump' in opt else None
-            for nm_, sel in RZ.items():
+            f3 = FS.field(g, u); o_ = {}
+            if 'SKM' not in globals():      # 새 읽기를 쓸 점: 살이 얇고 (한 줄), 바로 뒤가 속채움이고, 바깥 껍질이고, 이음 면·자른 면·스파 구멍·허브 주머니에서 떨어진 점만. 나머지는 옛 읽기 그대로 (따로 찍음)
+                k_ = f3[0]; Pk, Nk = P[k_], N[k_]; t_ = np.minimum(FS.thick(g)[k_], FS.solidto(g)[k_]); B_ = Pk-Nk*(t_+.6)[:, None]; i_b, s_b = g.locate(B_); q_b = np.clip(((s_b+1)/2*g.n).astype(int), 0, g.n-1); eb = g.Ee[i_b, np.ravel_multi_index(q_b.T, (g.n,)*3)]; jy = np.min([np.abs(Pk[:, 1]-a) for a in (193.5, *K['pocketY'])], 0); SKM = (t_ < .8) & (eb > 0) & (eb < .1*g.E) & (np.abs(Nk[:, 1]) < .2) & (np.hypot(Pk[:, 0]-X, Pk[:, 2]-Z) > 12.5) & (jy > 2.)
+                if not NH: SKM &= C.cKDTree(np.concatenate([hub_v, glue_v])).query(Pk)[0] > 2.
+                IDX = np.zeros(len(P), bool); IDX[k_[SKM]] = True; print('새 읽기를 쓴 점 몫 (넓이)', round(float(W[k_][SKM].sum()/W[k_].sum()), 3), flush=True)
+            S_ = f3[1].copy(); S_[SKM] = __import__('skin_read').proj(f3[1][SKM], N[f3[0]][SKM]); f3 = (f3[0], S_); near_ = lambda x, m: m[TP_.query(x)[1]]; TP_ = globals().get('TP_') or C.cKDTree(P); FLD.append(f3) if 'dump' in opt else None
+            for nm_, sel in (RZ.items() if S0_ == 'map' else ()):
                 e_ = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG) | (x[:, 0] < xa_+MG) | (x[:, 0] > xb_-MG)
-                if sel(P).sum() < 50 or (sel(P) & ~e_(P)).sum() < 50: continue
+                if (sel(P) & ~e_(P)).sum() < 50: continue
                 o_[nm_] = {a: dict(안전율=b['안전율'], MPa=b['MPa'], 막MPa=b['막MPa'], 자리=b['자리']) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
             og_[c] = o_; print('읽기', var, c, json.dumps(C.clean(o_), ensure_ascii=False), flush=True)
         (C.WORK/f"pocket_fs_{opt.get('n', 'a')}_{var}.json").write_text(json.dumps(C.clean(og_), ensure_ascii=False), encoding='utf8'); pickle.dump(dict(P=P, N=N, W=W, F=FLD, names=list(JB)), open(C.WORK/f"fld_{opt['n']}.pkl", 'wb')) if 'dump' in opt else None; continue

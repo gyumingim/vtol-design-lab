@@ -118,7 +118,7 @@ for var in opt.get('ab', 'AB'):
             for nm_, sel in RZ.items():
                 e_ = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG)
                 if sel(P).sum() < 50 or (sel(P) & ~e_(P)).sum() < 50: continue
-                o_[nm_] = {a: (b['안전율'], b['MPa'], b['자리']) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
+                o_[nm_] = {a: dict(안전율=b['안전율'], MPa=b['MPa'], 자리=b['자리']) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
             og_[c] = o_; print('읽기', var, c, json.dumps(C.clean(o_), ensure_ascii=False), flush=True)
         (C.WORK/f"pocket_fs_{opt.get('n', 'a')}_{var}.json").write_text(json.dumps(C.clean(og_), ensure_ascii=False), encoding='utf8'); continue
     for (c, _), u, t in zip(JB.items(), U, TG):
