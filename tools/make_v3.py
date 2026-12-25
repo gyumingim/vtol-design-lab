@@ -65,7 +65,7 @@ STRAP = dict(x=(22.0, 86.0), w=20.0, top=12.0, t=2.5, hy=23.0 if Q4 else 24.0, l
 #   seam = 자르는 자리 반폭 (x, y): 나사가 클램프 레버 길 (y 32.8~36.8) 밖에 오게 넓힘, 클램프 받침 (x 253~279) 자리만 좁음. clear = 뚫린 자리 (폰·레버·배터리 길, 예전과 같음)
 HATCH = dict(seam=((205.0, 47.0), (249.5, 47.0), (254.5, 40.2), (278.5, 40.2), (283.0, 47.0), (320.0, 47.0), (337.0, 45.6), (356.0, 40.5), (368.0, 38.4), (380.5, 31.0)), r=8.0, gap=0.3,
              clear=(214.7, 368.6, 37.1, 8.0), ft=3.2, band=7.0, clampx=(252.0, 280.0, 44.6), rib=(240.0, 290.0, 3.0), rr=24.0, ftr=(339.3, 6.0 if Q4 else 4.6), open=((250.5, 36.0), (281.0, 36.0), (277.5, 41.2), (255.0, 41.2)),       # ftr·rr (12-25): 뚫린 자리 뒤 모서리 (361, 37, 60) 가 꼬리 관성에 가장 셌음 → 뒤 모서리 둥글기 8 → 15 → 24, x 342 부터 테두리 +2.6 → +4.6 (순간 하중에서 15·2.6 은 1.30 이라 더함) (값은 STL 이 닫히는 것으로 고름). 테두리 두께 / 자른 자리 밖으로 나가는 폭 / 클램프 받침 자리에서 테두리 바깥 끝 (12-25: 41.2 는 띠가 지붕과 거의 안 붙어 약했음, 받침 판 y 45.4 까지 0.8 남김) / 클램프 둘레에서 테두리를 더 두껍게 (x 시작, 끝, 더하는 두께) / 클램프 옆 안쪽 띠를 비스듬히 비움 (뚜껑 나사가 옆으로 당길 때 이 띠의 안쪽 끝에 힘이 몰렸음: 두껍게 해도 그대로, 비우면 1.38 → 1.9)
-             scr=((209.8, 35.0), (247.2, 43.0), (286.7, 43.0), (330.5, 42.6), (374.3, 26.0)),      # 접시머리 M3x8 (좌우 대칭)
+             scr=((209.8, 35.0), (247.2, 43.0), (286.7, 43.0), (330.5, 42.6), (374.3, 26.0))+(((374.3, 0.0),) if Q4 else ()),      # 접시머리 M3x8 (좌우 대칭)
              head=(6.2, 1.8), hole=3.4, ins=4.0, boss=(9.0, 5.7), lip=(0.3, 1.5, 6.0, 217.5, 365.0))      # 머리 지름·깊이 / 뚜껑 구멍 / 인서트 구멍 / 받침 지름·속면에서 깊이 / 뚜껑 옆 턱 (틈, 두께, 깊이, x 범위: 레버를 잠금)
 SPAR_CORE = dict(D=13.75, d=10.0, L=240.0)      # 12-25 독립 검사 채택: 보강관 Ø18/14 속 가운데에 한 겹 더 (카본 Ø14/10, 겉을 사포로 Ø13.7~13.8 → 접착 틈 한쪽 0.12). 끝 y 120: 부싱·Ø12 봉 (y 305 부터) 까지 185 mm 빔
 SPAR_IN = dict(D=17.75, d=14.0, L=500.0)      # 바깥지름 = 산 Ø18 관을 사포로 17.7~17.8 로 줄인 값 (접착 틈 한쪽 0.1~0.15. 18/18 은 틈이 0 이라 에폭시가 밀려 나옴) / 12-24 안쪽 스파 Ø20/18 속 가운데에 붙이는 카본관 (착지 때 뿌리 굽힘). 끝 y 250, 부싱은 y 305 부터
@@ -393,7 +393,16 @@ def hatch_shapes():
 def scr_axis(outer, m, x, y):      # 뒤 뚜껑 나사 자리: 자기 좌표 (축 = z, 겉면 z 0) 모양을 겉면 기울기대로 눕혀 놓음. 뚜껑 구멍·몸통 받침·인서트가 모두 이 축 하나를 씀
     s = _ztop(outer, x+3, y)-_ztop(outer, x-3, y); return m.rotate([0, -math.degrees(math.atan(s/6)), 0]).translate([x, y, _ztop(outer, x, y)])
 RCH = float(__import__('os').environ.get('VTOL_RCH', 0))      # 12-25: 뒤 뚜껑이 앉는 턱의 바닥 모서리 (x 338 뒤) 를 45도로 메우는 크기 mm (날카로운 안쪽 모서리에 꼬리 굽힘이 몰림). 뚜껑 아래 모서리는 그만큼 더 깎음. 0 = 예전
+def hatch_scr(): return [(x, s*y) for x, y in HATCH['scr'] for s in ((1, -1) if y else (1,))]      # 뒤 뚜껑 나사 자리 전부 (가운데 것은 하나)
+RF = 3.0      # 12-26 힘길 검사: 뒤 뚜껑 턱 안쪽 모서리를 둥글기 3 으로 (45도 메움은 바닥과 각지게 만났음)
+def seat_fillet(p, Lp, g=0.):
+    """턱 바닥과 벽에 모두 매끈하게 닿는 R3. 벽까지 거리 d, 바닥에서 높이 h 의 띠 32개 (어긋남 0.1 mm 밑). g = 뚜껑 쪽 틈 (같은 가운데, 반지름 RF-g, 끝은 비스듬히 0 으로). 앞 끝은 비탈."""
+    from shapely.geometry import box as sb
+    n = 32; T = [math.pi/2*i/n for i in range(n+1)]; r = RF-g; bx = Lp.buffer(1).bounds; a, b = 330, bx[2]+3
+    q = [(RF-r*math.cos(v), RF-r*math.sin((u+v)/2)) for u, v in zip(T, T[1:])]+([(g*(1-k/8), RF+.25*k) for k in range(8)] if g else [])
+    return add(*[(loft(p, p['wall']-min(h, RF-.05), a, b)-loft(p, p['wall']+.6, a-1, b+1)) ^ _pr((Lp.buffer(2 if g else .5)-Lp.buffer(-d, quad_segs=24)).intersection(sb(338+1.5*h-(1. if g else 0), -99, 420, 99)).simplify(.003), 40) for h, d in q])
 def seat_wedge(p, Lp, dw=0., dz=0.):
+    if Q4: return seat_fillet(p, Lp, .3 if dw else 0.)
     n = 12 if Q4 else 6; h = RCH/n; bx = Lp.buffer(1).bounds; q = __import__('shapely.geometry', fromlist=['box']).box(338-dw, -99, 420, 99); a, b = 330, bx[2]+3
     return add(*[(loft(p, p['wall']-(i+1)*h-dz, a, b)-loft(p, p['wall']+.6, a-1, b+1)) ^ _pr((Lp.buffer(.5 if not dw else 2)-Lp.buffer(-(max(RCH-i*h, 3.-2.1*i*h if Q4 else 0)+dw), quad_segs=12)).intersection(q).simplify(.004 if Q4 else 0), 40) for i in range(n)])
 HR = int(__import__('os').environ.get('VTOL_HR', 0))
@@ -411,17 +420,17 @@ def hatch_body(p, outer=None):
     if Q4:      # 12-26: 뒤 테두리 덧살 (|y| 24.3 바깥, 두께 9) 이 가운데 껍질 (4.6) 로 뚝 끊기던 자리 (382, 24) → 안쪽 y 14 까지 비탈로 이어 자른 선 뒤 두께를 고르게
         frame = add(frame, both(m3.Manifold.hull_points([(377.5, 25, 60.5), (377.5, 25, 53.9), (394.3, 25, 53.9), (401, 25, 60.5), (377.5, 13, 60.5), (377.5, 14, 58.1), (394, 14, 58.1), (394, 13, 60.5)])), m3.Manifold.hull_points([(x, y, z) for y in (-24.6, 24.6) for x, z in ((377.5, 60.5), (377.5, 51.), (378.4, 50.9), (393.2, 58.3), (393.2, 60.5))]))      # 뒤 것 = 받침 판 뒤 비탈 1:2 (예전 45도)
     r0, r1, rt = H['rib']; frame = add(frame, (low(H['ft']+3)-loft(p, lambda x: W+H['ft']+max(.01, min(rt, x-r0, r1-x)), r0-2, r1+2)) ^ _pr(band.intersection(Polygon([(r0, -44.4), (r1, -44.4), (r1, 44.4), (r0, 44.4)])), 30))      # 클램프 둘레 두꺼운 테두리, 앞뒤 45도
-    bos = low(dep) ^ add(*[both(scr_axis(outer, cyl((0, 0, -20), (0, 0, 20), d), x, y)) for x, y in H['scr']])
+    bos = low(dep) ^ add(*[scr_axis(outer, cyl((0, 0, -20), (0, 0, 20), d), x, y) for x, y in hatch_scr()])
     gain = add(frame, bos, j23_block(p))-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
-    return add(cut, *[both(scr_axis(outer, cyl((0, 0, -14), (0, 0, 10), H['ins']), x, y)) for x, y in H['scr']]), gain
+    return add(cut, *[scr_axis(outer, cyl((0, 0, -14), (0, 0, 10), H['ins']), x, y) for x, y in hatch_scr()]), gain
 def rear_lid(p, src=None, outer=None):
     """뒤 뚜껑 (비행기 자리). 겉 = 몸통 겉모양 그대로 (틈 0.3), 접시머리 M3x8 로 몸통 테두리 인서트에. 옆 턱이 닫힌 클램프 레버를 막음."""
     from shapely.geometry import box as sb
     H = HATCH; W = p['wall']; Lp, C, band = hatch_shapes(); a, b = H['seam'][0][0]-12, H['seam'][-1][0]+12; outer = outer or _outer(src); g, t, dep, x0, x1 = H['lip']
     skin = (outer ^ _pr(Lp.buffer(-H['gap'], join_style=1, quad_segs=12), 30))-loft(p, W, a, b); lg = (C.buffer(-g, join_style=1, quad_segs=12)-C.buffer(-g-t, join_style=1, quad_segs=12)).intersection(sb(x0, -200, x1, 200))
     top = loft(p, W-.5, a, b); lip = (top-top.translate([0, 0, -dep-.5])) ^ _pr(lg, 30); D, h = H['head']; o = []
-    for x, y in H['scr']:
-        m = m3.Manifold.revolve(m3.CrossSection([[(0, -30), (H['hole']/2/math.cos(math.pi/64), -30), (H['hole']/2/math.cos(math.pi/64), -h), (D/2, 0), (D/2, 6), (0, 6)]]), 64); o.append(both(scr_axis(outer, m, x, y)))      # 겉면 기울기에 맞춘 접시 자리
+    for x, y in hatch_scr():
+        m = m3.Manifold.revolve(m3.CrossSection([[(0, -30), (H['hole']/2/math.cos(math.pi/64), -30), (H['hole']/2/math.cos(math.pi/64), -h), (D/2, 0), (D/2, 6), (0, 6)]]), 64); o.append(scr_axis(outer, m, x, y))      # 겉면 기울기에 맞춘 접시 자리
     if RCH: skin = skin-seat_wedge(p, Lp, .5, .25)
     return clean(add(skin, lip)-add(*o), 5)
 def strap_legs(p):
@@ -478,14 +487,16 @@ def rib23(p, xc, h):      # 이음 2-3 앞 안쪽 테 (옆벽·바닥에 붙은 
 BOSS = int(__import__('os').environ.get('VTOL_BOSS', 0))
 EARUP = (5.0, 3.0) if Q4 else (3.6, 0.)      # 앞 / 뒤 안쪽 나사 덩이를 위로 높이는 양 (구멍 위 가장자리를 굽힘에서 멀리)
 EARSOLID = [(x-7., x+8., 25.5, 38., 9.4, z) for x, z in zip(EAR['x'], (22., 20.))] if Q4 else []      # 안쪽 나사 구멍 둘레를 꽉 채움 (x0, x1, |y| 안·밖, z0, z1). make_3mf 와 fea_body 가 같이 씀
-POCK = dict(x=(123.2, 281.7), y=38., z=9.55, r=tuple(map(float, os.environ.get('VTOL_PKE', '18:9').split(':'))), c=3.0)      # 타공판이 들어가는 홈: 네 세로 모서리 = 앞뒤로 긴 타원 (x 반지름, y 반지름). 12-26 힘길 검사: R4.5 에서 앞뒤 판 사이 위아래 전단이 몰림. 타공판도 같은 타원 (legs2.plate_mod), 앞뒤 천장 모서리 45도 c (판 윗면 5.9 위라 안 닿음)
+POCK = dict(x=(123.2, 281.45), y=38., z=9.55, r=tuple(map(float, os.environ.get('VTOL_PKE', '16:16').split(':'))), c=3.0)      # 타공판이 들어가는 홈: 네 세로 모서리 = 앞뒤로 긴 타원 (x 반지름, y 반지름). 12-26 힘길 검사: R4.5 에서 앞뒤 판 사이 위아래 전단이 몰림. 타공판도 같은 타원 (legs2.plate_mod), 앞뒤 천장 모서리 45도 c (판 윗면 5.9 위라 안 닿음). 12-26 R16 확정. 뒤 벽 281.75 → 281.45: 판 뒤 끝 (281.25) 과 틈 0.5 → 0.2 (남은 틈은 조립 때 에폭시로 채움, 몸통 쪽 이형 필름)
 def pocket_fill(p):
     q = POCK; o = []; (rx, ry), c, e = q['r'], q['c'], .4; X = q['x']
     for x, d in zip(X, (1, -1)):
         arc = [(x+d*rx*(1-math.cos(u)), q['y']-ry*(1-math.sin(u))) for u in np.linspace(0, math.pi/2, 25)]
+        if d < 0: arc = [(x-.2-rx+(rx+.2)*math.cos(u), 37.5-ry+(ry+.2)*math.sin(u)) for u in np.linspace(0, math.pi/2, 25)]+[(x-rx-8., q['y']+e)]      # 뒤 모서리: 판 모서리 (끝 281.25, y 37.5) 와 같은 가운데 → 둘레 틈이 고르게 0.2, 옆벽 (틈 0.5) 까지 8 mm 비탈
         for s in (1, -1):
-            pl = [(a, s*b) for a, b in arc[1:-1]+[(x+d*rx, q['y']+e), (x-d*e, q['y']+e), (x-d*e, q['y']-ry)]]; a = sum(pl[i][0]*pl[(i+1) % len(pl)][1]-pl[(i+1) % len(pl)][0]*pl[i][1] for i in range(len(pl))); o.append(m3.Manifold.extrude(m3.CrossSection([pl if a > 0 else pl[::-1]]), q['z']+e+1).translate([0, 0, -1]))
+            pl = [(a, s*b) for a, b in arc[1:-1]+[arc[-1] if d < 0 else (x+d*rx, q['y']+e), (x-d*e, q['y']+e), (x-d*e, q['y']-ry)]]; a = sum(pl[i][0]*pl[(i+1) % len(pl)][1]-pl[(i+1) % len(pl)][0]*pl[i][1] for i in range(len(pl))); o.append(m3.Manifold.extrude(m3.CrossSection([pl if a > 0 else pl[::-1]]), q['z']+e+1).translate([0, 0, -1]))
         o.append(prism_y([(x-d*e, q['z']+e), (x+d*(c+e), q['z']+e), (x+d*c, q['z']), (x-d*e, q['z']-c-e)], -q['y']-e, q['y']+e))
+    o.append(box(X[1], X[1]+.9, -q['y']+ry-.5, q['y']-ry+.5, -1, q['z']+e))      # 뒤 벽을 앞으로 0.3
     o += [both(m3.Manifold.hull_points([(a, b, z) for a in (X[0]-e, X[1]+e) for b, z in ((q['y']+e, q['z']+e), (q['y']-c-e, q['z']+e), (q['y']-c, q['z']), (q['y']+e, q['z']-c-e))]))]      # 천장과 옆벽 사이 45도 (판 윗면 5.9 위 1 mm 넘게)
     return add(*o) ^ loft(p, .03, X[0]-5, X[1]+5)      # 바닥 겉면까지 (예전에는 z 0.6 부터라 밑에 각진 턱이 남았음)
 def ear_blocks():

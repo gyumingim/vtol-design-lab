@@ -213,7 +213,7 @@ ok('뚜껑: 뒤를 들면서 뒤로 빼기 (날개 끼운 채)', hit is not None
 # 12-24 뒤 뚜껑을 나사로 몸통에 묶음 (구조 해석 뒤)
 HT_ = make_v3.HATCH; ld0_ = make_v3.rear_lid(p, V2); ok('뒤 뚜껑 = 설계', (LD-ld0_).volume()+(ld0_-LD).volume() < 1, f'{(LD-ld0_).volume()+(ld0_-LD).volume():.3f} mm3')
 ok('뒤 뚜껑: 나사를 풀면 곧게 위로 빠짐 (날개 끼운 채)', max((LD.translate([0, 0, z_])^obs).volume() for z_ in np.arange(0, 60, 1.)) < v0+.1)
-Ox_ = make_v3._outer(V2); hs_ = [(x_, s_*y_, make_v3._ztop(Ox_, x_, y_)) for x_, y_ in HT_['scr'] for s_ in (1, -1)]
+Ox_ = make_v3._outer(V2); hs_ = [(x_, s_*y_, make_v3._ztop(Ox_, x_, y_)) for x_, y_ in HT_['scr'] for s_ in ((1, -1) if y_ else (1,))]
 def tilt_(m, x_, y_, z_): s_ = make_v3._ztop(Ox_, x_+3, abs(y_))-make_v3._ztop(Ox_, x_-3, abs(y_)); return m.rotate([0, -math.degrees(math.atan(s_/6)), 0]).translate([x_, y_, z_])
 SC_ = [tilt_(cyl((0, 0, -8), (0, 0, -.2), 3)+m3.Manifold.cylinder(1.7, 1.5, 2.8, 48).translate([0, 0, -1.75]), *h_) for h_ in hs_]
 ok(f'뒤 뚜껑 나사 {len(hs_)}개 (접시 M3x8): 뚜껑과 겹침 0, 머리가 겉면 아래', max((q_^LD).volume() for q_ in SC_) < .05 and max((q_^Ox_).volume()/q_.volume() for q_ in SC_) > .999, f'{max((q_^LD).volume() for q_ in SC_):.3f}')

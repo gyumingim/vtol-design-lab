@@ -43,7 +43,7 @@ def grid(h, geo='body_pads', box=None):
 KS = (3e3, 3e3, 6e3)      # 나사 하나의 단단함 N/mm (옆, 옆, 당김): M3 + PLA 눌림, 추정
 def scr_patch(g, x, y, lid):      # 나사 자리 겉면 점 (뚜껑 = 접시·구멍 벽, 몸통 = 인서트 구멍 벽)
     H = P['HATCH']; r = np.hypot(g.P[:, 0]-x, g.P[:, 1]-y); return (r < 3.3) & (np.abs(g.N[:, 2]) < .9) if lid else (r < H['ins']/2+.35) & (np.abs(g.N[:, 2]) < .5)
-SCR = [(x, s*y) for x, y in P['HATCH']['scr'] for s in (1, -1)] if 'HATCH' in P else []
+SCR = [(x, s*y) for x, y in P['HATCH']['scr'] for s in ((1, -1) if y else (1,))] if 'HATCH' in P else []
 def hatch_ties(g, h):
     L = Q.Grid(*G['geo']['hatch'], h=h, walls=float(LW(3)), rho=.15, name='뒤 뚜껑', lay=LAYL); g.mate = L; g.ties = []; g.scr = SCR
     for x, y in SCR: a, b = scr_patch(g, x, y, False), scr_patch(L, x, y, True); assert a.sum() > 20 and b.sum() > 20, (x, y, a.sum(), b.sum()); g.ties.append((g.P[a], g.W[a], L.P[b], L.W[b], KS))
