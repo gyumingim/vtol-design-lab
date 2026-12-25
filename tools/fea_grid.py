@@ -43,7 +43,10 @@ class Grid:
             near = binary_dilation(near, iterations=1)[x0-m0:x1-m0]; ix = np.argwhere(I | near)
             if len(ix) == 0: continue
             ins = I[tuple(ix.T)]; ix[:, 0] += x0; del I, near; p = np.stack([ax[i][ix[:, i]] for i in range(3)], 1); w_ = walls(p) if callable(walls) else np.full(len(p), float(walls)); r_ = rho(p) if callable(rho) else np.full(len(p), float(rho)); tm = w_*.5; tM = max(tG, float(tm.max()))
-            dd, i = tr.query(p, k=3, workers=wk, distance_upper_bound=tM+1.2); ok = np.isfinite(dd); i = np.where(ok, i, 0); q = -np.einsum('mkx,mkx->mk', p[:, None]-g.P[i], g.N[i]); q = np.where(ok & (dd < dd[:, :1]+.5), np.abs(q), 1e9).min(1); sg = np.where(ins, 1, -1); sd = np.where(ok[:, 0], sg*q, np.where(ins, 1e9, -1e9))
+            q = np.empty(len(p)); ok = np.empty(len(p), bool)
+            for a in range(0, len(p), 2000000):      # 토막으로 (메모리: 한꺼번에 하면 칸 안 12 에서 5 GB 넘음)
+                b = slice(a, a+2000000); dd, i = tr.query(p[b], k=3, workers=wk, distance_upper_bound=tM+1.2); o_ = np.isfinite(dd); i = np.where(o_, i, 0); q_ = -np.einsum('mkx,mkx->mk', p[b][:, None]-g.P[i], g.N[i]); q[b] = np.where(o_ & (dd < dd[:, :1]+.5), np.abs(q_), 1e9).min(1); ok[b] = o_[:, 0]
+            sg = np.where(ins, 1, -1); sd = np.where(ok, sg*q, np.where(ins, 1e9, -1e9))
             cov = np.clip(sd/d+.5, 0, 1); skin = cov-np.clip((sd-tm)/d+.5, 0, 1)
             if lay is not None:
                 q_ = np.zeros(len(p))
