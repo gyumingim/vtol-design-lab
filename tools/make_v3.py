@@ -368,7 +368,7 @@ def scr_axis(outer, m, x, y):      # 뒤 뚜껑 나사 자리: 자기 좌표 (�
     s = _ztop(outer, x+3, y)-_ztop(outer, x-3, y); return m.rotate([0, -math.degrees(math.atan(s/6)), 0]).translate([x, y, _ztop(outer, x, y)])
 RCH = float(__import__('os').environ.get('VTOL_RCH', 0))      # 12-25: 뒤 뚜껑이 앉는 턱의 바닥 모서리 (x 338 뒤) 를 45도로 메우는 크기 mm (날카로운 안쪽 모서리에 꼬리 굽힘이 몰림). 뚜껑 아래 모서리는 그만큼 더 깎음. 0 = 예전
 def seat_wedge(p, Lp, dw=0., dz=0.):
-    n = 12 if Q4 else 6; h = RCH/n; bx = Lp.buffer(1).bounds; q = __import__('shapely.geometry', fromlist=['box']).box(338, -99, 420, 99); a, b = 330, bx[2]+3
+    n = 12 if Q4 else 6; h = RCH/n; bx = Lp.buffer(1).bounds; q = __import__('shapely.geometry', fromlist=['box']).box(338-dw, -99, 420, 99); a, b = 330, bx[2]+3
     return add(*[(loft(p, p['wall']-(i+1)*h-dz, a, b)-loft(p, p['wall']+.6, a-1, b+1)) ^ _pr((Lp.buffer(.5 if not dw else 2)-Lp.buffer(-(RCH-i*h+dw), quad_segs=12)).intersection(q), 40) for i in range(n)])
 def hatch_body(p, outer=None):
     """몸통에서 뺄 것, 더할 것 (테두리 + 나사 받침)."""

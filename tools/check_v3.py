@@ -148,7 +148,8 @@ def fit(f, x0):                      # 고리: 겹치지 않는 높이가 있는
         if o < 1e-3: win.append(z)
         elif win: break
     return (place(f, -1, x0, 0, np.mean(win)), round(float(np.mean(win)), 2)) if win else (None, best)     # 맞는 범위의 가운데
-for f, x0, n in ((one(V3, '01_몸통_이음고리_조각1-2*'), CUT[1]-make_v3.RING12['a'], '1-2'), (one(V3, '01_몸통_이음고리_조각3-4*'), 461, '3-4')):
+R12_ = make_v3.RING12; X12_ = CUT[1]-R12_['a']-(min(ld(one(V3, '01_몸통_이음고리_조각1-2*')).extents)-R12_['a']-R12_['b'])/2      # 고리 앞 끝 x. 12-26: 앞뒤로 비스듬히 겹치는 혀 (VTOL_SCARF) 가 같은 길이로 더 나옴
+for f, x0, n in ((one(V3, '01_몸통_이음고리_조각1-2*'), X12_, '1-2'), (one(V3, '01_몸통_이음고리_조각3-4*'), 461, '3-4')):
     g, z = fit(f, x0); ok(f'이음 고리 {n} 들어감', g is not None, f'z {z}, 틈 {g.min_gap(BD, 3):.3f}' if g else z)
 wl = man(lt)
 for n, m in (('오른쪽', w), ('왼쪽', wl)): ok(f'날개 {n} ↔ 몸통 겹침 0 (속 찬 겉모양)', (m^O).volume() < 1e-2, f'{(m^O).volume():.4f} mm3, 틈 {m.min_gap(O, 3):.2f}')
@@ -274,8 +275,8 @@ if RO_: fb_ = FT_.bounding_box(); ok('발 원판 Ø34 x 4 가 다리 관 밑에 
 q_ = [L2.put(FT_.translate([0, 0, -L2.UG]), k, s).bounding_box() for k, s, _ in ENDS_]; tp_ = L2.tip(216.4, 59.); ok(f'네 발 밑 z = 땅 {L2.ZG:.2f} (행정 {ST_:.0f} mm), 발 간격 앞뒤 163 x 옆 243 (12-24 밤: 다리를 곧게 세워 204 -> 163), 넘어짐 각 뒤 20도·앞 25도·옆 30도 넘음 (빈 기체)', max(abs(b[2]-L2.ZG) for b in q_) < .02 and abs(L2.ZG+ST_+100.75) < .01 and abs(L2.LEG['rear']['foot']-L2.LEG['front']['foot']-163) < .1 and L2.FY == 121.5 and tp_['뒤'] > 20 and tp_['앞'] > 25 and tp_['옆'] > 30, f"{L2.LEG['rear']['foot']-L2.LEG['front']['foot']:.1f} x {2*L2.FY:.0f}, {tp_}")
 FR_ = L2.free(); ok('짐 자리: 받침 사이 118 x 75 넘게 비고 (다리·몸통 겹침 0), 장착 나사 머리도 안 나옴', L2.FREE['x'][1]-L2.FREE['x'][0] >= 118 and L2.FREE['y']*2 >= 75 and v_(NM.M.box(*L2.FREE['x'], -37.5, 37.5, L2.ZG, -.2), LL_) < 1e-2 and v_(FR_, A_(LL_, BD, PLT_)) < 1e-2, f"{L2.FREE['x'][1]-L2.FREE['x'][0]:.0f} x {L2.FREE['y']*2:.0f}")
 hs_ = [(x, s*10*j) for x in np.arange(167.5, 238, 10) for j in range(4) for s in (1, -1)]; ok('짐 자리 M3 격자 (10 mm) 가 밑에서 곧게 닿음', max(v_(cyl((x, y, L2.ZG, ), (x, y, 5), 3.8), A_(LL_, PLT_)) for x, y in hs_) < 1e-2, f'{len(set(hs_))}개')
-sc_ = [(x, s*y) for q in L2.LEG.values() for x, y in ((q['rows'][0], L2.YS), (q['tb'], L2.YB)) for s in (1, -1)]; EA_ = NM.M.EAR; EO_ = NM.M.EARO; e1_ = L2.TOP-L2.SEAT+20; ins_ = lambda x: EO_['ins'] if x in EO_['x'] else EA_['ins']
-ok('다리 나사 8개 모두 M3x20: 자리가 몸통 덩이와 같고, 드라이버 (Ø6) 가 밑에서 곧게, 받침·타공판·몸통 구멍이 한 줄', {(x, abs(y)) for x, y in sc_} == {(x, EA_['y']) for x in EA_['x']} | {(x, EO_['y']) for x in EO_['x']} and max(v_(cyl((x, y, L2.ZG), (x, y, L2.TOP-L2.SEAT-.05), 6), LL_)+v_(cyl((x, y, L2.TOP-L2.SEAT-1), (x, y, e1_), 3), A_(LL_, PLT_, BD)) for x, y in sc_) < 1e-2)
+sc_ = [(x, s*y) for q in L2.LEG.values() for x, y in ((q['rows'][0], L2.YS), (q['tb'], L2.YB)) for s in (1, -1)]; EA_ = NM.M.EAR; EO_ = NM.M.EARO; SCL_ = getattr(L2, 'SCR', dict(L=20.))['L']; e1_ = L2.TOP-L2.SEAT+SCL_; ins_ = lambda x: EO_['ins'] if x in EO_['x'] else EA_['ins']
+ok(f'다리 나사 8개 모두 M3x{SCL_:.0f}: 자리가 몸통 덩이와 같고, 드라이버 (Ø6) 가 밑에서 곧게, 받침·타공판·몸통 구멍이 한 줄', {(x, abs(y)) for x, y in sc_} == {(x, EA_['y']) for x in EA_['x']} | {(x, EO_['y']) for x in EO_['x']} and max(v_(cyl((x, y, L2.ZG), (x, y, L2.TOP-L2.SEAT-.05), 6), LL_)+v_(cyl((x, y, L2.TOP-L2.SEAT-1), (x, y, e1_), 3), A_(LL_, PLT_, BD)) for x, y in sc_) < 1e-2)
 ok('다리 나사: 인서트 (Ø4 구멍, 길이 4) 에 3.5 mm 넘게 물리고, 둘레 살 Ø8 이 꽉 차고, 인서트 밑 턱 2 mm 넘음, 폰 밑면보다 낮음', min(e1_-ins_(x) for x, y in sc_) > 3.5 and min(v_(cyl((x, y, ins_(x)+.2), (x, y, ins_(x)+4), 8.)-cyl((x, y, 0), (x, y, 30), 4.05), BD)/(np.pi/4*(8.**2-4.05**2)*3.8) for x, y in sc_) > .97 and min(v_(cyl((x, y, ins_(x)-2), (x, y, ins_(x)-.1), 7)-cyl((x, y, 0), (x, y, 30), 3.5), BD)/(np.pi/4*(7**2-3.5**2)*1.9) for x, y in sc_) > .97 and max(EA_['top'], e1_) < BOS-.5, [round(e1_-ins_(x), 1) for x, _ in sc_])
 ok('안쪽 나사 자리: 타공판과 틈 0.1 안', max(v_(cyl((x, y, EA_['post']-.15), (x, y, EA_['post']-.001), 6), PLT_) for x, y in sc_ if x in EA_['x']) > .5)
 ok('다리 나사 머리 밑 살 6 mm 이상', min(v_(cyl((x, y, L2.TOP-L2.SEAT), (x, y, L2.TOP-.4), 6)-cyl((x, y, -20), (x, y, 5), 3.6), LL_)/(np.pi/4*(36-3.6**2)*(L2.SEAT-.4)) for x, y in sc_) > .95)
@@ -295,7 +296,7 @@ if RO_:      # 12-26 긴 다리: 지붕에 M3x16 으로 매단 안내봉 속을 
     SL_ = 22*L2.SPR["wire"]; GD_ = {(k, s): L2.guide(k, s) for k, s, _ in ENDS_}; PB_ = {(k, s, sl): L2.pullbolt(k, s, sl) for k, s, _ in ENDS_ for sl in (0., ST_/2, ST_)}
     ok('서스펜션: 지붕 볼트 M3x16 이 지붕 구멍을 지나 안내봉 위 속마개에 5 mm 넘게 물림', max(v_(L2.stopbolt(k, s), CO_[k, s]) for k, s, _ in ENDS_) < 1e-2 and min(16-L2.SUS['roof'], RO_['cap']) >= 5, f"물림 {min(16-L2.SUS['roof'], RO_['cap']):.1f} mm")
     ok('서스펜션: 빠짐 멈춤 볼트 M3x80 이 마개 인서트 자리 (깊이 14.5) 에 5 mm 넘게 물리고 바닥에 안 닿음', 5 <= 80-RO_['stop'] <= L2.PLG['ins'] and max(v_(PB_[k, s, 0.], RD_[k, s]) for k, s, _ in ENDS_) < np.pi/4*9*3, f"물림 {80-RO_['stop']:.1f} mm")
-    ok('서스펜션: 볼트 머리가 안내봉 밑 고리에 걸려 다리가 안 빠짐 (1 mm 더 빠지면 닿음), 눌리는 동안은 안내봉과 안 닿음', all(v_(PB_[k, s, sl], GD_[k, s]) < 1e-2 for k, s, sl in PB_) and all(v_(L2.pullbolt(k, s, -1.), GD_[k, s]) > 1 for k, s, _ in ENDS_), f'겹침 {max(v_(PB_[q], GD_[q[:2]]) for q in PB_):.4f} mm3')
+    ok('서스펜션: 볼트 머리가 안내봉 밑 고리에 걸려 다리가 안 빠짐 (사이 O링 2 mm, 2.5 더 빠지면 닿음), 눌리는 동안은 안내봉과 안 닿음', all(v_(PB_[k, s, sl], GD_[k, s]) < 1e-2 for k, s, sl in PB_) and all(v_(L2.pullbolt(k, s, -1.9), GD_[k, s]) < 1e-2 and v_(L2.pullbolt(k, s, -2.5), GD_[k, s]) > 1 for k, s, _ in ENDS_), f'겹침 {max(v_(PB_[q], GD_[q[:2]]) for q in PB_):.4f} mm3')
     ok('서스펜션: 안내봉 ↔ 마개 36·다리 관 (0 ~ 다 눌림) 겹침 0', max(v_(MV_[k, s, sl], GD_[k, s]) for k, s, sl in MV_) < 1e-2, f'{max(v_(MV_[k, s, sl], GD_[k, s]) for k, s, sl in MV_):.4f} mm3')
     ok('서스펜션: 스프링 (안지름 8.4) 속에 안내봉이 들어가고 다 눌린 길이가 붙은 길이보다 김', L2.SPR['D']-2*L2.SPR['wire'] > RO_['D']+.3 and L2.SPR['L']-ST_-L2.SPR['mid'] > 2*SL_, f"틈 {(L2.SPR['D']-2*L2.SPR['wire']-RO_['D'])/2:.2f}, 다 눌림 {L2.SPR['L']-ST_-L2.SPR['mid']:.1f} > 붙은 길이 {2*SL_:.1f} mm (감은 수 20 + 끝 2, 추정)")
 else:
@@ -534,7 +535,7 @@ bw_ = tube_([(RC.CX, RC.F-RC.FEM['fl']-RC.FEM['tail']-.5, RC.CZ), (RC.CX, 40, RC
 nd_ = {a: round((p['trZ']-127-L2.ZG-L2.SUS['st'])*math.cos(math.radians(a))-(L2.LEG['front']['foot']-L2.RUB['D']/2-NM.XPROP+6)*math.sin(math.radians(a)), 1) for a in (0, 3, 5)}; R['코 숙임: 앞 프롭 (날이 아래로 섬) ↔ 땅, 앞다리 다 눌림'] = nd_
 ok('코 3도 숙이고 앞다리가 다 눌려도 앞 프롭 ↔ 땅 5 mm 이상 (5도는 닿음 → 코 숙인 착지 한계 3도)', nd_[3] >= 5, f'{nd_} mm')
 # ---- 12-25 끼우는 길: 다 끼운 자리만 보면 놓치는 것 (이음고리 끝이 좁은 입구를 못 지나갔음) -> 저장된 STL 을 0.5 mm 씩 밀어 봄. (부품, 걸리는 것, 빼는 방향, 거리)
-RG_ = {n: fit(one(V3, f'01_몸통_이음고리_조각{n}*'), x_)[0] for n, x_ in (('1-2', CUT[1]-make_v3.RING12['a']), ('3-4', 461))}; R1_, R3_ = RG_['1-2'], RG_['3-4']; B1, B2, B3, B4 = BP; ALLB = un([BD, R1_, R3_])
+RG_ = {n: fit(one(V3, f'01_몸통_이음고리_조각{n}*'), x_)[0] for n, x_ in (('1-2', X12_), ('3-4', 461))}; R1_, R3_ = RG_['1-2'], RG_['3-4']; B1, B2, B3, B4 = BP; ALLB = un([BD, R1_, R3_])
 CO_, SD_, BR_, TU_, PL_36 = LG_['다리 모서리 앞 오른쪽'], LG_['다리 받침 앞'], LG_['다리 가로대 앞'], LG_['다리 관 앞 오른쪽'], LG_['다리 마개 앞 오른쪽']; FO_38 = L2.put(FT_.translate([0, 0, -L2.UG]), 'front', 1)
 SW = [('이음고리 1-2 ↔ 몸통 1 (뒤에서)', R1_, B1, (1, 0, 0), 30), ('이음고리 1-2 ↔ 몸통 2 (앞에서)', R1_, B2, (-1, 0, 0), 30), ('몸통 2 를 고리 붙은 몸통 1 에', B2, un([B1, R1_, pg]), (1, 0, 0), 30),
       ('몸통 3 을 몸통 2 의 입술에', B3, B2, (1, 0, 0), 30), ('이음고리 3-4 ↔ 몸통 3 (뒤에서)', R3_, B3, (1, 0, 0), 30), ('이음고리 3-4 ↔ 몸통 4 (앞에서)', R3_, B4, (-1, 0, 0), 30), ('몸통 4 를 고리 붙은 몸통 3 에', B4, un([B3, R3_]), (1, 0, 0), 30),
