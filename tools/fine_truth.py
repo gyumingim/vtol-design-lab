@@ -5,14 +5,31 @@ import fea_body as B, root_contact as RC, fea_global as FG, fea_grid as Q, fea_s
 src_ = open(C.ROOT/'tools/fea_boxread.py', encoding='utf8').read(); K_ = dict(np=np, C=C, SF=SF); exec(src_[src_.index('LIM = {'):src_.index('R = {}; TB')], K_)      # 종류 가르기와 문턱은 fea_boxread 와 같은 것
 fn = lambda nm, h: W/f'u_{VAR}_{nm}_{h}.npz'.replace(' ', '_').replace('·', '_'); B.D['names'] = FG.names(); g = B.grid(3.); B.RC = RC; PT = B.PT = RC.patches(g, B.G, B.P['CP']); z0 = np.load(fn('온몸통', 3.), allow_pickle=True); assert np.allclose(z0['X'], g.X)
 AL = next((pickle.load(open(q, 'rb')) for q in glob.glob(str(W/f'ck_{VAR}_3.0_*'/(hashlib.sha256('무름'.encode()).hexdigest()[:20]+'.pkl')))), None); assert AL is not None; bm_a, bm_s = RC.beam(), RC.beam(True); REC = {}
+if any('순간' in c for c in CS): import snap_land; snap_land.bodycases(B.D, FG.model()[0], B)      # 순간 하중 경우 ($FEA_WORK/snap.pkl)
+def lidf(cs):      # 뚜껑 나사 힘: 온몸통 이어하기 저장에서 같은 변위를 찾음 {경우: (나사, 3)}
+    TF = {}
+    for f in glob.glob(str(W/f'ck_{VAR}_3.0_*'/'*.pkl')):
+        if os.path.getsize(f) < 1e6 or len(TF) == len(cs): continue
+        d = pickle.load(open(f, 'rb'))
+        if isinstance(d, tuple) and len(d) == 3 and d[1] is not None and np.shape(d[0]) == (g.nn, 3):
+            for c in cs:
+                if c not in TF and np.abs(np.asarray(d[0])-z0['U'][list(z0['names']).index(c)]).max() < 1e-5: TF[c] = np.asarray(d[1])
+    assert set(TF) == set(cs), set(cs)-set(TF); return TF
+def lidadd(gf, bx, t):      # 상자 속 나사 힘 (자른 면 3 mm 안은 뺌)
+    f = 0
+    for (sx, sy), t_ in zip(B.SCR, t):
+        if bx[0][0]+3 < sx < bx[0][1]-3 and bx[1][0]+3 < sy < bx[1][1]-3 and bx[2][1] > 60: m = B.scr_patch(gf, sx, sy, False); assert m.sum() > 20; f = f+gf.fpoint(gf.P[m], t_[None]*gf.W[m][:, None]/gf.W[m].sum())
+    return f
+hasscr = lambda bx: any(bx[0][0]+3 < x < bx[0][1]-3 and bx[1][0]+3 < y < bx[1][1]-3 for x, y in B.SCR) and bx[2][1] > 60; TF = lidf(CS) if any(hasscr(b) for b in BXS) else None
 for c in CS:
     k = c.split(' [')[0]; V = {}; bm = bm_s if '[미끄러짐]' in c else bm_a; gt = [t for t in c.replace(']', '').split(' [')[1:] if t.endswith(' g')]
     if gt:      # ' [9.3 g]': fea_body 의 --곱 과 같은 식
         w_ = float(gt[0][:-2])/B.LAND[k][0]; d_ = B.D['cases'][k]; B.D['cases'][c] = dict(d_, a=d_['a']*w_, al=d_['al']*w_, L=[(n_, r_, np.asarray(f_)*w_, np.asarray(m_)*w_) for n_, r_, f_, m_ in d_['L']], link={a_: tuple(np.asarray(v_)*w_ for v_ in b_) for a_, b_ in d_['link'].items()}); B.LAND[c] = (float(gt[0][:-2]), *B.LAND[k][1:])
     elif '[미끄러짐]' in c: B.D['cases'][c] = dict(B.D['cases'][k])
     if '[비움 ' in c: q = c.split('[비움 ')[1].rstrip(']').split(); V = dict(xr=float(q[0]), rel=float(q[1])); B.D['cases'][c] = dict(B.D['cases'][k])
-    if c not in B.LAND: B.LAND[c] = B.LAND[k]
-    lk, N, _ = RC.solve(bm, PT, AL, RC.forces(B.D, c), **V); D_ = B.D['cases'][c]; D_['link'] = {**D_['link'], **lk}; D_['side'] = N; B.o.clear(); g.rec = []; B.loads(g, c); REC[c] = (np.concatenate([a for a, _ in g.rec]), np.concatenate([b for _, b in g.rec]), g.acc); g.rec = None
+    if c not in B.LAND and k in B.LAND: B.LAND[c] = B.LAND[k]
+    if k in B.SNAP: B.SNAP[c] = B.SNAP[k]
+    lk, N, _ = RC.solve(bm, PT, AL, RC.forces(B.D, c, B.SNAP.get(c)), **V); D_ = B.D['cases'][c]; D_['link'] = {**D_['link'], **lk}; D_['side'] = N; B.o.clear(); g.rec = []; B.loads(g, c); REC[c] = (np.concatenate([a for a, _ in g.rec]), np.concatenate([b for _, b in g.rec]), g.acc); g.rec = None
 mk = lambda V, F, h, n: Q.Grid(V, F, h=h, walls=B.walls_v, rho=B.rho, solid=B.solid, tubes=B.TUBES, true=B.TRUE, n=n, name=f'칸 {h}', lay=B.LAY)
 for NM, bx in zip(NMS, BXS):
     gf = S = None
@@ -23,7 +40,7 @@ for NM, bx in zip(NMS, BXS):
     rs = np.hypot(gf.P[:, 0]-B.X, gf.P[:, 2]-B.Z); ds = np.stack([gf.P[:, 0]-B.X, 0*rs, gf.P[:, 2]-B.Z], 1)/np.maximum(rs, 1e-6)[:, None]; ks = ~on & (np.abs(rs-10.2) < .3) & ((ds*gf.N).sum(1) < -.7) & (np.abs(gf.P[:, 1]) < 52.6)
     if ks.any(): gf.spring(gf.P[ks], 300*gf.W[ks], ds[ks]); gf.spring(gf.P[ks], .5*gf.W[ks])
     u1 = {c: z1['U'][list(z1['names']).index(c)].astype(float) for c in CS}
-    for c in CS: ub = np.einsum('ma,max->mx', Nq, u1[c][gp.con[i]]); pr, fr, ac = REC[c]; ins = np.all([(pr[:, a] > bx[a][0]+1e-3) & (pr[:, a] < bx[a][1]-1e-3) for a in range(3)], 0); f = gf.fpoint(pt, ub*kw[:, None])+B.selfw(gf, ac); f += gf.fpoint(pr[ins], fr[ins]) if ins.any() else 0; FF.append(f)
+    for c in CS: ub = np.einsum('ma,max->mx', Nq, u1[c][gp.con[i]]); pr, fr, ac = REC[c]; ins = np.all([(pr[:, a] > bx[a][0]+1e-3) & (pr[:, a] < bx[a][1]-1e-3) for a in range(3)], 0); f = gf.fpoint(pt, ub*kw[:, None])+B.selfw(gf, ac); f += gf.fpoint(pr[ins], fr[ins]) if ins.any() else 0; f = f+lidadd(gf, bx, TF[c]) if TF else f; FF.append(f)
     br = gf.bridge(); print('틈을 이은 칸', len(br), '/', len(gf.ck), gf.cx[br][:12].round(1).tolist(), flush=True); gf.solve_setup(); UU = gf.solve(np.array(FF)); inn = lambda x: np.all([(x[:, a] > bx[a][0]+3) & (x[:, a] < bx[a][1]-3) for a in range(3)], 0); fj = C.ROOT/'results_2m/fine_truth.json'; J = json.loads(fj.read_text(encoding='utf8')) if fj.exists() else {}
     kd = K_['kinds'](gf); tr = C.cKDTree(gf.P)
     for c, uf in zip(CS, UU):
