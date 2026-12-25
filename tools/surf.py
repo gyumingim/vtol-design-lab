@@ -111,5 +111,5 @@ def mods_ail(n):
     y = M.AIL['y']; o = _hm(1, *((0, y) if n == '안쪽' else (y, 2000)))
     if n == '안쪽': w = wrod(ailB()[0]); x, z = axis(w); o.append(('혼 (꽉 채움)', box(x-4, x+19, w-28, w+1, z-30, z+3), _S))
     return o
-def mods_panel(): c = tailB()['cov']; return [('서보 칸 둘레 (벽 2줄 20 %)', box(c[0]-1, c[1]+3, -20, 20, 69.9, c[3]+3), dict(wall_loops='2', sparse_infill_density='20%'))]
+def mods_panel(): c = tailB()['cov']; return [('서보 칸 둘레 (채움만 40 %)', box(c[0]-1, c[1]+3, -20, 20, 69.9, c[3]+3), _f(40))]      # 벽 수는 바꾸지 말 것: 슬라이서가 이 상자를 따로 둘러 겉껍질이 끊김 (12-25 G-code 로 봄)
 def mods_rudder(): import vtail as V; w = wrod(tailB()); return [('혼 (꽉 채움)', box(V.XH-5, V.XH+19, -1, 30, w-20, w+1), _S)]
