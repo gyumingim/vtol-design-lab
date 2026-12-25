@@ -355,7 +355,7 @@ def main(no_slice=False):
     totB = round(rail+(vol.get('받침', 0)+vol.get('선반', 0)+vol.get('손잡이', 0))*RHO)
     # 나사·인서트 셈
     nthru = sum(1 for Pn in P for f in Pn.F if f['kind'] == 'thru'); nins = sum(1 for Pn in P for f in Pn.F if f['kind'] in ('ins_n', 'ins_edge'))
-    res = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), src='tools/storage_case.py; 입력 results_2m/storage_parts.json, tools/storage_items.py (날개·몸통·V 판 도형), 다리 STL 07_/08_ (' + str(M.OUT) + ')',
+    res = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), src='tools/storage_case.py; 입력 results_2m/storage_parts.json, tools/storage_items.py (날개·몸통·V 판 도형), 다리 STL 07_/08_ (' + M.OUT.name + ')',
                방식='C 격자 벽 틀 + 받침', 바깥_mm=[L, W, H], 손잡이_포함_높이_mm=H+42, 안쪽_mm=[L-2*DEP, W-2*DEP, H-2*DEP],
                날개2_높이_dz=dz, V판2_높이=vz, 받침=cinfo, 부품_통_최소틈_mm=mingap, 간섭=bad, 조각수=len(parts), 조각수_묶음=cnt,
                무게_부피셈_g=dict(C_격자벽=totC, 묶음=massC, A_막힌껍데기=totA, B_틀만=round(totB)), 무게_참고='부피 x 1.24 g/cm3 (속 꽉 찬 셈, 출력 무게는 슬라이스 값을 봄)',
