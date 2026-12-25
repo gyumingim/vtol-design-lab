@@ -165,8 +165,8 @@ if __name__ == '__main__':
     for q_ in [a.split('=', 1)[1] for a in sys.argv if a.startswith('--비움=')]:      # 비움 견줌: --비움=266:.7,266:.2 → 경우마다 한 벌씩 더
         b0 = [k for k in VV if '[' not in k]
         for w_ in q_.split(','):
-            xr_, rl_ = map(float, w_.split(':'))
-            for k in b0: t_ = f' [비움 {xr_:.0f} {rl_}]'; D['cases'][k+t_] = dict(D['cases'][k]); VV[k+t_] = dict(xr=xr_, rel=rl_); k in LAND and LAND.__setitem__(k+t_, LAND[k]); k in SNAP and SNAP.__setitem__(k+t_, SNAP[k])
+            xr_, rl_, kj_ = (*map(float, w_.split(':')), RC.KJ)[:3]
+            for k in b0: t_ = f' [비움 {xr_:.0f} {rl_}'+(f' 클램프 {kj_:.0f}' if kj_ != RC.KJ else '')+']'; D['cases'][k+t_] = dict(D['cases'][k]); VV[k+t_] = dict(xr=xr_, rel=rl_, kj=kj_); k in LAND and LAND.__setitem__(k+t_, LAND[k]); k in SNAP and SNAP.__setitem__(k+t_, SNAP[k])
         names = list(VV)
     for k in names:
         L_ = RC.forces(D, k, SNAP.get(k)); lk, N_, re_ = RC.solve(bm, PT, AL_, L_, **VV[k]); c_ = D['cases'][k]; c_['link'] = {**c_['link'], **lk}; c_['side'] = N_; f_ = lambda **q_: (lambda n_: (lambda h_: [round(n_[h_-1]), round(n_[-1]), round(n_[:h_-1].sum()), round(n_[h_:-1].sum())])(len(n_)//2))(RC.solve(bm, PT, AL_, L_, **q_)[1])
@@ -183,8 +183,8 @@ if __name__ == '__main__':
     for k in names: R[k]['고를'] = []
     for nm, box in SUB.items():
         f = lambda x: np.all([(x[..., a] > box[a][0]+5) & (x[..., a] < box[a][1]-5) for a in range(3)], 0); w = {k: float(np.sort(page[k][1][f(page[k][0])])[:50].mean()) for k in names}
-        jn = [n for n, J in (('이음12_접착', J12), ('이음23_접착', J23)) if box[0][0]+8 < J < box[0][1]-8]; zb = lambda k: min([R[k][n]['맞댄 면']['안전율'] for n in jn if all(box[a][0]+5 < R[k][n]['맞댄 면']['자리'][a] < box[a][1]-5 for a in (1, 2))] or [99])
+        jn = [n for n, J in (('이음12_접착', J12), ('이음23_접착', J23)) if box[0][0]+8 < J < box[0][1]-8]; zq = lambda k, fc: min([R[k][n][fc]['안전율'] for n in jn if all(box[a][0]+5 < R[k][n][fc]['자리'][a] < box[a][1]-5 for a in (1, 2))] or [99]); zb = lambda k: zq(k, '맞댄 면'); zr = lambda k: zq(k, '고리 면')
         for gp, n1, n2 in ((lambda k: '참고' not in k and '순간' not in k, 3, 2), (lambda k: '순간' in k and '참고' not in k, 2, 1), (lambda k: '참고' in k and '순간' not in k, 1, 1), (lambda k: '참고 순간' in k, 1, 0)):      # 정적 목표 / 순간 / 참고 를 따로 골라 서로 밀어내지 않게
-            for k in set(sorted(filter(gp, w), key=w.get)[:n1]) | set(k for k in sorted(filter(gp, names), key=zb)[:n2] if zb(k) < 99): R[k]['고를'].append(nm)
+            for k in set(sorted(filter(gp, w), key=w.get)[:n1]) | set(k for z_ in (zb, zr) for k in sorted(filter(gp, names), key=z_)[:n2] if z_(k) < 99): R[k]['고를'].append(nm)
     g.S.free(); SB = sub(g, U, REC, names, R, TF=TF) if '--no-sub' not in sys.argv else {}
     pickle.dump(dict(page=page, X=g.X, names=names), open(C.WORK/(f'var_{VAR}.pkl' if VAR else f'body_{h}.pkl'), 'wb')); f = C.ROOT/'results_2m/fea_body.json'; VAR and print('부피', g.mass, '벽 g', float(((g.Ee > 1e3)*g.cov).sum()*g.d**3*.00124)); J = json.loads(f.read_text(encoding='utf8')) if f.exists() else {}; J[f'칸 {h} mm'+(' 고침: '+VAR if VAR else '')] = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), git=P['git'], 뜻=__doc__, 마디=g.nn, 경우=R, 부분확대={**(J.get(f'칸 {h} mm'+(' 고침: '+VAR if VAR else ''), {}).get('부분확대', {}) if any(q.startswith('--sub=') for q in sys.argv) else {}), **SB}, 만든법='python '+' '.join(sys.argv), 입력=dict(geom=(C.WORK/'geom.pkl').stat().st_mtime, global_=(C.WORK/'global.pkl').stat().st_mtime, legs=(C.WORK/'legs.pkl').stat().st_mtime, J23=str(MV.J23), BCUT=str(MV.BCUT))); f.write_text(json.dumps(C.clean(J), ensure_ascii=False, indent=1), encoding='utf8')
