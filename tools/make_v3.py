@@ -205,7 +205,8 @@ def design(p, src=None):
     ring = [(R*math.cos(t), R*math.sin(t)) for t in np.linspace(-math.pi/2, math.pi/2, 49)]; e, c = H['ear'], 8.0
     barrel = prism_x(ring+[(-H['yin'], -R+c), (-H['yin'], H['top']), (-H['yin']+c, -R)], x0, x1)
     ears = add(*[prism_x([(0, R), (0, -R), (R*.72, R*.69), (R*.72, -R*.69), (e[0], e[1]), (e[0], -e[1])], max(x0, s-H['boss']-1), min(x1, s+H['boss']+1)) for s in hub_screws()],
-                *[m3.Manifold.hull_points([(x, Y+y, BZ+v*z) for y, z, g in ((R-1, 10.9, 6), (R+5, 10.5, 0)) for v in (-1, 1) for x in (max(x0, s-H['boss']-1-g), min(x1, s+H['boss']+1+g))]) for s in hub_screws()])      # 귀 뿌리: 앞뒤 안쪽 모서리를 45도쯤 살로 메움
+                *[m3.Manifold.hull_points([(x, Y+y, BZ+v*z) for y, z, g in ((R-1, 10.9, 6), (R+5, 10.5, 0)) for v in (-1, 1) for x in (max(x0, s-H['boss']-1-g), min(x1, s+H['boss']+1+g))]) for s in hub_screws()],
+                *[m3.Manifold.hull_points([(x, Y+y, BZ+v*z) for y, z, g in ((R-3, 10.9, 15), (R+2, 10.7, 3)) for v in (-1, 1) for x in (max(x0, s-H['boss']-1-g), min(x1, s+H['boss']+1+g))]) for s in hub_screws()])      # 귀 뿌리: 앞뒤 안쪽 모서리를 45도쯤 살로 메움. 둘째 (12-26) = 45도 살의 끝을 1:2.4 로 완만하게 (1 mm 칸 전단 포함 1.40, 문턱 1.7)
     cm = prism_x([(-H['yin'], 0), (-H['yin'], -R+4), (-H['yin']+4, -R), (H['yin']-4, -R), (H['yin'], -R+4), (H['yin'], 0)], xa-8, xb+8)      # 선 방 둘레는 모서리를 채움 (얇은 끝이 안 생기게)
     rt, rh = H['rail']; barrel = add(barrel, *[prism_x([(-rh-rt, -R+rt), (-rh+rt, -R-rt), (rh, -R-rt), (rh, -R+rt)], a, b) for a, b in ((x0, xa), (xb, x1))])
     barrel = (barrel+ears+cm) - box(x0-1, x1+1, Y-60, Y+60, ztop, ztop+60)
@@ -224,7 +225,7 @@ def design(p, src=None):
     for xe in H['esc']:
         for s in (-1, 1): xt = xe+s*H['tie'][0]; cut.append(box(xt-2.7, xt+2.7, Y-60, Y+60, BZ-H['pad']+3, BZ-H['pad']+5.2))
     kd, k0, k1 = H['key']; wedge = lambda x, s, g: m3.Manifold.hull_points([(x+s*q, Y+v*(w_-g), z) for q, w_ in ((-1-g, k0+(k0-k1)/kd), (kd-g, k1)) for v in (-1, 1) for z in (BZ-R-3, BZ-rb+.5)])
-    cut += [wedge(x0, 1, 0), wedge(x1, -1, 0)]
+    cut += [wedge(x0, 1, 0), wedge(x1, -1, 0)]+[cyl((x_, Y, BZ-R-3), (x_, Y, BZ-rb+.5), 2*k1) for x_ in (x0+kd, x1-kd)]      # 12-26 홈 안쪽 끝은 반원 (네모 모서리에서 층이 벌어짐: 1 mm 칸 1.47). 쐐기가 닿는 옆면은 그대로
     d['block'] = body-add(*cut)
     # 관 고리 (관에 접착, 카본에 구멍 없음): 허브 입구에서 0.4 떨어져 쐐기가 먼저 물림. 위는 날개 밑을 지나가게 트임
     def collar(xm, s, name):
