@@ -4,7 +4,7 @@ import os, sys; ARG = sys.argv[1:]; opt = {a.split('=')[0]: a.split('=')[1] for 
 import fea_core as C, fea_grid as Q, fea_surf as FS, numpy as np, scipy.sparse as sp, pickle, json
 if 'prep' in ARG:
     import make_v3 as M; from fea_geom import arr
-    K = pickle.load(open(C.WORK/'clamp.pkl', 'rb')); CP = M.CP; X, Z = CP['x'], CP['z']; lo = float(opt.get('lo', 36)); pl = M.prism_y([(X-13, Z-lo), (X+13, Z-lo)]+[(X+u, z-.1) for u, z in CP['roof']], CP['g1'], 49.4)-M.cyl((X, 30, Z), (X, 60, Z), CP['d']+M.PIN_FIT); pickle.dump(dict(받침=arr(pl), 벽=K['벽'], CP=CP), open(C.WORK/f"bolt{opt.get('v', '')}.pkl", 'wb')); sys.exit()
+    K = pickle.load(open(C.WORK/'clamp.pkl', 'rb')); CP = M.CP; X, Z = CP['x'], CP['z']; lo = float(opt.get('lo', 36)); pl = M.prism_y([(X-13, Z-lo), (X+13, Z-lo)]+[(X+u, z-.1) for u, z in CP['roof']], CP['g1'], 49.4)-M.cyl((X, 30, Z), (X, 60, Z), CP['d']+M.PIN_FIT); pl = __import__('clamp_bolt_parts').part() if 'nose' in ARG else pl; pickle.dump(dict(받침=arr(pl), 벽=K['벽'], CP=CP), open(C.WORK/f"bolt{opt.get('v', '')}.pkl", 'wb')); sys.exit()
 K = pickle.load(open(C.WORK/f"bolt{opt.get('v', '')}.pkl", 'rb')); CP = K['CP']; X, Z = CP['x'], CP['z']; FL = .95; od = float(opt.get('od', 20)); h = float(opt.get('h', 2)); full = lambda p: np.ones(len(p), bool)
 g = Q.Grid(*K['받침'], h=h, n=int(h*2), E=2000*FL, solid=full, org=(X, 45.5, Z), name='받침'); w = Q.Grid(*K['벽'], h=3, n=6, walls=3, E=C.E_PLA, solid=full, org=(0, 0, 0), name='벽'); Q.refill(w, np.load(C.WORK/'fill_wall.npz'), 'wall'); g.tw = np.full(len(g.P), 99.); w.tw = np.full(len(w.P), 1.5); G = [g, w]; O = [0, 3*g.nn]; ND = 3*(g.nn+w.nn); print('자유도', ND)
 def rows(k, p, d): q = G[k]; i, s = q.locate(p); N = Q.shp(s)[0]; c = (q.con[i][:, :, None]*3+np.arange(3)+O[k]).reshape(len(p), 60); return sp.csr_matrix(((N[:, :, None]*d[:, None]).reshape(-1), (np.repeat(np.arange(len(p)), 60), c.ravel())), shape=(len(p), ND))
@@ -13,7 +13,7 @@ def spring(k, m, kk, ax): R = rows(k, G[k].P[m], np.tile(E3[ax], (m.sum(), 1)));
 for a in range(3): B = B+spring(1, m, 3000., a)+spring(0, np.ones(len(g.P), bool), 1e-3, a)
 s = (g.N[:, 1] > .95) & (g.P[:, 1] > 49.3); dd, j = C.cKDTree(w.P).query(g.P[s]); o = dd < .35; pa, pb, wa = g.P[s][o], w.P[j[o]], g.W[s][o]; J = [rows(0, pa, np.tile(e, (len(pa), 1)))-rows(1, pb, np.tile(e, (len(pa), 1))) for e in E3]; print('받침-벽 점', len(pa), '넓이', wa.sum().round()); glue = opt.get('glue') != '0'
 if glue: B = B+up(sum(R.T@sp.diags(3e4*wa)@R for R in J))
-r_ = np.hypot(g.P[:, 0]-X, g.P[:, 2]-Z); wm = (g.N[:, 1] < -.95) & (np.abs(g.P[:, 1]-45.5) < .06) & (r_ < od/2); q = lambda x: B@x+B.T@x-B.diagonal()*x; RES = {}
+r_ = np.hypot(g.P[:, 0]-X, g.P[:, 2]-Z); y_ = float(opt.get('seat', 45.5)); wm = (g.N[:, 1] < -.95) & (np.abs(g.P[:, 1]-y_) < .06) & (r_ < od/2); print('와셔 자리', round(float(g.W[wm].sum()), 1), 'mm2'); q = lambda x: B@x+B.T@x-B.diagonal()*x; RES = {}
 for F in [float(a) for a in opt.get('F', '508,840').split(',')]:
     f = np.zeros(ND); f[:3*g.nn] = g.fpoint(g.P[wm], np.outer(g.W[wm]/g.W[wm].sum(), [0, F, 0])).ravel(); x = np.zeros(ND); kw = 2e4*wa; a = np.zeros(len(pa), bool) if glue else np.ones(len(pa), bool)
     for it in range(40):      # 닿은 점을 정하고 다시 풂, 바뀌는 점이 없으면 끝
