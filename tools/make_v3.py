@@ -96,7 +96,7 @@ W_PWR = (213.0, 75.45, 12.0)     # 12 AWG 2가닥 (바깥 Ø4.5 가정, 합 9). 
 W_SIG = (235.5, 74.35, 9.0)      # 신호선 7가닥 (Ø1.7 이하 가정), 3핀 서보 커넥터 (7.6 x 2.5) 도 지나감
 W_OUT_D = (-35.5, -13.5)         # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y = boomY + 이 값 (12-19: 손값 (287, 309) 을 붐 따라가게. boomY 352.5 -> 317, 339)
 W_PWR_END = -22.5                # 전원 길 끝 y = boomY + 이 값 (예전 손값 300)
-NOSE = 1.0                       # 전선 창 앞 끝 반타원의 길이 / 창 폭
+NOSE = 1.5                       # 전선 창 앞 끝 반타원의 길이 / 창 폭
 SIG_END = (-1.88, 9.12)          # 신호 길 끝 (옆으로 트인 상자 y0~y1, 관 끝 = y1) = 서보 주머니 (04) 안쪽 끝 + 이 값 (예전 손값 413, 424)
 
 # ---- 에일러론: 가운데 (y) 를 잘라 두 조각, Ø3 봉 2개로 맞춤
@@ -138,7 +138,7 @@ def cyl(a, b, d):      # 구멍이 작아지지 않게 다각형이 원 밖에 �
 def box(x0, x1, y0, y1, z0, z1): return m3.Manifold.cube([x1-x0, y1-y0, z1-z0]).translate([x0, y0, z0])
 def add(*a): return m3.Manifold.batch_boolean(list(a), m3.OpType.Add)
 def rodhole(z, c):      # 12-26 조각 맞춤 핀 구멍: 양 끝을 반구로 둥글림 (평평한 바닥 모서리가 1.79, 문턱 1.8 이었음). 핀이 들어가는 깊이 15 는 그대로, 반구는 그 밖
-    r = ROD[1]/2/math.cos(math.pi/N); return add(cyl((ROD[0], c-ROD[2], z), (ROD[0], c+ROD[2], z), ROD[1]), *[m3.Manifold.sphere(r, N).rotate([90, 0, 0]).translate([ROD[0], c+s*ROD[2], z]) for s in (1, -1)])
+    n = 32; r = ROD[1]/2/math.cos(math.pi/n); return m3.Manifold.hull_points([(ROD[0]+r*math.cos(a)*math.cos(b), c+s*(ROD[2]+r*math.sin(a)), z+r*math.cos(a)*math.sin(b)) for s in (1, -1) for a in np.radians([0, 18, 36, 54, 72]) for b in (np.arange(n)+.5)*2*math.pi/n]+[(ROD[0], c+s*(ROD[2]+r), z) for s in (1, -1)])      # 원·구를 따로 더하면 아주 가는 삼각형이 생겨 STL 이 안 닫힘
 def prism_y(pts, y0, y1):   # (x,z) 다각형을 y 로 늘임
     h = m3.Manifold.hull_points([(x, y, z) for x, z in pts for y in (y0, y1)]); return h
 def hull(*a): return m3.Manifold.batch_hull(list(a))
@@ -235,10 +235,10 @@ def design(p, src=None):
     d['pocket'] = add(prism_y(head(GAP, 30), yin-GAP, Y+hw+GAP), box(x0-GAP, x1+GAP, yin-GAP, Y+hw+GAP, 30, ztop+GAP))        # 밑으로 뚫림 -> 허브를 밑에서 올려 넣음
     d['hub'] = dict(xa=xa, xb=xb, x0=x0, x1=x1, screws=hub_screws(), sy=Y+H['sy'], seat=BZ-H['seat'], boom=((p['boomX0'], xa), (xb, p['boomX1'])))
     d['groove'] = cyl((0, Y, BZ), (500, Y, BZ), p['boomD']+2*GROOVE)
-    def nose(x, z, w): b = NOSE*w; t = np.linspace(0, math.pi, 33); return m3.Manifold.hull_points([(x+w/2*math.cos(q), W_OUT[0]+.01-b*math.sin(q), h) for q in t for h in (55, z)])      # 12-26 창 앞 끝 (y 317) 을 앞으로 뾰족한 반타원으로: 네모 모서리에서 층이 벌어짐 (1 mm 칸 전단 포함 0.69, 문턱 1.7)
-    def out(x, z, w): return add(nose(x, z, w), m3.Manifold.hull_points([(a, y, h) for a in (x-w/2, x+w/2) for y, h in ((W_OUT[0], 55), (W_OUT[1], 55), (W_OUT[1], 64), (W_OUT[1]-(z+1-64), z+1), (W_OUT[0], z+1))]))   # 위쪽은 45도
+    def nose(x, z, w): t = np.linspace(0, math.pi, 33); return m3.Manifold.hull_points([(x+w/2*math.cos(q), W_OUT[0]+.01-b*w*math.sin(q), h) for q in t for h, b in ((55, NOSE), (63, NOSE), (z, .5))])      # 12-26 창 앞 끝: 밑면에서는 길고 (NOSE x 폭) 관 중심 높이에서는 반원인 비스듬한 끝. 네모 끝은 1 mm 칸 전단 포함 0.69 (문턱 1.7)
+    def out(x, z, w): return add(nose(x, z, w), m3.Manifold.hull_points([(a, y, h) for a in (x-w/2, x+w/2) for y, h in ((W_OUT[0], 55), (W_OUT[1], 55), (W_OUT[1], 64), (W_OUT[1]-(z-64), z), (W_OUT[0], z))]))   # 위쪽은 45도. 천장 = 관 중심, 폭 -0.4 = 관 옆면과 겹치는 면이 없게 (STL 이 안 닫힘) (12-26: z+1 이면 관 옆구리에 턱이 생김)
     (px, pz, pd), (sx, sz, sd) = W_PWR, W_SIG
-    d['wires'] = add(cyl((px, 60, pz), (px, Y+W_PWR_END, pz), pd), cyl((sx, 70, sz), (sx, s1, sz), sd), out(*W_PWR), out(*W_SIG), box(sx, 242, s0, s1, 69.9, 77.3))      # 12-20: 신호 길은 y 70 부터 (그 앞은 커넥터 뒤 빈 곳). y 60 부터면 커넥터 꽂이 나사 (x 240, y 57~67) 가 길로 뚫림
+    d['wires'] = add(cyl((px, 60, pz), (px, Y+W_PWR_END, pz), pd), cyl((sx, 70, sz), (sx, s1, sz), sd), *[out(a, b, c-.4) for a, b, c in (W_PWR, W_SIG)], box(sx, 242, s0, s1, 69.9, 77.3))      # 12-20: 신호 길은 y 70 부터 (그 앞은 커넥터 뒤 빈 곳). y 60 부터면 커넥터 꽂이 나사 (x 240, y 57~67) 가 길로 뚫림
     d['wireY'] = dict(out=W_OUT, pwr=Y+W_PWR_END, sig=(s0, s1))
     d['pocketY'] = (yin-GAP, Y+hw+GAP)
     return d

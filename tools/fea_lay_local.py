@@ -25,8 +25,8 @@ def vcut(h):
     LV = __import__('pickle').load(open(C.WORK/'land_v.pkl', 'rb')) if (C.WORK/'land_v.pkl').exists() else {}; c0 = L.cut; L.cut = lambda c, pr, x: (LV[c][1], LV[c][2]) if c in LV else c0(c, pr, x)
     if LV: L.CASES = [c for c in L.CASES if 'V 꼬리' in c or c == '네 발 15.6 g + 뒤로 끌림 0.4 + 짐']+list(LV)
     q = (m ^ m3.Manifold.cube([200, 100, 200]).translate([xc, yc-100, 0])).to_mesh(); g = Q.Grid(np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=h, walls=3, rho=.15, name='V 블록 왼쪽 귀'); global LOADED; LOADED = lambda p: (np.linalg.norm((p-O)-((p-O)@e)[:, None]*e, axis=1) < rh+.6) | (np.linalg.norm((p-O-np.array([P['XL']+VT['pin'][2]-xr, 0, 0]))-((p-O)@e)[:, None]*e, axis=1) < 2.8); SL = o.get('sol')
-    if SL:      # sol = 반지름:처음:끝 (판 길이 방향) : 관 구멍 둘레만 꽉 채우는 수정자 볼륨
-        sr, s0, s1 = map(float, SL.split(':')); near = lambda x: (np.linalg.norm((x-O)-((x-O)@e)[..., None]*e, axis=-1) < sr) & ((x-O)@e > s0) & ((x-O)@e < s1); ks = near(g.pts()) & (g.cov > .3); g.Ee[ks] = g.E*g.cov[ks]; g.skin[ks] = True; g.tw = np.where(near(g.P-.3*g.N), 99., g.tw)
+    if SL:      # sol = 반지름:처음:끝[,...] (판 길이 방향) : 관 구멍 둘레만 꽉 채우는 수정자 볼륨
+        SS = [tuple(map(float, q_.split(':'))) for q_ in SL.split(',')]; near = lambda x: np.any([(np.linalg.norm((x-O)-((x-O)@e)[..., None]*e, axis=-1) < sr) & ((x-O)@e > s0) & ((x-O)@e < s1) for sr, s0, s1 in SS], 0); ks = near(g.pts()) & (g.cov > .3); g.Ee[ks] = g.E*g.cov[ks]; g.skin[ks] = True; g.tw = np.where(near(g.P-.3*g.N), 99., g.tw)
     k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []; BO = {}
     MF = float(o.get('mf', 1.)); nv = np.array([0, math.sin(gm), math.cos(gm)]); w_ = (g.P-O)@e; fc_ = (np.abs(w_-VT['sJ']) < .3) & (g.N@e > .7); us, ws = P['XL']+VT['scr'][0], VT['sJ']+VT['scr'][1]; d_ = g.P-O-e*ws; d_[:, 0] -= us-xr; hol = (np.abs(np.hypot(d_[:, 0], d_@e)-2.) < .35) & (np.abs(d_@nv) < 3.3) & (d_@e > .5)      # mf = 앞뒤 휨 가운데 관 구멍이 나르는 몫. 나머지 = 판 뿌리 면이 블록 면을 누르고 (끝 10 mm) 혀의 M3 가 당기는 짝힘 (관은 구멍에서 0.2 mm 놀아 이 길이 먼저 섬). 반대쪽 (앞 끝을 누르는 쪽) 은 나사가 바로 그 자리라 팔이 없어 구멍이 다 나름
     for c in L.CASES:

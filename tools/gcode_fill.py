@@ -37,8 +37,10 @@ def voxel(v, back, lo, D, d=.5, lh=.2):
                 X = back(np.c_[P+nr[i]*(u*W[i])[:, None], v[i, 4]-lh*k]); j = np.floor((X-lo)/d).astype(int); ok = np.all((j >= 0) & (j < D), 1); out += np.bincount(np.ravel_multi_index(j[ok].T, D), q[ok], minlength=len(out))
         tot += v[a:b, 5].sum(); a = b
     return (out.reshape(D)/d**3).astype(np.float32), tot
-def wing(f, dst, pieces=(1, 2, 3)):
-    import make_v3 as M, v3_params, make_3mf as K; p = v3_params.read(); D_ = M.design(p); src = pathlib.Path(f).parent.parent; full = next(src.glob('02_날개_오른쪽*참고용*')); wg = M.man(trimesh.load(full)); ys = [0]+[c or D_['pocketY'][1] for c in M.CUTS]+[2000]; lo = np.array([140., 100., 45.]); D = np.array([440, 940, 104]); S = np.zeros(D, np.float32); G = np.zeros(D, np.float32)
+def wing(f, dst, pieces=(1, 2, 3), yr=None):      # yr = (y0, y1): 그 구간만 담음 (메모리 줄이기)
+    import make_v3 as M, v3_params, make_3mf as K; p = v3_params.read(); D_ = M.design(p); src = pathlib.Path(f).parent.parent; full = next(src.glob('02_날개_오른쪽*참고용*')); wg = M.man(trimesh.load(full)); ys = [0]+[c or D_['pocketY'][1] for c in M.CUTS]+[2000]; lo = np.array([140., 100., 45.]); D = np.array([440, 940, 104])
+    if yr: lo[1] = yr[0]; D[1] = int(round((yr[1]-yr[0])*2))
+    S = np.zeros(D, np.float32); G = np.zeros(D, np.float32)
     K._P.append(p); out = {}
     for k in pieces:
         A = np.array(M.UP_L if k-1 in M.TIP_DOWN else M.UP_R, float)
@@ -55,7 +57,7 @@ def wing(f, dst, pieces=(1, 2, 3)):
                 elif z[0] == 'rods': z = M.add(*[K.cy(M.ROD[0], M._midz(wg, c_), M.ROD[1], K.W1, c_-M.ROD[2]-2, c_+M.ROD[2]+2) for c_ in z[1:]])
                 else: continue
             t = M.tm(z); i = np.where(np.all((x > t.bounds[0]-.1) & (x < t.bounds[1]+.1), 1) & (v[:, 6] == 1))[0]
-            if len(i): sh[i[M.trimesh.proximity.signed_distance(t, x[i]) > -.05]] = True
+            if len(i): sh[i[np.concatenate([M.trimesh.proximity.signed_distance(t, x[i[a_:a_+4000]]) for a_ in range(0, len(i), 4000)]) > -.05]] = True      # 나눠서: 한꺼번에 재면 RAM 15.9 GB (12-26)
         so = (v[:, 6] == 0) | sh; a, _ = voxel(v[so], back, lo, D); b, _ = voxel(v[~so], back, lo, D); S += a; G += b; out[f'조각 {k}'] = [round(float(q)*1.24e-3, 2) for q in (v[v[:, 6] == 0, 5].sum(), v[sh, 5].sum(), v[~so, 5].sum())]; print('  조각', k, 'g (벽·껍질, 동심원 껍질, 성긴 채움)', out[f'조각 {k}'], '칸에 담은 g', round(float((a.sum()+b.sum())*.125*1.24e-3), 2), flush=True)
     np.savez_compressed(dst, solid=S, sparse=G, lo=lo, d=.5, info=repr(out), src=str(f))
 def legs(f7, pl7, f8, pl8, dst):      # 다리 틀 앞·뒤 (07 + 08 두 개, 비행기 좌표) 와 08 하나 (자기 좌표)
