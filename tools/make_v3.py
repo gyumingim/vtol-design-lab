@@ -36,7 +36,7 @@ def rods(p):      # 12-20 검사: 관·봉을 자를 길이. 12-23 V 꼬리: 꼬
     return {n: (a, q, *c(u, v, k(u, v)), d) for n, (a, q, u, v, d) in r.items()}
 # ---- 12-20 배터리 칸·전장 자리 (임시, 실물을 사서 재면 다시). 페이지 x. tools/battery_env.py 로 찾은 가장 큰 상자 = 170 x 50 x 50 (175 길이·폭 55·높이 52 는 안 들어감)
 BAT = dict(L=170.0, W=50.0, H=50.0, x0=-3.75, z0=15.0, pack=160.0)     # 칸 (검사용) / pack = 무게중심 셈에 쓴 배터리 길이 (6S 5200 보통 155~165, 추정)
-ELEC = dict(x0=25.0, L=100.0, W=15.0, H=40.0, y0=28.0, z0=20.0)      # 12-23 배터리 윗뚜껑: 전장 4개 상자 (임시 100x40x15) 를 세워 오른쪽 옆벽에 (y 28~43, z 20~60, 배터리 옆). 배터리를 위로 빼는 길에서 치움. W = y 두께. 예전 (12-21) = 배터리 위 천장 x0 50, 100x40x15 눕힘, z 66~81, y 가운데
+ELEC = dict(x0=27.0, L=100.0, W=15.0, H=40.0, y0=28.0, z0=20.0)      # 12-23 배터리 윗뚜껑: 전장 4개 상자 (임시 100x40x15) 를 세워 오른쪽 옆벽에 (y 28~43, z 20~60, 배터리 옆). 배터리를 위로 빼는 길에서 치움. W = y 두께. 예전 (12-21) = 배터리 위 천장 x0 50, 100x40x15 눕힘, z 66~81, y 가운데
 # ---- 12-24 배터리 앞뒤 조절 (무게중심 맞춤): 실제 살 배터리 157x44x43, 710 g, 5000 mAh. 끈 다리 2개는 그대로, 배터리만 끈 밑에서 앞뒤로 밀고 조임 (바닥 벨크로).
 #   xmin = 코 플러그 뒷면 (-13.75) 에서 1.25, xmax = 뒤 끝이 폰 앞 끝 (159.25) 에서 3.25. x = 기본 자리 (맨 앞). 넣고 뺄 때는 load 자리 (뚫린 자리 앞 끝 -4.5 뒤) 에서 곧게 위로.
 TRIM = dict(L=157.0, W=44.0, H=43.0, g=710.0, Ah=5.0, xmin=-12.5, xmax=-4.5, x=-12.5, load=-3.75, phone=159.25, stops=(-12.5, -8.5, -4.5))      # 12-24: 뒤 멈춤 (BSTOP) 홈 3칸 = 4 mm 씩
@@ -60,7 +60,7 @@ LID = dict(xf=-8.0, xb=170.0, hy=30.5, r=6.0,        # 자르는 자리: 앞 (�
            tg=(-13.2, 0.3, 2.0, 22.0),                # 앞 혀: 앞 끝 x (플러그 뒷면 -13.75 와 0.55), 몸통 속면과 틈, 두께, 반폭
            mag=(6.0, 3.0, 165.5, 14.0, 2.0, 0.2),     # 뒤 자석 (네오디뮴 원판, [확인 필요]) 지름, 두께, x, +-y, 뚜껑에 묻히는 깊이, 자석 사이 틈
            rec=(9.0, 8.0, 3.0), zin=66.0)             # 손가락 홈 (뚜껑 뒤 몸통): 반폭, 길이, 깊이 / 뚫린 자리 안쪽을 비우는 가장 낮은 z (배터리 위 65)
-STRAP = dict(x=(22.0, 86.0), w=20.0, top=12.0, t=2.5, hy=23.0 if Q4 else 24.0, leg=2.0)   # 배터리 끈 다리 2개 (따로 뽑아 바닥에 접착, 코 플러그를 넣은 뒤): 가운데 x, 끈 폭, 윗면 z (= 바닥 홈 덩어리 윗면, 배터리 밑 3 mm 띄움 = 스펀지), 판 두께, 반폭, 다리 두께
+STRAP = dict(x=(27.0, 86.0), w=20.0, top=12.0, t=2.5, hy=23.0 if Q4 else 24.0, leg=2.0)   # 배터리 끈 다리 2개 (따로 뽑아 바닥에 접착, 코 플러그를 넣은 뒤): 가운데 x, 끈 폭, 윗면 z (= 바닥 홈 덩어리 윗면, 배터리 밑 3 mm 띄움 = 스펀지), 판 두께, 반폭, 다리 두께
 # ---- 12-24 뒤 뚜껑 (HATCH): 구조 해석에서 뚜껑 자리가 열린 단면이라 약했음 → 나사로 몸통에 묶어 같이 힘을 받음. 겉모양은 몸통 겉면 그대로.
 #   seam = 자르는 자리 반폭 (x, y): 나사가 클램프 레버 길 (y 32.8~36.8) 밖에 오게 넓힘, 클램프 받침 (x 253~279) 자리만 좁음. clear = 뚫린 자리 (폰·레버·배터리 길, 예전과 같음)
 HATCH = dict(seam=((205.0, 47.0), (249.5, 47.0), (254.5, 40.2), (278.5, 40.2), (283.0, 47.0), (320.0, 47.0), (337.0, 45.6), (356.0, 40.5), (368.0, 38.4), (380.5, 31.0)), r=8.0, gap=0.3,
@@ -396,13 +396,13 @@ RCH = float(__import__('os').environ.get('VTOL_RCH', 0))      # 12-25: 뒤 뚜�
 def hatch_scr(): return [(x, s*y) for x, y in HATCH['scr'] for s in ((1, -1) if y else (1,))]      # 뒤 뚜껑 나사 자리 전부 (가운데 것은 하나)
 RF = 3.0      # 12-26 힘길 검사: 뒤 뚜껑 턱 안쪽 모서리를 둥글기 3 으로 (45도 메움은 바닥과 각지게 만났음)
 def seat_fillet(p, Lp, g=0.):
-    """턱 바닥과 벽에 모두 매끈하게 닿는 R3. 벽까지 거리 d, 바닥에서 높이 h 의 띠 32개 (어긋남 0.1 mm 밑). g = 뚜껑 쪽 틈 (같은 가운데, 반지름 RF-g, 끝은 비스듬히 0 으로). 앞 끝은 비탈."""
+    """턱 바닥과 벽에 모두 매끈하게 닿는 R3. 벽까지 거리 d, 바닥에서 높이 h 의 띠 24개 (어긋남 약 0.1 mm). g = 뚜껑 쪽 틈 (같은 가운데, 반지름 RF-g, 끝은 비스듬히 0 으로). 앞 끝은 비탈."""
     from shapely.geometry import box as sb
-    n = 32; T = [math.pi/2*i/n for i in range(n+1)]; r = RF-g; bx = Lp.buffer(1).bounds; a, b = 330, bx[2]+3
+    n = 24; T = [math.pi/2*i/n for i in range(n+1)]; r = RF-g; bx = Lp.buffer(1).bounds; a, b = 330, bx[2]+3
     q = [(RF-r*math.cos(v), RF-r*math.sin((u+v)/2)) for u, v in zip(T, T[1:])]+([(g*(1-k/8), RF+.25*k) for k in range(8)] if g else [])
     return add(*[(loft(p, p['wall']-min(h, RF-.05), a, b)-loft(p, p['wall']+.6, a-1, b+1)) ^ _pr((Lp.buffer(2 if g else .5)-Lp.buffer(-d, quad_segs=24)).intersection(sb(338+1.5*h-(1. if g else 0), -99, 420, 99)).simplify(.003), 40) for h, d in q])
 def seat_wedge(p, Lp, dw=0., dz=0.):
-    if Q4: return seat_fillet(p, Lp, .3 if dw else 0.)
+    if Q4: return seat_fillet(p, Lp, .35 if dw else 0.)
     n = 12 if Q4 else 6; h = RCH/n; bx = Lp.buffer(1).bounds; q = __import__('shapely.geometry', fromlist=['box']).box(338-dw, -99, 420, 99); a, b = 330, bx[2]+3
     return add(*[(loft(p, p['wall']-(i+1)*h-dz, a, b)-loft(p, p['wall']+.6, a-1, b+1)) ^ _pr((Lp.buffer(.5 if not dw else 2)-Lp.buffer(-(max(RCH-i*h, 3.-2.1*i*h if Q4 else 0)+dw), quad_segs=12)).intersection(q).simplify(.004 if Q4 else 0), 40) for i in range(n)])
 HR = int(__import__('os').environ.get('VTOL_HR', 0))
