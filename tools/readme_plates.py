@@ -1,7 +1,7 @@
 """읽어보기의 판 목록 (무게·시간) 을 3mf 슬라이스 값으로 씀 (손으로 옮기면 틀림). python tools/readme_plates.py <출력 폴더> [3mf 가 없을 때 볼 다른 출력 폴더]
 메모 (괄호 속 출력 안내) 는 아래 NOTE 에만 적음."""
 import sys, re, zipfile, pathlib, datetime; sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_3mf as K
-NOTE = {('PLA_0_먼저_재료시편', 0): '맨 먼저', ('PLA_1_몸통', 4): '뒤 멈춤 꽂는 판 손잡이가 좌우 둘로 바뀜', ('PLA_4_뚜껑_타공판_다리', 0): '뚜껑은 새것만. 타공판은 밑면 접시 자리가 있는 것을 이미 뽑았으면 그대로 씀', ('PLA_4_뚜껑_타공판_다리', 2): '짐 달 때만', ('PLA_5_붐허브_관고리', 3): '피토를 산 뒤, 날개 4 새 파일과 함께', **{('PLA_2_날개', i): '서보·경첩을 재고 나서 뽑을 것' for i in (3, 4, 5)}, **{('PLA_2_날개', i): '재료 시편이 합격한 뒤에 뽑아도 됨' for i in (1, 2)}, **{('PLA_3_에일러론_꼬리', i): '서보·경첩을 재고 나서 뽑을 것' for i in (0, 1, 2, 4)}}
+NOTE = {('PLA_0_먼저_재료시편', 0): '맨 먼저', ('PLA_1_몸통', 4): '뒤 멈춤 꽂는 판 손잡이가 좌우 둘로 바뀜', ('PLA_1_몸통', 1): '강도 확정 전에는 뽑지 말 것', ('PLA_1_몸통', 2): '강도 확정 전에는 뽑지 말 것', ('PLA_2_날개', 0): '강도 확정 전에는 뽑지 말 것', ('PLA_0_클램프시험대', 0): '강도 확정 전에는 뽑지 말 것', ('PLA_4_뚜껑_타공판_다리', 0): '뚜껑은 새것만. 타공판은 밑면 접시 자리가 있는 것을 이미 뽑았으면 그대로 씀', ('PLA_4_뚜껑_타공판_다리', 2): '짐 달 때만', ('PLA_5_붐허브_관고리', 3): '피토를 산 뒤, 날개 4 새 파일과 함께', **{('PLA_2_날개', i): '서보·경첩을 재고 나서 뽑을 것' for i in (3, 4, 5)}, **{('PLA_2_날개', i): '재료 시편이 합격한 뒤에 뽑아도 됨' for i in (1, 2)}, **{('PLA_3_에일러론_꼬리', i): '서보·경첩을 재고 나서 뽑을 것' for i in (0, 1, 2, 4)}}
 def plates(f):
     s = zipfile.ZipFile(f).read('Metadata/slice_info.config').decode('utf8'); return [(float(re.search(r'key="weight" value="([\d.]+)"', q)[1]), int(re.search(r'key="prediction" value="(\d+)"', q)[1])) for q in re.findall(r'<plate>.*?</plate>', s, re.S)]
 def main():
