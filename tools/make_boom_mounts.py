@@ -16,10 +16,11 @@ def power_path(p, k):      # 날개 전원 구멍 -> 허브 안쪽 옆 -> ESC �
     return [(x, 44, 48), (x, 44, z), (x, Y-32.5, z), (x, yo, 62), (x, yo, zE), (xo, yo, zE), (xo, Y+M.HUB['escY'], zE)]
 def signal_path(p, k): Y, BZ = p['boomY'], p['boomZ']; x, z, d = M.W_SIG; s = -1 if k == 0 else 1; return [(x, 44, 48), (x, 44, z), (x, Y-31.5, z), (x, Y-21.5, 62), (x, Y-21.5, 30), (ESC_X[k]-s*(ESC[0]/2+2), Y-8, 24)]
 TUBE_Z = 46.5
+def wires_block(n): import vtail as VTL; return VTL.wire_path(1 if n in 'RE' else -1)      # 꼬리관 뒤 끝부터의 점들 (check_v3 가 앞·뒤 구간을 나눌 때 셈). 12-25 전장 자리가 바뀌며 앞쪽 점이 10 → 9개가 되어, 손으로 적은 [:10] 이 한 점 밀렸던 것을 고침
 def tail_path(p, n):       # 전장 -> 몸통 오른쪽 벽 쪽 -> GPS 받침판 밑 -> 꼬리관 앞 끝 -> 관 속 -> (12-23 V 꼬리) 가운데 블록 선 길 -> 플러그 (R 오른쪽 판, L 왼쪽 판)
     import vtail as VTL; x1 = VTL.VT['x1T']
     r = [(200, 42.3, 42), (218, 42.3, 39), (240, 28.5, 33), (375, 24, 31), (430, 8, 30), (447, 2, 33), (452, 0, 42), (462, 0, TUBE_Z), (x1-14, 0, TUBE_Z)]
-    return r+[tuple(float(v) for v in q) for q in VTL.wire_path(1 if n in 'RE' else -1)]
+    return r+[tuple(float(v) for v in q) for q in wires_block(n)]
 def placed(p):      # 비행기 자리: [(이름, 매니폴드, 종류)]
     out = []; D = M.design(p)
     for s in (1, -1):
