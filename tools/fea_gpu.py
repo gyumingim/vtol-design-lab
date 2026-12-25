@@ -27,6 +27,7 @@ class Part:      # 격자 하나의 칸 강성을 그때그때 만드는 재료 
             w = q[a:b]; j = torch.nonzero(w >= 0)[:, 0]
             if len(j): k[j] += on[w[j]].to(F8)@Bt
         return k
+M16 = os.environ.get('FEA_GPU_M16') == '1'
 class Solver:
     def __init__(s, g, void=2e-5):
         t0 = time.time(); L = getattr(g, 'mate', None); Gs = [g]+([L] if L is not None else []); torch.cuda.reset_peak_memory_stats(); s.nn = sum(q.nn for q in Gs); con = np.concatenate([q.con+o for q, o in zip(Gs, (0, g.nn))]); X = np.concatenate([q.X for q in Gs]); s.res = None; s.it = 0; s.con = T(con.astype(np.int64)); s.nc = len(con); s.tie = None; s.pack = s.nc > PACK
@@ -65,7 +66,7 @@ class Solver:
         for o in np.ndindex(3, 3, 3):
             o = np.array(o)-1; q = [(k, look[t]) for k, v in enumerate(nd) if (t := tuple(v-2*o)) in look]
             if q: q = np.array(q); d = lambda v: (v[:, None]*3+np.arange(3)).ravel(); A, B = d(q[:, 0]), d(q[:, 1]); Of.append((o, T((A[:, None]*60+A).ravel()), T(IXn[np.ix_(B, B)].ravel()), T((B[:, None]*60+B).ravel())))
-        sm = torch.full((s.nc,), -1, dtype=torch.int64, device=DEV); sm[s.si] = torch.arange(len(s.si), device=DEV); s.M = torch.empty_like(s.kt); e = torch.eye(60, dtype=F8, device=DEV); iu = [T(q.astype(np.int64)) for q in IU]
+        sm = torch.full((s.nc,), -1, dtype=torch.int64, device=DEV); sm[s.si] = torch.arange(len(s.si), device=DEV); s.M = torch.empty_like(s.kt, dtype=torch.float16 if M16 else F4); s.Ms = torch.ones(s.nc, dtype=F4, device=DEV); e = torch.eye(60, dtype=F8, device=DEV); iu = [T(q.astype(np.int64)) for q in IU]
         for p, o0 in zip(s.pt, s.off):
             o0 = int(o0)
             for a in range(0, p.nc, 2048):
@@ -74,7 +75,9 @@ class Solver:
                     nb = p.t[k0+int((o[0]*p.D[1]+o[1])*p.D[2]+o[2])]; r = torch.nonzero(nb >= 0)[:, 0]; nb = nb[r]+o0; v = s.kt[nb][:, tri if s.pack else ful].to(F8); j = sm[nb]; h = torch.nonzero(j >= 0)[:, 0]
                     if len(h): v[h] += s.ks[j[h]][:, tri]
                     A[r[:, None], to[None]] += v
-                q = A.view(-1, 60, 60); d = q.diagonal(dim1=1, dim2=2).clone().pow(-.5); q = q*d[:, :, None]*d[:, None]; l, info = torch.linalg.cholesky_ex(q+3e-7*e); assert not info.any(), '칸 역행렬'; W = d*w[c[o0+a:o0+a+len(k0)]].repeat_interleave(3, 1); q = (torch.cholesky_inverse(l)*W[:, :, None]*W[:, None]).to(F4); s.M[o0+a:o0+a+len(k0)] = q[:, iu[0], iu[1]] if s.pack else q.reshape(-1, 3600)
+                q = A.view(-1, 60, 60); d = q.diagonal(dim1=1, dim2=2).clone().pow(-.5); q = q*d[:, :, None]*d[:, None]; l, info = torch.linalg.cholesky_ex(q+3e-7*e); assert not info.any(), '칸 역행렬'; W = d*w[c[o0+a:o0+a+len(k0)]].repeat_interleave(3, 1); q = (torch.cholesky_inverse(l)*W[:, :, None]*W[:, None]).to(F4); q = q[:, iu[0], iu[1]] if s.pack else q.reshape(-1, 3600)
+                if M16: s.Ms[o0+a:o0+a+len(k0)] = m_ = q.abs().amax(1).clamp_min(1e-30); q = q/m_[:, None]      # 앞처리만 반정밀 (답은 참 나머지로 재므로 그대로): 큰 칸 수에서 그래픽 메모리 1/4 줄임
+                s.M[o0+a:o0+a+len(k0)] = q
         torch.cuda.empty_cache()
     def coarse(s, X, con, h, g, L):      # 상자마다 (이어진 조각끼리) 강체 움직임 6개
         part = np.r_[np.zeros(g.nn, int), np.ones(s.nn-g.nn, int)]; lo = X.min(0)-1e-6
@@ -105,7 +108,7 @@ class Solver:
         m = r.shape[2]; return (s.P@(s.Ai@(s.Pt@r.reshape(-1, m)))).view(s.nn, 3, m)
     def S(s, r):
         m = r.shape[2]; y = torch.zeros_like(r); st = s.step(m)
-        for a in range(0, s.nc, st): c = s.con[a:a+st]; y.index_add_(0, c.reshape(-1), torch.bmm(s.get(s.M, a, a+st), r[c].reshape(-1, 60, m)).reshape(-1, 3, m))
+        for a in range(0, s.nc, st): c = s.con[a:a+st]; y.index_add_(0, c.reshape(-1), torch.bmm(s.get(s.M, a, a+st).to(F4)*s.Ms[a:a+st, None, None], r[c].reshape(-1, 60, m)).reshape(-1, 3, m))
         return y
     def pre(s, r):      # 매끄럽게 한 뒤 거친 문제로 남은 것 (A-DEF2): z = (I - QK) S r + Q r
         z = s.S(r); return z.add_(s.Q(r-s.mul(z)))
@@ -127,7 +130,7 @@ class Solver:
             z = s.pre(r1); r -= r1; be = torch.where(rz.abs() > 0, -dot(z, r)/rz, 0.).clamp_min(0.).to(F4); r = r1; rz = dot(r, z); p.mul_(be).add_(z)
         s.hist.append(H); s.res = max(s.res, last); return x.reshape(3*s.nn, -1).cpu().numpy()
     def free(s):
-        for k in ('kt', 'M', 'Ai', 'P', 'Pt', 'con', 'ag', 'tie', 'ks', 'ks4', 'si', 'pt'): s.__dict__.pop(k, None)
+        for k in ('kt', 'M', 'Ms', 'Ai', 'P', 'Pt', 'con', 'ag', 'tie', 'ks', 'ks4', 'si', 'pt'): s.__dict__.pop(k, None)
         torch.cuda.empty_cache()
 def shpN(s):      # fea_grid.shp 의 N 만, GPU 로
     import fea_grid as Q; nd = T(Q.ND); a = 1+s[:, None]*nd[None]; c = a[:, :8]; N = torch.empty((len(s), 20), dtype=F8, device=DEV); N[:, :8] = c.prod(-1)*((s[:, None]*nd[None, :8]).sum(-1)-2)/8; e = a[:, 8:]; z = nd[8:] == 0; b = 1-(s[:, None]*z).sum(-1)**2; N[:, 8:] = b*torch.where(z, 1., e).prod(-1)/4; return N
