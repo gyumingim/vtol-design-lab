@@ -102,7 +102,9 @@ for var in opt.get('ab', 'AB'):
     g.extra = []; bb = bore if var == 'A' else bore & ~hb; g.spring(P[bb], KB*W[bb], d[bb]); g.spring(P[e0], KE*W[e0]); g.spring(P[e1], KE*W[e1], None if 'sub' in opt else np.tile([0, 1., 0], (e1.sum(), 1)))
     if var == 'B': g.spring(P[hb], 1e-3*W[hb])
     RE = opt.get('re')      # re = 저장해 둔 변위로 응력만 다시 읽음
-    if RE: U = pickle.load(open(C.WORK/f'pocket_{RE}.pkl', 'rb'))['U'][var].astype(float); FF = []
+    if RE:
+        o_ = pickle.load(open(C.WORK/f'pocket_{RE}.pkl', 'rb')); U = o_['U'][var].astype(float); FF = []
+        if U.shape[1] != g.nn: og = types.SimpleNamespace(**o_['g']); j_, q_ = Q.Grid.locate(og, g.X); U = np.einsum('ma,cmax->cmx', Q.shp(q_)[0], U[:, og.con[j_]]); print('  격자가 조금 달라 옛 변위를 옮겨 읽음', len(q_))
     else: g.solve_setup(); FF = [f+g.fpoint(P[bb], (KB*W[bb]*(t[bb]*d[bb]).sum(1))[:, None]*d[bb])+g.fpoint(P[e0], KE*W[e0][:, None]*t[e0])+g.fpoint(P[e1], KE*W[e1][:, None]*t[e1]) for f, t in zip(FH, TG)]; U = g.solve(np.array(FF)); g.S.free()
     SV[var] = U.astype(np.float32); ih, sh_ = g.locate(P[hb]); Nh = Q.shp(sh_)[0]; i0, s_0 = g.locate(P[e0]); N0 = Q.shp(s_0)[0]
     for (c, _), u, t in zip(JB.items(), U, TG):

@@ -1,0 +1,39 @@
+"""맞댐 이음의 두 번째 판정 = 응집 영역 (2차원 평면 변형, 이음 면 대칭, 깊이 방향 x 와 날개 길이 방향 y). 2026-12-25 17:12, 결과를 보기 전에 정함.
+까닭: joint_tcd 의 평균은 '두꺼운 몸의 모서리' 를 생각한 식이라, 0.4 mm 끝면처럼 얇아서 힘을 안쪽으로 못 나르는 경우에 너무 좋게 볼 수 있음 → 풀이 실제로 벌어지는 것까지 풂. 두 방법 가운데 낮은 쪽을 씀.
+풀: 두 직선 (당김) 법칙, 세기 5 MPa, 풀리는 데 드는 일 Gc 0.055 N/mm (아래쪽, joint_tcd 에 출처) 와 0.2, 0.4 (폴리아미드 접착 값) 도 참고로. 처음 강성 3000/0.1 N/mm3.
+껍질 0.49 mm (0.5 x 유량 0.98) + 끝면 + 자이로이드 5 % (E = 0.3 rho^1.5 E). 먼 끝 (40 mm) 의 단면 전체를 같은 만큼 당김 (날개는 스파가 정한 만큼 휘므로). 돌려줌 = 껍질이 버티는 최대 힘 N/mm.
+필요한 힘 = 뒤로 끌림+짐에서 껍질의 (휨 + 비틀림) 합친 힘. 계산값, 실물 시험 전."""
+import numpy as np, scipy.sparse as sp, sys, json
+from scipy.sparse.linalg import splu
+E0, NU, EC = 3000., .35, .3*.05**1.5*3000
+def run(cap=.4, taper=(0, 0), tape=(0, 0, 0), s0=5., Gc=.055, D=14., Lf=40., dx=.1, tcore=EC):
+    gr = lambda a, L: np.concatenate([np.arange(0, a, dx), a+np.cumsum(np.r_[0, dx*1.18**np.arange(200)])]); f = lambda v, L: np.r_[v[v < L*.985], L]; xs, ys = f(gr(3., D), D), f(gr(4., Lf), Lf); nx, ny = len(xs)-1, len(ys)-1
+    X2 = np.empty(2*nx+1); X2[::2] = xs; X2[1::2] = (xs[1:]+xs[:-1])/2; Y2 = np.empty(2*ny+1); Y2[::2] = ys; Y2[1::2] = (ys[1:]+ys[:-1])/2; W = 2*nx+1; n = W*(2*ny+1); id_ = lambda i, j: i+j*W      # 9절점 사각형
+    a = np.sqrt(.6); gp = [(-a, 5/9), (0, 8/9), (a, 5/9)]; q = lambda s: (np.array([s*(s-1)/2, 1-s*s, s*(s+1)/2]), np.array([s-.5, -2*s, s+.5])); I, J, V = [], [], []
+    ex, ey = np.meshgrid(np.arange(nx), np.arange(ny), indexing='ij'); ex, ey = ex.ravel(), ey.ravel(); hx, hy = (xs[1:]-xs[:-1])[ex], (ys[1:]-ys[:-1])[ey]; con = np.stack([id_(2*ex+k, 2*ey+l) for l in range(3) for k in range(3)], 1); K = np.zeros((len(ex), 18, 18)); C = np.array([[1-NU, NU, 0], [NU, 1-NU, 0], [0, 0, (1-2*NU)/2]])/((1+NU)*(1-2*NU))
+    for s, ws in gp:
+        for t, wt in gp:
+            Nx, dNx = q(s); Ny, dNy = q(t); px, py = xs[ex]+hx*(s+1)/2, ys[ey]+hy*(t+1)/2; tw = .49 if not taper[0] else .49+(taper[1]-.49)*np.clip(1-py/taper[0], 0, 1); E = np.where((px < tw) | (py < cap), E0, tcore)
+            gx = np.einsum('l,k->lk', Ny, dNx).ravel()[None]*2/hx[:, None]; gy = np.einsum('l,k->lk', dNy, Nx).ravel()[None]*2/hy[:, None]; B = np.zeros((len(ex), 3, 18)); B[:, 0, 0::2] = gx; B[:, 1, 1::2] = gy; B[:, 2, 0::2] = gy; B[:, 2, 1::2] = gx; K += np.einsum('eai,ab,ebj,e->eij', B, C, B, E*hx*hy/4*ws*wt, optimize=True)
+    d = np.stack([2*con, 2*con+1], 2).reshape(-1, 18); K = sp.coo_matrix((K.ravel(), (np.repeat(d, 18, 1).ravel(), np.tile(d, (1, 18)).ravel())), shape=(2*n, 2*n)).tolil()
+    if tape[0]:      # 겉 (x = 0) 의 띠: 막 요소. 대칭이라 이음을 가로질러 이어짐 (y = 0 에서 uy = 0)
+        for j in range(ny):
+            if ys[j+1] <= tape[0]/2+1e-9: k = tape[1]*tape[2]/(ys[j+1]-ys[j])/3*np.array([[7, -8, 1], [-8, 16, -8], [1, -8, 7]]); m = [2*id_(0, 2*j+l)+1 for l in range(3)]; K[np.ix_(m, m)] += k
+    K = K.tocsr(); w = np.zeros(W)
+    for i in range(nx): w[2*i:2*i+3] += (xs[i+1]-xs[i])/6*np.array([1, 4, 1])
+    kn = 3000/.1; d0, df = s0/kn/2, Gc/s0      # 반쪽 모형: 벌어짐 = 2 uy → 풀 스프링은 uy 기준 강성 2 kn
+    top = np.array([id_(i, 2*ny) for i in range(W)]); left = 2*np.array([id_(2*nx, j) for j in range(2*ny+1)]); bot = np.arange(W)*2+1; tpn = bot[0] if tape[0] else None; fix = np.r_[2*top+1, left]; fix = np.r_[fix, tpn] if tape[0] else fix; free = np.setdiff1d(np.arange(2*n), fix); dmg = np.zeros(W); dmx = np.zeros(W); out = []; best = 0.
+    for U in np.linspace(.004, .5, 125)*Lf/40*.8:
+        x = np.zeros(2*n); x[2*top+1] = U
+        for it in range(60):
+            ks = 2*kn*(1-dmg)*w; ks[0] = 0 if tape[0] else ks[0]; A = K+sp.csr_matrix((ks, (bot, bot)), shape=K.shape); r = -(A@x*0+A[:, fix]@x[fix]); x[free] = splu(A[free][:, free].tocsc()).solve(r[free]); o = 2*x[bot]; dmx_ = np.maximum(dmx, o); e0 = s0/kn; ds = np.where(dmx_ <= e0, 0, np.minimum(1, df*2*(dmx_-e0)/np.maximum(dmx_*(2*df-e0), 1e-12))); ch = np.abs(ds-dmg).max(); dmg = ds
+            if ch < 1e-3: break
+        dmx = dmx_; N = float((K@x)[2*top+1].sum()); out.append((round(U, 4), round(N, 3), round(float(w[dmg > .999].sum()), 2))); best = max(best, N)
+        if N < .7*best: break
+    m = max(out, key=lambda t: t[1]); return dict(최대힘=m[1], 그때벌어진깊이mm=m[2], 끝=out[-1])
+if __name__ == '__main__':
+    R = {}
+    for nm, kw in {'가 0.4': {}, '나 1.2': dict(cap=1.2), '다 점점 두껍게 6 mm, 2 mm': dict(taper=(6, 2.)), '나+다': dict(cap=1.2, taper=(6, 2.)), '라 유리섬유 25 x 0.1': dict(tape=(25, .1, 15000.))}.items():
+        for G in (.055, .2, .4): R[f'{nm} Gc {G}'] = run(Gc=G, **kw); print(nm, G, R[f'{nm} Gc {G}'], flush=True)
+    R['칸 반으로 (0.4, Gc 0.055)'] = run(dx=.05); print('칸 0.05', R['칸 반으로 (0.4, Gc 0.055)'])
+    print(json.dumps(R, ensure_ascii=False))
