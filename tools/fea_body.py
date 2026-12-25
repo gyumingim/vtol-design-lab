@@ -164,6 +164,7 @@ EDGE = {}      # 자른 면에서 이만큼 안쪽부터만 읽음 (기본 5 mm)
 _c = next((a.split('=')[1] for a in sys.argv if a.startswith('--덮개=')), os.environ.get('FEA_COVER'))
 if _c:      # 몸통 전체를 x 로 빈틈없이 자른 토막: 간격,겹침 (예: 30,10). 단면은 안 자르고, 겹친 곳은 안쪽으로 든 토막의 값만 읽음
     _d, _e = map(float, _c.split(',')); _v = G['geo']['body_pads'][0]; _a, _b = float(_v[:, 0].min()), float(_v[:, 0].max()); _n = int(np.ceil((_b-_a)/_d)); SUB = {f'덮개 {i:02d}': ((_a+i*_d-(_e if i else 5+_e), _a+(i+1)*_d+(_e if i < _n-1 else 5+_e)), (-200, 200), (-200, 300)) for i in range(_n)}; EDGE = dict.fromkeys(SUB, _e)
+if os.environ.get('FEA_BOX'): SUB = {q.split('=')[0]: tuple((float(v[2*i]), float(v[2*i+1])) for i in range(3)) for q in os.environ['FEA_BOX'].split(',') for v in [q.split('=')[1].split(':')]}      # 상자를 밖에서: 이름=x0:x1:y0:y1:z0:z1,... (끝 5 mm 는 안 읽음)
 if any(a.startswith('--sub=') for a in sys.argv): _s = next(a[6:] for a in sys.argv if a.startswith('--sub=')).split(','); SUB = {k: v for k, v in SUB.items() if any(q in k for q in _s)}      # 고른 자리만 잔 칸으로 (예: --sub=클램프,1-2)
 def cutgeo(box):
     import manifold3d as m3, trimesh; V, F = G['geo']['body_pads']; (a, b), (c, d), (e, f) = box; m = m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube([b-a, d-c, f-e]).translate([a, c, e]); q = m3.Manifold.batch_boolean([t for t in m.decompose() if t.volume() > 300], m3.OpType.Add).to_mesh(); return np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts)
