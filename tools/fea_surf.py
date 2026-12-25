@@ -57,6 +57,11 @@ def field(g, u, sel=None, fix=True):      # -> 점 번호, 응력 (점, 깊이 3
     if getattr(g, 'tw_real', None) is not None: r = np.where(T >= 2*tw, np.minimum(tw, 6.)/np.minimum(g.tw_real[k], 6.), 1.)[:, None, None]; m = S[:, 1:2]; S = m*r+(S-m)*r*r      # 모델 벽이 실제보다 두꺼웠던 옛 풀이: 같은 힘이면 막 1/t, 휨 1/t^2
     if fix: m = S[:, 1:2]; q = np.minimum(1+KD(g.n)*(g.d/t)**2, 4.); q = q if hasattr(g, 'Ee') else np.where((tw < .45) & (T >= 2*tw), 1., q); S = m+(S-m)*q[:, None, None]      # 읽기용 격자는 0.4 mm 껍질 뒤가 벽인지 속채움인지 몰라 키우지 않음
     return k, S
+FREE = .6      # 자유 겉면의 힘 (응력 x 법선, 진짜는 0) 이 읽은 응력의 이 몫을 넘으면 '의심' (12-25: 칸보다 좁은 틈을 한 칸이 이어 붙여 0 이어야 할 자리에 55 MPa 가 읽혔음). 시험 (fea_surf_step.py) 의 멀쩡한 오목 모서리는 0.52 까지, 가짜는 1 안팎. 표시만 하고 지우지 않음 → 칸 0.5 로 다시. 힘이 닿는 면 (나사 머리, 받침, 접착) 도 표시될 수 있음
+def trac(S, N):      # 겉면 힘 크기 / 주응력 크기 (가장 큰 절댓값), 점마다. S (.., 6), N (.., 3)
+    T = np.empty(S.shape[:-1]+(3, 3)); 
+    for q, (i, j) in enumerate(C.VOI): T[..., i, j] = T[..., j, i] = S[..., q]
+    t = np.linalg.norm(np.einsum('...ij,...j->...i', T, N), axis=-1); return t, t/np.maximum(np.abs(np.linalg.eigvalsh(T)).max(-1), 1e-6)
 def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, FS=None):
     """-> {'층 안': ..., '층 사이': ...} (fea_grid.hot 과 같은 모양). R = 면 안 평균 반지름 mm. FS = field 결과를 돌려쓸 때."""
     k, S = FS or field(g, u, None, fix); k0, S0 = k, S; pre = np.ones(len(k), bool)
@@ -86,7 +91,7 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
             if len(i) == 0: continue
             A = avg(i, z); m = meas(A, nL)[j]; q = int(m.argmax())
             if m[q] > best[0]: best = (float(m[q]), int(i[q]), int(z[q]))
-        m_, i_, z_ = best; M_ = avg(np.array([i_]), np.array([1])); o[nm] = dict(MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=P[i_].round(1).tolist(), 깊이=float(DEP[z_]), 막MPa=f_(meas(M_, nL)[j][0]), 한점꼭대기MPa=f_(near.max()), 본점=int(done.sum()-(~ok).sum()*nd))
+        m_, i_, z_ = best; M_ = avg(np.array([i_]), np.array([1])); t_, r_ = trac(avg(np.array([i_]), np.array([0])), N[[i_]]); o[nm] = dict(겉면힘MPa=f_(t_[0]), 겉면힘몫=f_(r_[0]), 의심=bool(t_[0] > FREE*m_), MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=P[i_].round(1).tolist(), 깊이=float(DEP[z_]), 막MPa=f_(meas(M_, nL)[j][0]), 한점꼭대기MPa=f_(near.max()), 본점=int(done.sum()-(~ok).sum()*nd))
     return o
 def read_check(g, excl=None, step=10., big=20.):      # 못 읽은 겉면이 10 mm 상자 하나에 20 mm2 넘게 모인 곳 = 응력을 못 본 벽. 있으면 칸 안을 더 잘게 나눠 다시 풀어야 함
     if getattr(g, '_pc', None) is None and hasattr(g, 'cov'): g._pc = place_check(g, excl); print('   거의 빈 칸에서 읽은 겉면:', g._pc)

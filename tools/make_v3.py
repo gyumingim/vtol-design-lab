@@ -410,14 +410,14 @@ def pads(p):
     W = p['wall']; o = [(loft(p, W-.3, a, b)-loft(p, lambda x, a=a, b=b, t=t: W+max(.01, min(t, x-a, b-x)), a-.5, b+.5)) ^ both(box(a, b, y, 70, z0, z1)) for a, b, y, z0, z1, t in PADS]
     ex = lambda a, b, z0, z1: m3.Manifold.extrude(m3.CrossSection([[(a, 30), (b+19.5, 30), (b, 49.5), (b, 60), (a, 60)]]), z1-z0).translate([0, 0, z0])      # 뒤쪽 (인쇄 때 위) 은 다시 45도로 시작
     return add(*o)-both(ex(198.43, 243.63, 66.77, 84.27))      # 커넥터 꽂이가 들어오는 길은 비움 (클램프 받침 자리는 채움: 받침이 덧댄 면에 붙음)
-# 12-25 밤 안 C: 몸통 2 바닥 모서리에 앞뒤로 심는 카본 봉 Ø4 [(|y|, z, x 시작, x 끝)] 좌우 하나씩, 에폭시. 층 사이로 당기는 힘을 봉이 받음. 뒤 (이음 2-3) 에서 밀어 넣음, 앞 끝은 막힌 구멍 + 공기 구멍 Ø1.6. VTOL_RODS = 견줌용
+# 12-25 밤 안 C: 몸통 2 바닥 모서리에 앞뒤로 심는 카본 봉 Ø4 [(|y|, z, x 시작, x 끝)] 좌우 하나씩, 에폭시. 층 사이로 당기는 힘을 봉이 받음. 뒤 (이음 2-3) 에서 밀어 넣음, 앞 끝은 막힌 구멍 + 공기 구멍 Ø1.6 (안쪽 옆, 전장판 45 를 피함). VTOL_RODS = 견줌용
 RODS = [tuple(map(float, q.split(':'))) for q in os.environ.get('VTOL_RODS', '').split(',') if q]; RODD = (4.0, 4.3, 7.4)      # 봉, 구멍, 둘레 살 지름
 SEATSOLID = (248., 284., 44., 56., 90.)      # 클램프 받침 뒤 옆벽을 꽉 채우는 자리 (x0, x1, 안쪽 y, z0, z1), 덧댐이 있을 때만
 def rod_ribs(p):
     r = RODD[2]/2; o = []
     for y, z, a, b in RODS: o.append(m3.Manifold.batch_hull([cyl((a, y, z), (b, y, z), 2*r), cyl((a-r, y, z), (a-r+.1, y, z), .2), box(a+2, b, y-4, y-1.8, 10.5, 11.8)]))
     return both(add(*o)) ^ loft(p, .8, 85, BCUT[2])
-def rod_holes(): return both(add(*[add(cyl((a, y, z), (b+2, y, z), RODD[1]), cyl((a+.9, y, z), (a+.9, y, z+6), 1.6)) for y, z, a, b in RODS]))
+def rod_holes(): return both(add(*[add(cyl((a, y, z), (b+2, y, z), RODD[1]), cyl((a+.9, y, z), (a+.9, y-6, z), 1.6)) for y, z, a, b in RODS]))
 def j23_block(p):
     (a, b), z, y = J23['x'], J23['z'], J23['y']; k = 95-z; return both(prism_y([(a-k, 95), (a, z), (b, z), (b+k, 95)], y, 60)) ^ loft(p, p['wall']-.5, J23['x0'], b+25)
 def j23_rods(D=None, x=None): y, z = J23['rod']; x = x or J23['hx']; return both(cyl((x[0], y, z), (x[1], y, z), D or J23['D']))
