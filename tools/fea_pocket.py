@@ -20,10 +20,17 @@ sc = np.stack(np.unravel_index(np.arange(n**3), (n,)*3), 1); I = g.cell[:, None]
 from scipy.ndimage import uniform_filter; S0, G0 = FL['solid'], FL['sparse']; s0 = np.minimum(S0, 1); void = 1-s0; rho = uniform_filter(G0, 13)/np.maximum(uniform_filter(np.where(G0+uniform_filter(G0, 7) > 0, void, 0), 13), .05); rho = np.minimum(rho, 1)      # 자이로이드 몫을 6.5 mm 상자로 고름
 at = lambda A: np.where(ok, A[tuple(np.clip(J, 0, np.array(sh)-1).reshape(-1, 3).T)].reshape(ok.shape), 0)
 fs, fr = at(s0), at(rho); cv = g.cov; y_ = g.pts()[..., 1]; core = np.where((T == 0) & (cv > 0) & (y_ < yb) & (y_ > ya), C.core_E(fr)*np.clip(1-fs, 0, 1)*cv, 0); CAP = float(opt.get('cap', 0)); fs = np.where(CAP and (T == 0) & (cv > 0) & (np.minimum(np.abs(y_-193.5), np.abs(y_-K['pocketY'][1])) < CAP), np.maximum(fs, .95*cv), fs) if CAP else fs      # cap = 맞댄 면 양쪽을 이 두께 mm 만큼 꽉 채워 뽑을 때
-solid = fs*(y_ < yb)*(y_ > ya); E0 = np.where(T == 0, C.E_PLA*solid+core, C.E_PLA*cv)
+TP = [float(a) for a in opt.get('taper', '0,0').split(',')]; GT = [float(a) for a in opt.get('tape', '0,0,0').split(',')]; DS = None      # taper = 길이, 두께: 이음 양쪽 길이 안에서 바깥 벽을 안쪽으로 0.5 → 두께 mm 로 점점 두껍게 / tape = 폭, 두께, E: 바깥에 유리섬유 띠
+if TP[0] or GT[0]:
+    ds_ = np.full(cv.shape, 99.); yj = np.minimum(np.abs(y_-193.5), np.abs(y_-K['pocketY'][1])); m_ = (T == 0) & (cv > 0) & (yj < max(TP[0], GT[0]/2)); wm = (np.abs(g.N[:, 1]) < .3) & (np.hypot(g.P[:, 0]-X, g.P[:, 2]-Z) > 11.5); ds_[m_] = C.cKDTree(g.P[wm]).query(g.pts()[m_], workers=2)[0]
+    if TP[0]: fs = np.where(ds_ < .5+(TP[1]-.5)*np.clip(1-yj/TP[0], 0, 1), np.maximum(fs, .95*cv), fs) if TP[0] else fs; CAP = CAP or 1e-9
+    if GT[0]: DS = ds_
+solid = fs*(y_ < yb)*(y_ > ya); print('더한 재료 g (구역 안, 두 면 합)', round(float(((solid-at(s0)*(y_ < yb)*(y_ > ya))*(T == 0)).sum())*g.d**3*1.24e-3, 2)); E0 = np.where(T == 0, C.E_PLA*solid+core, C.E_PLA*cv)
 used = float((solid*(T == 0)).sum())*g.d**3; jy = slice(int((ya-FL['lo'][1])*2), int((yb-FL['lo'][1])*2)); real = float(S0[:, jy].sum())*.125; print(f'꽉 찬 선 재료: 해석 {used:.0f} mm3, G-code {real:.0f} mm3, 비 {used/real:.3f}'); assert CAP or used <= real*1.005
 def band(a, b): m = (T == 0) & (y_ > a) & (y_ < b); r = slice(int((a-FL['lo'][1])*2), int((b-FL['lo'][1])*2)); return round(float((solid*m).sum()*g.d**3/(S0[:, r].sum()*.125)), 3)
 yy = [a for a in (120, 160, 188, 193.5, 200, 240, 280, 320, 336, 352, 366, 372, 385, 420) if ya < a < yb-10]; mat = {f'y {a}~{b}': band(a, b) for a, b in zip(yy[:-1], yy[1:])}; print('자리마다 해석/G-code 꽉 찬 재료', mat)
+EPLA = E0.astype(np.float32)      # 띠를 뺀 PLA 몫 (풀 면 힘은 이것으로 읽음)
+if GT[0]: out_ = (ds_ < .5) & (yj < GT[0]/2) & (cv > .5); E0 = E0+out_*GT[1]*GT[2]/.5
 g.Ee = E0.astype(np.float32); g.skin = (T == 0) & (solid > .3); g.cov = np.where(g.skin, 1, cv).astype(np.float32); skin0, cov0 = g.skin, g.cov
 P, N, W = g.P, g.N, g.W; r1 = np.hypot(P[:, 0]-X, P[:, 2]-Z); d = np.stack([P[:, 0]-X, 0*r1, P[:, 2]-Z], 1)/np.maximum(r1, 1e-6)[:, None]; inw = (d*N).sum(1) < -.7; pY = K['pocketY']; bore = inw & ((np.abs(r1-10.2) < .3) & (P[:, 1] < 404) | (np.abs(r1-7.2) < .3) & (P[:, 1] > 408)) & (P[:, 1] > ya+.5) & (P[:, 1] < yb-.5); hb = bore & (P[:, 1] > pY[0]+.1) & (P[:, 1] < pY[1]-.1)
 e0 = (N[:, 1] < -.99) & (P[:, 1] < ya+.05); e1 = (N[:, 1] > .99) & (P[:, 1] > yb-.05); print('점: 허브 구멍', hb.sum(), '날개 구멍', (bore & ~hb).sum(), '끝', e0.sum(), e1.sum()); KB, KE = 300., 3000.
@@ -79,10 +86,15 @@ def glue_s(S):
     t = np.einsum('nij,nj->ni', Tn, ng); t = np.array([t[i].mean(0) for i in near]); a = (t*ng).sum(1); q = np.hypot(np.maximum(a, 0), np.linalg.norm(t-a[:, None]*ng, axis=1)); j = int(q.argmax()); return dict(MPa=round(float(q[j]), 2), 안전율=round(C.S_BOND/float(q[j]), 2), 자리=pg[j].round(1).tolist(), 고른값MPa=round(float(q.mean()), 2))
 JT = {}      # 날개 조각끼리 맞댄 면 (위·아래 껍질 0.4 mm 끼리 에폭시): 면 위 당김·전단, 반지름 2 mm 평균. 끝면 전체에 풀이 묻었다고 봄
 for y0 in (193.5, pY[1]):
-    if ya+6 < y0 < yb-10: q_ = np.where((T == 0) & (np.abs(g.pts()[..., 1]-y0) < .5) & (cv > .6)); pj = g.pts()[q_]; k_ = np.hypot(pj[:, 0]-X, pj[:, 2]-Z) > 10.3; q_ = tuple(a[k_] for a in q_); pj = pj[k_]; JT[round(y0, 1)] = (q_, pj, C.cKDTree(pj).query_ball_point(pj, 2.)); print('맞댄 면', y0, '넓이 mm2', round(len(pj)*g.d**3/1.))
-def joint_s(u):
+    if ya+6 < y0 < yb-10: q_ = np.where((T == 0) & (np.abs(g.pts()[..., 1]-y0) < .5) & (cv > .6)); pj = g.pts()[q_]; k_ = np.hypot(pj[:, 0]-X, pj[:, 2]-Z) > 10.3; q_ = tuple(a[k_] for a in q_); pj = pj[k_]; t_ = C.cKDTree(pj); JT[round(y0, 1)] = (q_, pj, {R_: t_.query_ball_point(pj, R_) for R_ in (2., 1., .45)}); print('맞댄 면', y0, '넓이 mm2', round(len(pj)*g.d**3/1.))
+import joint_tcd as TCD; TE = {}
+for y0, (q_, pj, NR) in JT.items(): e_, n_ = TCD.edge(g.P, g.N, y0, rin=lambda P: np.hypot(P[:, 0]-X, P[:, 2]-Z) > 11.5); TE[y0] = (e_, TCD.prep(pj, e_, n_)); print('  이음 둘레 점', y0, len(e_), {a: round(b, 2) for a, b in TCD.CRIT.items()})
+def joint_s(u):      # 판정 = joint_tcd (임계 거리). 반지름 2, 1, 0.45 mm 값은 참고로만
     o = {}
-    for y0, (q_, pj, nr) in JT.items(): ce = np.unique(q_[0]); s = np.zeros(g.cov.shape+(6,), np.float32); s[ce] = g.stress(u, ce); s = s[q_]*(g.Ee[q_]/g.E)[:, None]; m = np.array([s[i].mean(0) for i in nr]); q = np.hypot(np.maximum(m[:, 1], 0), np.hypot(m[:, 5], m[:, 3])); j = int(q.argmax()); o[y0] = dict(MPa=round(float(q[j]), 2), 안전율=round(C.S_BOND/float(q[j]), 2), 자리=pj[j].round(1).tolist(), 고른값=round(float(q.mean()), 2))
+    for y0, (q_, pj, NR) in JT.items():
+        ce = np.unique(q_[0]); s = np.zeros(g.cov.shape+(6,), np.float32); s[ce] = g.stress(u, ce); s = s[q_]*(EPLA[q_]/g.E)[:, None]; o[y0] = {}
+        for R_, nr in NR.items(): m = np.array([s[i].mean(0) for i in nr]); q = np.hypot(np.maximum(m[:, 1], 0), np.hypot(m[:, 5], m[:, 3])); j = int(q.argmax()); o[y0][f'R{R_}'] = dict(MPa=round(float(q[j]), 2), 안전율=round(C.S_BOND/float(q[j]), 2), 자리=pj[j].round(1).tolist(), 고른값=round(float(q.mean()), 2))
+        t = TCD.read(s[:, [5, 1, 3]], np.ones(len(s)), TE[y0][1]); a = min(t, key=lambda k: t[k][0]); o[y0].update({f'TCD s0 {k:.0f}': dict(안전율=round(v[0], 2), MPa=round(v[2], 2), 자리=TE[y0][0][v[1]].round(1).tolist()) for k, v in t.items()}); o[y0]['판정'] = o[y0][f'TCD s0 {a:.0f}']; o[y0].update(o[y0]['판정'])
     return o
 R = {}; cS = np.where((g.skin | gl).any(1))[0]
 del S0, G0, s0, rho, void, I, J, lab, core, E0, fs, fr, y_, ok, FL; import gc; gc.collect(); print('풀이 전 여유 GB', round(C.psutil.virtual_memory().available/2**30, 1), '이 풀이가 쓰는 GB', round(C._P.memory_info().rss/2**30, 1))
@@ -100,6 +112,6 @@ for var in opt.get('ab', 'AB'):
         r['조각 맞댄 면 접착'] = joint_s(u); print('  맞댄 면', r['조각 맞댄 면 접착'])
         Fh = np.array(LD[c]['허브힘N']); r.update(주머니둘레=r2, 접착=glue_s(S), 하중=LD[c], 스파로바로N=np.round(-Fsp, 1).tolist(), 접착에서날개PLA로N=np.round(Fh+Fsp, 1).tolist(), 날개PLA로비틀림Nm=LD[c]['스파둘레모멘트Nm'][1], 안쪽끝반력비틀림Nm=round(T0/1e3, 2), 변위mm=round(float(np.abs(u).max()), 2)); R[f'{var}: {c}'] = r; print(var, c, {a: (r[a]['안전율'], r[a]['자리']) for a in ('층 안', '층 사이')}, '주머니', {a: (b['안전율'], b['자리']) for a, b in r2.items()}, '접착', r['접착']['안전율'], '힘', LD[c]['허브힘N'], '→스파', r['스파로바로N'], '→PLA', r['접착에서날개PLA로N'], 'Nm', r['날개PLA로비틀림Nm'], T0/1e3)
 mi = {v: {a: min((r[a]['안전율'], c) for c, r in R.items() if c[0] == v) for a in ('층 안', '층 사이', '접착')} | {'주머니둘레 '+a: min((r['주머니둘레'][a]['안전율'], c) for c, r in R.items() if c[0] == v) for a in ('층 안', '층 사이')} for v in sorted({c[0] for c in R})}
-print('맞댄 면 가장 낮은 셋', {y0: sorted((r['조각 맞댄 면 접착'][y0]['안전율'], c, r['조각 맞댄 면 접착'][y0]['자리']) for c, r in R.items())[:4] for y0 in JT}); print(json.dumps(mi, ensure_ascii=False, indent=1)); f = C.WORK/f"pocket_{opt.get('n', 'a')}_{h}.json"; f.write_text(json.dumps(C.clean(dict(뜻=__doc__, made=datetime.datetime.now().isoformat(timespec='seconds'), 입력=dict(채움=FSRC, 형상git=L.P['git'], 칸=h, y=[ya, yb]), 재료비_해석나누기Gcode=dict(전체=round(used/real, 3), **mat), 최저=mi, 경우=R)), ensure_ascii=False, indent=1), encoding='utf8')
+print('맞댄 면 가장 낮은 셋', {(y0, R_): sorted((r['조각 맞댄 면 접착'][y0][R_]['안전율'], c[:40], r['조각 맞댄 면 접착'][y0][R_]['자리']) for c, r in R.items())[:3] for y0 in JT for R_ in ('판정', 'TCD s0 5', 'TCD s0 10', 'TCD s0 15', 'R2.0')}); print(json.dumps(mi, ensure_ascii=False, indent=1)); f = C.WORK/f"pocket_{opt.get('n', 'a')}_{h}.json"; f.write_text(json.dumps(C.clean(dict(뜻=__doc__, made=datetime.datetime.now().isoformat(timespec='seconds'), 입력=dict(채움=FSRC, 형상git=L.P['git'], 칸=h, y=[ya, yb]), 재료비_해석나누기Gcode=dict(전체=round(used/real, 3), **mat), 최저=mi, 경우=R)), ensure_ascii=False, indent=1), encoding='utf8')
 
 if 'save' in opt: pickle.dump(dict(names=list(JB), U=SV, g=dict(lo=g.lo, h=g.h, D=g.D, ck=g.ck, con=g.con, cx=g.cx)), open(C.WORK/f"pocket_{opt['save']}.pkl", 'wb'))
