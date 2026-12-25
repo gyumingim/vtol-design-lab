@@ -99,6 +99,6 @@
   - 비행 제어기 = Holybro Pixhawk 6C Mini Model-A, 주 전류 센서 = Matek I2C-INA-BM, 전류 상한 안 씀, 서보 BEC 5 A 따로 (보고서 24.3). 자리·받침 `tools/avionics.py` (STL 45~49), 검사 `tools/check_avionics.py` (check_v3 가 부름). **부품은 안 샀고 치수 일부 추정 → 실물을 재고 고친 뒤 PLA_7 출력**
   - 꼬리 덮개 `tools/tail_cover.py` (STL 50·51, 13 g, 힘 안 받음). 51 은 보관할 때 뺌. 선택 부품, 첫 비행은 뺌
   - 배터리 비교 `tools/battery_cmp.py`: 5000 + 앞 추 150 g 추천 (6000 은 앞 추 120 g, 짐 50 g, 날개 떨림 가장 낮음 114 로 기준 120 아래, 뚜껑까지 높이 여유 0.1 mm)
-  - 지금 값 (독립 검사 뒤, 24.7): 꼬리 덮개 없음이 기본. 7125 g, 무게중심 279.9, 앞 추 135 g, 짐 110 g 까지 (계산 121). 앞 추는 120 g 아래로 안 줄임, 바꾸면 `tools/flutter_many.py`. 배터리 커넥터 = AS150U, BATT_SHUNT 0.0002
+  - 지금 값 (24.7): 꼬리 덮개 없음 + 앞 추 150 g 이 기본. 7188 g (날개 이음 띠 30 g 추정 포함), 무게중심 278.7, 짐 55 g 까지 (계산 58). 앞 추는 120 g 아래로 안 줄임, 바꾸면 `tools/flutter_many.py`. 배터리 커넥터 = AS150U (뚜껑 29 윗면, 뒤로 뽑음, `make_v3.BCON`, 10 AWG), BATT_SHUNT 0.0002
   - 강도 시편 42 (벽 굽힘) `tools/coupon_bend.py <폴더> <작업 폴더>` 가 STL·3mf 를 만듦. 예상은 시험 전에 적어 둠 (24.8)
   - 안 합친 것: `origin/wip/legs-round` 의 7d68243 (다리 모서리 +20 g, 몸통 3 띠 +7 g) ~ 3914ab9 (날개 1 뿌리 강도 모자람 → 고치는 중). 합치면 짐 약 90 g, 날개 1 이 무거워지면 더 줄어듦

@@ -422,7 +422,7 @@ SB0, SV0 = make_v3.battery_stop(p); SBf = ld(one(V3, '31_*받침*')); SVf = ld(o
 v_ = (SB0^un([BD, SLU, EL_, FEb, LT, ph0, swp_, PK0])).volume(); ok('배터리 뒤 멈춤 받침 ↔ 몸통·끈 다리·전장·폰·뚜껑·배터리 (움직이는 자리 모두, 큰 배터리 160x50x50 도) 겹침 0', v_ < .01, f'{v_:.3f} mm3')
 for x_ in TM_['stops']:
     b_ = SV0.translate([x_-TM_['x'], 0, 0]); q_ = cube(TM_['L'], TM_['W'], TM_['H'], x_, p['batZ0']+.05); up_ = max((b_.translate([0, 0, z_])^un([BD, SB0, ph0, q_])).volume() for z_ in range(0, 17)); ok(f'배터리 뒤 멈춤 판, 배터리 앞 끝 x {x_}: 홈에 꽂힘·위로 16 mm 빼기 겹침 0, 배터리 뒤와 틈 0.1 안, 폰까지 1 넘음', up_ < .01 and b_.min_gap(q_, 5) < .1 and b_.min_gap(ph0, 10) > 1 and (b_.translate([1, 0, 0])^SB0).volume() > 1, f'{up_:.3f} mm3, 폰까지 {b_.min_gap(ph0, 15):.2f}')
-ST_ = make_v3.STRAP; XT_ = make_v3.XT90; XB_ = m3.Manifold.cube([XT_['L'], XT_['W'], XT_['H']]).translate([XT_['x0'], -XT_['W']/2, XT_['z0']])
+ST_ = make_v3.STRAP; XB_ = AV_.bcon()
 zf_ = lambda c_: (BD^m3.Manifold.cube([ST_['w'], 49, 15]).translate([c_-ST_['w']/2, -24.5, -1])).bounding_box()[5]+.2      # 끈 밑 = 바닥 속면 가장 높은 곳 + 0.2
 strap_ = un([s_ for c_ in ST_['x'] for s_ in (cube(ST_['w'], 49, 9.2-zf_(c_), c_-ST_['w']/2, zf_(c_)),
                 cube(ST_['w'], 2, 67.2-9.2, c_-ST_['w']/2, 9.2).translate([0, 25.2+1, 0]), cube(ST_['w'], 2, 67.2-9.2, c_-ST_['w']/2, 9.2).translate([0, -25.2-1, 0]), cube(ST_['w'], 54.4, 2, c_-ST_['w']/2, 65.2))])

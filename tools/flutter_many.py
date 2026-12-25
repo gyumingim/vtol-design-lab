@@ -7,5 +7,5 @@ def run(ns, nose=None, n=150):
     return dict(표본=len(v), 가장낮음=round(float(v.min())), p1=round(float(np.quantile(v, .01))), p5=round(float(np.quantile(v, .05))), 가운데=round(float(np.median(v))), 아래120몫=round(float((v < 120).mean()), 4), 씨앗마다_가장낮음=[round(float(q.min())) for q in r])
 if __name__ == '__main__':
     g0 = round(sum(m for k, m, x in T0 if '무게추' in k)*2e3); assert g0 > 0, T0; R = {'고른 값 (덮개 없음)': dict(무게추g=g0, **run(range(1, 13)))}; print(R, flush=True)
-    for g in (150, 120): R[f'같은 무게표, 무게추만 {g} g'] = dict(무게추g=g, **run(range(1, 13), g)); print(g, R[f'같은 무게표, 무게추만 {g} g'], flush=True)
+    for g in (165, 135, 120): R[f'같은 무게표, 무게추만 {g} g'] = dict(무게추g=g, **run(range(1, 13), g)); print(g, R[f'같은 무게표, 무게추만 {g} g'], flush=True)
     if len(sys.argv) > 1: json.dump(R, open(sys.argv[1], 'w', encoding='utf8'), ensure_ascii=False, indent=1)

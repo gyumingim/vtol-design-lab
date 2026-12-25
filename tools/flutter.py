@@ -65,7 +65,7 @@ def surf(B, ys, hinge, m, rcg, kcg, ib, y0, y1):      # 조종면: 경첩 뒤 rc
 # ------------------------------------------------------------ 기체 값 (cg_2m.json = 슬라이스 순무게 + 구입품, STL 단면에서 잰 넓이·둘레)
 IT = json.loads(pathlib.Path(__import__('os').environ.get('FLUTTER_CG') or ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8'))['items']; NOSE = 63.75
 XLE, C, XS = 142.8, .204, 182.6      # 날개 앞전, 시위 m, 스파 (페이지 mm)
-BOOM = re.compile('붐|리프트|관절|모터선'); TIP = re.compile('모터 MN501|프롭 P18|모터 받침|무게추'); WING = re.compile('날개 [1-5] |에일러론|날개 바깥 스파|날개 안쪽 스파|알루미늄 봉|날개 속 전원선|조각 맞춤')
+BOOM = re.compile('붐|리프트|관절|모터선'); TIP = re.compile('모터 MN501|프롭 P18|모터 받침|무게추'); WING = re.compile('날개 [1-5] |날개 이음 PLA|에일러론|날개 바깥 스파|날개 안쪽 스파|알루미늄 봉|날개 속 전원선|조각 맞춤')
 def boom_items():
     o = [(i['n'], i['m']/2e3, (i['x']-NOSE)/1e3) for i in IT if BOOM.search(i['n']) and not i['n'].startswith('출력 날개')]; return [q for q in o if not TIP.search(q[0])], [q for q in o if TIP.search(q[0])]
 def fus():      # 몸통 반쪽 (꼬리 포함) 무게, 무게중심, 관성
@@ -92,6 +92,8 @@ def wing(p, spar=(12., 10.), bc='고정', walls=1, freeB=False, yA=(.56, .98), b
     for (a, b, m) in WM: _, _, xc, k = SECA if a >= .56 else SECF; B.dist(a, b, m*(1 if walls == 1 else 1+.75*(walls-1)), xc*C-ea, k*C)
     tube = lambda D, d, L: PI/4*(D*D-d*d)*L*1.55e-3
     B.dist(.0, .405, tube(20, 18, .405), X(XS/1e3), .007); B.dist(.409, .905, tube(D, d, .496), X(XS/1e3), .004); B.dist(.305, .505, .0424*(d/10)**2, X(XS/1e3), .003, 4); B.dist(.05, .35, .017, X(.21), .01, 4); B.dist(.57, .635, .0236+_R('43_'), X(.2515), .01, 2); B.dist(.60, .64, .005+2*_R('49_'), X(.1635), .01, 2)      # Al 봉, 전선, 에일러론 서보
+    for q in IT:
+        if q['n'].startswith('날개 이음 PLA'): [B.dist(yj-.015, yj+.015, q['m']/4e3, X((q['x']-NOSE)/1e3), .06, 2) for yj in (.1935, .3693)]      # 12-25 밤 이음 띠 (한쪽 날개 반, 이음 두 곳에 똑같이: 어림)
     wb, tb = B.rows(.3525); kb = p['붐무게']
     for n, m, x in RIGID: S.m(m*kb, wb+X(x)*tb, .02*tb); 
     S.m(.0939, .25*tb)      # 붐관 길이 870 의 관성

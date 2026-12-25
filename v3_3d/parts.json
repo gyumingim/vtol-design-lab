@@ -85,7 +85,7 @@
    "grp": "motor"
   },
   {
-   "name": "전원 모듈 PM02 V3 (5 V 만, 크기 추정)",
+   "name": "전원 모듈 PM02 V3 (5 V 만)",
    "grp": "motor"
   },
   {
@@ -109,7 +109,11 @@
    "grp": "wire"
   },
   {
-   "name": "XT90-S 한 쌍 (뚜껑 밖)",
+   "name": "AS150U 배터리 쪽 암 (뒤로 뽑음)",
+   "grp": "motor"
+  },
+  {
+   "name": "AS150U 기체 쪽 수 (벨크로 고정)",
    "grp": "motor"
   },
   {
@@ -122,11 +126,11 @@
   },
   {
    "name": "꼬리관 덮개",
-   "grp": "tail"
+   "grp": "cover"
   },
   {
    "name": "꼬리끝 마무리",
-   "grp": "tail"
+   "grp": "cover"
   },
   {
    "name": "날개 오른쪽",

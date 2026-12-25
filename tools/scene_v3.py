@@ -20,9 +20,9 @@ for n_, m_ in zip(('받침', '꽂는 판'), M.battery_stop(p)): put(f'배터리 
 for n_, m_ in AV.parts(p, M.add(*FP), M.add(*COL)).items(): put(n_.split('_', 1)[1].replace('_', ' '), m_, 'clamp')      # 12-25 비행 제어기·폰 받침
 for n_, (m_, g_, _) in AV.boxes().items(): g_ and put(n_, m_, 'motor')
 for n_, m_ in AV.leads().items(): put(n_, m_, 'wire')
-_x = M.XT90; put('XT90-S 한 쌍 (뚜껑 밖)', M.box(_x['x0'], _x['x0']+_x['L'], -_x['W']/2, _x['W']/2, _x['z0'], _x['z0']+_x['H']), 'motor')
+put('AS150U 배터리 쪽 암 (뒤로 뽑음)', AV.bcon('F')-AV.bcon('M'), 'motor'); put('AS150U 기체 쪽 수 (벨크로 고정)', AV.bcon('M'), 'motor')
 for n_, m_ in zip(('거리 센서 TFmini-S', '거리 센서 꽂이'), AV.rangef(M.man(trimesh.load(next(V2.glob('02_*+Y*')))))): put(n_, m_, 'motor' if '꽂이' not in n_ else 'clamp')
-for n_, m_ in TCV.parts().items(): put(n_.split('_', 1)[1].replace('_', ' '), m_, 'tail')
+for n_, m_ in TCV.parts().items(): put(n_.split('_', 1)[1].replace('_', ' '), m_, 'cover')      # 선택 부품: 따로 켜고 끔
 put('날개 오른쪽', trimesh.load(next(V3.glob('02_날개_오른쪽*'))), 'wing')
 put('날개 왼쪽', trimesh.load(next(V3.glob('02_날개_왼쪽*'))), 'wing')
 import surf as SF; ail_ = M.add(*M.aileron(M.SRC)); put('에일러론 오른쪽', ail_, 'wing'); put('에일러론 왼쪽', M.mir(ail_), 'wing'); cw_ = SF.wing_bay()[1]; put('에일러론 서보 뚜껑 오른쪽', cw_, 'clamp'); put('에일러론 서보 뚜껑 왼쪽', M.mir(cw_), 'clamp')      # 12-25 새 조종면

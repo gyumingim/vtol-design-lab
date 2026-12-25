@@ -48,15 +48,18 @@ def parts(p, body, col=None):
     F += M.add(*[M.box(X0+2, X0+18, *sorted((s*35.9, s*38.6)), 10.2, 23.5) for s in (1, -1)])+M.box(X0-1.9, X0-.4, -18, 18, 10.2, 23.5)+M.box(X0-1.9, X0+3, -18, 18, 10.2, zb)
     F -= M.box(218, 239, -30, 30, 14.2, zb-1.); F = F-B; o['48_폰받침'] = near(F)
     return o
-def lid_cut(m):      # 배터리 뚜껑 29: 배터리 선과 기체 선이 나오는 구멍 + XT90 묶는 벨크로 구멍 2. XT90-S 를 밖에서 뽑음
-    h = lambda a, b, c, d: M._pr(M._rr(a, b, c, d), 60); X = M.XT90; return m-h(X['x0']+X['L']+3, X['x0']+X['L']+18, 13., 3.)-M.add(*[M.box(X['x0']+13, X['x0']+34, *sorted((s*13.5, s*16.5)), 60, 120) for s in (1, -1)])
+def lid_cut(m):      # 배터리 뚜껑 29: 선 구멍 앞 (기체 쪽)·뒤 (배터리 쪽) 2개 + 커넥터 묶는 벨크로 구멍 2. AS150U 를 밖에서 뽑고, 뚜껑을 들면 두 반쪽이 구멍으로 빠짐
+    X = M.BCON; return m-M.add(*[M._pr(M._rr(a, b, X['hy'], 8.), 60) for a, b in X['hole']], *[M.box(*X['slot'], *sorted((s*18., s*21.)), 60, 120) for s in (1, -1)])
+def bcon(half=None):      # 끼운 커넥터 (모서리 둥근 상자). half = 'M' / 'F' 는 반쪽
+    X = M.BCON; r = 7.; f = lambda a, b: m3.Manifold.batch_hull([M.cyl((a, s*(X['W']/2-X['H']/2), X['z0']+X['H']/2), (b, s*(X['W']/2-X['H']/2), X['z0']+X['H']/2), X['H']) for s in (1, -1)]); a = X['x0']; return f(a, a+X['L']) if half is None else f(a, a+47.4) if half == 'M' else f(a+X['L']-49.9, a+X['L'])
 def items(W):
     """무게표에 넣을 줄: (이름, g, x 페이지, 근거). W = 3mf 순무게 (weights_2m raw)."""
     import json; b = boxes(); cx = lambda m: (m.bounding_box()[0]+m.bounding_box()[3])/2; w = lambda k: sum(v for n, v in W.items() if n.startswith(k)); o = [('전장: '+n, g, cx(m), s) for n, (m, g, s) in b.items() if g]
     o += [('전장: 거리 센서 TFmini-S', 5.0, RF['x'], '제조사 5 g'), ('전장: 콘덴서 470 µF ×2 (허브 옆)', 6.0, 222.0, '추정'), ('전장: 구리 분기 (납땜)·수축관', 12.0, 120.0, '추정'), ('전장: 비행 제어기 케이블', 15.0, 180.0, '추정'), ('전장: 진동 패드·벨크로·끈', 5.0, 180.0, '추정')]
     return o+[('출력 전장판 (오른쪽 벽)', w('45_'), 85.0, '3mf 순무게'), ('출력 비행 제어기 받침판 + 선반 ×2', w('46_')+w('47_'), 188.0, '3mf 순무게'), ('출력 폰 받침', w('48_'), 185.0, '3mf 순무게'), ('출력 거리 센서 꽂이', w('49_'), RF['x'], '3mf 순무게')]
 def leads():
-    """전원선 Ø6 (10 AWG) 길: 배터리 뒤 → 뚜껑 구멍 → 밖 (배터리 쪽 2), 밖 → 뚜껑 구멍 → 오른쪽 벽 전류 센서 (기체 쪽 2)."""
-    import make_boom_mounts as BM; xh = M.XT90['x0']+M.XT90['L']+10.5; r = M.TRIM['x']+M.TRIM['L']
-    return {'배터리 선 2': M.add(*[BM.bead([(r+4.0, y, 50), (r+4.0, y, 66), (xh, y, 76), (xh, y, 92)], 6) for y in (-9.6, -3.2)]),
-            '기체 전원선 2': M.add(BM.bead([(xh, 3.2, 92), (xh, 3.2, 76.5), (xh, 14, 71.5), (xh, 32, 66), (xh+1, 37, 58), (xh, 35, 48), (134, 31, 40)], 6), BM.bead([(xh, 9.6, 92), (xh, 9.6, 79), (xh+4, 18, 74), (xh+7, 26, 68.5), (xh+8, 33, 61), (xh+7, 34, 44), (140, 33, 34)], 6))}
+    """전원선 Ø6 (10 AWG) 길. 배터리 쪽 2: 배터리 뒤 → 뒤 구멍 → 암 커넥터 뒤. 기체 쪽 2: 수 커넥터 앞 → 앞 구멍으로 돌아 들어가 → 배터리 끈 위 → 오른쪽 벽 전류 센서."""
+    import make_boom_mounts as BM; X = M.BCON; r = M.TRIM['x']+M.TRIM['L']; zc = X['z0']+X['H']/2; xb = X['x0']+X['L']; xh = 134.5
+    U = [(X['x0'], zc), (30, zc)]+[(28-12.5*np.sin(t), 82.6+(zc-82.6)*np.cos(t) if np.cos(t) > 0 else 82.6+11.4*np.cos(t)) for t in np.linspace(.3, np.pi, 8)]      # 앞 구멍을 지나는 되돌이 (반지름 약 12)
+    W1 = [(x, 9., z) for x, z in U]+[(60, 12.5, 71.2), (125, 12.5, 71.4), (xh, 18, 71), (xh, 32, 66), (xh+1, 37, 58), (xh, 35, 48), (134, 31, 40)]; W2 = [(x, -9., z) for x, z in U]+[(60, 4., 71.2), (132, 4., 72), (xh+5, 14, 74), (xh+7, 26, 68.5), (xh+8, 33, 61), (xh+7, 34, 44), (140, 33, 34)]
+    return {'배터리 선 2': M.add(*[BM.bead([(r+4.0, y*.5, 50), (r+4.0, y*.5, 66), (r+3.5, y, 74), (143, y, 84), (137, y, 92), (131, y, zc), (xb, y, zc)], 6) for y in (-9., 9.)]), '기체 전원선 2': M.add(BM.bead(W1, 6), BM.bead(W2, 6))}

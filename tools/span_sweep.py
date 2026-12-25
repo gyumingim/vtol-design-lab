@@ -1,4 +1,4 @@
-"""날개폭별 성능 비교 (12-21). python tools/span_sweep.py [results_2m/span_sweep.json]
+"""[V 꼬리 이전 도구, 무게 표 부분 안 돎 (12-25 확인)] 날개폭별 성능 비교 (12-21). python tools/span_sweep.py [results_2m/span_sweep.json]
 규칙 (sweep): 시위 204 mm, 날개 앞전·꼬리 자리 (tbX1 133.5) 는 2000 그대로. 꼬리는 Vh 0.499 · Vv 0.0334 가 되게 크기만 바꿈
  (수평: 폭 ∝ 날개폭, 폭 70 (베드 끝) 넘으면 시위를 키움 / 수직: 높이·시위 같은 비로). 페이지 (fuselage.html, page_try) 로 두 번 맞춤.
 무게 = cg_2m.old()/new() 그대로 (2000 은 3mf 순무게). 다른 폭은 날개 조각 3~5·에일러론 = 2000 순무게 x 길이 비, 꼬리 = 2000 순무게 x 넓이 비 (추정).

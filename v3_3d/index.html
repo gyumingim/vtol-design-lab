@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;background:#eef1f5;font-family:'Malgun Gothic',sy
 {"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js",
 "three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}
 </script></head><body>
-<div id="ui"><h1>날개폭 2000 mm 조립</h1><div style="font-size:12px;opacity:.8">꼬리 덮개 2개는 선택 부품. 무게표는 덮개 없음이 기본 (첫 비행은 뺌)</div><div id="groups"></div>
+<div id="ui"><h1>날개폭 2000 mm 조립</h1><div style="font-size:12px;opacity:.8">꼬리 덮개 2개는 선택 부품 (처음에는 꺼 둠, 아래 칸에서 켬). 무게표는 덮개 없음이 기본</div><div id="groups"></div>
 <label><input type="checkbox" id="xray"> 몸통·날개 반투명</label>
 <label><input type="checkbox" id="dims" checked> 치수 · 바닥 눈금 (칸 100 mm)</label>
 <label><input type="checkbox" id="meas"> 자: 두 점 클릭해서 재기</label>
@@ -38,7 +38,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 const G = {body:['몸통 (PLA)','#f2c48d'], wing:['날개 (PLA)','#9ec3ee'], tail:['꼬리·뚜껑 (PLA)','#c9b6e8'], petg:['붐 허브·고리·플러그·피토 꽂이','#35c08a'], wire:['모터선·신호선 (겹쳐 보임)','#f0a500'], wirep:['전원선 12 AWG (겹쳐 보임)','#d0021b'],
-  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리 받침·모서리·타공판 (12-24)','#b9bec6'], sus:['다리 스프링 (12-24)','#d35400'], rub:['O링','#26282b'], pay:['짐판 (카메라·집게, 12-24)','#e8903a'], free:['짐 자리 (빈 곳)','#2bb3ff']};
+  clamp:['날개 클램프 (PETG)','#e2553f'], carbon:['카본관·붐','#3a3a3a'], joint:['접이 관절 (알루미늄, 사는 것)','#4a6fa5'], motor:['모터','#b0b4ba'], prop:['리프트 프롭 18인치','#7aa8ff'], conn:['날개 뿌리 커넥터 JX-9 + 꽂이 (12-20)','#8e44ad'], lid:['배터리 윗뚜껑 + 자석 (12-23)','#f6a96b'], leg:['다리 받침·모서리·타공판 (12-24)','#b9bec6'], sus:['다리 스프링 (12-24)','#d35400'], rub:['O링','#26282b'], cover:['꼬리 덮개 (선택, 기본 없음)','#8fd0c0'], pay:['짐판 (카메라·집게, 12-24)','#e8903a'], free:['짐 자리 (빈 곳)','#2bb3ff']};
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef1f5');
 const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 5, 20000);
 const R = new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(devicePixelRatio); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
@@ -65,7 +65,7 @@ for (const k of ['wire','wirep']) { mats[k].depthTest = false; mats[k].transpare
 const byGrp = {}; const pick = [];
 new GLTFLoader().load('scene.glb', g => {
   g.scene.traverse(o => { if (!o.isMesh) return; let n = o.name, p = o; while (!(n in grpOf) && p.parent) { p = p.parent; n = p.name; }
-    const k = grpOf[n] || grpOf[o.name] || 'body'; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); if (o.geometry.attributes.color) o.geometry.deleteAttribute('color'); o.material = mats[k]; if (k.startsWith('wire')) o.renderOrder = 8; o.userData.label = lab[n] || n; (byGrp[k] ||= []).push(o); pick.push(o); });
+    const k = grpOf[n] || grpOf[o.name] || 'body'; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); if (o.geometry.attributes.color) o.geometry.deleteAttribute('color'); o.material = mats[k]; if (k.startsWith('wire')) o.renderOrder = 8; if (k === 'cover') o.visible = false; o.userData.label = lab[n] || n; (byGrp[k] ||= []).push(o); pick.push(o); });
   root.add(g.scene); root.updateMatrixWorld(true); setupFold(); setupDis(); setupSus();
   const bb = n => { const o = pick.find(m => m.userData.label === n); return o ? new THREE.Box3().setFromObject(o) : null; };
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(); const loc = b => b && b.clone().applyMatrix4(inv);
@@ -97,7 +97,7 @@ function seeThru(on) { for (const k of ['leg','carbon']) { const m = mats[k]; m.
 sb.onclick = () => { susOn = !susOn; susT0 = performance.now(); seeThru(susOn); dimG.visible = !susOn && document.getElementById('dims').checked; if (susOn) view('leg'); else setSus(0); sb.textContent = susOn ? '다리 눌림 멈추기' : '다리 눌림 보기 (착지)'; };
 window.__sus = s => { susOn = false; setSus(s); };
 const gd = document.getElementById('groups');
-for (const k in G) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" checked data-k="${k}"><span class="sw" style="background:${G[k][1]}"></span>${G[k][0]}`; gd.appendChild(l); }
+for (const k in G) { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" ${k === 'cover' ? '' : 'checked'} data-k="${k}"><span class="sw" style="background:${G[k][1]}"></span>${G[k][0]}`; gd.appendChild(l); }
 gd.addEventListener('change', e => (byGrp[e.target.dataset.k] || []).forEach(o => o.visible = e.target.checked));
 document.getElementById('xray').addEventListener('change', e => { for (const k of ['body','wing','tail','lid']) { const m = mats[k]; m.transparent = e.target.checked; m.opacity = e.target.checked ? .28 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; } });
 function view(v) { const c = window.C || new THREE.Vector3(); const d = 1900;
@@ -133,7 +133,7 @@ function setupDis() {
   const P = DIS.parts, find = f => pick.filter(o => f(o.userData.label));
   const side = l => /클램프|몸통\)|꽂이 몸통|수평꼬리|센서 선|V 판|러더베이터/.test(l) ? 0 : (/오른쪽|FR$|RR$|피토|대기속도/.test(l) ? 1 : /왼쪽|FL$|RL$/.test(l) ? -1 : 0);
   P.hatch = grpAt(290, 0, 75); find(l => l === '뚜껑' || l.startsWith('뒤 뚜껑 나사')).forEach(o => P.hatch.attach(o));
-  P.lid = grpAt(LIDP.x, 0, LIDP.z); find(l => l === '배터리 윗뚜껑' || l === '윗뚜껑 자석 (뚜껑 쪽)').forEach(o => P.lid.attach(o));
+  P.lid = grpAt(LIDP.x, 0, LIDP.z); find(l => l === '배터리 윗뚜껑' || l === '윗뚜껑 자석 (뚜껑 쪽)' || l.startsWith('AS150U')).forEach(o => P.lid.attach(o));
   P.bstop = grpAt(0, 0, 0); find(l => l === '배터리 뒤 멈춤 꽂는 판').forEach(o => P.bstop.attach(o));
   const bt = inside.boxes.find(b => /배터리/.test(b.name)), ph = inside.boxes.find(b => /폰/.test(b.name));
   for (const [k, b, col] of [['batt', bt, '#3d7bd9'], ['phone', ph, '#222']]) { const q = P[k] = grpAt(b.x, b.y, b.z0+b.size[2]/2); const m = boxMesh(b, col); q.add(m); pick.push(m); q.userData.home = q.position.clone(); q.visible = false; }
@@ -156,7 +156,7 @@ const meshesOf = (...gs) => gs.flatMap(g => { const a = []; g.traverse(o => o.is
 const STEPS = [
   ['배터리 윗뚜껑: 뒤 끝 손가락 홈을 들어 (자석 풀림) 6° 기울이고 → 뒤로 17° 비스듬히 9 mm (앞 혀가 빠짐) → 위로 뗀다', '뚜껑 앞 혀를 코 쪽 껍질 밑에 넣고 앞으로 민 뒤 → 뒤를 내리면 자석이 붙는다', P => [P.lid],
     (P, p) => { const a = seg(p, 0, .3), d = LIDP.d*seg(p, .3, .55), u = 140*seg(p, .55, 1), r = LIDP.phi*Math.PI/180; P.lid.rotation.y = -LIDP.ang*Math.PI/180*a; P.lid.position.set(LIDP.x+d*Math.cos(r), 0, LIDP.z+d*Math.sin(r)+u); }],
-  ['XT90 을 빼고 끈 2개를 푼 뒤 뒤 멈춤 판을 위로 뽑고 → 배터리를 약 9 mm 뒤로 당기고 → 곧게 위로 든다 (폰은 그대로)', '배터리를 위에서 내려 놓고 → 앞으로 밀어 무게중심을 맞춘 뒤 (3칸, 4 mm 씩) 뒤 멈춤 판을 배터리 뒤 홈에 꽂고 → 끈 2개를 조이고 XT90 을 꽂는다', P => [P.batt, P.bstop],
+  ['AS150U 를 뒤로 뽑고 벨크로를 푼 뒤 반쪽 둘을 뚜껑 구멍으로 빼고 끈 2개를 푼 뒤 뒤 멈춤 판을 위로 뽑고 → 배터리를 약 9 mm 뒤로 당기고 → 곧게 위로 든다 (폰은 그대로)', '배터리를 위에서 내려 놓고 → 앞으로 밀어 무게중심을 맞춘 뒤 (3칸, 4 mm 씩) 뒤 멈춤 판을 배터리 뒤 홈에 꽂고 → 끈 2개를 조이고 AS150U 를 꽂는다', P => [P.batt, P.bstop],
     (P, p) => { const q = P.batt, h = q.userData.home; P.bstop.position.set(0, 0, 230*seg(p, 0, .35)); q.position.set(h.x+8.75*seg(p, .3, .5), h.y, h.z+190*seg(p, .5, 1)); }],
   ['뒤 뚜껑 나사 10개를 풀고 위로 들어 뗀다', '뒤 뚜껑을 닫고 나사 10개를 다 조인다 (레버가 서 있으면 안 닫힘)', P => [P.hatch], (P, p) => { P.hatch.position.z = 75+140*seg(p, 0, .6); P.hatch.position.x = 290+60*seg(p, .5, 1); }],
   ['클램프 레버를 위로 115° 든다 (좌우)', '레버를 꼬리 쪽으로 눕혀 잠근다 (멈춤 턱까지, 수평 아래 5°)', P => [P['lev1'], P['lev-1']],

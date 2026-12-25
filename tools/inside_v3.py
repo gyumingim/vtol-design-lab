@@ -14,7 +14,7 @@ B.append(box('폰 Galaxy S24', '#222', 177, PX, [147, 70.6, 7.6], z0=17.63, note
 import avionics as AV      # 12-25 기성 비행 제어기·전원 부품
 for n_, (m_, g_, s_) in AV.boxes().items(): q_ = m_.bounding_box(); B.append(box(n_, '#1f8a70' if 'Pixhawk' in n_ else '#e08a1e', g_, (q_[0]+q_[3])/2-N, [round(q_[k+3]-q_[k], 1) for k in range(3)], yc=(q_[1]+q_[4])/2, z0=q_[2], note=s_+(' [확인 필요]' if '추정' in n_ or '추정' in s_ else '')))
 q_ = AV.rangef(MV.man(trimesh.load(next(MV.SRC.glob('02_*+Y*')))))[0].bounding_box(); B.append(box('거리 센서 TFmini-S (오른쪽 날개 밑)', '#8e44ad', 5, AV.RF['x']-N, [round(q_[k+3]-q_[k], 1) for k in range(3)], yc=AV.RF['y'], z0=q_[2], note='피토 칸 덮개 밑에 접착. 땅까지 높이'))
-XT = MV.XT90; B.append(box('배터리 커넥터 XT90-S 한 쌍', '#555', 0, XT['x0']+XT['L']/2-N, [XT['L'], XT['W'], XT['H']], z0=XT['z0'], note='12-25 윗뚜껑 바깥. 여기서 뽑아 전원을 끊음 (크기 추정). 무게는 전선 줄에'))
+XT = MV.BCON; B.append(box('배터리 커넥터 AS150U 한 쌍', '#555', 0, XT['x0']+XT['L']/2-N, [XT['L'], XT['W'], XT['H']], z0=XT['z0'], note='12-25 윗뚜껑 바깥. 여기서 뽑아 전원을 끊음 (제조사 도면, 끼운 길이는 어림). 무게는 전선 줄에'))
 B.append(box('GPS + 나침반 M9N', '#9b59b6', 16, 476, [34, 28, 11], z0=41, note='몸통 받침판 (원래 자리, 판 위 z 41). ④ (300 으로 옮김) 안 함 → 무게중심 +1.2 mm (추정). 전원선과 멀어 나침반에 유리'))
 B.append(box('앞 ESC (트랙터)', '#c0392b', 35, MV.FESC['x0']+MV.FESC['L']/2-N, [MV.FESC['L'], MV.FESC['W'], MV.FESC['H']], yc=MV.FESC['y0']+MV.FESC['W']/2, z0=MV.FESC['z0'], note='크기 추정 (6S ESC 미정). 12-24: 왼쪽 옆벽으로 옮김 (예전 가운데 자리는 배터리와 겹쳤음)'))
 for s in (1, -1):
