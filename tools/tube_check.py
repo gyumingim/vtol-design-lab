@@ -1,0 +1,10 @@
+"""해석 격자 속 카본관·봉의 단면이 진짜와 맞나 (12-25). 축에 수직인 잔 칸 줄마다 넓이 A 와 2차 모멘트 I 를 세어 가운데 값을 견줌. 강성 배율 (Grid.tubescale) 을 곱한 뒤 넓이 5 %, 휨 5 % (Ø4 봉은 당김만 넘기니 휨 30 %) 넘게 다르면 실패.  python tools/tube_check.py -> results_2m/tube_check.json"""
+import sys, json, datetime, numpy as np; sys.argv = ['x', '3']; sys.path.insert(0, 'tools'); import fea_body as B, fea_grid as Q, fea_core as C; P = B.P; R = {}; bad = 0
+def sec(g, m, ax):
+    c, s = np.where(g.tb == m+1); q = np.stack(np.unravel_index(s, (g.n,)*3), 1); p = g.lo+(g.cell[c]*g.n+q+.5)*g.d; o = [i for i in range(3) if i != ax]; k = np.round(p[:, ax]/g.d).astype(int); u, j, w = np.unique(k, return_inverse=True, return_counts=True); A = w*g.d**2; c0 = np.stack([np.bincount(j, p[:, i])/w for i in o], 1); I = np.stack([np.bincount(j, (p[:, i]-c0[j, a])**2)*g.d**2 for a, i in enumerate(o)], 1).mean(1)+A*g.d**2/12; f = w > .5*np.median(w); return float(np.median(A[f])), float(np.median(I[f]))
+def cmp(nm, g, m, ax, r0, r1):
+    global bad; A, I = sec(g, m, ax); A, I = A*g.tbs[m], I*g.tbs[m]; a, i = np.pi*(r1**2-r0**2), np.pi/4*(r1**4-r0**4); R[nm] = dict(넓이비=round(A/a, 3), 휨비=round(I/i, 3)); x = abs(A/a-1) > .05 or abs(I/i-1) > (.05 if r1 > 5 else .3); bad += x; print('X' if x else ' ', nm, R[nm], flush=True)
+sm = lambda box, h, n: Q.Grid(*B.cutgeo(box), h=h, walls=B.walls_v, rho=B.rho, solid=B.solid, tubes=B.TUBES, true=B.TRUE, n=n, name=f'{h}')
+for h, n in ((3., 6), (1.5, 12)): cmp(f'꼬리관 Ø22/20, 칸 {h}/{n}', sm(((470, 520), (-30, 30), (20, 75)), h, n), 0, 0, 10., 11.); g = sm(((286, 336), (30, 60), (55, 76)), h, n); cmp(f'이음 2-3 봉 Ø4, 칸 {h}/{n}', g, 1, 0, 0., 2.)
+b = P['BARD']; q = P['LEG']['front']; g = Q.Grid(*B.G['geo']['frame_front'], h=3., walls=P['LEGW'], rho=P['LEGF'], tubes=[(1, (q['bar'], b['z']), b['d']/2, b['D']/2+.05)], true=[(b['d']/2, b['D']/2)], name='다리 틀'); cmp(f"다리 가로대 Ø{b['D']}/{b['d']}, 칸 3/6", g, 0, 1, b['d']/2, b['D']/2)
+json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻=__doc__, 비=R), open('results_2m/tube_check.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('실패', bad); sys.exit(bool(bad))

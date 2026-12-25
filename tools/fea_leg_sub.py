@@ -18,6 +18,11 @@ S1_ = solidify
 def solidify(g, name):
     S1_(g, name)
     if INF: w, y0, y1, dz, ro = map(float, INF.split(':')); xb = 121. if name == 'front' else 284.; p = g.pts(); k = (np.abs(p[..., 0]-xb) < w) & (np.abs(p[..., 1]) > y0) & (np.abs(p[..., 1]) < y1) & (p[..., 2] > -dz) & (p[..., 2] < 0) & (g.tb == 0) & ~g.skin; g.Ee[k] = np.maximum(g.Ee[k], C.core_E(ro, g.E)*g.cov[k])
+CR = os.environ.get('CRUSH')      # 속채움이 눌려 없어졌다고 친 나쁜 경우: 덩이 (반폭:y처음:y끝:깊이) 안의 성긴 채움 강성을 2 % 로
+S2_ = solidify
+def solidify(g, name):
+    S2_(g, name)
+    if CR: w, y0, y1, dz = map(float, CR.split(':')); xb = 121. if name == 'front' else 284.; p = g.pts(); k = (np.abs(p[..., 0]-xb) < w) & (np.abs(p[..., 1]) > y0) & (np.abs(p[..., 1]) < y1) & (p[..., 2] > -dz) & (p[..., 2] < 0) & (g.tb == 0) & ~g.skin & (g.Ee < .3*g.E*np.maximum(g.cov, .01)); g.Ee[k] *= .02; print('  속채움 없앤 칸 mm3', round(float(k.sum())*g.d**3), flush=True)
 def tw2(g, q, name):
     t = twall(q) if q is g else np.where(np.abs(q.N[:, 2]) > .9, .4, 2.2)
     if SOL: w, y0, y1, dz = map(float, SOL.split(':')); xb = 121. if name == 'front' else 284.; t = np.where((np.abs(q.P[:, 0]-xb) < w) & (np.abs(q.P[:, 1]) > y0) & (np.abs(q.P[:, 1]) < y1) & (q.P[:, 2] > -.5) & (q.N[:, 2] > .9), dz, t)

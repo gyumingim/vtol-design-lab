@@ -6,7 +6,7 @@
 import numpy as np, scipy.sparse as sp, sys, json
 from scipy.sparse.linalg import splu
 E0, NU, EC = 3000., .35, .3*.05**1.5*3000
-def run(cap=.4, taper=(0, 0), tape=(0, 0, 0), s0=5., Gc=.055, D=14., Lf=40., dx=.1, tcore=EC, hold=False):
+def run(cap=.4, taper=(0, 0), tape=(0, 0, 0), s0=5., Gc=.055, D=14., Lf=40., dx=.1, tcore=EC, hold=False, at=None):      # at = 이 힘 N/mm 에서 껍질 응력도 돌려줌 (층 사이 당김 yy, 전단 xy 의 자리마다 최대)
     gr = lambda a, L: np.concatenate([np.arange(0, a, dx), a+np.cumsum(np.r_[0, dx*1.18**np.arange(200)])]); f = lambda v, L: np.r_[v[v < L*.985], L]; xs, ys = f(gr(3., D), D), f(gr(4., Lf), Lf); nx, ny = len(xs)-1, len(ys)-1
     X2 = np.empty(2*nx+1); X2[::2] = xs; X2[1::2] = (xs[1:]+xs[:-1])/2; Y2 = np.empty(2*ny+1); Y2[::2] = ys; Y2[1::2] = (ys[1:]+ys[:-1])/2; W = 2*nx+1; n = W*(2*ny+1); id_ = lambda i, j: i+j*W      # 9절점 사각형
     a = np.sqrt(.6); gp = [(-a, 5/9), (0, 8/9), (a, 5/9)]; q = lambda s: (np.array([s*(s-1)/2, 1-s*s, s*(s+1)/2]), np.array([s-.5, -2*s, s+.5])); I, J, V = [], [], []
@@ -30,8 +30,17 @@ def run(cap=.4, taper=(0, 0), tape=(0, 0, 0), s0=5., Gc=.055, D=14., Lf=40., dx=
             xb = np.linalg.solve(S+np.diag(2*kn*(1-dmg)*wb), -U*g); dmx_ = np.maximum(dmx, 2*xb); ds = np.where(dmx_ <= e0, 0, np.minimum(1, 2*df*(dmx_-e0)/np.maximum(dmx_*(2*df-e0), 1e-12))); ch = np.abs(ds-dmg).max(); dmg = ds
             if ch < 1e-4: break
         dmx = dmx_; N = float(U*Nu+Nb@xb); out.append((round(float(U), 4), round(N, 3), round(float(wb[dmg > .999].sum()), 2))); best = max(best, N)
+        if at and N >= at and 'PB' not in dir():      # 처음으로 그 힘에 이른 때 (풀이 풀린 만큼 반영)
+            PB = 1; u_ = U*x0; u_[b] = xb; u_[inn] = -(Z@xb)-U*zi; ue = u_[d]; sg = {}
+            for s_ in (-1., 0., 1.):
+                for t_ in (-.77, 0., .77):
+                    Nx, dNx = q(s_); Ny, dNy = q(t_); gx = np.einsum('l,k->lk', Ny, dNx).ravel()[None]*2/hx[:, None]; gy = np.einsum('l,k->lk', dNy, Nx).ravel()[None]*2/hy[:, None]; e1, e2, e3 = (gx*ue[:, 0::2]).sum(1), (gy*ue[:, 1::2]).sum(1), (gy*ue[:, 0::2]+gx*ue[:, 1::2]).sum(1); syy = E0*(C[0, 1]*e1+C[1, 1]*e2); sxy = E0*C[2, 2]*e3; k = xs[ex+1] < .5+1e-6; yy = ys[ey]+hy*(t_+1)/2
+                    for v, sf, nm in ((syy, 20., '층 사이 당김'), (np.abs(sxy), 11.4, '층 사이 전단')):
+                        for a_, b_ in ((max(cap, .4)+.01, max(cap, .4)+3), (0, max(cap, .4)), (max(cap, .4)+3, 25)):
+                            m = k & (yy >= a_) & (yy < b_); i = np.where(m)[0][np.argmax(v[m])]; o = (round(sf/float(v[i]), 2), round(float(v[i]), 1), round(float(yy[i]), 2), round(float(xs[ex[i]]+hx[i]*(s_+1)/2), 2)); kk = f'{nm} y {a_:.1f}~{b_:.1f}'; sg[kk] = min(sg.get(kk, (1e9,)), o)
+            run.shell = sg
         if N < .6*best: break
-    m = max(out, key=lambda t: t[1]); return dict(최대힘=m[1], 그때벌어진깊이mm=m[2], 끝=out[-1])
+    m = max(out, key=lambda t: t[1]); return dict(최대힘=m[1], 그때벌어진깊이mm=m[2], 끝=out[-1], **(dict(껍질=run.shell) if at else {}))
 if __name__ == '__main__':
     R = {}
     CS = {'가 0.4': {}, '나 0.8': dict(cap=.8), '나 1.2': dict(cap=1.2), '나 2': dict(cap=2.), '나 3': dict(cap=3.), '다 6 mm, 2 mm': dict(taper=(6, 2.)), '다 12 mm, 3 mm': dict(taper=(12, 3.)), '나 2 + 다 12, 3': dict(cap=2., taper=(12, 3.)), '라 유리 25 x 0.1': dict(tape=(25, .1, 15000.)), '나 1.2 + 라': dict(cap=1.2, tape=(25, .1, 15000.))}
