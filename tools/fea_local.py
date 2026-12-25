@@ -10,7 +10,7 @@ def cut(case, pred, o):      # pred(마디 이름, 자리) 바깥쪽 전부의 �
     for n, r, f, m in c['L']:
         if pred(inv[n], r): F += f; M += np.cross(r-o, f)+m
     return F, M
-LAY8 = 2.2; LAYT = float(__import__('os').environ.get('LAYT', .4)); AX08 = 0      # 위·아래 껍질 mm (프리셋 2겹 x 0.2), 08 은 앞뒤 (x) 로 층을 쌓음
+LAY8 = 2.2; LAYT = float(__import__('os').environ.get('LAYT', .4)); FILL = __import__('os').environ.get('FILL'); AX08 = 0      # 위·아래 껍질 mm (프리셋 2겹 x 0.2), 08 은 앞뒤 (x) 로 층을 쌓음
 TAG = next((' ('+a[4:]+')' for a in sys.argv if a.startswith('tag=')), '')
 def save(name, h, R, extra):
     name += TAG
@@ -63,14 +63,14 @@ def leg(h):
     """다리 틀 (받침 07 + 가로대 + 모서리 08 두 개). 발마다 무게 1배 힘으로 한 번 풀고 (닿음 문제라 힘에 정비례), C.LAND 경우마다 힘 비로 곱함. 발 힘 = 땅에서, 다리 관을 거쳐 모서리 구멍 벽 (옆) 과 지붕 (축) 으로. 받침 윗면 = 몸통·타공판에 실제로 닿는 면만 (0.55 mm 안), 누를 때만. 나사 = 당길 때만."""
     import io, contextlib; OUT = {}; W0 = sum(m for *_, m in D['masses'])*C.G0; S_, B_ = P['SUS'], P['BARD']; FY = P['FY']; cases = {**C.LAND, **C.REAL}; LG = {}; fl = C.WORK/'legs.pkl'
     for i_, (nm, kr) in enumerate((('front', '앞'), ('rear', '뒤'))):
-        q = P['LEG'][nm]; xb = q['bar']; g = Q.Grid(*GE['frame_'+nm], h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(lambda x: np.where(np.abs(x[:, 1]) > 60, 0, 2), lambda x: np.where(np.abs(x[:, 1]) > 60, LAY8, LAYT)), tubes=[(1, (xb, B_['z']), B_['d']/2, B_['D']/2+.05)], name='다리 틀 '+kr); near = C.cKDTree(np.vstack([Q.surf_samples(*GE[n], .8)[0] for n in ('body_pads', 'leg_plate')])); top = (g.N[:, 2] > .9) & (np.abs(g.P[:, 1]) < 50) & (g.P[:, 2] > -.5); top[top] = near.query(g.P[top], distance_upper_bound=1.)[0] < .55; print('  닿는 면 mm2', round(g.W[top].sum()), g.P[top].min(0).round(1), g.P[top].max(0).round(1)); hs = P['TOP']-P['SEAT']; fpt = lambda x, y: (np.hypot(g.P[:, 0]-x, g.P[:, 1]-y) < 3.2) & (np.abs(g.P[:, 2]-hs) < .5) & (g.N[:, 2] < -.7)
+        q = P['LEG'][nm]; xb = q['bar']; g = Q.Grid(*GE['frame_'+nm], h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(lambda x: np.where(np.abs(x[:, 1]) > 60, 0, 2), lambda x: np.where(np.abs(x[:, 1]) > 60, LAY8, LAYT)), tubes=[(1, (xb, B_['z']), B_['d']/2, B_['D']/2+.05)], name='다리 틀 '+kr, org=(0, 0, 0) if FILL else None, n=int(round(h/.5)) if FILL else 6); FILL and Q.refill(g, np.load(FILL), nm, lambda x: np.abs(np.hypot(x[:, 0]-xb, x[:, 2]-B_['z'])-10.1) < .3); near = C.cKDTree(np.vstack([Q.surf_samples(*GE[n], .8)[0] for n in ('body_pads', 'leg_plate')])); top = (g.N[:, 2] > .9) & (np.abs(g.P[:, 1]) < 50) & (g.P[:, 2] > -.5); top[top] = near.query(g.P[top], distance_upper_bound=1.)[0] < .55; print('  닿는 면 mm2', round(g.W[top].sum()), g.P[top].min(0).round(1), g.P[top].max(0).round(1)); hs = P['TOP']-P['SEAT']; fpt = lambda x, y: (np.hypot(g.P[:, 0]-x, g.P[:, 1]-y) < 3.2) & (np.abs(g.P[:, 2]-hs) < .5) & (g.N[:, 2] < -.7)
         bolts = {f'바깥 나사 {s}': fpt(q['tb'], s*P['YB']) for s in (1, -1)}; bolts.update({f'안쪽 나사 {s}': fpt(q['rows'][0], s*P['YS']) for s in (1, -1)}); assert all(b.sum() > 5 for b in bolts.values()); kb = {b: (3e3 if '바깥' in b else 1.5e3) for b in bolts}      # 나사 + 몸통 바닥 휨 단단함 N/mm (추정)
         Pt, Wt = g.P[top], g.W[top]; ea = np.array([0, 0, 1.]); cr_ = {s: np.array([xb, s*FY, B_['z']]) for s in (1, -1)}
         def push(s, Fv, sl):      # 발 하나의 힘
             o = cr_[s]; ax = Fv@ea; side = Fv-ax*ea; u0, u1 = S_['ub'], P['UT']-P['TUBL']-sl; mid = o-ea*(u0+u1)/2; ft = o-ea*(P['UG']-sl); d = g.P-o; h_ = d@ea; r = np.linalg.norm(d-h_[:, None]*ea, axis=1); roof = (np.abs(h_+S_['uc']) < .6) & (r < 6) & (g.N@ea < -.8); assert roof.sum() > 10; fr = g.fpoint(g.P[roof], ax*ea[None]*g.W[roof][:, None]/g.W[roof].sum())
             if np.linalg.norm(side) < 1e-6: return fr
             fb, got = g.tubefit(ea, mid, (14+S_['gap'])/2, -(u0-u1)/2, (u0-u1)/2, side, np.cross(ft-mid, side)); assert np.linalg.norm(got-side) < .1*np.linalg.norm(side)+1, (got, side); return fb+fr
-        isc = lambda x: np.abs(x[:, 1]) > 60; hd = lambda x: np.any([np.hypot(x[:, 0]-g.P[k][:, 0].mean(), x[:, 1]-g.P[k][:, 1].mean()) < 4.2 for k in bolts.values()], 0) & (x[:, 2] < hs+2); hold = {}; UN = {}
+        isc = lambda x: np.abs(x[:, 1]) > 60; hd = lambda x: np.any([np.hypot(x[:, 0]-g.P[k][:, 0].mean(), x[:, 1]-g.P[k][:, 1].mean()) < 4.2 for k in bolts.values()], 0) & (x[:, 2] < hs+2); hold = {}; import hashlib; ckf = C.WORK/f"leg_ck_{nm}_{h}_{hashlib.md5(g.Ee.tobytes()).hexdigest()[:8]}.pkl"; UN = pickle.load(open(ckf, 'rb')) if FILL and ckf.exists() else {}      # FILL 풀이는 닿음 경우마다 저장 → 끊겨도 이어서
         for cn, c in cases.items():
             ss = [s for j, s in C.landfeet(c) if j == i_]
             if not ss: continue
@@ -89,16 +89,17 @@ def leg(h):
                     nb = {b: t > 0 for b, t in T.items()}; same = (new != act).mean() < .004 and nb == bon; act, bon = new, nb
                     if same: break
                 g.S.free(); S = g.stress(u); cf = np.maximum(uz[act], 0)*40*Wt[act]; LG[nm, key] = dict(cp=Pt[act], cf=cf, T=T); vz = (cf.sum()-sum(max(t, 0) for t in T.values()))/(W0*len(ss)); print('   ', nm, key, '되풀이', it, '누름-나사 / 발힘', round(vz, 3)); assert abs(vz-1) < .06, vz; UN[key] = (S, {part: Q.hot(g, S, nL, ex) for part, nL, ex in (('받침', (0, 0, 1.), lambda x: hd(x) | isc(x)), ('모서리', (1., 0, 0), lambda x: ~isc(x)))}, T, float(np.abs(u).max()))
+                if FILL: UN[key] = (np.zeros(1), *UN[key][1:]); pickle.dump(UN, open(ckf, 'wb'))
             S, hh, T, um = UN[key]; hold[cn] = S*sc
             for part, r0 in hh.items():
                 r = {a: dict(b, MPa=round(b['MPa']*sc, 1), 안전율=round(b['안전율']/sc, 2), 한점꼭대기MPa=round(b['한점꼭대기MPa']*sc, 1)) for a, b in r0.items()}; r['나사 당김 N'] = {b: round(max(t, 0)*sc) for b, t in T.items()}; r['최대 변위 mm'] = round(um*sc, 2); OUT[f'{kr} {part}: {cn}'] = r; show(f'{kr} {part} {cn}', r)
             print('     나사', {b: round(max(t, 0)*sc) for b, t in T.items()}, '변위', round(um*sc, 2))
-        page('leg_'+nm, g, h, hold, None, (0, 0, 1.), C.S_IN, C.S_LAY); del g
+        if not FILL: page('leg_'+nm, g, h, hold, None, (0, 0, 1.), C.S_IN, C.S_LAY); del g
         pickle.dump(LG, open(fl, 'wb'))
     save('다리 틀 07·08', h, OUT, dict(재료=f"PLA 벽 {P['LEGW']*.5:.1f} mm, 채움 {P['LEGF']*100:.0f} %, 층: 07 = z, 08 = 앞뒤"))
 def corner(h):
     """다리 모서리 이음 08 하나를 잔 칸으로. 가로대 구멍 벽을 붙잡고, 발 힘은 관을 거쳐 구멍 벽 (옆) 과 지붕 (축). 자기 좌표: z = 다리 축, 층 = x (앞뒤). 평균 반지름 2 mm 와 1 mm 둘 다 (벽 3.2 mm 보다 작게)."""
-    S_, B_ = P['SUS'], P['BARD']; W0 = sum(m for *_, m in D['masses'])*C.G0; g = Q.Grid(*GE['leg_corner'], h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(AX08, LAY8), name='모서리 08'); q = g.P
+    S_, B_ = P['SUS'], P['BARD']; W0 = sum(m for *_, m in D['masses'])*C.G0; g = Q.Grid(*GE['leg_corner'], h=h, walls=P['LEGW'], rho=P['LEGF'], lay=(AX08, LAY8), name='모서리 08', org=(0, 0, 0) if FILL else None, n=int(round(h/.5)) if FILL else 6); FILL and Q.refill(g, np.load(FILL), 'corner'); q = g.P
     k = (np.abs(np.hypot(q[:, 0], q[:, 2])-(B_['D']+B_['gap'])/2) < .35) & (q[:, 1] < -9.5) & ((q[:, 0]*g.N[:, 0]+q[:, 2]*g.N[:, 2]) < 0); g.spring(q[k], 400*g.W[k]); print('  접착 점', k.sum()); g.solve_setup(); L = {}; FF = []
     for cn, c in {**C.LAND, **C.REAL}.items():
         W = W0+c[5]*C.G0; Fz = c[0]*W/len(C.landfeet(c)); key = (abs(c[1])*Fz, c[2]*Fz, Fz, c[4])

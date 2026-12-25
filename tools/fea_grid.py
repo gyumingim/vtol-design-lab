@@ -71,7 +71,7 @@ class Grid:
             c = np.where((g.tb == m+1).any(1))[0]; Ke[c] += (g.tb[c] == m+1).astype(float)@g.base(C.cf(tb[0]))
         for i, N, D in g.extra:
             for a in range(0, len(i), 5000): s = slice(a, a+5000); Q = np.einsum('ma,mxy,mb->maxby', N[s], D[s], N[s]).reshape(-1, 60, 60); np.add.at(Ke, i[s], Q[:, iu[0], iu[1]])
-        d = (g.con[:, :, None]*3+np.arange(3)).reshape(-1, 60); a, b = d[:, iu[0]].astype(np.int32), d[:, iu[1]].astype(np.int32); A = sp.coo_matrix((Ke.ravel(), (np.minimum(a, b).ravel(), np.maximum(a, b).ravel())), shape=(3*g.nn,)*2).tocsr(); A.sum_duplicates(); del Ke, a, b
+        d = (g.con[:, :, None]*3+np.arange(3)).reshape(-1, 60); a, b = d[:, iu[0]].astype(np.int32), d[:, iu[1]].astype(np.int32); A = sp.coo_matrix((Ke.ravel(), (np.minimum(a, b).ravel(), np.maximum(a, b).ravel())), shape=(3*g.nn,)*2); del Ke, a, b, d; A = A.tocsr(); A.sum_duplicates()
         if raw: return A
         if getattr(g, 'mate', None) is not None:      # 나사로만 묶인 다른 부품 (뚜껑): 나사마다 두 쪽 자리의 평균 변위를 스프링으로 이음 (면끼리는 안 닿는다고 봄 = 나쁜 쪽)
             L = g.mate; B = L.solve_setup(raw=True); n0 = 3*g.nn; T = []; g.tl = []
@@ -113,6 +113,14 @@ class Grid:
         cells = np.arange(len(g.ck)) if cells is None else cells; B = np.einsum('ab,sbi->sai', C.C0, _B(shp(g.sub)[1]*2/g.h)); return (np.einsum('sai,ci->csa', B, u[g.con[cells]].reshape(len(cells), 60), optimize=True)*g.E).astype(np.float32)
 def _B(d):
     B = np.zeros((len(d), 6, d.shape[1]*3)); x, y, z = d[..., 0], d[..., 1], d[..., 2]; B[:, 0, 0::3] = x; B[:, 1, 1::3] = y; B[:, 2, 2::3] = z; B[:, 3, 1::3] = z; B[:, 3, 2::3] = y; B[:, 4, 0::3] = z; B[:, 4, 2::3] = x; B[:, 5, 0::3] = y; B[:, 5, 1::3] = x; return B
+def refill(g, f, name, keep=None):
+    """12-25: 칸의 재료를 G-code 에서 잰 것 (gcode_fill.py 의 npz) 으로 바꿈. 벽·껍질·꽉 채운 선 = 칸에 놓인 몫 x E, 성긴 채움 = 0.3 rho^1.5 E. keep(점) → 그대로 둘 곳 (에폭시 틈). g.lo 는 0.5 의 배수여야 함 (org=(0, 0, 0)).
+    돌려줌 = 꽉 찬 선 부피 (해석, G-code). 해석이 더 많으면 멈춤."""
+    from scipy.ndimage import uniform_filter as uf; S, G_, lo = f[name+'_solid'], f[name+'_sparse'], f[name+'_lo']; n = g.n; assert abs(g.d-.5) < 1e-9; G0 = G_; dense = uf(S+G0, 5) > .85; S = S+np.where(dense, G0, 0); G0 = np.where(dense, 0, G0); s0 = np.minimum(S, 1)
+    rho = np.minimum(uf(G0, 11)/np.maximum(uf(np.where(uf(G0, 7) > 1e-3, 1-s0, 0), 11), .05), 1); sc = np.stack(np.unravel_index(np.arange(n**3), (n,)*3), 1); J = g.cell[:, None]*n+sc[None]+np.round((g.lo-lo)/.5).astype(int); ok = np.all((J >= 0) & (J < S.shape), 2); at = lambda A: np.where(ok, A[tuple(np.clip(J, 0, np.array(S.shape)-1).reshape(-1, 3).T)].reshape(ok.shape), 0)
+    fs, fr = at(s0), at(rho); cv = g.cov; e = g.E*fs+C.core_E(fr, g.E)*np.clip(cv-fs, 0, 1); k = g.tb > 0
+    if keep is not None: k = k | keep(g.pts().reshape(-1, 3)).reshape(k.shape) & (cv > .3)
+    g.Ee = np.where(k, g.Ee, e).astype(np.float32); g.skin = ~k & (fs > .3); g.cov = np.where(g.skin, 1, cv).astype(np.float32); used, real = float(fs[~k].sum())*.125, float(S.sum())*.125; print(f'  G-code 재료: 꽉 찬 선 해석 {used:.0f} / G-code {real:.0f} mm3 = {used/real:.3f}, 성긴 채움 평균 {float(fr[~k & (cv > .5) & (fs < .3)].mean()):.2f}', flush=True); assert used <= real*1.005; return used, real
 def hot(g, S, nL, excl=None, R=2., only=None, si=C.S_IN, sl=C.S_LAY):
     """겉벽 점에서 (층 안, 층 사이) 가장 센 곳. 값 = 반지름 R 안 평균 텐서 (모서리 특이점에 덜 흔들림), 꼭대기 = 한 점 값. excl = f(점) → 뺄 곳 (힘을 넣은 자리)."""
     p = g.pts(); m = g.skin & (g.cov > .6)
