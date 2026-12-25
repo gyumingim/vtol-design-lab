@@ -3,17 +3,19 @@ python tools/fea_clamp.py prep  (make_v3 가 있는 컴퓨터) → FEA_WORK/clam
 출력물은 PETG E 2000, 놓인 양이 도형의 95 % (G-code: 유량 0.95) → 강성 x0.95, 응력 /0.95. 층은 y 로 쌓임. 몸통 벽 = G-code 에서 담은 칸 (fill_wall.npz). 재료는 끝까지 탄성 (찌그러짐·미끄러짐 없음).
 세기 (저장소 값): PETG 층 안 40 / 층 사이 30, PLA 45 / 20, 에폭시 5 MPa. 합격선: 출력물 1.5, 접착 2.0. 계산값, 실물 시험 전."""
 import os, sys; ARG = sys.argv[1:]; opt = {a.split('=')[0]: a.split('=')[1] for a in ARG if '=' in a}; sys.argv = sys.argv[:1]
-import fea_core as C, fea_grid as Q, numpy as np, scipy.sparse as sp, pickle, json, time, datetime
+import fea_core as C, fea_grid as Q, fea_surf as FS, numpy as np, scipy.sparse as sp, pickle, json, time, datetime
 if 'prep' in ARG:
     import make_v3 as M, v3_params; from fea_geom import arr
-    p = v3_params.read(); b, j, l = M.clamp(); CP = M.CP; X, Z = CP['x'], CP['z']+CP['lift']; A = CP['z']-CP['drop']; cy = lambda x, z, y0, y1, d: M.cyl((x, y0, z), (x, y1, z), d)
+    import inspect; pl = float(opt.get('plate', 2.2)); M.CP['pre'] = float(opt.get('pre', M.CP['pre'])); src = inspect.getsource(M.clamp); assert 's1 = top+2.2' in src; exec(src.replace('s1 = top+2.2', f's1 = top+{pl}'), M.__dict__); p = v3_params.read(); b, j, l = M.clamp(); CP = dict(M.CP, plate=pl); X, Z = CP['x'], CP['z']+CP['lift']; A = CP['z']-CP['drop']; cy = lambda x, z, y0, y1, d: M.cyl((x, y0, z), (x, y1, z), d)
     pin = M.add(cy(X, Z, CP['y0'], CP['g0'], CP['d']), cy(X, Z, CP['g0']-.01, CP['g1']+.01, CP['gd']), cy(X, Z, CP['g1'], 62, CP['d'])); bolt = M.add(cy(X, A, 29.8, 32.8, 5.5), cy(X, A, 32.7, 48.8, 2.9), cy(X, A, 46.6, 49., 5.6))
-    pickle.dump(dict(받침=arr(b), 턱=arr(j), 레버=arr(l), 핀=arr(pin), 축=arr(bolt), 벽=arr(M.fuselage(p, M.SRC)[0][1] ^ M.box(236, 296, 38, 56, 30, 92)), CP=CP), open(C.WORK/'clamp.pkl', 'wb')); sys.exit()
-K = pickle.load(open(C.WORK/'clamp.pkl', 'rb')); CP = K['CP']; X, Z, A = CP['x'], CP['z']+CP['lift'], CP['z']-CP['drop']; FL = .95; hh = float(opt.get('h', 1.5)); n_ = int(round(hh/.5)); hw = float(opt.get('hw', 3)); hj = float(opt.get('hj', .6)); full = lambda p: np.ones(len(p), bool)
-s1 = CP['z']-CP['drop']+CP['e']+CP['rc']-CP['pre']+2.2      # 턱 틈 (용수철 판 위 0.6) 아래면
+    pickle.dump(dict(받침=arr(b), 턱=arr(j), 레버=arr(l), 핀=arr(pin), 축=arr(bolt), 벽=arr(M.fuselage(p, M.SRC)[0][1] ^ M.box(236, 296, 38, 56, 30, 92)), CP=CP), open(C.WORK/f"clamp{opt.get('v', '')}.pkl", 'wb')); sys.exit()
+K = pickle.load(open(C.WORK/f"clamp{opt.get('v', '')}.pkl", 'rb')); CP = K['CP']; X, Z, A = CP['x'], CP['z']+CP['lift'], CP['z']-CP['drop']; FL = .95; hh = float(opt.get('h', 1.5)); n_ = int(round(hh/.5)); hw = float(opt.get('hw', 3)); hj = float(opt.get('hj', .6)); full = lambda p: np.ones(len(p), bool)
+s1 = CP['z']-CP['drop']+CP['e']+CP['rc']-CP['pre']+CP.get('plate', 2.2)      # 턱 틈 (용수철 판 위 0.6) 아래면
 SP = dict(받침=(hh, n_, 2000*FL, (X, 45.5, A)), 턱=(hj, int(round(hj/.2)), 2000*FL, (X, 45.4, s1)), 레버=(hh, n_, 2000*FL, (X, 40.95, A)), 핀=(hh, n_, 70000., (X, 41.5, Z)), 축=(.7, 3, 200e3*(2.68/2.9)**4, (X, 45.5, A)), 벽=(hw, int(hw*2), C.E_PLA, (0, 0, 0)))
 NM = list(SP); G = {k: Q.Grid(*K[k], h=h, n=n, E=E, solid=full, org=o, name=k) for k, (h, n, E, o) in SP.items()}; w = G['벽']; f = np.load(C.WORK/'fill_wall.npz'); Q.refill(w, f, 'wall')
 off = np.r_[0, np.cumsum([3*G[k].nn for k in NM])]; ND = off[-1]; O = dict(zip(NM, off)); print('자유도', ND)
+for k in ('받침', '턱', '레버'): G[k].tw = np.full(len(G[k].P), 99.)
+w.tw = np.full(len(w.P), 1.5)
 def rows(k, p, d):      # 점 p 에서 방향 d 로의 변위 = 줄 x 모든 마디
     g = G[k]; i, s = g.locate(p); N = Q.shp(s)[0]; c = (g.con[i][:, :, None]*3+np.arange(3)+O[k]).reshape(len(p), 60); v = (N[:, :, None]*d[:, None]).reshape(len(p), 60); return sp.csr_matrix((v.ravel(), (np.repeat(np.arange(len(p)), 60), c.ravel())), shape=(len(p), ND))
 CT = []
@@ -54,7 +56,7 @@ def solve(F, mu, x0=None):
     ph = np.arctan(kc)-np.arctan(mu); n = -np.sin(ph)*CONE['rad']+np.array([0, -np.cos(ph), 0]); n0 = len(CT); add('원뿔 (핀 끝 → 턱)', '턱', '핀', CONE['pa'], CONE['pb'], n, CONE['gap'], CONE['w']); L = [c for c in CT if not c['tie']]
     f = np.zeros(ND); g = G['핀']; f[O['핀']:O['핀']+3*g.nn] = g.fpoint(g.P[pe], np.outer(g.W[pe]/g.W[pe].sum(), [0, F, 0])).ravel(); 
     R = sp.vstack([c['R'] for c in L]).tocsr(); gap = np.concatenate([c['gap'] for c in L]); kw = np.concatenate([c['kw'] for c in L]); 
-    q = lambda x_: B@x_+B.T@x_-DG*x_; ck = C.WORK/f'clamp_x_{F:.0f}_{mu}_{ND}{'_noglue' if opt.get('glue') == '0' else ''}.npy'; x = np.load(ck) if ck.exists() else np.zeros(ND) if x0 is None else x0      # 볼록한 에너지 → 뉴턴 방향 + 한 줄 찾기로 꼭 풀림
+    q = lambda x_: B@x_+B.T@x_-DG*x_; ck = C.WORK/f'clamp_x_{F:.0f}_{mu}_{ND}{opt.get('v', '')}{'_noglue' if opt.get('glue') == '0' else ''}.npy'; x = np.load(ck) if ck.exists() else np.zeros(ND) if x0 is None else x0      # 볼록한 에너지 → 뉴턴 방향 + 한 줄 찾기로 꼭 풀림
     for it in range(80):
         pen = R@x-gap; a = pen > 0; g_ = f-q(x)-R.T@(kw*np.where(a, pen, 0)); S = C.Solver((B+up(R[a].T@sp.diags(kw[a])@R[a])).tocsr()); dx = S(g_[:, None])[:, 0]; S.free(); Rd = R@dx; g1, g2 = float((f-q(x))@dx), float(dx@q(dx)); dE = lambda t: t*g2-g1+float((kw*np.clip(pen+t*Rd, 0, None))@Rd); lo_, hi = 0., 1.
         while dE(hi) < 0 and hi < 64: hi *= 2
@@ -79,6 +81,9 @@ for mu in [float(a) for a in opt.get('mu', '0.2,0').split(',')]:
         q, c = fc['원뿔 (핀 끝 → 턱)']; r['핀 당겨진 mm'] = round(float(U['핀'][:, 1].max()), 3); r['턱 z mm'] = [round(float(U['턱'][:, 2].min()), 2), round(float(U['턱'][:, 2].max()), 2)]
         for k in ('턱', '받침', '레버', '벽'):
             S = G[k].stress(U[k])/(1 if k == '벽' else FL); si, sl = (C.S_IN, C.S_LAY) if k == '벽' else (40., 30.); ex = (lambda x_: (x_[:, 0] < 240) | (x_[:, 0] > 292) | (x_[:, 2] < 34) | (x_[:, 1] < 41)) if k == '벽' else None; nl = (1, 0, 0) if k == '벽' else (0, 1, 0); RR = 2. if k == '벽' else 1.
+            on = np.concatenate([c['p'][q > 0] for n, (q, c) in fc.items() if k in n]+[np.array([[1e3, 0, 0]])]); tn = C.cKDTree(on); bad = lambda x_: (tn.query(x_)[0] < 1.) | (ex(x_) if ex else False); f1 = 1 if k == '벽' else FL; sf = lambda only=None: FS.hot(G[k], U[k]/f1, nl, bad, only, si=si, sl=sl)      # 새 읽기 (fea_surf): 닿아 눌리는 점 1 mm 밖
+            r[k+' 겉면'] = sf()
+            if k == '턱': r['턱 겉면 고리·용수철 판'] = sf(lambda x_: x_[:, 2] < s1+1.5); r['턱 겉면 포크'] = sf(lambda x_: x_[:, 2] > s1+2)
             r[k] = {'R2': Q.hot(G[k], S, nl, ex, si=si, sl=sl)}
             if k == '턱':
                 t = C.cKDTree(CONE['pa']); far = lambda x_: t.query(x_)[0] < 1.; r[k]['R1 (원뿔 1 mm 밖)'] = Q.hot(G[k], S, nl, far, R=1., si=si, sl=sl); r[k]['포크'] = Q.hot(G[k], S, nl, None, only=lambda x_: x_[:, 2] > s1+2, si=si, sl=sl); r[k]['고리·용수철 판'] = Q.hot(G[k], S, nl, None, R=1., only=lambda x_: x_[:, 2] < s1+1.5, si=si, sl=sl)
