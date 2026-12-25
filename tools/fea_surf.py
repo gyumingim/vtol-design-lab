@@ -14,16 +14,16 @@ def thick(g, cap=6.):      # 겉면 점마다 살 두께 (반대쪽 겉면까지
             dd, i = tr.query(g.P-g.N*d, workers=2, distance_upper_bound=.7); k = np.isfinite(dd); i = np.where(k, i, 0); z = np.einsum('ij,ij->i', g.P-g.P[i], g.N); k &= (np.einsum('ij,ij->i', g.N[i], g.N) < -.6) & (np.abs(z-d) < .15); T[k] = z[k]
         g.T_ = T
     return g.T_
-FILL = .2      # 살이 이만큼 (칸 부피 몫) 못 찬 칸의 변위는 안 믿음
+FILL, REACH = .2, 1.      # 살이 이만큼 (칸 부피 몫) 못 찬 칸의 변위는 안 믿음 / 옆 칸을 늘려 읽는 거리 한도 (칸 크기의 몇 배). 더 멀면 안 옮기고 원래 칸에서 읽음 (얇은 벽만 지나는 칸이 두꺼운 이웃 값으로 바뀌지 않게)
 OFF = np.array([(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (a, b, c) != (0, 0, 0)])
-def place(g, p):      # locate 와 같되, 살이 거의 없는 칸 (모서리가 살짝 걸친 칸) 의 점은 옆의 찬 칸에서 가장 가까운 자리로 옮겨 읽음. 그런 칸은 힘을 못 받는 마디가 헛돌아 가짜 큰 응력이 나옴 (12-25 붐 허브: 칸 1.5 에서 한 점 162 MPa, 칸 0.5 로 풀면 2 MPa)
+def place(g, p):      # locate 와 같되, 살이 거의 없는 칸 (모서리가 살짝 걸친 칸) 의 점은 바로 옆 찬 칸의 변위 식을 그 점까지 늘려서 읽음 (가까운 점만). 그런 칸은 힘을 못 받는 마디가 헛돌아 가짜 큰 응력이 나옴 (12-25 붐 허브: 칸 1.5 에서 한 점 162 MPa, 칸 0.5 로 풀면 2 MPa)
     i, s = g.locate(p)
     if not hasattr(g, 'cov') or not hasattr(g, 'cell'): return i, s
     if getattr(g, 'fl_', None) is None: g.fl_ = np.asarray(g.cov).reshape(len(g.cell), -1).mean(1)
     b = np.where(g.fl_[i] < FILL)[0]
     if len(b):
         c = g.cell[i[b]][:, None]+OFF[None]; ok = ((c >= 0) & (c < g.D)).all(-1); k = np.ravel_multi_index(np.clip(c, 0, np.asarray(g.D)-1).reshape(-1, 3).T, g.D); j = np.minimum(np.searchsorted(g.ck, k), len(g.ck)-1); ok &= (g.ck[j] == k).reshape(ok.shape); j = j.reshape(ok.shape); ok &= g.fl_[j] >= FILL
-        q = (p[b][:, None]-g.cx[j])*2/g.h; d = np.where(ok, np.linalg.norm(q-np.clip(q, -1, 1), axis=-1), np.inf); m = d.argmin(1); r = np.arange(len(b)); f = np.isfinite(d[r, m]); i, s = i.copy(), s.copy(); i[b[f]] = j[r, m][f]; s[b[f]] = np.clip(q[r, m][f], -1, 1)
+        q = (p[b][:, None]-g.cx[j])*2/g.h; d = np.where(ok, np.linalg.norm(q-np.clip(q, -1, 1), axis=-1), np.inf); m = d.argmin(1); r = np.arange(len(b)); f = d[r, m] <= 2*REACH; i, s = i.copy(), s.copy(); i[b[f]] = j[r, m][f]; s[b[f]] = np.clip(q[r, m][f], -1.6, 1.6)
     return i, s
 def at(g, u, p):      # 점의 응력 (m, 6), 살이 꽉 찬 PLA 로
     o = np.empty((len(p), 6), np.float32)
@@ -82,9 +82,13 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
         m_, i_, z_ = best; M_ = avg(np.array([i_]), np.array([1])); o[nm] = dict(MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 자리=P[i_].round(1).tolist(), 깊이=float(DEP[z_]), 막MPa=f_(meas(M_, nL)[j][0]), 한점꼭대기MPa=f_(near.max()), 본점=int(done.sum()-(~ok).sum()*nd))
     return o
 def read_check(g, excl=None, step=10., big=20.):      # 못 읽은 겉면이 10 mm 상자 하나에 20 mm2 넘게 모인 곳 = 응력을 못 본 벽. 있으면 칸 안을 더 잘게 나눠 다시 풀어야 함
+    if getattr(g, '_pc', None) is None and hasattr(g, 'cov'): g._pc = place_check(g, excl); print('   거의 빈 칸에서 읽은 겉면:', g._pc)
     k = g.unread; k = k[~excl(g.P[k])] if excl is not None and len(k) else k
     if len(k) == 0: return []
     u, i = np.unique(np.floor(g.P[k]/step).astype(int), axis=0, return_inverse=True); A = np.bincount(i.ravel(), g.W[k]); return [((u[j]+.5)*step).tolist()+[round(float(A[j]))] for j in np.argsort(-A) if A[j] > big]
+def place_check(g, excl=None, top=6):      # 거의 빈 칸에 든 겉면 점: 옆 칸으로 옮긴 넓이 mm2, 못 옮긴 넓이와 그 자리 (10 mm 상자, 큰 것부터). 못 옮긴 곳의 값은 그대로 읽으므로 가짜로 높을 수는 있어도 놓치지는 않음
+    P = g.P-.1*g.N; i0, _ = g.locate(P); i1, _ = place(g, P); bad = g.fl_[i0] < FILL; mv = bad & (i0 != i1); st = bad & ~mv; k = st if excl is None else st & ~excl(g.P); u, v = np.unique(np.floor(g.P[k]/10).astype(int), axis=0, return_inverse=True) if k.any() else (np.zeros((0, 3), int), np.zeros(0, int)); A = np.bincount(v.ravel(), g.W[k], minlength=len(u)); mu, mj = np.unique(np.floor(g.P[mv]/10).astype(int), axis=0, return_inverse=True) if mv.any() else (np.zeros((0, 3), int), np.zeros(0, int)); B = np.bincount(mj.ravel(), g.W[mv], minlength=len(mu)); f = lambda u, A: [((u[j]+.5)*10).tolist()+[round(float(A[j]), 1)] for j in np.argsort(-A)[:top]]
+    return dict(옮긴넓이mm2=round(float(g.W[mv].sum()), 1), 옮긴칸=int(len(np.unique(i0[mv]))), 옮긴자리=f(mu, B), 못옮긴넓이mm2=round(float(g.W[st].sum()), 1), 못옮긴칸=int(len(np.unique(i0[st]))), 못옮긴자리=f(u, A), 온넓이mm2=round(float(g.W.sum())))
 def bond(g, u, P, N, W, sel, nrm, R=1., lim=C.S_BOND, u6=None):
     """접착 면. P, N, W = 이음선 둘레 겉면 점 (sel 로 고름), nrm = 맞댄 면 법선: 벽 두께 방향은 막 + 휨, 이음선을 따라서만 반지름 R 평균 → 당김 + 전단 주값"""
     k, S = field(g, u, sel); n = np.asarray(nrm, float); T = np.empty(S.shape[:-1]+(3, 3), S.dtype)
