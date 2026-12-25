@@ -297,7 +297,7 @@ def tube_(pts, d):
     sp_ = [m3.Manifold.sphere(d/2, 32).translate(list(q)) for q in pts]; return m3.Manifold.batch_boolean([m3.Manifold.batch_hull([a_, b_]) for a_, b_ in zip(sp_, sp_[1:])], m3.OpType.Add)
 import rootconn as RC; RY = RC.FB+RC.MAL['fl']+RC.MAL['tail']+.5     # 12-20: 선은 날개 쪽 커넥터 (수) 뒤에서 시작 (예전: 몸통 속 y 44 에서 옆벽 구멍으로)
 WR = {'전원 (커넥터 뒤~붐) Ø9.5': tube_([(RC.CX-7.5, RY, RC.CZ), (213, RY+4, 75.45), (213, Yb-32.5, 75.45), (213, Yb-23.5, 62), (213, Yb-23.5, 52)], 9.5), '신호 (커넥터 뒤~붐) Ø6': tube_([(RC.CX, RY, RC.CZ), (235.5, RY+5, 74.35), (235.5, Yb-31.5, 74.35), (235.5, Yb-23.5, 62), (235.5, Yb-23.5, 52)], 6),
-      '서보 (커넥터 뒤~서보 주머니) Ø6': tube_([(RC.CX, RY, RC.CZ), (235.5, RY+5, 74.35), (235.5, SY0+3.62, 74.35), (250, SY0+4.12, 73.5)], 6)}
+      '서보 (커넥터 뒤~서보 주머니) Ø6': tube_([(RC.CX, RY, RC.CZ), (235.5, RY+5, 74.35), (235.5, SF.AILS['wc']+4, 74.35), ((SF.AILS['low'][0]+SF.AILS['low'][2])/2, SF.AILS['wc']+12, -SF.ailB()[0]['v0'])], 6)}      # 12-25 끝점 = 새 서보 칸 (surf.AILS) 의 선 칸 가운데. 예전 손값 (x 250) 은 옛 주머니 모서리 = 지금은 서보 받침 벽. 플러그가 도는 길은 check_surf 의 plug_path 가 봄
 w2 = w-servo; hard = m3.Manifold.batch_boolean([tubes['안쪽 스파 Ø20'], tubes['바깥 스파 Ø14'], tubes['핀 Ø10'], bl, tubes['붐 Ø25']], m3.OpType.Add)
 for n, t in WR.items(): v_ = (t^(w2+BD)).volume(); ok('전선 길 '+n, v_ < .05 and (t^hard).volume() < 1e-3, f'겹침 {v_:.3f}, 스파·핀·블록·붐까지 {t.min_gap(hard, 60):.1f} mm')
 # 서스펜션이 다 눌려 볼트 머리가 25 mm 솟을 때 (12-24 새 검사): 날개·허브·붐·ESC, 접은 붐 (0~90도), 리프트 프롭·앞 프롭, 전선
