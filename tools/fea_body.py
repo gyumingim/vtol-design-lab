@@ -1,11 +1,13 @@
 """구조 해석 2단계: 몸통 4조각 + 이음고리 + 꼬리관 (접착해 붙은 한 덩어리) 격자 유한요소. python tools/fea_body.py [칸 mm] -> results_2m/fea_body.json
 힘 = fea_global 의 경우마다: 부품 무게 x 가속도 (끈 다리·바닥·코 나사 자리), 날개 핀 힘, 꼬리관 끝 힘, 다리 자리 (배 밑 누름). 스파 통 구멍 = 스프링 받침 (양쪽 다 받는 선형 접촉)."""
-import fea_core as C, fea_grid as Q, numpy as np, pickle, json, datetime, sys, functools
+import os, fea_core as C, fea_grid as Q, numpy as np, pickle, json, datetime, sys, functools
 print = functools.partial(print, flush=True); G = pickle.load(open(C.WORK/'geom.pkl', 'rb')); D = pickle.load(open(C.WORK/'global.pkl', 'rb')); P = G['meta']; p = P['p']; X, Z = p['sparX'], p['sparZ']; H = p['trZ']; ZT = P['VT']['ZT']; J12, J23 = P['BCUT'][1:3]; import make_v3 as MV; LAND = {**C.LAND, **C.REAL}
 if 'seat' not in G:      # 12-25: 클램프 받침 22 (옆벽 안쪽에 접착, PETG 100 %) 도 몸통에 붙여 같이 풂
     import manifold3d as _m3; _m = lambda v, f, s=1: _m3.Manifold(_m3.Mesh((np.asarray(v)*[1, s, 1]).astype(np.float32), np.asarray(f)[:, ::s].astype(np.uint32))); _b = _m(*G['geo']['body_pads'])
     for _s in (1, -1): _c = _m(*G['geo']['cl_base'], _s); assert _c.volume() > 0; _b = _b+_c+_c.translate([0, _s*.12, 0])+_c.translate([0, 0, .12])
     _q = _b.to_mesh(); G['geo']['body_pads'] = (np.asarray(_q.vert_properties)[:, :3].astype(float), np.asarray(_q.tri_verts)); G['seat'] = 1
+if os.environ.get('RIB'):      # 이음 2-3 앞 안쪽 테 견줌: RIB=자리x,높이
+    import manifold3d as _m3; _x, _h = map(float, os.environ['RIB'].split(',')); _b = _m3.Manifold(_m3.Mesh(G['geo']['body_pads'][0].astype(np.float32), G['geo']['body_pads'][1].astype(np.uint32))); _r = MV.rib23(p, _x, _h)-_b; print('테', _x, _h, '더한 mm3', round(_r.volume())); _q = (_b+MV.rib23(p, _x, _h)).to_mesh(); G['geo']['body_pads'] = (np.asarray(_q.vert_properties)[:, :3].astype(float), np.asarray(_q.tri_verts))
 seatbox = lambda x: (x[:, 0] > 252.5) & (x[:, 0] < 282.7) & (np.abs(x[:, 1]) < 49.5) & (np.abs(x[:, 1]) > 37) & (x[:, 2] > 33) & (x[:, 2] < 85)
 TUBES = [(0, (0., ZT), 10., 11.2)]+[(0, (s*MV.J23['rod'][0], MV.J23['rod'][1]), -1., 1.75, *MV.J23['hx']) for s in (1, -1)]      # 꼬리관, 이음 2-3 맞춤 봉 Ø4 (반지름 1.75 + 작은 칸 반 = 2.0)
 def walls(q): x = q[:, 0]; c1, c2, c3 = P['BCUT'][1:4]; return np.select([(x >= c1-18) & (x < c1+20), (x >= c1-24) & (x < 200), (x >= 252) & (x < 281), x < c2, x < c3], [3, 2, 2, 1, 2], 3).astype(float)      # = make_v3.body_walls
@@ -152,11 +154,22 @@ def sub(g0, U, REC, names, R, hs=(2., 1.5), TF=None):
     return out
 if __name__ == '__main__':
     h = float(sys.argv[1]) if len(sys.argv) > 1 else 3.; import fea_global as FG; D['names'] = FG.names(); assert len(D['names']) == len(D['masses']), (len(D['names']), len(D['masses']))
-    g = grid(h); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k and '참고' not in k]; names = [k for k in D['cases'] if '순간' in k] if '--snap-all' in sys.argv else names; FF = []; OO = {}
+    g = grid(h); print('벽 g', round(float(((g.Ee > 1e3)*g.cov).sum()*g.d**3*.00124), 1)); gapcheck(g); RG12, RG23 = ringpts('col1', -1e9), ringpts('lip', J23+.3); RGS.update(이음12_접착=RG12, 이음23_접착=RG23); sup = supports(g); g.solve_setup(); (C.WORK/'snap.pkl').exists() and '--no-snap' not in sys.argv and __import__('snap_land').bodycases(D, FG.model()[0], sys.modules[__name__]); names = [k for k in D['cases'] if '--only-snap' not in sys.argv or '순간' in k and '참고' not in k]; names = [k for k in D['cases'] if '순간' in k] if '--snap-all' in sys.argv else names; FF = []; OO = {}
     REC = {}; only = next((a[7:].split(',') for a in sys.argv if a.startswith('--only=')), None); names = [k for k in names if any(all(w_ in k for w_ in q_.split('&')) for q_ in only)] if only else names
     import root_contact as RC; PT = RC.patches(g, G, P['CP']); AL_ = RC.flex(g, PT); bm = RC.beam()
+    VV = {k: {} for k in names}
+    if '--바꿔보기' in sys.argv:      # 정적·참고 경우를 비움이 0.2 만 될 때 / 클램프가 단단할 때로도
+        for t_, q_ in ((' [뒤 비움 0.2]', dict(rel=.2)), (' [클램프 3000]', dict(kj=3000.))):
+            for k in [k for k in VV if '[' not in k and '순간' not in k and '네 발' in k or '참고 5 km' in k and '[' not in k and '순간' not in k]: D['cases'][k+t_] = dict(D['cases'][k]); VV[k+t_] = q_; k in LAND and LAND.__setitem__(k+t_, LAND[k])
+        names = list(VV)
+    for q_ in [a.split('=', 1)[1] for a in sys.argv if a.startswith('--비움=')]:      # 비움 견줌: --비움=266:.7,266:.2 → 경우마다 한 벌씩 더
+        b0 = [k for k in VV if '[' not in k]
+        for w_ in q_.split(','):
+            xr_, rl_ = map(float, w_.split(':'))
+            for k in b0: t_ = f' [비움 {xr_:.0f} {rl_}]'; D['cases'][k+t_] = dict(D['cases'][k]); VV[k+t_] = dict(xr=xr_, rel=rl_); k in LAND and LAND.__setitem__(k+t_, LAND[k]); k in SNAP and SNAP.__setitem__(k+t_, SNAP[k])
+        names = list(VV)
     for k in names:
-        L_ = RC.forces(D, k, SNAP.get(k)); lk, N_, re_ = RC.solve(bm, PT, AL_, L_); c_ = D['cases'][k]; c_['link'] = {**c_['link'], **lk}; c_['side'] = N_; f_ = lambda **q_: (lambda n_: [round(n_[10]), round(n_[21]), round(n_[:10].sum()), round(n_[11:21].sum())])(RC.solve(bm, PT, AL_, L_, **q_)[1])
+        L_ = RC.forces(D, k, SNAP.get(k)); lk, N_, re_ = RC.solve(bm, PT, AL_, L_, **VV[k]); c_ = D['cases'][k]; c_['link'] = {**c_['link'], **lk}; c_['side'] = N_; f_ = lambda **q_: (lambda n_: (lambda h_: [round(n_[h_-1]), round(n_[-1]), round(n_[:h_-1].sum()), round(n_[h_:-1].sum())])(len(n_)//2))(RC.solve(bm, PT, AL_, L_, **q_)[1])
         print('옆힘', k, '반력', round(re_, 2), '[클램프 +, -, 뿌리판 +, -]', f_(), '클램프 단단함 300/3000', f_(kj=300.), f_(kj=3000.), '틈 0.2', f_(gap=.2))
     for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec]), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     U = g.solve(np.array(FF)); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
