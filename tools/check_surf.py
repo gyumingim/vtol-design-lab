@@ -26,10 +26,11 @@ def run_one(ok, R, nm, B, fixed, surf, cover, hard, p0, p1, wB, wire, step=1.0):
     ok(f'{nm} 뚜껑 ↔ 판 겹침 0', vol(cover, fixed) < E, f'{vol(cover, fixed):.4f}')
     T = []; worst = dict(면_고정=0., 팔=0., 막대=0., 면_봉=0.); gap = dict(면_고정=9., 팔=9., 막대=9., 면_봉=9.)
     for d in np.arange(-lim, lim+.01, step):
-        th, a, b, ratio, L = link(B, uH, vH, d); sf = rot(surf, d, p0, p1); ar = S.arm_solid(B, th); rd = rod(B, a, b, wA+S.ROD_D/2, wB+S.ROD_D/2)+keeper(B, a); allst = M.add(st, sv, hard, wire); T.append((float(d), round(float(th), 2), round(float(ratio), 3)))
+        th, a, b, ratio, L = link(B, uH, vH, d); sf = rot(surf, d, p0, p1); ar = S.arm_solid(B, th); rd = rod(B, a, b, wA+S.ROD_D/2, wB+S.ROD_D/2)+keeper(B, a)+keeper_h(B, b); allst = M.add(st, sv, hard, wire); T.append((float(d), round(float(th), 2), round(float(ratio), 3)))
         for key, q, o in (('면_고정', sf, M.add(st, sv)), ('팔', ar, M.add(st, hard, wire, sf)), ('막대', rd, M.add(allst, sf)), ('면_봉', sf, hard)): worst[key] = max(worst[key], vol(q, o)); gap[key] = min(gap[key], q.min_gap(o, 9) if int(round(d)) % 5 == 0 else 9.)
     ok(f'{nm} ±{lim:.0f}도 (1도씩) 조종면 ↔ 판·뚜껑·서보 겹침 0, 틈 0.4 넘음', worst['면_고정'] < E and gap['면_고정'] > .4, f"{worst['면_고정']:.4f} mm3, 가장 가까운 틈 {gap['면_고정']:.2f}"); ok(f'{nm} ±{lim:.0f}도 조종면 ↔ 힌지 봉·관 겹침 0 (봉 구멍 놂)', worst['면_봉'] < E, f"{worst['면_봉']:.4f} mm3, 틈 {gap['면_봉']:.2f}")
     ok(f'{nm} ±{lim:.0f}도 팔 ↔ 모두 겹침 0', worst['팔'] < E, f"{worst['팔']:.4f} mm3, 틈 {gap['팔']:.2f}"); ok(f'{nm} ±{lim:.0f}도 막대 ↔ 모두 겹침 0 (혼·팔 구멍 놂 0.05)', worst['막대'] < E, f"{worst['막대']:.4f} mm3, 틈 {gap['막대']:.2f}")
+    retain(ok, R, nm, B, surf, uH, vH, L)
     am = max(abs(t[1]) for t in T); ok(f'{nm} 팔 각이 서보 ±60도 안 (55 아래)', am < 55, f'최대 {am:.1f}도, 막대 길이 (구멍 ~ 구멍) {L:.1f} mm'); R[nm+' 링크'] = dict(막대_mm=round(float(L), 1), 각도표=[t for t in T if abs(t[0]) % 10 == 0], 틈={k_: round(float(v), 2) for k_, v in gap.items()})
     # 넣고 빼기: 뚜껑을 떼고 서보 + 팔 (중립) 을 밑면 쪽으로 곧게 40 mm
     q = [vol(M.add(sv, S.arm_solid(B)).translate([0, x, 0]), M.add(fs, surf, hard)) for x in np.arange(0, 40.1, .5)]; ok(f'{nm} 서보 + 팔 넣고 빼기 (뚜껑만 떼고, 0.5 씩 40 mm)', max(q) < E, f'최대 {max(q):.4f}')
@@ -39,6 +40,14 @@ def run_one(ok, R, nm, B, fixed, surf, cover, hard, p0, p1, wB, wire, step=1.0):
     for u_ in (-1, 1): ok(f'{nm} 서보가 앞뒤로 안 밀림 ({u_:+d} mm)', vol(sv.translate([u_, 0, 0]), fixed) > .5, '걸림')
     ok(f'{nm} 뚜껑이 서보를 누름 (0.3 mm 밖으로 못 나감)', vol(sv.translate([0, .3, 0]), cover) > 5, f'닿는 넓이 약 {vol(sv.translate([0, .3, 0]), cover)/.28:.0f} mm2')
 def keeper(B, a): w = S.wtop(B)+B['S']['arm'][0]; return S.wcyl(float(a[0]), float(a[1]), w-S.KEEP[1]-.1, w-.1, S.KEEP[0])
+HK = 8.6      # 혼 바깥 면에서 둘째 튜브 시작까지 (45도 받침이 끝나는 곳)
+def keeper_h(B, b): w = S.wrod(B)-S.ROD_D/2-.4-HK; return S.wcyl(float(b[0]), float(b[1]), w-S.KEEP[1], w, S.KEEP[0])
+def retain(ok, R, nm, B, surf, uH, vH, L):
+    """막대가 빠지나: 튜브 하나가 없어졌을 때, 남은 쪽 구멍 놂으로 막대가 기운 만큼 + 다리 방향 놂 (0.5) < 물린 길이. 구멍이 1.7 로 닳은 경우. 막대 휨은 빼고 (휘려면 에일러론에서 약 2 N/mm)."""
+    h = link(B, uH, vH, 0)[2]; q = vol(keeper_h(B, h), surf); ok(f'{nm} 혼 쪽 멈춤 튜브 자리가 비어 있고 다리가 튜브 밖으로 1 mm 넘게 나옴', q < E and HORN_LEG-S.ROD_D/2-.4-HK-S.KEEP[1] > 1., f'겹침 {q:.4f}, 튜브 밖 {HORN_LEG-S.ROD_D/2-.4-HK-S.KEEP[1]:.2f} mm')
+    ta = B['S']['arm'][1]; tip = lambda d, l: L*(d-S.ROD_D)/l+.5; eh = HORN_LEG-S.ROD_D/2-.4; ea = ta+S.KEEP[1]+.2; o = {}
+    for d in (S.HOLE, 1.7): o[d] = dict(혼튜브빠짐=(round(float(tip(d, ta)), 1), round(eh, 1)), 팔튜브빠짐=(round(float(tip(d, 5.)), 1), round(ea, 1)), 예전_혼다리짧음=(round(float(tip(d, ta)), 1), 3.4))      # (움직일 수 있는 mm, 빠지려면 필요한 mm). 혼 구멍은 둘레가 다 찬 5 mm 만 침
+    R[nm+' 막대 빠짐'] = o; ok(f'{nm} 튜브 하나가 빠져도 막대가 안 빠짐 (구멍이 1.7 로 닳아도)', all(o[d][k][0] < o[d][k][1] for d in o for k in ('혼튜브빠짐', '팔튜브빠짐')), str(o))
 def hinge_moment(ch, c, L, lim, T, V_=88/3.6):
     """어림: H = q · c² · L · Ch, Ch = 0.012/도 x 각 + 0.06 (받음각 몫). 바람 앞에서 매끈한 틈 있는 단순 조종면의 흔한 값, 재지 않음."""
     q = .5*1.225*V_**2; return q*c*c*L*(ch*lim+.06)*100      # N·cm
@@ -62,7 +71,8 @@ def tail(ok, R, d=None):
         seat = M.box(cu-cw/2, cu+cw/2, -ct/2, ct/2, w0-co, w0+cl-co); ok(f'V 꼬리 {n} 플러그가 칸 바닥 턱에 멈춤 (꽂을 때 안 밀림)', vol(seat, F) < E and vol(seat.translate([0, 0, .5]), F) > 3, f'턱 넓이 {vol(seat.translate([0, 0, .5]), F)/.5:.0f} mm2' if vol(seat.translate([0, 0, .5]), F) else '')
         cap = min((F ^ M.box(u-.05, u+.05, -20, B['v0']-B['S']['T']/2, w-.05, w+.05)).bounding_box()[4]-(F ^ M.box(u-.05, u+.05, -20, B['v0']-B['S']['T']/2, w-.05, w+.05)).bounding_box()[1] for u in np.linspace(*S.span(B), 6) for w in (74, 80, 87)); ok(f'V 꼬리 {n} 서보 뒤 윗면 살 0.8 넘음', cap > .8, f'가장 얇은 곳 {cap:.2f} mm')
     torque(ok, R, 'V 꼬리', B, V.VT['hf']*V.VT['c'], V.VT['bv']-w0-V.VT['hgap'], 22., 'X08 6.0 V 멈춤 22 N·cm (제조사 표)', V.XH, 0., 6.3)
-def ROD_LEG(B, s): return S.ROD_D/2+.4+3.4 if s < 0 else -(S.ROD_D/2+.4+3.4)
+HORN_LEG = 13.0      # 12-25 혼 쪽 다리 (막대 가운데 ~ 끝). 혼 판 3 + 45도 받침을 지나 둘째 멈춤 튜브 자리까지. 예전 4.55 는 튜브 자리가 없어 팔 쪽 튜브 하나로만 잡혔음
+def ROD_LEG(B, s): return HORN_LEG if s < 0 else -HORN_LEG
 def wing(ok, R, d=None):
     import v3_params; p = v3_params.read(); D = M.design(p); B, O = S.ailB(); raw = S._raw(); X, Z = p['sparX'], p['sparZ']; cut, cov0 = S.wing_bay(); ys = [M.CUTS[2], M.CUTS[3], 1000.]; hw, ha = S.hinges(-1), S.hinges(1)
     rods = lambda e: M.add(*[M.cyl((M.ROD[0], c-15+e, M._midz(raw, c)), (M.ROD[0], c+15-e, M._midz(raw, c)), M.ROD[1]-.2*(e > 0)) for c in M.CUTS[2:]]); W0 = (raw ^ M.box(0, 600, 560, 1000, -50, 200))-M.add(D['bores'], D['wires'], cut, S.hinge_slots(-1), rods(0)); A0 = M.aileron(M.SRC); L = S.W2L; spar = M.cyl((X, 500, Z), (X, 905, Z), 14)+rods(.5)
