@@ -23,11 +23,14 @@ def vcut(h):
     LV = __import__('pickle').load(open(C.WORK/'land_v.pkl', 'rb')) if (C.WORK/'land_v.pkl').exists() else {}; c0 = L.cut; L.cut = lambda c, pr, x: (LV[c][1], LV[c][2]) if c in LV else c0(c, pr, x)
     if LV: L.CASES = [c for c in L.CASES if 'V 꼬리' in c or c == '네 발 15.6 g + 뒤로 끌림 0.4 + 짐']+list(LV)
     q = (m ^ m3.Manifold.cube([200, 100, 200]).translate([xc, yc-100, 0])).to_mesh(); g = Q.Grid(np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=h, walls=3, rho=.15, name='V 블록 왼쪽 귀'); k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []
+    MF = float(o.get('mf', 1.)); nv = np.array([0, math.sin(gm), math.cos(gm)]); w_ = (g.P-O)@e; fc_ = (np.abs(w_-VT['sJ']) < .3) & (g.N@e > .7); us, ws = P['XL']+VT['scr'][0], VT['sJ']+VT['scr'][1]; d_ = g.P-O-e*ws; d_[:, 0] -= us-xr; hol = (np.abs(np.hypot(d_[:, 0], d_@e)-2.) < .35) & (np.abs(d_@nv) < 3.3) & (d_@e > .5)      # mf = 앞뒤 휨 가운데 관 구멍이 나르는 몫. 나머지 = 판 뿌리 면이 블록 면을 누르고 (끝 10 mm) 혀의 M3 가 당기는 짝힘 (관은 구멍에서 0.2 mm 놀아 이 길이 먼저 섬). 반대쪽 (앞 끝을 누르는 쪽) 은 나사가 바로 그 자리라 팔이 없어 구멍이 다 나름
     for c in L.CASES:
-        cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); a, _ = g.bore(e, O, rh, 6, 40, F_, M_, tol=.35 if rh > 5.15 else .25); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
+        cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); mb = max(float(M_@nv), 0)*(1-MF); M_ = M_-mb*nv; fx = 0
+        if abs(mb) > 1: x_ = g.P[:, 0]; pn = fc_ & ((x_ > VT['xB1']-10) if mb > 0 else (x_ < x_[fc_].min()+10)); assert hol.sum() > 4 and pn.sum() > 10, (hol.sum(), pn.sum()); xm = np.average(x_[pn], weights=g.W[pn]); C_ = abs(mb)/abs(xm-us); fx = g.fpoint(g.P[pn], -e[None]*C_*g.W[pn][:, None]/g.W[pn].sum())+g.fpoint(g.P[hol], e[None]*C_*g.W[hol][:, None]/g.W[hol].sum()); print('  짝힘 N', round(C_), '팔 mm', round(xm-us, 1), c, flush=True)
+        a, _ = g.bore(e, O, rh, 6, 40, F_, M_, tol=.35 if rh > 5.15 else .25); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
         if xp > xc: q_ = Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e); f = f+g.bore(e, op, 2.15, 26, 40, q_*n, np.zeros(3), tol=.35)[0]+g.bore(e, O, rh, 6, 40, -q_*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
         else: f = f+g.bore(e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
-        FF.append(f)
+        FF.append(f+fx)
     U = g.solve(np.array(FF)); R = {}; ex = lambda x: (x[:, 1] > yc-8) | (x[:, 0] < xc+6)
     for c, u in zip(L.CASES, U): S = g.stress(u); R[c] = Q.hot(g, S, (1, 0, 0), ex); show(c, R[c])
     save('V 블록 왼쪽 귀만', h, R, {})

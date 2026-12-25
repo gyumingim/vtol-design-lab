@@ -1,7 +1,7 @@
 """착지 판정 하중: LANDING_LOADS.md 의 정의대로 휘는 기체를 시간에 따라 풀어 구간마다 가장 나쁜 순간을 뽑음. fea_global.drop_sus 와 같은 식을 여러 경우 한꺼번에 ('확인' = drop_sus 와 견줌).
 python tools/land_design.py 확인 | python tools/land_design.py  -> $FEA_WORK/land_design.pkl (구간마다 u, 가속도, 발 힘), $FEA_WORK/snap_s56.pkl (snap_land 형식), results_2m/land_design.json. 이름 = 발 마찰 힘이 향하는 쪽. 계산값, 실물 시험 전."""
 import sys, json, math, pickle, datetime, numpy as np, scipy.linalg as sl, fea_core as C, fea_global as F, legs2 as L
-G0 = C.G0; F.ZG = L.ZG; f, _ = F.model(); M0 = F.masses(f); MP = M0+[(('f', 235), (202.5, 0, -22.), C.PAY)]; NM_ = 240; KL = 40.
+G0 = C.G0; F.ZG = L.ZG; f, _ = F.model(); M0 = F.masses(f); MP = M0+[(('f', 235), (202.5, 0, -22.), C.PAY)]; NM_ = int(__import__('os').environ.get('LD_NM', 600)); KL = 40.
 DIR = {'곧게': (0, 0), '발 마찰 앞쪽': (1, 0), '발 마찰 뒤쪽': (-1, 0), '발 마찰 오른쪽': (0, -1), '발 마찰 왼쪽': (0, 1)}      # 값 = 미끄러지는 쪽 (마찰의 반대). 앞 = -x, 오른쪽 = +y
 SEC = (-29., 80., 151., 311.6, 361., 380.); assert L.SUS['st'] == 56. and abs(L.ZG+156.75) < 1e-9
 def modal(M):
@@ -74,6 +74,10 @@ def main():
                     if k[0] != 'v' or k[1] != s: continue
                     i = f.key[k]; Vn = MO[p]['V'][6*i:6*i+6]; a = np.einsum('dm,tcm->tcd', Vn, za)/1e3; r = np.array(r); fo = -m*(a[..., :3]+np.cross(a[..., 3:], r-f.X[i])+[0, 0, G0]); FF += fo; MM += np.cross(r-cm, fo)
                 if s > 0: FF, MM = FF*[1, -1, 1], MM*[-1, 1, -1]
+                nv = np.array([0, math.sin(gm), math.cos(gm)]); mn = MM@nv*live      # 앞뒤 휨 (+ = 판이 뒤로 밀림): 부호마다 가장 큰 순간도 따로
+                for lab, y in (('뒤로', mn), ('앞으로', -mn)):
+                    i, c = np.unravel_index(y.argmax(), y.shape); n = f'순간 7.2 판 {lab} 최대'
+                    if y[i, c] > O_.get(n, (0,))[0]: O_[n] = (float(y[i, c]), FF[i, c], MM[i, c], f"{cs[c]}, 짐 {p}, {t[i]*1e3:.1f} ms")
                 z = np.linalg.norm(MM, axis=2)*live
                 for c, (dn, sp) in enumerate(cs):
                     i = z[:, c].argmax(); d2 = {'발 마찰 오른쪽': '발 마찰 왼쪽', '발 마찰 왼쪽': '발 마찰 오른쪽'}.get(dn, dn) if s > 0 else dn; n = f'순간 7.2 {d2}'
@@ -105,13 +109,21 @@ def main():
             if w[a]['M'] > .6*O[k]['M']: O[k+' 반대 휨'] = dict(w[a], 경우=a); J[k]['반대 휨'] = dict(Nm=round(w[a]['M'], 2), 경우=a, 자리=w[a]['x'], 때ms=round(w[a]['t']*1e3, 1))
             J[k]['정적'] = {n: q for n, q in ST[k].items() if '15.6' in n and '짐' in n or '당김' in n or '호버' in n or 'V 꼬리' in n}
     V3 = {n: r for n, r in legs.items() if n.startswith('7.2') and '감쇠 3' in n}; JL = {q: dict(값=max(r[q] for r in V3.values()), 경우=max(V3, key=lambda a: V3[a][q])) for q in ('땅g', '눌림', '발N', '끌림N', '가로대Nm', '네발N')}; JL['바닥침'] = [n for n, r in V3.items() if r['바닥']]
-    pickle.dump(dict(O=O, M=M0, Mp=MP, 다리=legs, ZG=L.ZG, 행정=L.SUS['st']), open(C.WORK/'land_design.pkl', 'wb')); (C.ROOT/'results_2m/land_design.json').write_text(json.dumps(C.clean(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 정의='LANDING_LOADS.md', 구간=J, 다리=JL, 다리_경우별=legs)), ensure_ascii=False, indent=1), encoding='utf8')
+    pickle.dump(dict(O=O, M=M0, Mp=MP, 다리=legs, ZG=L.ZG, 행정=L.SUS['st']), open(C.WORK/'land_design.pkl', 'wb'))
     SL = {'곧게': '곧게', '발 마찰 앞쪽': '뒤로 미끄러짐', '발 마찰 뒤쪽': '앞으로 미끄러짐', '발 마찰 오른쪽': '옆으로 미끄러짐'}; S, HB = {}, {(s, x): next(i for i, (a, b, *_, nm) in enumerate(f.el) if nm == '붐관 Ø25/23 안쪽' and abs(f.X[a][0]-x) < .1 and f.X[a][1]*s > 0) for s in (1, -1) for x in (131, 315)}
     for dn, w_ in SL.items():      # snap_land 형식 (fr = 미끄러지는 쪽 +, 몸이 받는 힘의 반대)
         pk = lambda k: max((dict(r, 경우=a) for a, r in ALL[k].items() if f'7.2 {dn},' in a and a.endswith('감쇠 3 %')), key=lambda r: r['M']); nm = f'순간 7.2 km/h {w_}'+('' if dn == '곧게' else f' ({dn})'); mk = lambda r: dict(t=r['t'], u=r['u'], acc=r['acc'], F=r['F'], fr=-r['fr'], M=r['성분'][4:6]/1e3, 경우=r['경우'], 짐=r['짐']); c = {x: mk(pk(f'@{x}')) for x in SEC}; c['비틀림'] = mk(pk('@151.0 비틀림')); hb = max((pk('허브 옆 앞'), pk('허브 옆 뒤')), key=lambda r: r['M']); s = 1 if hb['x'][1] > 0 else -1; h = {}; sg = np.array([1, s, 1.])
         for x in (131, 315): i = HB[s, x]; a, b = f.el[i][:2]; k, T, _ = f.Ke[i]; g = T.T@k@T@np.r_[hb['u'][6*a:6*a+6], hb['u'][6*b:6*b+6]]; h[x] = (-g[:3]*sg, -g[3:6]*np.array([s, 1, s]))
         S[nm] = dict(몸통=c, 허브=h, 허브M=hb['M'])
+        for r in c.values():      # 평형 나머지 (모드 자르기 몫): 발 힘 + 질량 x -(가속도 + 중력)
+            Mx = MP if r['짐'] else M0; o_ = np.array([202.5, 0, 0]); Fr, Mr = np.zeros(3), np.zeros(3)
+            for k, q, m in Mx: i = f.key[k]; q = np.array(q); fo = -m*(r['acc'][i, :3]+np.cross(r['acc'][i, 3:], q-f.X[i])+[0, 0, G0]); Fr += fo; Mr += np.cross(q-o_, fo)
+            for j, (i, s_) in enumerate(((0, 1), (0, -1), (1, 1), (1, -1))): fo = np.array([-r['fr'][j, 0], -r['fr'][j, 1], r['F'][j]]); Fr += fo; Mr += np.cross(np.array([F.LEG[i][0], s_*F.LEG[i][1], L.ZG])-o_, fo)
+            r['나머지'] = (Fr, Mr)
+        J.setdefault('snap 나머지', {})[nm] = {str(x): dict(N=round(float(np.linalg.norm(r['나머지'][0])), 1), Nm=round(float(np.linalg.norm(r['나머지'][1]))/1e3, 2)) for x, r in c.items()}
     pickle.dump(dict(O=S, M=MP, M0=M0, ZG=L.ZG, 주의='몸통[x][짐] 이 False 면 질량표 M0'), open(C.WORK/'snap_s56.pkl', 'wb'))
+    (C.ROOT/'results_2m/land_design.json').write_text(json.dumps(C.clean(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 정의='LANDING_LOADS.md', 구간=J, 다리=JL, 다리_경우별=legs)), ensure_ascii=False, indent=1), encoding='utf8')
+    print('나머지', J.pop('snap 나머지'))
     for k, v in J.items(): print(k, v['Nm'], v['경우'], v['자리'], '| 1 %', v['감쇠1'], '5 %', v['감쇠5'], '|', v['방향별'], '| 반대', v.get('반대 휨', {}).get('Nm'), '| 정적 15.6', max([q for n, q in v.get('정적', {}).items() if '15.6' in n] or [0]))
     print(JL); [print(n, r) for n, r in legs.items() if n.startswith('참고')]
 if __name__ == '__main__': main()

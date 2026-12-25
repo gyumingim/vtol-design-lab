@@ -50,7 +50,8 @@ def bodycases(D, f, BD):      # fea_body 에 경우로 넣기: 마디마다 다�
         M = d['Mp'] if c.get('짐') else d['M']; sm = '표본' in nm
         if sm and os.environ.get('SNAP1', '') not in nm: continue
         for x, s in c['몸통'].items():
-            if any(n0 == nm and abs(t-s['t']) < 1.5e-3 for n0, t in seen.items()) or (x in (80., '비틀림') and '옆' not in nm): continue      # 표본은 x 가 글자
+            if any(n0 == nm and abs(t-s['t']) < 1.5e-3 for n0, t in seen.items()) or (x in (80., '비틀림') and '옆' not in nm and 'M0' not in d or 'M0' in d and x == '비틀림' and '옆' not in nm): continue      # 표본은 x 가 글자
+            py = s.get('짐', True); M = M if sm else d['M'] if py else d['M0']      # 12-25 밤: 순간마다 짐 있음/없음 (새 다리 하중표)
             seen[nm] = s['t']; k = f'{nm} @{x}' if isinstance(x, str) else f'{nm} @x{x:.0f}'; ac, us = s['acc'], s['u'].reshape(-1, 6)
             if '옆' in nm and s['fr'].reshape(4, 2)[:, 1].sum() > 0: mm_ = np.array([1, -1, 1, -1, 1, -1.]); s = dict(s, F=s['F'].reshape(2, 2)[:, ::-1].ravel(), fr=s['fr'].reshape(2, 2, 2)[:, ::-1]*[1, -1]); ac, us = [q[MI]*mm_ for q in (ac, us)]      # 되튀어 끌림이 반대로 바뀐 순간: 좌우 거울로 뒤집음
             if '옆' not in nm and not sm: ac, us = [(q+q[MI]*np.array([1, -1, 1, -1, 1, -1.]))/2 for q in (ac, us)]      # 앞뒤 경우: 자기와 거울상의 평균 (좌우 발이 번갈아 튀는 몫을 뺌, 둘 다 평형이라 평균도 평형)
@@ -60,7 +61,7 @@ def bodycases(D, f, BD):      # fea_body 에 경우로 넣기: 마디마다 다�
                 q = tab.get(tuple(np.round(r, 3)))
                 if q is not None: return q
                 i = f.key[('f', 235)]; return -(ac[i, :3]+np.cross(ac[i, 3:], np.array(r)-f.X[i])+[0, 0, G0])
-            D['cases'][k] = dict(fn=fn, L=[], link=f.links(us), extra=[M[-1]] if not sm or c['짐'] else [], a=0, al=0, c=0); N.append(k); Fz = s['F'].reshape(2, 2).mean(1); fr = -s['fr'].reshape(2, 2, 2).mean(1);
+            D['cases'][k] = dict(fn=fn, L=[], link=f.links(us), extra=[M[-1]] if (c['짐'] if sm else py) else [], a=0, al=0, c=0); N.append(k); Fz = s['F'].reshape(2, 2).mean(1); fr = -s['fr'].reshape(2, 2, 2).mean(1);
             a = int('옆' in nm or sm and np.abs(fr[:, 1]).sum() > np.abs(fr[:, 0]).sum()); BD.SNAP[k] = dict(부분=[])
             if '옆' not in nm and not sm: fr[:, 1] = 0      # 거울 평균을 썼으니 옆 끌림도 0
             for i in (0, 1):      # 틀마다: 끌림 0.7 풀이 (앞뒤 / 옆, 옆이 반대면 거울) 와 곧은 풀이를 실제 끌림 비로 섞음. 12-25: 앞·뒤 틀 끌림이 서로 반대인 순간 (0.18·0.5 m/s) 을 못 나눠 150 N 이 배 밑 전체로 새던 것 고침
