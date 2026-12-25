@@ -1,6 +1,7 @@
 """격자 유한요소 (유한 칸 방법, 12-24): 망을 안 만들고 고른 20절점 육면체 칸 속을 n^3 잘게 나눠 재료를 채움 → 얇고 복잡한 출력 몸통도 됨.
 작은 점마다 겉면까지 깊이를 재서 겉벽 (줄 수 x 0.5 mm) = PLA 100 %, 속 = 채움의 약한 강성, 밖 = 거의 0. 카본관은 축 방향만 단단한 재료로 따로."""
-import fea_core as C, numpy as np, scipy.sparse as sp, trimesh, shapely, time
+import os, fea_core as C, numpy as np, scipy.sparse as sp, trimesh, shapely, time
+GPU = os.environ.get('FEA_GPU', '0') == '1'      # 12-25: 1 이면 풀이를 GPU 로 (fea_gpu.py), 0 이면 전처럼 PARDISO
 from shapely.geometry import Polygon
 from scipy.spatial import cKDTree
 CN = np.array([(x, y, z) for z in (-1, 1) for y in (-1, 1) for x in (-1, 1)]); EG = np.array([(x, y, z) for z in (-1, 0, 1) for y in (-1, 0, 1) for x in (-1, 0, 1) if (x == 0)+(y == 0)+(z == 0) == 1]); ND = np.vstack([CN, EG]).astype(float)
@@ -66,6 +67,7 @@ class Grid:
     def spring(g, p, k, dirs=None):      # 점마다 바닥 스프링 k N/mm (dirs 있으면 그 방향만)
         i, s = g.locate(p); N = shp(s)[0]; k = np.broadcast_to(k, len(p)).astype(float); D = np.eye(3)[None]*k[:, None, None] if dirs is None else np.einsum('n,ni,nj->nij', k, dirs, dirs); g.extra.append((i, N, D))
     def solve_setup(g, void=2e-5, raw=False):
+        if GPU and not raw: import fea_gpu; g.S = fea_gpu.Solver(g, void); print(f'  GPU 준비 {3*g.S.nn} 자유도, {g.S.setup_s:.0f}s {g.S.t}, 거친 상자 {g.S.box:.0f} mm x {g.S.na}', flush=True); return g
         t0 = time.time(); iu = np.triu_indices(60); Ke = (g.Ee.astype(float)+void*g.E)@g.base(C.C0)
         for m, tb in enumerate(g.tubes):
             c = np.where((g.tb == m+1).any(1))[0]; Ke[c] += (g.tb[c] == m+1).astype(float)@g.base(C.cf(tb[0]))
