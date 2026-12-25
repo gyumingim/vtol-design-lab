@@ -68,6 +68,7 @@ def new(a, d, W, cfg):
         for k, v in J['바뀐것'].items():
             for q in C.find(a, '^'+re.escape(k)): q['m'] = round(q['m']+v['dg'], 1); q['x'] = round(q['x']+v['dx'], 1)
         for k, v in J['새것'].items(): a.append(dict(n=k, m=v['g'], x=v['x'], src=v['src']))
+    SC = M.SPAR_CORE; a.append(dict(n=f"날개 안쪽 스파 속 심관 Ø14/{SC['d']:.0f} × {SC['L']:.0f} mm", m=round(np.pi/4*(SC['D']**2-SC['d']**2)*SC['L']*1.55e-3, 1), x=246., src='계산 (1.55 g/cm3)')); a.append(dict(n='날개 안쪽 스파 속 심관 접착 (에폭시)', m=2.0, x=246., src='추정'))      # 12-25
     import nose_mount as NM      # 12-24 앞 모터 실물 길이 43 mm (예전 32 가정) + 어댑터·코 고리
     rep(a, '^출력 코 모터 받침 플러그', m=NM.PLUG_G); rep(a, '^앞 모터', x=NM.XMOT-N, src='제조사 표 218 g, 자리 = 통 가운데'); rep(a, '^앞 프롭', x=NM.XPROP-N); rep(a, '^스피너', x=NM.XSPIN-N)
     for n, (m, x, s) in NM.MASS.items(): a.append(dict(n=n, m=m, x=x-N, src=s))

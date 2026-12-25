@@ -10,7 +10,7 @@ def at(E, el, X, x, Q_=(4, 5)):      # 몸통 단면 휨 (My, Mz) N m
 def main():
     f, _ = F.model(); M = F.masses(f)+[(('f', 235), (202.5, 0, -22.), C.PAY)]; key = f.key; HB = {(s, x): next(i for i, (a, b, *_, nm) in enumerate(f.el) if nm == '붐관 Ø25/23 안쪽' and abs(f.X[a][0]-x) < .1 and f.X[a][1]*s > 0) for s in (1, -1) for x in (131, 315)}; O, R = {}, {}
     for nm, (d, v, mu) in CS.items():
-        H = []; q = F.drop_sus(f, M, 1.39, L.suscurve(mu, .2, 8.), slide=(d[0]*v, d[1]*v), mu=mu, hist=H); V = H.pop(0); best = {}; hub = {}
+        H = []; q = F.drop_sus(f, M, 1.39, L.suscurve(mu, .2, 8.), slide=(d[0]*v, d[1]*v), mu=mu, hist=H, KL=float(os.environ.get('SNAP_KL', 40)), dt=float(os.environ.get('SNAP_DT', 1e-5))); V = H.pop(0); best = {}; hub = {}
         for t, z, za, fc, ft in H:
             u = V@z; E = f.forces(u)
             for x in SECX:

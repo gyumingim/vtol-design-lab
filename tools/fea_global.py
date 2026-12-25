@@ -8,7 +8,7 @@ CF = dict(E=70e3, G=5e3); AL = dict(E=71e3, G=27e3); PL = dict(E=3000., G=1100.)
 XS, ZS = p['sparX'], p['sparZ']; YB, ZB = p['boomY'], p['boomZ']; ZT = P['VT']['ZT']; F1 = P['T100']
 JS = dict(fold=1400e3)      # 접이 관절 굽힘 스프링 N mm/rad (flutter.py 범위 400~5000 N m/rad 의 가운데, 가정)
 _si = __import__('make_v3').SPAR_IN; SLEEVE = dict(half=_si['L']/2, d=_si['d'], D=_si['D'])      # 12-24 안쪽 스파 속에 붙이는 관 Ø18/d: 가운데에서 +-half mm (0 = 없음)
-CORE = dict(half=0., D=13.8, d=0.)      # 속관 속에 한 겹 더 (tools/drop_slide.py 의 보강 비교용. 0 = 없음)
+_sc = __import__('make_v3').SPAR_CORE; CORE = dict(half=_sc['L']/2, D=_sc['D'], d=_sc['d'])      # 12-25 속관 속에 한 겹 더 Ø14/10 × 240 (0 = 없음)
 sleeved = lambda m=999.: {k: pipe(20, 18)[k]+(pipe(SLEEVE['D'], SLEEVE['d'])[k]+(pipe(CORE['D'], CORE['d'])[k] if m < CORE['half'] else 0.) if k != 'D' else 0.) for k in 'AIJD'}      # 바깥 관 + 속관 (사이 접착 틈의 에폭시는 힘을 안 받는다고 봄)
 class Frame:
     def __init__(s): s.X, s.key, s.el, s.sp = [], {}, [], []
@@ -110,6 +110,7 @@ def masses(f):
         if w: wing(m, *wl[int(w[1])], x)
         elif '에일러론 ×2' in n: wing(m, 552, 968, x)
         elif '에일러론 서보' in n: wing(m, 573, 600, x, 1)
+        elif '속 심관' in n: wing(m, 0, 120, XS)
         elif '속 보강관' in n: wing(m, 0, 250, XS)
         elif '날개 안쪽 스파' in n: wing(m, 0, 405, XS)
         elif '날개 바깥 스파' in n: wing(m, 409, 905, XS)
@@ -193,8 +194,8 @@ def cases(f, M):
     return {k: v.run() for k, v in O.items() if v is not None}, dict(W=W, 판힘N=Fp)
 def hand_check(M):      # 손 계산과 같은 가정: 껍질 0, 붐 무게가 덜어 주지 않음, 몸통 반폭 52.5
     import spar_2m as SP; W = sum(q[2] for q in M); a = SP.calc(1000., W, 0., D=14., d=12., yo=905.4, n=3.8); f, _ = model(skin=False); m = [q for q in M if q[0][0] != 'b' and q[0][0] != 'w']; k = W/sum(q[2] for q in m); m = [(x, r, w*k) for x, r, w in m]; c = Case(f, m).wing(3.8*W*G0).run(); return a, c.stress(), c
-def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=1e-5, zeta=.03, nm_=240, slide=None, mu=0., roll=0., pitch=0., hist=None):
-    """slide = (vx, vy) m/s 로 미끄러지며 닿음: 발마다 마찰 mu x 누르는 힘, 미끄러지는 반대쪽 (빠르기 30 mm/s 밑은 부드럽게 줄임). roll·pitch 도 = 땅이 그만큼 기울어 먼저 닿는 발이 생김 (roll +: -Y 쪽 먼저, pitch +: 뒤 먼저). 서스펜션 착지: 발마다 cv = legs2.suscurve (눌림 mm, 누를 때 N, 펴질 때 N, _). 다 눌린 뒤 = kbump N/mm (모서리 지붕 + 틀 휨, 추정). 휘는 모드 nm_ 개를 시간에 따라. 튐 = 발이 떨어질 때 온 기체가 위로 가는 빠르기로 오르는 높이."""
+def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=1e-5, zeta=.03, nm_=240, slide=None, mu=0., roll=0., pitch=0., hist=None, KL=None):
+    """KL = 다리 하나의 옆 단단함 N/mm (12-25: 땅과 발 사이에 직렬로 넣고 마찰을 암시적으로 풂 → 붙었다 미끄러짐이 부드럽게 이어짐. None = 예전 식, 느린 미끄러짐에서 마찰 방향이 걸음마다 뒤집힘). slide = (vx, vy) m/s 로 미끄러지며 닿음: 발마다 마찰 mu x 누르는 힘, 미끄러지는 반대쪽 (빠르기 30 mm/s 밑은 부드럽게 줄임). roll·pitch 도 = 땅이 그만큼 기울어 먼저 닿는 발이 생김 (roll +: -Y 쪽 먼저, pitch +: 뒤 먼저). 서스펜션 착지: 발마다 cv = legs2.suscurve (눌림 mm, 누를 때 N, 펴질 때 N, _). 다 눌린 뒤 = kbump N/mm (모서리 지붕 + 틀 휨, 추정). 휘는 모드 nm_ 개를 시간에 따라. 튐 = 발이 떨어질 때 온 기체가 위로 가는 빠르기로 오르는 높이."""
     import scipy.linalg as sl; X, Fu, Fd, _ = cv; N = len(f.X); Mm = np.zeros((6*N, 6*N)); hs = []
     for k, r, m in M: i = f.key[k]; d = np.array(r)-f.X[i]; H = np.zeros((3, 6)); H[:, :3] = np.eye(3); H[:, 3:] = -np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]]); Mm[6*i:6*i+6, 6*i:6*i+6] += m*H.T@H
     Mm *= 1e-3; Mm += np.diag(np.tile([1e-7]*3+[1e-3]*3, N)); K = f.K.copy(); mt = sum(q[2] for q in M); ht = []; gap = []
@@ -209,12 +210,15 @@ def drop_sus(f, M, v, cv, kbump=400., T=.22, dt=1e-5, zeta=.03, nm_=240, slide=N
         for ax in (0, 1): e = np.zeros(6*N); e[ax::6] = 1; qd = qd+V.T@Mm@e*slide[ax]*1e3
     def force(x, xd): n = np.interp(x, X, Fu); d = np.interp(x, X, Fd); return (d+(n-d)*.5*(1+np.tanh(xd/30.)))*np.clip(x/.3, 0, 1)+np.maximum(x-X[-1], 0)*kbump
     wd = w*np.sqrt(1-zeta**2); ex = np.exp(-zeta*w*dt); cs, sn = np.cos(wd*dt), np.sin(wd*dt); Fs, xs, Q = [], [], []; up = False
+    dl, FR = np.zeros((4, 2)), np.zeros((4, 2))
     for i in range(int(T/dt)):
         x, xd = -(P_@q)-gap, -(P_@qd); fc = np.where(x > 0, force(np.maximum(x, 0), xd), 0); Fs.append((fc.sum(), fc.max())); xs.append(x.max()); R = Fg+P_.T@fc
-        if slide: vt = T_@qd; R = R-np.einsum('i,ij,ijk->k', mu*fc, vt/np.maximum(np.hypot(vt[:, 0], vt[:, 1]), 30.)[:, None], T_)
+        if slide and KL:
+            lim = mu*fc; dl = dl+dt*(T_@qd); dl = dl/(1+dt*KL/np.maximum(lim/30., 1e-9))[:, None]; r_ = np.hypot(dl[:, 0], dl[:, 1])*KL; dl = dl*np.minimum(1, lim/np.maximum(r_, 1e-9))[:, None]; FR = KL*dl; R = R-np.einsum('ij,ijk->k', FR, T_)
+        elif slide: vt = T_@qd; R = R-np.einsum('i,ij,ijk->k', mu*fc, vt/np.maximum(np.hypot(vt[:, 0], vt[:, 1]), 30.)[:, None], T_)
         qs = R/np.maximum(w, 1e-3)**2; a = q-qs; b = (qd+zeta*w*a)/wd; q = qs+ex*(a*cs+b*sn); qd = ex*((b*wd-zeta*w*a)*cs-(a*wd+zeta*w*b)*sn)
         if i % 40 == 0: Q.append(q.copy())
-        if hist is not None and i % 20 == 0: hist.append((i*dt, q.copy(), R-w2*q-2*zeta*w*qd, fc.copy(), (mu*fc[:, None]*vt/np.maximum(np.hypot(vt[:, 0], vt[:, 1]), 30.)[:, None]) if slide else np.zeros((4, 2))))      # 순간 하중 (snap_land) 용
+        if hist is not None and i % 20 == 0: hist.append((i*dt, q.copy(), R-w2*q-2*zeta*w*qd, fc.copy(), FR.copy() if slide and KL else (mu*fc[:, None]*vt/np.maximum(np.hypot(vt[:, 0], vt[:, 1]), 30.)[:, None]) if slide else np.zeros((4, 2))))      # 순간 하중 (snap_land) 용
         if i*dt > .02 and fc.max() <= 0 and (gap.max() == 0 or i*dt > .08): up = True; break
     if hist is not None: hist.insert(0, V)
     pk = {}

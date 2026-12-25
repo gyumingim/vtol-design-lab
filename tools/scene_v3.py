@@ -48,6 +48,7 @@ MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 
 
 put(f"카본 스파 Ø20 x {2*p['sparEnd']:.0f}", tube((X, -p['sparEnd'], Z), (X, p['sparEnd'], Z), 20), 'carbon')
 put('스파 속 보강관 Ø18/14 × 500 (붙임)', tube((X, -M.SPAR_IN['L']/2, Z), (X, M.SPAR_IN['L']/2, Z), M.SPAR_IN['D']), 'carbon')
+put('스파 속 심관 Ø14/10 × 240 (붙임)', tube((X, -M.SPAR_CORE['L']/2, Z), (X, M.SPAR_CORE['L']/2, Z), M.SPAR_CORE['D']), 'carbon')
 OX_ = M._outer(M.SRC)      # 12-24 뒤 뚜껑 나사 (접시 M3x8 10개)
 for i_, (x_, y_) in enumerate((x_, s_*y_) for x_, y_ in M.HATCH['scr'] for s_ in (1, -1)): z_ = M._ztop(OX_, x_, y_); put(f'뒤 뚜껑 나사 접시 M3×8 {i_+1}', M.add(M.cyl((x_, y_, z_-8), (x_, y_, z_-.05), 3), M.m3.Manifold.cylinder(1.6, 1.5, 3, 32).translate([x_, y_, z_-1.65])), 'motor')
 for s in (1, -1):
