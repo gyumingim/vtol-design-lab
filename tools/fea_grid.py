@@ -1,6 +1,7 @@
 """격자 유한요소 (유한 칸 방법, 12-24): 망을 안 만들고 고른 20절점 육면체 칸 속을 n^3 잘게 나눠 재료를 채움 → 얇고 복잡한 출력 몸통도 됨.
 작은 점마다 겉면까지 깊이를 재서 겉벽 (줄 수 x 0.5 mm) = PLA 100 %, 속 = 채움의 약한 강성, 밖 = 거의 0. 카본관은 축 방향만 단단한 재료로 따로."""
 import os, fea_core as C, numpy as np, scipy.sparse as sp, trimesh, shapely, time
+SLAB = 1.2e7      # 칸을 만들 때 한 번에 보는 작은 점 수
 GPU = os.environ.get('FEA_GPU', '0') == '1'      # 12-25: 1 이면 풀이를 GPU 로 (fea_gpu.py), 0 이면 전처럼 PARDISO
 from shapely.geometry import Polygon
 from scipy.spatial import cKDTree
@@ -33,23 +34,28 @@ class Grid:
     def __init__(g, V, F, h=3., n=6, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), org=None, name='', emod=None, lay=None):
         """walls, rho = 수 또는 f(점) → 벽 줄 수, 채움. solid = f(점) → 참이면 속이 참. lay = (층 쌓는 축, 위·아래 껍질 mm): 층과 나란한 면은 벽 줄이 아니라 위·아래 껍질만큼만 참 (12-25: 프리셋은 2겹 = 0.4 mm. 전에는 벽 두께만큼 참으로 봤음). tubes = [(축 0/1/2, 가운데 두 좌표, 안, 바깥 반지름, (자리 처음, 끝))] 카본."""
         t0 = time.time(); V = np.asarray(V, float); F = np.asarray(F); g.h, g.n = h, n; lo = V.min(0)-1e-3 if org is None else np.asarray(org, float)-h*np.ceil((np.asarray(org)-V.min(0))/h+.01); D = np.maximum(1, np.ceil((V.max(0)-lo)/h+1e-6)).astype(int); g.lo, g.D = lo, D; d = h/n; g.d = d
-        ax = [lo[i]+(np.arange(D[i]*n)+.5)*d for i in range(3)]; I = inside(V, F, *ax); g.P, g.N, g.W = surf_samples(V, F, .6); tr = cKDTree(g.P)
-        near = np.zeros_like(I); ip = np.floor((g.P-lo)/d).astype(int); ip = np.clip(ip, 0, np.array(I.shape)-1); near[tuple(ip.T)] = True
-        from scipy.ndimage import binary_dilation; near = binary_dilation(near, iterations=1); act = I | near; ix = np.argwhere(act); p = np.stack([ax[i][ix[:, i]] for i in range(3)], 1); ins = I[tuple(ix.T)]; w_ = walls(p) if callable(walls) else np.full(len(p), float(walls)); r_ = rho(p) if callable(rho) else np.full(len(p), float(rho)); tm = w_*.5
-        sd = np.where(ins, 1e9, -1e9); a = 0
-        for a in range(0, len(p), 2000000):
-            s_ = slice(a, a+2000000); dd, i = tr.query(p[s_], k=3, workers=2, distance_upper_bound=float(tm.max())+1.2); ok = np.isfinite(dd); i = np.where(ok, i, 0); q = -np.einsum('mkx,mkx->mk', p[s_][:, None]-g.P[i], g.N[i]); q = np.where(ok & (dd < dd[:, :1]+.5), np.abs(q), 1e9).min(1); sg = np.where(ins[s_], 1, -1); sd[s_] = np.where(ok[:, 0], sg*q, sd[s_])
-        cov = np.clip(sd/d+.5, 0, 1); skin = cov-np.clip((sd-tm)/d+.5, 0, 1)
-        if lay is not None:
-            fl = np.abs(g.N[np.arange(len(g.P)), lay[0](g.P)] if callable(lay[0]) else g.N[:, lay[0]]) > .9; q_ = np.zeros(len(p))
-            for k_, t_ in ((~fl, tm), (fl, lay[1](p) if callable(lay[1]) else np.full(len(p), lay[1]))):
-                if k_.any(): D_ = cKDTree(g.P[k_]).query(p, workers=2, distance_upper_bound=float(t_.max())+1.)[0]; q_ = np.maximum(q_, np.clip((t_-D_)/d+.5, 0, 1))
-            skin = np.where(ins | (cov > 0), np.minimum(cov, q_), 0)
-        if solid is not None: k = solid(p); skin = np.where(k, cov, skin)
-        ti = np.zeros(len(p), int)
-        for m, (axi, c0, r0, r1, *lim) in enumerate(tubes): o = [i for i in range(3) if i != axi]; rr = np.hypot(p[:, o[0]]-c0[0], p[:, o[1]]-c0[1]); on = (rr > r0-d/2) & (rr < r1+d/2) & (cov > 0) & ((p[:, axi] > lim[0]) & (p[:, axi] < lim[1]) if lim else True); ti[on] = m+1; skin[on] = 0
-        e = E*skin+C.core_E(r_, E)*(cov-skin); e[ti > 0] = 0; e = e if emod is None else emod(p, e, cov); cell = ix//n; sub = ix % n; key = np.ravel_multi_index(cell.T, D); g.ck, inv = np.unique(key, return_inverse=True); vol = np.bincount(inv, cov); good = vol > .004*n**3; m_ = np.cumsum(good)-1; g.ck = g.ck[good]; keep = good[inv]; inv = m_[inv[keep]]; sb = np.ravel_multi_index(sub[keep].T, (n,)*3); nc = len(g.ck); g.cell = np.stack(np.unravel_index(g.ck, D), 1)
-        g.Ee = np.zeros((nc, n**3), np.float32); g.Ee[inv, sb] = e[keep]; g.cov = np.zeros((nc, n**3), np.float32); g.cov[inv, sb] = cov[keep]; g.skin = np.zeros((nc, n**3), bool); g.skin[inv, sb] = (skin[keep] > .5); g.tb = np.zeros((nc, n**3), np.int8); g.tb[inv, sb] = ti[keep]*(cov[keep] > .3); g.tubes = tubes; g.E = E
+        ax = [lo[i]+(np.arange(D[i]*n)+.5)*d for i in range(3)]; g.P, g.N, g.W = surf_samples(V, F, .6); tr = cKDTree(g.P); wk = int(os.environ.get('FEA_WORKERS', 2)); from scipy.ndimage import binary_dilation; ip = np.clip(np.floor((g.P-lo)/d).astype(np.int32), 0, D*n-1); io = np.argsort(ip[:, 0], kind='stable'); ix0 = ip[io, 0]
+        if lay is not None: fl = np.abs(g.N[np.arange(len(g.P)), lay[0](g.P)] if callable(lay[0]) else g.N[:, lay[0]]) > .9; tl = [cKDTree(g.P[k]) if k.any() else None for k in (~fl, fl)]
+        O = []; nb = max(1, int(SLAB//(D[1]*D[2]*n**3)))      # x 로 얇게 잘라 차례로 (메모리: 전에는 온 몸통을 한꺼번에)
+        for cx0 in range(0, D[0], nb):
+            x0, x1 = cx0*n, min(cx0+nb, D[0])*n; m0, m1 = max(x0-1, 0), min(x1+1, D[0]*n); I = inside(V, F, ax[0][x0:x1], ax[1], ax[2]); near = np.zeros((m1-m0, D[1]*n, D[2]*n), bool); q = ip[io[np.searchsorted(ix0, m0):np.searchsorted(ix0, m1)]]; near[q[:, 0]-m0, q[:, 1], q[:, 2]] = True
+            near = binary_dilation(near, iterations=1)[x0-m0:x1-m0]; ix = np.argwhere(I | near)
+            if len(ix) == 0: continue
+            ins = I[tuple(ix.T)]; ix[:, 0] += x0; del I, near; p = np.stack([ax[i][ix[:, i]] for i in range(3)], 1); w_ = walls(p) if callable(walls) else np.full(len(p), float(walls)); r_ = rho(p) if callable(rho) else np.full(len(p), float(rho)); tm = w_*.5; tM = float(tm.max())
+            dd, i = tr.query(p, k=3, workers=wk, distance_upper_bound=tM+1.2); ok = np.isfinite(dd); i = np.where(ok, i, 0); q = -np.einsum('mkx,mkx->mk', p[:, None]-g.P[i], g.N[i]); q = np.where(ok & (dd < dd[:, :1]+.5), np.abs(q), 1e9).min(1); sg = np.where(ins, 1, -1); sd = np.where(ok[:, 0], sg*q, np.where(ins, 1e9, -1e9))
+            cov = np.clip(sd/d+.5, 0, 1); skin = cov-np.clip((sd-tm)/d+.5, 0, 1)
+            if lay is not None:
+                q_ = np.zeros(len(p))
+                for tk, t_ in zip(tl, (tm, lay[1](p) if callable(lay[1]) else np.full(len(p), lay[1]))):
+                    if tk is not None: D_ = tk.query(p, workers=wk, distance_upper_bound=float(t_.max())+1.)[0]; q_ = np.maximum(q_, np.clip((t_-D_)/d+.5, 0, 1))
+                skin = np.where(ins | (cov > 0), np.minimum(cov, q_), 0)
+            if solid is not None: k = solid(p); skin = np.where(k, cov, skin)
+            ti = np.zeros(len(p), int)
+            for m, (axi, c0, r0, r1, *lim) in enumerate(tubes): o = [i for i in range(3) if i != axi]; rr = np.hypot(p[:, o[0]]-c0[0], p[:, o[1]]-c0[1]); on = (rr > r0-d/2) & (rr < r1+d/2) & (cov > 0) & ((p[:, axi] > lim[0]) & (p[:, axi] < lim[1]) if lim else True); ti[on] = m+1; skin[on] = 0
+            e = E*skin+C.core_E(r_, E)*(cov-skin); e[ti > 0] = 0; e = e if emod is None else emod(p, e, cov); cell = ix//n; sub = ix % n; key = np.ravel_multi_index(cell.T, D); ck, inv = np.unique(key, return_inverse=True); vol = np.bincount(inv, cov); good = vol > .004*n**3; m_ = np.cumsum(good)-1; ck = ck[good]; keep = good[inv]; inv = m_[inv[keep]]; sb = np.ravel_multi_index(sub[keep].T, (n,)*3); nc = len(ck); o = [np.zeros((nc, n**3), t) for t in (np.float32, np.float32, bool, np.int8)]
+            for a, v in zip(o, (e[keep], cov[keep], skin[keep] > .5, ti[keep]*(cov[keep] > .3))): a[inv, sb] = v
+            O.append([ck]+o)
+        g.ck, g.Ee, g.cov, g.skin, g.tb = [np.concatenate([o.pop(0) for o in O]) for _ in range(5)]; nc = len(g.ck); g.cell = np.stack(np.unravel_index(g.ck, D), 1); g.tubes = tubes; g.E = E
         r3 = D*2+1; nid = ((g.cell[:, None]*2)+(ND[None]+1)).astype(np.int64); k = np.ravel_multi_index(nid.reshape(-1, 3).T, r3); u, i = np.unique(k, return_inverse=True); g.con = i.reshape(nc, 20); g.nn = len(u); g.X = np.stack(np.unravel_index(u, r3), 1)*h/2+lo; c1 = (np.arange(n)+.5)/n*2-1; g.sub = np.array([(a, b, c) for a in c1 for b in c1 for c in c1]); g.cx = lo+(g.cell+.5)*h; g.look = {int(q): i for i, q in enumerate(g.ck)}
         g.mass = float(g.cov.sum()*d**3); g.extra = []; print(f'칸 {name}: h {h}, 칸 {nc}, 마디 {g.nn}, 부피 {g.mass:.0f} (도형 {trimesh.Trimesh(V, F, process=False).volume:.0f}), {time.time()-t0:.0f}s', flush=True)
     def pts(g, i=slice(None)): return g.cx[i][:, None]+g.sub[None]*g.h/2
@@ -84,6 +90,7 @@ class Grid:
         g.S = C.Solver(A); print(f'  분해 {3*g.nn} 자유도, {time.time()-t0:.0f}s, 남은 RAM {C.psutil.virtual_memory().available/2**30:.0f} GB', flush=True); return g
     def fpoint(g, p, f):      # 점 힘 (m, 3) -> 마디 힘
         if getattr(g, 'rec', None) is not None: a_ = np.atleast_2d(p); g.rec.append((a_, np.broadcast_to(np.atleast_2d(f), a_.shape).copy()))      # 부분 확대에서 같은 힘을 다시 넣으려고 적어 둠
+        if GPU: import fea_gpu; return fea_gpu.fpoint(g, np.atleast_2d(p), np.atleast_2d(f))
         i, s = g.locate(np.atleast_2d(p)); N = shp(s)[0]; F = np.zeros((g.nn, 3)); np.add.at(F, g.con[i], N[..., None]*np.atleast_2d(f)[:, None]); return F
     def patch(g, mask, F, Mo, o):      # 겉면 점 무리에 합힘 F, 점 o 둘레 합모멘트 Mo 를 고르게
         p, w = g.P[mask], g.W[mask]; assert len(p) > 5, '점 없음'; r = p-np.asarray(o, float); H = np.zeros((len(p), 3, 6)); H[:, 0, 0] = H[:, 1, 1] = H[:, 2, 2] = 1; H[:, 0, 4] = r[:, 2]; H[:, 0, 5] = -r[:, 1]; H[:, 1, 3] = -r[:, 2]; H[:, 1, 5] = r[:, 0]; H[:, 2, 3] = r[:, 1]; H[:, 2, 4] = -r[:, 0]
@@ -105,7 +112,7 @@ class Grid:
         else: raise AssertionError(('tubefit 안 풀림', R, b))
         f = u*(p*w)[:, None]; Fo = f.sum(0); Mg = np.cross(d[k]+A[k][:, None]*e, f).sum(0); assert np.linalg.norm(Fo-(F-e*(F@e))) < 1e-3*np.linalg.norm(F)+1e-6 and np.linalg.norm((Mg-Mo)-e*((Mg-Mo)@e)) < 1e-3*(np.linalg.norm(Mo)+np.linalg.norm(F)*L)+1e-3, (Fo, F, Mg, Mo); g.pmax = float(p.max()); return g.fpoint(g.P[k], f), Fo
     def body(g, rho, acc):      # 자기 무게 (kg/mm3 x 덮음) x 가속도 (N/kg)
-        N = shp(g.sub)[0]; w = np.bincount(g.con.ravel(), (g.cov@N*rho*g.d**3).ravel(), minlength=g.nn); return w[:, None]*np.asarray(acc, float)[None]
+        N = shp(g.sub)[0]; w = np.bincount(g.con.ravel(), (np.concatenate([g.cov[a:a+4096]@N for a in range(0, len(g.cov), 4096)])*rho*g.d**3).ravel(), minlength=g.nn); return w[:, None]*np.asarray(acc, float)[None]
     def solve(g, F):
         F = (np.asarray(F).reshape(-1, 3*g.nn) if np.ndim(F) != 2 or np.shape(F)[1] == 3 else F).reshape(-1, 3*g.nn); L = getattr(g, 'mate', None)
         if L is None: return g.S(F.T).T.reshape(-1, g.nn, 3)
