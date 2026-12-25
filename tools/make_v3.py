@@ -24,6 +24,8 @@ HUB = dict(xa=207.0, xb=239.0, eng=76.0,      # 앞붐 뒤 끝 / 뒤붐 앞 끝 
            roof=14.5, cav=10.75, tent=(1.0, 10.75), fil=3.5, rel=2.5, stop=5.0,    # 관 구멍 45도 지붕을 자르는 y / 선 방 반폭 (관 벽이 턱에 닿음) / 조임 틈이 턱 앞에서 멈추는 거리. tent = 선 내려가는 구멍의 45도 천장 시작 y, 꼭대기 y / fil = 선 방 모서리 반지름 / rel = 조임 틈 끝 둥근 구멍 반지름 (12-19 검사 반영)
            key=(7.0, 3.1, 2.5),                  # 관 고리의 쐐기 홈 (입구 밑면): 깊이 x, 입구 반폭, 안쪽 반폭 -> 관을 빼도 같은 각도·깊이로 돌아옴
            rail=(2.0, 8.5),                      # 12-25 관 아래 벽 보강: 더하는 두께, 반폭 (강도 검사 2차: 칸 1.5 에서 층 사이 1.42 → 3 넘음). 출력 바닥 쪽 모서리는 45도
+           lip=(13.0, 3.5),                      # 12-26 관 입구 바닥 덧살: 길이 x (ESC 받침 턱까지), 두께
+           slot=(2.0, 3.8),                      # 타이 구멍 높이 (받침 턱 바닥에서). 예전 3.0~5.2 는 관 밑 벽을 4.2 로 얇게 만듦 (1 mm 칸 1.56)
            pad=22.0, tie=(18.0, 6.0), esc=(167.0, 281.0), escY=-4.0)         # ESC 받침 턱 바닥 / 타이 자리 +-x, 턱 끝 y / ESC 가운데 x, y
 TW0 = dict(a=(836.9, 46.1), b=(870.8, 77.6), d=9.0, w=5.0, win=(861.0, 870.5, -4.3, 4.3, 70.0, 78.0), slot=(864.5, 869.0, -4.3, 4.3, 98.0, 105.5))      # 꼬리 선 길 (18 음수의 Ø9 길과 같은 축)
 TW_SV = 844.45      # 예전 꼬리에서 엘리베이터 서보 앞 끝 x
@@ -210,6 +212,8 @@ def design(p, src=None):
                 *[m3.Manifold.hull_points([(x, Y+y, BZ+v*z) for y, z, g in ((R-3, 10.9, 15), (R+2, 10.7, 3)) for v in (-1, 1) for x in (max(x0, s-H['boss']-1-g), min(x1, s+H['boss']+1+g))]) for s in hub_screws()])      # 귀 뿌리: 앞뒤 안쪽 모서리를 45도쯤 살로 메움. 둘째 (12-26) = 45도 살의 끝을 1:2.4 로 완만하게 (1 mm 칸 전단 포함 1.40, 문턱 1.7)
     cm = prism_x([(-H['yin'], 0), (-H['yin'], -R+4), (-H['yin']+4, -R), (H['yin']-4, -R), (H['yin'], -R+4), (H['yin'], 0)], xa-8, xb+8)      # 선 방 둘레는 모서리를 채움 (얇은 끝이 안 생기게)
     rt, rh = H['rail']; barrel = add(barrel, *[prism_x([(-rh-rt, -R+rt), (-rh+rt, -R-rt), (rh, -R-rt), (rh, -R+rt)], a, b) for a, b in ((x0, xa), (xb, x1))])
+    rk = H['lip'][1]; barrel = add(barrel, *[prism_x([(-rh-rt, -R+rt), (-rh+rk-rt, -R-rk), (rh, -R-rk), (rh, -R+rt)], a, b) for a, b in ((x0, x0+H['lip'][0]), (x1-H['lip'][0], x1))],      # 12-26 입구: 쐐기 홈 밑에 바닥을 둠 (예전은 밑으로 뚫려 홈 끝에서 바닥이 y 로 벌어짐: 1 mm 칸 1.50)
+                 *[prism_x([(rh-2, -R), (rh, -R-rt), (14.5, -8.5), (rh-2, -R+5)], max(x0, s-H['boss']-7), min(x1, s+H['boss']+7)) for s in hub_screws()])      # 12-26 덧살 옆 턱 (y 361) 과 귀 밑면 사이 오목 모서리를 비스듬히 메움 (1 mm 칸 1.51)
     barrel = (barrel+ears+cm) - box(x0-1, x1+1, Y-60, Y+60, ztop, ztop+60)
     body = add(barrel, box(x0, x1, yin, Y+hw, BZ+2, ztop), prism_y(head(0, BZ+2), yin, Y+hw))
     for xe in H['esc']:
@@ -224,9 +228,9 @@ def design(p, src=None):
     for xs in hub_screws():
         ys_ = Y+H['sy']; cut += [cyl((xs, ys_, BZ-40), (xs, ys_, BZ), D_CLR), cyl((xs, ys_, BZ-1), (xs, ys_, BZ+H['ins']+.1), D_CLR), cyl((xs, ys_, BZ+H['ins']), (xs, ys_, BZ+40), D_INS), cyl((xs, ys_, BZ-40), (xs, ys_, BZ-H['seat']), 7.0)]
     for xe in H['esc']:
-        for s in (-1, 1): xt = xe+s*H['tie'][0]; cut.append(box(xt-2.7, xt+2.7, Y-60, Y+60, BZ-H['pad']+3, BZ-H['pad']+5.2))
-    kd, k0, k1 = H['key']; wedge = lambda x, s, g: m3.Manifold.hull_points([(x+s*q, Y+v*(w_-g), z) for q, w_ in ((-1-g, k0+(k0-k1)/kd), (kd-g, k1)) for v in (-1, 1) for z in (BZ-R-3, BZ-rb+.5)])
-    cut += [wedge(x0, 1, 0), wedge(x1, -1, 0)]+[cyl((x_, Y, BZ-R-3), (x_, Y, BZ-rb+.5), 2*k1) for x_ in (x0+kd, x1-kd)]      # 12-26 홈 안쪽 끝은 반원 (네모 모서리에서 층이 벌어짐: 1 mm 칸 1.47). 쐐기가 닿는 옆면은 그대로
+        for s in (-1, 1): xt = xe+s*H['tie'][0]; cut.append(box(xt-2.7, xt+2.7, Y-60, Y+60, BZ-H['pad']+H['slot'][0], BZ-H['pad']+H['slot'][1]))
+    kd, k0, k1 = H['key']; wedge = lambda x, s, g, zb=3.: m3.Manifold.hull_points([(x+s*q, Y+v*(w_-g), z) for q, w_ in ((-1-g, k0+(k0-k1)/kd), (kd-g, k1)) for v in (-1, 1) for z in (BZ-R-zb, BZ-rb+.5)])
+    cut += [wedge(x0, 1, 0, .4), wedge(x1, -1, 0, .4)]+[cyl((x_, Y, BZ-R-.4), (x_, Y, BZ-rb+.5), 2*k1) for x_ in (x0+kd, x1-kd)]      # 12-26 홈 안쪽 끝은 반원 (네모 모서리에서 층이 벌어짐: 1 mm 칸 1.47). 쐐기가 닿는 옆면은 그대로
     d['block'] = body-add(*cut)
     # 관 고리 (관에 접착, 카본에 구멍 없음): 허브 입구에서 0.4 떨어져 쐐기가 먼저 물림. 위는 날개 밑을 지나가게 트임
     def collar(xm, s, name):
