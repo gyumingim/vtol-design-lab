@@ -182,12 +182,12 @@ def at(g, u, p):
         i, s = g.locate(p[a:a+100000]); d = dshp(T(s))*2/g.h; q = U[T(g.con[i].astype(np.int64))].to(F8); q = q-q[:, :1]; G = torch.einsum('mni,mnj->mij', d, q)      # G[i, j] = d u_j / d x_i
         e = torch.stack([G[:, 0, 0], G[:, 1, 1], G[:, 2, 2], G[:, 1, 2]+G[:, 2, 1], G[:, 0, 2]+G[:, 2, 0], G[:, 0, 1]+G[:, 1, 0]], 1); o[a:a+100000] = (e@C0.T).to(F4).cpu().numpy()
     return o
-class Near:      # 가장 가까운 점 찾기 (cKDTree.query 의 GPU 판): r 상자마다 점을 모아 두고 둘레 27 상자를 모두 견줌. 한도 r 안에서만 정확
-    def __init__(s, P, r): s.r = r; P = P if torch.is_tensor(P) else T(P, F8); s.lo = P.min(0).values-r*1.01; c = torch.floor((P-s.lo)/r).long(); s.D = c.max(0).values+2; k = (c[:, 0]*s.D[1]+c[:, 1])*s.D[2]+c[:, 2]; k, s.o = torch.sort(k); M = int(s.D.prod()); s.st = torch.zeros(M+1, dtype=torch.long, device=DEV); s.st[1:] = torch.cumsum(torch.bincount(k, minlength=M), 0); s.Q = P[s.o]; a = torch.arange(-1, 2, device=DEV); s.O = torch.stack(torch.meshgrid(a, a, a, indexing='ij'), -1).view(-1, 3)
+class Near:      # 가장 가까운 점 찾기 (cKDTree.query 의 GPU 판): r 상자마다 점을 모아 두고 (점이 든 상자만) 둘레 27 상자를 모두 견줌. 한도 r 안에서만 정확
+    def __init__(s, P, r): s.r = r; P = P if torch.is_tensor(P) else T(P, F8); s.lo = P.min(0).values-r*1.01; c = torch.floor((P-s.lo)/r).long(); s.D = c.max(0).values+2; k = (c[:, 0]*s.D[1]+c[:, 1])*s.D[2]+c[:, 2]; k, s.o = torch.sort(k); s.k, s.n = torch.unique_consecutive(k, return_counts=True); s.st = torch.cumsum(s.n, 0)-s.n; s.Q = P[s.o]; a = torch.arange(-1, 2, device=DEV); s.O = torch.stack(torch.meshgrid(a, a, a, indexing='ij'), -1).view(-1, 3)
     def __call__(s, q, k=1, top=5000000):      # q (m, 3) -> 거리 (m, k) (없으면 inf), 점 번호
         d_, i_ = [], []
         for a in range(0, len(q), 400000):
-            X = q[a:a+400000]; c = torch.floor((X-s.lo)/s.r).long()[:, None]+s.O; ok = ((c >= 0) & (c < s.D)).all(-1); c = torch.where(ok, (c[..., 0]*s.D[1]+c[..., 1])*s.D[2]+c[..., 2], 0); B = s.st[c]; N = torch.where(ok, s.st[c+1]-B, 0); cs = torch.cumsum(N.sum(1), 0); del c, ok; e = 0; n_ = len(X)
+            X = q[a:a+400000]; c = torch.floor((X-s.lo)/s.r).long()[:, None]+s.O; ok = ((c >= 0) & (c < s.D)).all(-1); c = torch.where(ok, (c[..., 0]*s.D[1]+c[..., 1])*s.D[2]+c[..., 2], 0); j = torch.searchsorted(s.k, c).clamp_max(len(s.k)-1); ok &= s.k[j] == c; B = s.st[j]; N = torch.where(ok, s.n[j], 0); del j; cs = torch.cumsum(N.sum(1), 0); del c, ok; e = 0; n_ = len(X)
             while e < n_:      # 견줄 쌍이 top 개 넘지 않게 나눔
                 f = max(e+1, int(torch.searchsorted(cs, (cs[e-1] if e else 0)+top, right=True))); x = X[e:f]; n = N[e:f].reshape(-1); m = len(x); w = torch.repeat_interleave(n); j = B[e:f].reshape(-1)[w]+torch.arange(len(w), device=DEV)-(torch.cumsum(n, 0)-n)[w]; w //= 27; e = f
                 d = (x[w]-s.Q[j]).pow(2).sum(1); D = torch.full((m, k), float('inf'), dtype=F8, device=DEV); I = torch.zeros((m, k), dtype=torch.long, device=DEV); ar = torch.arange(len(w), device=DEV)
