@@ -93,3 +93,14 @@
 - 날개 뿌리 클램프 = 핀 끝 압축 스프링 60 N/mm, 처음 힘 100 N (`root_contact.KJ, P0`). 힘·벌어짐 `tools/root_clamp.py`, 떨림 `tools/root_vib.py`.
 - 몸통 이음 접착: 한 점 값이 아니라 `tools/joint_body.py` (임계 거리) 와 `tools/joint_body_czm.py` (응집 영역) 가운데 낮은 쪽, 합격선 2.0.
 - 읽기 기준값 (0.5 mm 칸): `tools/fine_truth.py`. 나사 손 계산: `tools/screw_hand.py`.
+
+## 12-26 새벽: 몸통 Q5 + 긴 다리 (`wip/legs-round`, 아직 합격 아님)
+- **몸통 Q5** = 커밋 7c1d692 의 `make_v3.py` + 환경값 (아직 기본값 아님, 풀이가 끝나면 기본으로 바꿀 것):
+  `VTOL_Q4=1 VTOL_PADS=236:293:40:34:89.5:2.5,370:404:24.3:43.7:75:6 VTOL_RCH=2.2 VTOL_RCR=16 VTOL_RODS= VTOL_WIN=1 VTOL_SCARF=8 VTOL_BOSS=1 VTOL_PADF=.15`
+  geom MD5 549356a57552d08dc52e660641f42e38 (노트북 `vtol_struct\Q5`). 받침 없는 몸통보다 +22.2 g. 1.5 / 0.5 mm 풀이 도는 중, 멈춤 기준 1e-12.
+- **긴 다리** (행정 56, 38 없음, 발 Ø34 가 36 과 한 조각) = `wip/leg-parts-real-fill` 의 `legs2.py`. 이 브랜치에는 아직 안 합침: 받침 07 을 고치는 중. **그 전에는 `PLA_4` 를 만들지 말 것** (`make_3mf.py` 는 이미 38 이 없는 새 다리 기준).
+  합칠 때: `legs2.py` 가져오기 → `placed()` 가 36 을 -UG 로 내려놓는지 확인 → `cg_2m.py 150`, `cg_z_2m.py` 다시 → `check_v3.py` 전체.
+- `check_v3.py` 는 긴 다리와 옛 다리를 `legs2.ROD` 로 가려 둘 다 검사함 (한계값은 그대로).
+- 무게표 (`cg_2m.py`): 폰은 기본으로 안 실음 (`CG_PHONE=1` 이면 실음), Q5 몸통, 날개 이음 띠 30 g (추정). 안 정해진 것은 결과 json 의 `미정`. 긴 다리까지 넣으면 6.97 kg, 무게중심 279.3 (추정). `cg_2m.json` 은 다리를 합칠 때 다시 씀.
+- 볼트 클램프·V 꼬리 블록·날개 1 은 다른 담당이 고치는 중. 날개 1 은 새 뿌리 힘 (x 252~266 에 최대 322 N) 으로 다시 풀어야 함.
+- 출력 폴더의 STL·3mf 는 모두 이 앞의 모양. 뽑아도 되는 것은 재료 시편뿐.

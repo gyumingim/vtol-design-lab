@@ -21,6 +21,8 @@ def old():
     add('피토·대기속도 센서·튜브·선 + 꽂이·덮개', 39, p(150)); add('모터선 연장 앞', 39.4, p(80)); add('모터선 연장 뒤', 34.6, p(345)); add('뿌리 커넥터 JX-9 2쌍 - 예전 XT60·6핀', 6, p(221)); add('커넥터 꽂이 ×4', 9.4, p(221), '3mf 순무게')
     add('출력 날개 1~4 12-20 다시 슬라이스로 늘어난 몫', 45, 264, '3mf 순무게')
     return a, t19
+PHONE = int(__import__('os').environ.get('CG_PHONE', 0))      # 12-25 사용자 결정: 기성 비행 제어기. 폰 (기록용, 받침까지 177 g) 은 기본으로 싣지 않음. 1 = 실음
+TBD = {'다리 받침 07': 'M3x25 로 바꾸는 중 (머리 자리를 안 팜). 지금 값은 고치기 전 32.4 g ×2', 'V 꼬리 가운데 블록 11': '채움을 다시 정하는 중. 지금 값은 고치기 전 73.7 g', '날개 클램프 22 (볼트로 바꿈)': '자리·모양 확정 전. 지금 값은 고치기 전 24.5 g (좌우 합)', '날개 조각 1': '새 뿌리 힘으로 다시 푸는 중. 지금 값은 고치기 전'}      # 12-26 무게가 아직 안 정해진 것 (표에는 고치기 전 무게로 들어 있음)
 def rep(a, pat, **k): C.find(a, pat)[0].update(k)
 def tube(D, d, L): return np.pi/4*(D*D-d*d)*L/1000*1.55
 def new(a, d, W, cfg):
@@ -74,9 +76,9 @@ def new(a, d, W, cfg):
     for n, (m, x, s) in NM.MASS.items(): a.append(dict(n=n, m=m, x=x-N, src=s))
     import legs2 as L2      # 12-24 다리 아치 (레일 없앰), 타공판 채움 50 %
     a = [q for q in a if not q['n'].startswith('출력 다리 레일')]; rep(a, '^출력 타공판', n='출력 타공판 (벽 4·50 %)', m=L2.GR['06']); a = [q for q in a if not re.match('^출력 다리 (앞|뒤)', q['n'])]+[dict(n=n, m=round(g, 1), x=x-N, src='3mf 순무게 + 추정 (legs2.items)') for n, g, x, _ in L2.items()]      # 12-24 밤 카본 ⊓ 틀 + 서스펜션
-    for k, m, x in (('출력 몸통 1 ', 67.5, 75.9), ('출력 몸통 2', 268.9, 262.6), ('출력 몸통 3', 115.3, 456.6), ('출력 몸통 이음고리 1-2', 12.5, 140.8), ('출력 붐 허브', 324.1, None), ('출력 뒤 뚜껑', 45.4, None), ('출력 배터리 끈 다리', 13.6, None)): rep(a, '^'+re.escape(k), m=m, **({} if x is None else dict(x=x)))      # 12-24 밤: 마지막 3mf 순무게와 새 조각 자리 (겉면 무게중심, 코끝 0) 를 바로. 이음 2-3 맞춤 봉 1.2 g 은 몸통 2·3 에 나눠 넣음
+    for k, m, x in (('출력 몸통 1 ', 67.7, 75.7), ('출력 몸통 2', 291.9, 260.8), ('출력 몸통 3', 118.5, 452.3), ('출력 몸통 4', 49.3, 595.7), ('출력 몸통 이음고리 1-2', 12.9, 140.8), ('출력 몸통 이음고리 3-4', 3.2, 530.7), ('출력 붐 허브', 324.1, None), ('출력 뒤 뚜껑', 45.4, None), ('출력 배터리 끈 다리', 13.6, None)): rep(a, '^'+re.escape(k), m=m, **({} if x is None else dict(x=x)))      # 12-24 밤: 마지막 3mf 순무게와 새 조각 자리 (겉면 무게중심, 코끝 0) 를 바로. 이음 2-3 맞춤 봉 1.2 g 은 몸통 2·3 에 나눠 넣음. 12-26: Q5 몸통 (커밋 7c1d692, 잠정) 슬라이스 순무게
     T = dict(M.TRIM, x=cfg.get('batx', M.TRIM['x'])); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} (157×44×43)", m=T['g'], x=T['x']+T['L']/2-N, src='판매처 값 710 g (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
-    rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
+    rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); a = [q for q in a if PHONE or not q['n'].startswith('폰 ')]; a.append(dict(n='날개 이음 PLA 띠 (바깥 날개 이음 보강)', m=30.0, x=291., src='추정')); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
     return a
 def W_BUSH(a):      # 부싱 순무게: 다시 슬라이스한 값 (weights_2m raw)
     return json.loads((C.ROOT/'results_2m/weights_2m.json').read_text(encoding='utf8'))['raw']['21_스파부싱_PETG_같은것2개_x0.75']*2      # raw = 한 개 값
@@ -95,6 +97,7 @@ if __name__ == '__main__':
     for g in (0, 40, 80, 100, 120, 140, 150, 160, 200, 240): R[f'붐앞끝_{g}g'] = report(f'2000, 붐 앞 끝 무게추 {g} g', new(a, d, W, dict(base, nose=g, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA)
     for g in (60, 120): R[f'코_{g}g'] = report(f'2000, 코 무게추 {g} g', new(a, d, W, dict(base, nose=g)), NPA)
     R['chosen'] = dict(R[f'붐앞끝_{PICK}g'], 무게추g=PICK, 무게추x=-150); R['items'] = new(a, d, W, dict(base, nose=PICK, noseX=-150, noseN='붐 앞 끝 무게추 ×2'))
+    R['미정'] = TBD; R['폰'] = bool(PHONE)
     for n_, x_ in (('맨앞', M.TRIM['xmin']), ('맨뒤', M.TRIM['xmax'])): R['배터리_'+n_] = dict(report(f'배터리 {n_} (x0 {x_})', new(a, d, W, dict(base, batx=x_, nose=PICK, noseX=-150, noseN='붐 앞 끝 무게추 ×2')), NPA), 배터리앞끝x=x_)
     q1, q2 = R['배터리_맨앞'], R['배터리_맨뒤']; R['배터리조절'] = dict(이동mm=M.TRIM['xmax']-M.TRIM['xmin'], CG범위=[q1['CG'], q2['CG']], mm당CG=round(M.TRIM['g']/q1['무게g'], 4)); print(R['배터리조절'])
     for k in R:
