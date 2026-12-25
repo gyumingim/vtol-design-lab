@@ -23,8 +23,11 @@ def flex(g, PT):      # 자리마다 1 N 을 넣고 그 단면 (x ±6 mm) 에 �
     if fc.exists(): A = np.load(fc); print('  옆벽 무름: 저장된 값', fc.name, A.diagonal().round(5).tolist()); return A
     nb = 30 if __import__('fea_grid').GPU else 6; A = np.vstack([g.solve(T[a:a+nb].reshape(-1, g.nn, 3)).reshape(-1, 3*g.nn)@T.T for a in range(0, len(PT), nb)])      # GPU 는 한 번에 (시간이 거의 같음)
     asy = np.abs(A-A.T).max()/np.abs(A).max(); A = (A+A.T)/2; w = np.linalg.eigvalsh(A); assert asy < 1e-3 and w[0] > 0, (asy, w[0]); print('  옆벽 무름 mm/N 대각', A.diagonal().round(5).tolist()); np.save(fc, A); return A
-def beam():
-    f, _ = FG.model(); X = [np.array(x) for x in f.X]; f.X = X; w0, f1 = f.key[('w', 0)], f.key[('f', 266)]; pn = {f.key[('pin', s)] for s in (1, -1)}; f.sp = [(a, b, np.array([k[0], 1., k[2], *k[3:]]) if b == w0 else k*[1, 0, 1, 1, 1, 1] if b in pn and a == f1 else k) for a, b, k in f.sp]; f.build(); return f
+SLIP = __import__('os').environ.get('FEA_SPAR') == 'slip'      # 12-25: 스파가 날개 속에서 미끄러짐 (설명서는 날개에도 몸통에도 안 붙임). 뼈대 모델은 스파와 껍질이 마디를 같이 써서 스파가 양 날개를 묶음 → 가운데 토막의 당김 단단함을 없애 묶음을 풂 (굽힘은 그대로). 두 끝을 모두 봄
+def beam(slip=None):
+    f, _ = FG.model(); slip = SLIP if slip is None else slip
+    if slip: f.el = [(a, b, dict(q, A=2e-4) if nm.startswith('안쪽 스파') and max(abs(f.X[a][1]), abs(f.X[b][1])) < 46 else q, m, nm) for a, b, q, m, nm in f.el]
+    X = [np.array(x) for x in f.X]; f.X = X; w0, f1 = f.key[('w', 0)], f.key[('f', 266)]; pn = {f.key[('pin', s)] for s in (1, -1)}; f.sp = [(a, b, np.array([k[0], 1., k[2], *k[3:]]) if b == w0 else k*[1, 0, 1, 1, 1, 1] if b in pn and a == f1 else k) for a, b, k in f.sp]; f.build(); return f
 def forces(D, k, SN=None):      # 경우 k 의 바깥 힘 + 관성힘 [(마디, 자리, F, M)]
     c = D['cases'][k]; inv = {v: q for q, v in D['key'].items()}; a0 = c['fn'] if 'fn' in c else lambda r: -(c['a']+np.cross(c['al'], np.asarray(r)-c['c'])); L = [(inv[n], r, F, m) for n, r, F, m in c['L']]
     for q, r, m in list(D['masses'])+list(c['extra']): L.append((q, np.array(r, float), m*a0(r), (0, 0, 0)))
@@ -52,4 +55,4 @@ def solve(f, PT, A, L, kj=KJ, p0=P0, gap=0., rel=REL, xr=XMAX):
     nc = len(PT); R, H, u = _part(f, PT, L); B = -(H@u[:, :nc]); d0 = H@u[:, nc]; cl = np.array([p[0] == '클램프' for p in PT])
     M = (B+B.T)/2+A+np.diag(cl/kj); r = d0+np.where(cl, p0/kj, -gap-rel*np.array([p[0] != '클램프' and p[4][0] > xr for p in PT])); w = np.linalg.eigvalsh(M); assert w[0] > 0, w[0]; Lc = np.linalg.cholesky(M); N, _ = nnls(Lc.T, np.linalg.solve(Lc, r), maxiter=1000)
     solve.gap = M@N-r; assert solve.gap.min() > -1e-3, solve.gap.min()      # 자리마다 남은 틈 mm (0 = 닿음, 비운 자리는 처음 틈 포함)
-    U = u[:, nc]+u[:, :nc]@N; re = (f.K@U-R[:, nc]-R[:, :nc]@N); return f.links(U), N, float(np.abs(re[6*f.key[('w', 0)]:][:3]).max())
+    U = solve.U = u[:, nc]+u[:, :nc]@N; re = (f.K@U-R[:, nc]-R[:, :nc]@N); return f.links(U), N, float(np.abs(re[6*f.key[('w', 0)]:][:3]).max())
