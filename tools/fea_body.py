@@ -216,7 +216,7 @@ if __name__ == '__main__':
         if not setup[0]: g.solve_setup(); setup[0] = True
     AL_ = ck.get('무름')
     if AL_ is None: ready(); AL_ = RC.flex(g, PT); ck.put(AL_, '무름')
-    bm = RC.beam()
+    bm = bm_a = RC.beam()
     VV = {k: {} for k in names}
     if '--바꿔보기' in sys.argv:      # 정적·참고 경우를 비움이 0.2 만 될 때 / 클램프가 단단할 때로도
         for t_, q_ in ((' [뒤 비움 0.2]', dict(rel=.2)), (' [클램프 3000]', dict(kj=3000.))):
@@ -229,8 +229,14 @@ if __name__ == '__main__':
             for k in b0: t_ = f' [비움 {xr_:.0f} {rl_}'+(f' 클램프 {kj_:.0f}' if kj_ != RC.KJ else '')+']'; D['cases'][k+t_] = dict(D['cases'][k]); VV[k+t_] = dict(xr=xr_, rel=rl_, kj=kj_); k in LAND and LAND.__setitem__(k+t_, LAND[k]); k in SNAP and SNAP.__setitem__(k+t_, SNAP[k])
         names = list(VV)
     if os.environ.get('FEA_CASES'): names = [k for k in names if any(k.endswith(q_) for q_ in os.environ['FEA_CASES'].split('|'))]; print('고른 경우', names)      # 비움 짝까지 만든 뒤 끝 글자로 고름
+    for q_ in [float(a.split('=')[1]) for a in sys.argv if a.startswith('--곱=')]:      # 네 발 착지를 g 를 바꿔서도 (닿음이 밀기만이라 답을 곱하지 않고 하중을 곱해 다시 품). 예: --곱=9.3 → ' [9.3 g]'
+        for k in [k for k in names if k in C.LAND and '네 발' in k and k not in SNAP]:
+            t_ = k+f' [{q_:g} g]'; w_ = q_/LAND[k][0]; c_ = D['cases'][k]; D['cases'][t_] = dict(c_, a=c_['a']*w_, al=c_['al']*w_, L=[(n_, r_, np.asarray(f_)*w_, np.asarray(m_)*w_) for n_, r_, f_, m_ in c_['L']], link={a_: tuple(np.asarray(v_)*w_ for v_ in b_) for a_, b_ in c_['link'].items()}); LAND[t_] = (q_, *LAND[k][1:]); VV[t_] = dict(VV[k]); names.append(t_)
+    if '--두끝' in sys.argv:      # 스파가 날개에 붙음 (이름 그대로) / 속에서 미끄러짐 (' [미끄러짐]') 둘 다
+        bm_s = RC.beam(True)
+        for k in list(names): t_ = k+' [미끄러짐]'; D['cases'][t_] = dict(D['cases'][k]); VV[t_] = dict(VV[k]); names.append(t_); k in LAND and LAND.__setitem__(t_, LAND[k]); k in SNAP and SNAP.__setitem__(t_, SNAP[k])
     for k in names:
-        L_ = RC.forces(D, k, SNAP.get(k)); lk, N_, re_ = RC.solve(bm, PT, AL_, L_, **VV[k]); c_ = D['cases'][k]; c_['link'] = {**c_['link'], **lk}; c_['side'] = N_; f_ = lambda **q_: (lambda n_: (lambda h_: [round(n_[h_-1]), round(n_[-1]), round(n_[:h_-1].sum()), round(n_[h_:-1].sum())])(len(n_)//2))(RC.solve(bm, PT, AL_, L_, **{**VV[k], **q_})[1])
+        L_ = RC.forces(D, k, SNAP.get(k)); bm = bm_s if '[미끄러짐]' in k else bm_a; lk, N_, re_ = RC.solve(bm, PT, AL_, L_, **VV[k]); c_ = D['cases'][k]; c_['link'] = {**c_['link'], **lk}; c_['side'] = N_; f_ = lambda **q_: (lambda n_: (lambda h_: [round(n_[h_-1]), round(n_[-1]), round(n_[:h_-1].sum()), round(n_[h_:-1].sum())])(len(n_)//2))(RC.solve(bm, PT, AL_, L_, **{**VV[k], **q_})[1])
         print('옆힘', k, '반력', round(re_, 2), '[클램프 +, -, 뿌리판 +, -]', f_(), '클램프 단단함 300/3000', f_(kj=300.), f_(kj=3000.), '틈 0.2', f_(gap=.2))
     for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec]), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     sg_ = lambda k: (k, hash_(FF[names.index(k)])); hash_ = lambda f: __import__('hashlib').sha256(np.round(f, 4).tobytes()).hexdigest()[:16]; got = {k: ck.get('변위', *sg_(k)) for k in names}; todo = [k for k in names if got[k] is None]; print('이어 하기: 끝난 경우', len(names)-len(todo), '남은', len(todo))
