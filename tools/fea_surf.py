@@ -29,18 +29,25 @@ def at(g, u, p):      # 점의 응력 (m, 6), 살이 꽉 찬 PLA 로
     o = np.empty((len(p), 6), np.float32)
     for a in range(0, len(p), 40000): i, s = place(g, p[a:a+40000]); o[a:a+40000] = np.einsum('sai,si->sa', Q._B(Q.shp(s)[1]*2/g.h), u[g.con[i]].reshape(len(i), 60), optimize=True)@C.C0.T*g.E
     return o
-def mat(g, p):      # 점이 든 잔 칸이 벽 (강성이 PLA 의 반 넘음) 인가. 읽기용 격자 (Light) 는 모름 → 모두 참
-    if not hasattr(g, 'Ee'): return np.ones(len(p))
-    i, s = g.locate(p); q = np.clip(((s+1)/2*g.n).astype(int), 0, g.n-1); return (g.Ee[i, np.ravel_multi_index(q.T, (g.n,)*3)] > .5*g.E).astype(float)
-def solidto(g, cap=2.4):      # 겉면 점에서 안쪽으로 꽉 찬 재료가 이어지는 두께 (cap 넘으면 6). 껍질 줄 수가 아니라 실제 칸 재료로: 모서리처럼 옆 벽이 받치는 곳은 얇은 껍질이 아님
+def mat(g, p):      # 점이 든 잔 칸이 벽 (강성이 PLA 의 반 넘음) 인가. 칸이 아예 없는 곳 (부품 밖) 은 거짓. 읽기용 격자 (Light) 는 칸이 있는지만 봄
+    i, s = g.locate(p); far = np.abs(p-g.cx[i]).max(1) > g.h/2*1.001
+    if not hasattr(g, 'Ee'): return (~far).astype(float)
+    q = np.clip(((s+1)/2*g.n).astype(int), 0, g.n-1); return (g.Ee[i, np.ravel_multi_index(q.T, (g.n,)*3)] > .5*g.E).astype(float)*~far
+def solidto(g, cap=6.):      # 겉면 점에서 안쪽으로 꽉 찬 재료가 이어지는 두께 (cap = 6 까지. 12-25 독립 검사: 2.4 에서 멈추고 6 으로 두어 두꺼운 살의 깊은 점이 부품 밖에서 읽혔음 = 가짜 큰 값). 껍질 줄 수가 아니라 실제 칸 재료로: 모서리처럼 옆 벽이 받치는 곳은 얇은 껍질이 아님
     if getattr(g, 'tm_', None) is None:
         t = np.full(len(g.P), 6.); live = np.arange(len(g.P))
         for d in np.arange(g.d/2, cap, g.d/2):
             m = mat(g, g.P[live]-g.N[live]*d) > 0; t[live[~m]] = d if d > g.d*1.1 else 0; live = live[m]
         g.tm_ = np.where(t > 0, t, np.minimum(g.tw, 6.))
     return g.tm_
+def reach(g, cap=6.):      # 읽기용 격자 (Light): 안쪽으로 칸이 이어지는 깊이
+    if getattr(g, 're_', None) is None:
+        t = np.full(len(g.P), cap); live = np.arange(len(g.P))
+        for d in np.arange(.25, cap+.01, .25): m = mat(g, g.P[live]-g.N[live]*d) > 0; t[live[~m]] = max(d-.25, .2); live = live[m]
+        g.re_ = t
+    return g.re_
 def field(g, u, sel=None, fix=True):      # -> 점 번호, 응력 (점, 깊이 3 = 겉, 가운데, 안쪽 면, 6)
-    k = (np.arange(len(g.P)) if len(g.P) < 6e5 else np.where(np.random.default_rng(1).random(len(g.P)) < np.clip(6*g.W, .02, 1))[0]) if sel is None else np.where(sel)[0]; T = thick(g)[k]; tw = g.tw[k]; t = np.minimum(T, solidto(g)[k]) if hasattr(g, 'Ee') else np.where(T < 2*tw, T, np.minimum(tw, 6.)); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
+    k = (np.arange(len(g.P)) if len(g.P) < 6e5 else np.where(np.random.default_rng(1).random(len(g.P)) < np.clip(6*g.W, .02, 1))[0]) if sel is None else np.where(sel)[0]; T = thick(g)[k]; tw = g.tw[k]; t = np.minimum(T, solidto(g)[k]) if hasattr(g, 'Ee') else np.where(T < 2*tw, T, np.minimum(np.minimum(tw, 6.), reach(g)[k])); t = np.maximum(t, .2); e = np.minimum(.02, t*.05)
     if hasattr(g, 'Ee'):      # 벽 재료가 없는 점 (칼날처럼 얇은 모서리, 잔 칸이 못 담은 얇은 벽) 은 못 읽음 → 빼고 넓이를 남김 (12-25 점검: 재는 점이 0개인 벽을 놓치지 않게). read_check 가 봄
         q = np.max([mat(g, g.P[k]-g.N[k]*(np.minimum(t, 1.)*z)[:, None]) for z in (.15, .35, .5, .65, .85)], 0) > 0; g.unread = k[~q]; k, T, tw, t, e = k[q], T[q], tw[q], t[q], e[q]
     ZF = np.array([.1, .3, .5, .7, .9]); thin = t <= 2; S = np.empty((len(k), 3, 6), np.float32)
