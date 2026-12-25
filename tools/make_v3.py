@@ -304,7 +304,7 @@ SCARF = float(__import__('os').environ.get('VTOL_SCARF', 0))      # 12-25: 이�
 def scarf(p, dw, hy=36.9, tip=None):
     """고리 양 끝에서 SCARF 만큼, 속으로 들어가는 비탈보다 더 안쪽 덩어리 (테두리에서 뺄 자리 / dw = 틈 만큼 안쪽 = 고리 혀)."""
     c1 = BCUT[1]; x0, x1 = c1-RING12['a'], c1+RING12['b']; L = SCARF; o = []
-    w = lambda x: (lambda t: 3.03+dw+(2.47/L*t if t < L else 2.47+1.43*(t-L)))(max(0.0, x0-x, x-x1))
+    w = lambda x: (lambda t: 3.03+dw+(2.9/L*t if t < L else 2.9+1.43*(t-L)))(max(0.0, x0-x, x-x1))
     for a, b in ((x0-(tip or L+6), x0+.3), (x1-.3, x1+(tip or L+6))): o.append(loft(p, w, a, b, (c1, 1)) ^ box(a, b, -hy, hy, 60, 130))
     return add(*o).simplify(.02)
 def lid_shapes():
@@ -510,7 +510,7 @@ def fuselage(p, src):
     P = [body ^ box(BCUT[i], BCUT[i+1], -100, 100, -50, 150) for i in range(4)]
     P[1] = P[1]+lip
     col1 = collar(p, c1, RING12['a'], RING12['b'], 1, RING12['t'])-LC      # 바닥까지 한 바퀴 (끈 다리는 고리 위에 붙음)
-    if SCARF: col1 = (loft(p, lambda x: 3.15+.02*(x > c1), c1-RING12['a'], c1+RING12['b'], (c1, 1))+scarf(p, .15, 36.2, .64*SCARF))-loft(p, 3.15+RING12['t'], c1-40, c1+40, (c1, 1))-LC      # 속은 한 번에 비움 (겹친 면이 안 생기게)
+    if SCARF: col1 = (loft(p, lambda x: 3.15+.02*(x > c1), c1-RING12['a'], c1+RING12['b'], (c1, 1))+scarf(p, .15, 36.2, .56*SCARF))-loft(p, 3.15+RING12['t'], c1-40, c1+40, (c1, 1))-LC      # 속은 한 번에 비움 (겹친 면이 안 생기게)
     col2 = collar(p, c3, 4, 8, -1)-cyl((c3-10, 0, tz), (c3+9, 0, tz), 28.6)-tail      # 12-25: 꼬리관 통 자리를 고리 끝까지 비움 (뒤 4 mm 가 이어져 있어 통에 걸려 안 들어갔음)
     return [clean(m) for m in P], [clean(col1), clean(col2)], plug, seat
 
