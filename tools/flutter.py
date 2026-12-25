@@ -63,7 +63,7 @@ def surf(B, ys, hinge, m, rcg, kcg, ib, y0, y1):      # 조종면: 경첩 뒤 rc
     for y in ys:
         if y0 <= y <= y1: w, t = B.rows(y); b = np.zeros(B.S.n); b[ib] = 1; B.S.m(m/sum((ys >= y0) & (ys <= y1)), w+(hinge+rcg)*t+rcg*b, kcg*(t+b))
 # ------------------------------------------------------------ 기체 값 (cg_2m.json = 슬라이스 순무게 + 구입품, STL 단면에서 잰 넓이·둘레)
-IT = json.loads((ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8'))['items']; NOSE = 63.75
+IT = json.loads(pathlib.Path(__import__('os').environ.get('FLUTTER_CG') or ROOT/'results_2m/cg_2m.json').read_text(encoding='utf8'))['items']; NOSE = 63.75
 XLE, C, XS = 142.8, .204, 182.6      # 날개 앞전, 시위 m, 스파 (페이지 mm)
 BOOM = re.compile('붐|리프트|관절|모터선'); TIP = re.compile('모터 MN501|프롭 P18|모터 받침|무게추'); WING = re.compile('날개 [1-5] |에일러론|날개 바깥 스파|날개 안쪽 스파|알루미늄 봉|날개 속 전원선|조각 맞춤')
 def boom_items():
@@ -91,7 +91,7 @@ def wing(p, spar=(12., 10.), bc='고정', walls=1, freeB=False, yA=(.56, .98), b
     # 무게
     for (a, b, m) in WM: _, _, xc, k = SECA if a >= .56 else SECF; B.dist(a, b, m*(1 if walls == 1 else 1+.75*(walls-1)), xc*C-ea, k*C)
     tube = lambda D, d, L: PI/4*(D*D-d*d)*L*1.55e-3
-    B.dist(.0, .405, tube(20, 18, .405), X(XS/1e3), .007); B.dist(.409, .905, tube(D, d, .496), X(XS/1e3), .004); B.dist(.305, .505, .0424*(d/10)**2, X(XS/1e3), .003, 4); B.dist(.05, .35, .017, X(.21), .01, 4); B.dist(.57, .635, .0236+_R('43_'), X(.2515), .01, 2)      # Al 봉, 전선, 에일러론 서보
+    B.dist(.0, .405, tube(20, 18, .405), X(XS/1e3), .007); B.dist(.409, .905, tube(D, d, .496), X(XS/1e3), .004); B.dist(.305, .505, .0424*(d/10)**2, X(XS/1e3), .003, 4); B.dist(.05, .35, .017, X(.21), .01, 4); B.dist(.57, .635, .0236+_R('43_'), X(.2515), .01, 2); B.dist(.60, .64, .005+2*_R('49_'), X(.1635), .01, 2)      # Al 봉, 전선, 에일러론 서보
     wb, tb = B.rows(.3525); kb = p['붐무게']
     for n, m, x in RIGID: S.m(m*kb, wb+X(x)*tb, .02*tb); 
     S.m(.0939, .25*tb)      # 붐관 길이 870 의 관성
@@ -145,7 +145,7 @@ def tail(p, bc='판만', walls=1, freeB=False, balance=0., tube=(22., 20.), V=No
     else:      # 꼬리관 (반쪽 = 강성의 1/2), 몸통 끝 x 630 → 블록 800, 접착 물림 15 mm 더
         L = .185; EI = p['E카본']*1e9*Ip(*tube)*1e-12; GJ = p['G관']*1e9*2*Ip(*tube)*1e-12; kr = p['몸통굽힘스프링']; F = np.array([[L**3/3/EI+L*L/kr, L*L/2/EI+L/kr], [L*L/2/EI+L/kr, L/EI+1/kr]]); Kt = np.linalg.inv(F)/2
         sgn = -1 if bc == '대칭' else 1; Q = np.diag([1., sgn]); S.K[np.ix_([iz, ith], [iz, ith])] += Q@Kt@Q
-        for m, x, k in ((.0737/2+.005, .876, .035), (.0438/2*.6, .80, .05)): r = e_[iz]+sgn*(x-xr)*e_[ith]; S.m(m, r, k*e_[ith])
+        for m, x, k in ((.0737/2+.005, .876, .035), (.0438/2*.6, .80, .05), (_R('50_'), .745, .06), (_R('51_'), .953, .015)): r = e_[iz]+sgn*(x-xr)*e_[ith]; S.m(m, r, k*e_[ith])
         if bc == '대칭': drop.add(iph)
         else: S.k(.5/(L/GJ+1/p['몸통비틀림스프링']), e_[iph]); S.m(.0737/2, .018*e_[iph])
     keep = [i for i in range(S.n) if i not in drop]; ya = np.linspace(s0, s1, 17); ym = (ya[1:]+ya[:-1])/2; H = np.zeros((16, 3, S.n))
