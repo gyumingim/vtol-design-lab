@@ -1,57 +1,72 @@
-"""슬라이스한 3mf 의 G-code 가 수정 상자 안을 정말 채웠나. python tools/gcode_fill.py <STL 폴더> <3mf 폴더> [작업 이름 일부] -> results_2m/gcode_fill.json
-상자마다: 뿌린 부피 / 상자 안 재료 부피, 그리고 2 mm 칸으로 나눠 '재료가 90 % 넘게 있는데 60 % 도 안 뿌린' 칸의 부피. 꽉 채움 (100 %) 상자에 빈 칸이 1 % 넘거나 0.90 보다 덜 차면 실패 (창·구멍 가장자리 칸 때문에 다 차도 0.92~1.01 로 나옴)."""
-import sys, os, re, json, pathlib, zipfile, datetime, math, numpy as np
-sys.path.insert(0, str(pathlib.Path(__file__).parent))
-def raster(m, x, lo, hi, h):      # x 로 세워 돌린 (z' = x) 덩어리의 단면 (y, z) 에서 칸 가운데가 속에 있나 (줄마다 변을 건널 때 뒤집음)
-    ny, nz = int((hi[1]-lo[1])/h), int((hi[2]-lo[2])/h); T = np.zeros((nz, ny+1), np.int32)
-    for q in m.slice(float(x)).to_polygons():
-        q = np.asarray(q, float); z, y = -q[:, 0], q[:, 1]; z2, y2 = np.roll(z, -1), np.roll(y, -1); u = (np.stack([z, z2])-lo[2])/h-.5+1e-7; r0 = np.ceil(u.min(0)).astype(int); r1 = np.ceil(u.max(0)).astype(int); n = r1-r0; e = np.repeat(np.arange(len(z)), n); r = r0[e]+np.arange(n.sum())-np.repeat(np.cumsum(n)-n, n)
-        t = (r-u[0][e])/(u[1][e]-u[0][e]); yc = y[e]+t*(y2[e]-y[e]); np.add.at(T, (r, np.clip(np.ceil((yc-lo[1])/h-.5).astype(int), 0, ny)), 1)
-    return np.cumsum(T, 1)[:, :ny] % 2 == 1
-
-SKIP = ('Support', 'Brim', 'Skirt', 'Prime tower', 'Wipe', 'Custom'); FA = math.pi*1.75**2/4
-def paths(z, i, ident, n):      # 부품 ident 의 압출을 0.3 mm 토막으로: (x, y, z 가운데, mm3)
-    obj, feat, x, y, zz, lh = ident if n == 1 else None, '', 0., 0., 0., .2; O = []
-    for L in z.read(f'Metadata/plate_{i}.gcode').decode('utf8', 'replace').splitlines():
-        if L.startswith('; start printing object'): obj = int(L.rsplit(':', 1)[1]); continue
-        if L.startswith('; stop printing object'): obj = ident if n == 1 else None; continue
-        if L.startswith('; FEATURE:'): feat = L[10:].strip(); continue
-        if L.startswith('; LAYER_HEIGHT:'): lh = float(L[15:]); continue
-        if L[:3] not in ('G0 ', 'G1 ', 'G2 ', 'G3 '): continue
-        d = {}
-        for t in L.split(';')[0].split()[1:]:
-            try: d[t[0]] = float(t[1:])
-            except ValueError: pass
-        x0, y0 = x, y; x, y, zz = d.get('X', x), d.get('Y', y), d.get('Z', zz); e = d.get('E', 0.)
-        if e <= 0 or obj != ident or any(s in feat for s in SKIP) or (x == x0 and y == y0): continue
-        if L[1] in '23':
-            cx, cy = x0+d.get('I', 0.), y0+d.get('J', 0.); r = math.hypot(x0-cx, y0-cy); a0 = math.atan2(y0-cy, x0-cx); a1 = math.atan2(y-cy, x-cx); da = (a1-a0) % (2*math.pi); da = da-2*math.pi if L[1] == '2' else da; k = max(1, int(abs(da)*r/.3)); a = a0+da*(np.arange(k)+.5)/k; X, Y = cx+r*np.cos(a), cy+r*np.sin(a)
-        else: k = max(1, int(math.hypot(x-x0, y-y0)/.3)); t = (np.arange(k)+.5)/k; X, Y = x0+(x-x0)*t, y0+(y-y0)*t
-        O.append(np.stack([X, Y, np.full(k, zz-lh/2), np.full(k, e*FA/k)], 1))
-    return np.concatenate(O)
-def material(t, h=.5):      # 부품 (바닥 z = 0) 의 재료 칸
-    import make_v3 as M; lo = t.bounds[0]-1; hi = t.bounds[1]+1; m = M.man(t).rotate([0, -90, 0])      # x -> z', (y, z) 단면
-    return lo, np.stack([raster(m, x, lo, hi, h) for x in np.arange(lo[0]+h/2, hi[0], h)]).transpose(0, 2, 1)      # [x, y, z]
-def main():
-    import make_3mf as K; src, d = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); pat = sys.argv[3] if len(sys.argv) > 3 else '몸통'; R = {}; bad = 0; h = .5; sys.stdout.reconfigure(encoding='utf-8')
-    for name, (_, plates) in K.JOBS.items():
-        if pat not in name or not (d/f'{name}.3mf').exists(): continue
-        z = zipfile.ZipFile(d/f'{name}.3mf'); info = z.read('Metadata/slice_info.config').decode(); PL = re.findall(r'<plate>(.*?)</plate>', info, re.S)
-        for j, (pn, parts) in enumerate(plates):
-            if not any(p['mods'] or p['rng'] for p in parts): continue
-            S = [(*K.solid(src, p), p) for p in parts]; pos = K.layout(S); ids = dict((n, int(a)) for a, n in re.findall(r'<object identify_id="(\d+)" name="([^"]*)"', PL[j]))
-            for i, (nm, t, p) in enumerate(S):
-                ML = K.modmesh(src, p, t); RG = [(f'높이 {a}~{b}', None, c, (a, b)) for a, b, c in p['rng']]
-                if not ML and not RG: continue
-                Q = paths(z, j+1, ids[nm], len(ids)); cx, cy, r = pos[i]; q = Q[:, :3]-[cx, cy, 0]; q = np.stack([q[:, 1], -q[:, 0], q[:, 2]], 1) if r else q
-                q[:, :2] += t.bounds.mean(0)[:2]-(q[:, :2].min(0)+q[:, :2].max(0))/2      # 슬라이서가 판에서 1~2 mm 옮겨 놓음 -> 범위 가운데를 맞춤
-                lo, V = material(t, h); g = 4; sh = [s//g for s in V.shape]; V = V[:sh[0]*g, :sh[1]*g, :sh[2]*g]; mv = V.reshape(sh[0], g, sh[1], g, sh[2], g).sum((1, 3, 5))*h**3; k = np.floor((q-lo)/(g*h)).astype(int); ok = np.all((k >= 0) & (k < sh), 1); dv = np.zeros(sh); np.add.at(dv, tuple(k[ok].T), Q[ok, 3])
-                print(nm, '뿌린 부피 / STL 부피', round(Q[:, 3].sum()), round(t.volume), '범위', q.min(0).round(1), q.max(0).round(1), 'STL', t.bounds.round(1).tolist()); C = lo+(np.stack(np.meshgrid(*[np.arange(s) for s in sh], indexing='ij'), -1)+.5)*g*h; o = {}
-                for n, m, c, zr in [(n, m, c, None) for n, m, c, _ in ML]+RG:
-                    if m is not None and len(m.vertices) != 8: continue
-                    b = m.bounds if m is not None else np.array([[-999, -999, zr[0]], [999, 999, zr[1]]]); s = np.all((C > b[0]+1) & (C < b[1]-1), -1)
-                    if mv[s].sum() < 20: continue
-                    lowk = s & (mv > .9*(g*h)**3) & (dv < .6*mv); f = float(dv[s].sum()/mv[s].sum()); full = c.get('sparse_infill_density') == '100%'; o[n] = dict(설정=f"벽 {c.get('wall_loops', '-')} 채움 {c.get('sparse_infill_density', '-')}", 재료mm3=round(float(mv[s].sum())), 찬비율=round(f, 3), 빈칸mm3=round(float(mv[lowk].sum()))); fail = full and (f < .9 or mv[lowk].sum() > .01*mv[s].sum()); bad += fail; print('  ', 'X' if fail else ' ', n, o[n])
-                R[nm] = o
-    json.dump(dict(만든시각=datetime.datetime.now().isoformat(timespec='minutes'), 입력=[str(src.name), str(d.name)], 결과=R), open('results_2m/gcode_fill.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1); sys.exit(bool(bad))
-if __name__ == '__main__': main()
+"""12-25 G-code 에 실제로 놓인 플라스틱을 비행기 자리의 0.5 mm 칸에 담음 → 해석이 G-code 보다 많은 재료를 쓰지 않게.
+python tools/gcode_fill.py wing <PLA_2_날개.3mf> <결과 npz>  : 날개 2·3 오른쪽 (주머니 둘레)
+solid = 벽·위아래 껍질·꽉 채움·동심원 껍질 수정자 안의 선이 칸에서 차지하는 몫, spars = 성긴 채움 (자이로이드) 의 몫."""
+import sys, zipfile, re, collections, pathlib, numpy as np, trimesh
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); FA = np.pi/4*1.75**2      # 필라멘트 단면 (압출 배율 0.98 은 E 에 이미 들어 있음)
+def moves(f, pl):      # 판 → {물체 번호: (선분 (x0 y0 x1 y1 z 부피), 성긴 채움인지)}
+    t = zipfile.ZipFile(f).read(f'Metadata/plate_{pl}.gcode').decode('utf8', 'replace'); x = y = z = 0.; ob = -1; ty = ''; O = collections.defaultdict(list)
+    for l in t.splitlines():
+        if l[:1] == ';':
+            if l.startswith('; Z_HEIGHT:'): z = float(l.split(':')[1])
+            elif l.startswith('; FEATURE:'): ty = l[10:].strip()
+            elif 'start printing object' in l: ob = int(l.split(':')[1])
+            elif 'stop printing object' in l: ob = -1
+        elif l[:3] in ('G1 ', 'G2 ', 'G3 '):
+            q = dict(re.findall(r'([XYEIJ])(-?\d*\.?\d+)', l.split(';')[0])); nx, ny, e = float(q.get('X', x)), float(q.get('Y', y)), float(q.get('E', 0))
+            if e > 0 and ('X' in q or 'Y' in q) and not any(s in ty for s in ('upport', 'rim', 'kirt', 'Custom', 'tower')):
+                sp = 1. if ty == 'Sparse infill' else 0.; ow = ty in ('Outer wall', 'Overhang wall')
+                if l[:2] == 'G1' or 'I' not in q and 'J' not in q: O[ob].append((x, y, nx, ny, z, e*FA, sp, ow))
+                else:      # 원호를 잘게
+                    cx, cy = x+float(q.get('I', 0)), y+float(q.get('J', 0)); a0, a1 = np.arctan2(y-cy, x-cx), np.arctan2(ny-cy, nx-cx); r = np.hypot(x-cx, y-cy); d = (a1-a0) % (2*np.pi) if l[:2] == 'G3' else -((a0-a1) % (2*np.pi)); d = d or 2*np.pi; m = max(2, int(abs(d)*r/.4)+1); a = a0+d*np.linspace(0, 1, m+1); X, Y = cx+r*np.cos(a), cy+r*np.sin(a); O[ob] += [(X[i], Y[i], X[i+1], Y[i+1], z, e*FA/m, sp, ow) for i in range(m)]
+            x, y = nx, ny
+    return {k: np.array(v, float) for k, v in O.items()}
+def place(v, m):      # 판 좌표 → STL 좌표 (90도씩 네 방향 가운데 겉벽이 가장 맞는 것). 돌려준 선분도 같은 꼴
+    from scipy.spatial import cKDTree
+    b = m.bounds; s, fi = trimesh.sample.sample_surface(m, 150000, seed=1); nf = m.face_normals[fi]; T = cKDTree(s); w = v[v[:, 7] == 1]; e = w[:, :4].reshape(-1, 2); pc = (e.min(0)+e.max(0))/2; bc = b.mean(0)[:2]; best = None; q = w[np.linspace(0, len(w)-1, 20000).astype(int)]
+    for k in range(4):
+        a = k*np.pi/2; R = np.round([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]); X = (q[:, :2]-pc)@R.T+bc; Q_ = np.c_[X, q[:, 4]-.1+b[0][2]]; j = T.query(Q_)[1]; j = np.median(np.abs(((Q_-s[j])*nf[j]).sum(1))); D = float(np.median(T.query(Q_)[0]))+abs(float(j)-.25)*3      # 겉벽 가운데는 겉면에서 0.25 안쪽
+        if best is None or D < best[0]: best = (D, k, R)
+    R = best[2]; o = v.copy(); o[:, :2] = (v[:, :2]-pc)@R.T+bc; o[:, 2:4] = (v[:, 2:4]-pc)@R.T+bc; o[:, 4] = v[:, 4]+b[0][2]; return o, best[:2]
+def voxel(v, back, lo, D, d=.5, lh=.2):
+    """선분 → 칸마다 놓인 부피 몫. back = STL 좌표 → 비행기 좌표. 선 폭 = 부피 / (길이 x 층 높이)."""
+    L = np.hypot(v[:, 2]-v[:, 0], v[:, 3]-v[:, 1]); v = v[L > 1e-4]; L = L[L > 1e-4]; W = np.minimum(v[:, 5]/(L*lh), .8); t = (v[:, 2:4]-v[:, :2])/L[:, None]; nr = np.c_[-t[:, 1], t[:, 0]]; n = np.maximum(1, np.ceil(L/.2)).astype(int); out = np.zeros(int(np.prod(D))); c = np.cumsum(n); a = 0; tot = 0.
+    while a < len(v):
+        b = max(a+1, np.searchsorted(c, (c[a-1] if a else 0)+800000)); i = np.repeat(np.arange(a, b), n[a:b]); s = (np.arange(len(i))-np.repeat(c[a:b]-n[a:b]-(c[a-1] if a else 0), n[a:b])+.5)/n[i]; P = v[i, :2]+s[:, None]*(v[i, 2:4]-v[i, :2]); q = v[i, 5]/n[i]/20
+        for u in (-.4, -.2, 0, .2, .4):
+            for k in (.125, .375, .625, .875):
+                X = back(np.c_[P+nr[i]*(u*W[i])[:, None], v[i, 4]-lh*k]); j = np.floor((X-lo)/d).astype(int); ok = np.all((j >= 0) & (j < D), 1); out += np.bincount(np.ravel_multi_index(j[ok].T, D), q[ok], minlength=len(out))
+        tot += v[a:b, 5].sum(); a = b
+    return (out.reshape(D)/d**3).astype(np.float32), tot
+def wing(f, dst, pieces=(1, 2, 3)):
+    import make_v3 as M, v3_params, make_3mf as K; p = v3_params.read(); D_ = M.design(p); src = pathlib.Path(f).parent.parent; full = next(src.glob('02_날개_오른쪽*참고용*')); wg = M.man(trimesh.load(full)); ys = [0]+[c or D_['pocketY'][1] for c in M.CUTS]+[2000]; lo = np.array([140., 100., 45.]); D = np.array([440, 940, 104]); S = np.zeros(D, np.float32); G = np.zeros(D, np.float32)
+    K._P.append(p); out = {}
+    for k in pieces:
+        A = np.array(M.UP_L if k-1 in M.TIP_DOWN else M.UP_R, float)
+        m = trimesh.load(next(src.glob(f'02_날개조각_오른쪽_{k}of5*'))); r = M.tm(wg ^ M.box(0, 600, ys[k-1], ys[k], -50, 200)); mn = (r.vertices@A.T).min(0); mn = mn-m.bounds[0]; assert np.allclose(np.ptp(r.vertices@A.T, axis=0), m.extents, atol=.05); back = lambda q, A=A, mn=mn: (q+mn)@A
+        g = moves(f, k); best = None
+        for ob, v in g.items():      # 오른쪽 조각 = 판에서 겉벽이 STL 에 더 잘 맞는 물체 (왼쪽은 거울)
+            o, sc = place(v, m); print('  조각', k, '물체', ob, 'g', round(v[:, 5].sum()*1.24e-3, 1), '맞춤', sc)
+            if best is None or sc[0] < best[0]: best = (sc[0], o)
+        v = best[1]; assert best[0] < .8, best[0]; x = back(np.c_[(v[:, :2]+v[:, 2:4])/2, v[:, 4]-.1]); sh = np.zeros(len(v), bool)      # 동심원 100 % 껍질 수정자 안의 채움 선 = 꽉 찬 선
+        for n, z, c in K.wingmods(k):
+            if c is not K.SHELL and c.get('sparse_infill_pattern') != 'concentric': continue
+            if isinstance(z, tuple):
+                if z[0] == 'pocket': z = M.add(*[D_['pocket'].translate([a, 0, c_]) for a, c_ in [(K.W2*np.cos(q), K.W2*np.sin(q)) for q in np.linspace(0, 2*np.pi, 17)[:16]]])^K.bx(0, 600, D_['pocketY'][0]-2.7, D_['pocketY'][1])
+                elif z[0] == 'rods': z = M.add(*[K.cy(M.ROD[0], M._midz(wg, c_), M.ROD[1], K.W1, c_-M.ROD[2]-2, c_+M.ROD[2]+2) for c_ in z[1:]])
+                else: continue
+            t = M.tm(z); i = np.where(np.all((x > t.bounds[0]-.1) & (x < t.bounds[1]+.1), 1) & (v[:, 6] == 1))[0]
+            if len(i): sh[i[M.trimesh.proximity.signed_distance(t, x[i]) > -.05]] = True
+        so = (v[:, 6] == 0) | sh; a, _ = voxel(v[so], back, lo, D); b, _ = voxel(v[~so], back, lo, D); S += a; G += b; out[f'조각 {k}'] = [round(float(q)*1.24e-3, 2) for q in (v[v[:, 6] == 0, 5].sum(), v[sh, 5].sum(), v[~so, 5].sum())]; print('  조각', k, 'g (벽·껍질, 동심원 껍질, 성긴 채움)', out[f'조각 {k}'], '칸에 담은 g', round(float((a.sum()+b.sum())*.125*1.24e-3), 2), flush=True)
+    np.savez_compressed(dst, solid=S, sparse=G, lo=lo, d=.5, info=repr(out), src=str(f))
+def legs(f7, pl7, f8, pl8, dst):      # 다리 틀 앞·뒤 (07 + 08 두 개, 비행기 좌표) 와 08 하나 (자기 좌표)
+    import legs2 as L2; o = {}; dz = int(max(L2.SUS['st']-25., 0)+1.5)      # 12-25: 행정이 늘면 08 통이 아래로 길어짐
+    def part(f, pl, m, R):
+        t = trimesh.Trimesh(M_tm(m).vertices@R.T, M_tm(m).faces, process=False); mn = t.bounds[0].copy(); t.vertices -= mn; g = moves(f, pl); assert len(g) == 1, list(g); v, sc = place(next(iter(g.values())), t); print('  맞춤', sc, 'g', round(v[:, 5].sum()*1.24e-3, 2)); return v, lambda q: (q+mn)@R
+    import make_v3 as M; M_tm = M.tm; v7, b7 = part(f7, pl7, L2.saddle(), L2.FLIP); v8, b8 = part(f8, pl8, L2.corner(), L2.LAYC)
+    def two(v, back, lo, D): so = v[:, 6] == 0; return [voxel(v[k], back, lo, D)[0] if k.any() else np.zeros(D, np.float32) for k in (so, ~so)]
+    for k in ('front', 'rear'):
+        lo = np.array([90. if k == 'front' else 255., -135., -72.-dz]); D = np.array([120, 540, 184+2*dz]); q = L2.LEG[k]; rot = np.array([1., 1, 1]) if k == 'front' else np.array([-1., -1, 1]); s7 = two(v7, lambda x: b7(x)*rot+(np.array([0, 0, 0.]) if k == 'front' else np.array([405., 0, 0])), lo, D)
+        for s in (1, -1): a = two(v8, lambda x: b8(x)*[s, s, 1]+[q['bar'], s*L2.FY, L2.BAR['z']], lo, D); s7 = [s7[0]+a[0], s7[1]+a[1]]
+        o.update({k+'_solid': s7[0], k+'_sparse': s7[1], k+'_lo': lo}); print('  ', k, 'g', round(float(s7[0].sum()+s7[1].sum())*.125*1.24e-3, 1))
+    lo = np.array([-15., -38., -58.-dz]); D = np.array([64, 100, 184+2*dz]); a = two(v8, b8, lo, D); o.update(corner_solid=a[0], corner_sparse=a[1], corner_lo=lo); np.savez_compressed(dst, src7=f'{f7}#{pl7}', src8=f'{f8}#{pl8}', **o)
+if __name__ == '__main__': wing(sys.argv[2], sys.argv[3]) if sys.argv[1] == 'wing' else legs(sys.argv[2], int(sys.argv[3]), sys.argv[4], int(sys.argv[5]), sys.argv[6])

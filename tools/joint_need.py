@@ -1,20 +1,12 @@
-"""몸통 이음 1-2, 2-3 을 가로질러 넘어가는 힘 N/mm (둘레 10 mm 평균) 을 저장된 온 몸통 변위에서 뽑음. 단면을 0.5 mm 점으로 나눠 응력 x 실제 강성을 더하므로 벽·입술·고리·덩이가 나르는 힘이 다 들어감.
-판정: joint_body_czm 의 버팀 (벽이 휠 때 = 나쁜 쪽) / 이 힘 >= 2.0. 띠가 필요한 둘레 = 버팀/힘 이 2.0 밑인 자리.  python tools/joint_need.py <변위 npz> -> results_2m/joint_need.json"""
-import sys, json, pathlib, datetime, numpy as np; sys.path.insert(0, 'tools'); sys.stdout.reconfigure(encoding='utf-8'); f = sys.argv[1]; from scipy.spatial import ConvexHull; import fea_core as C, fea_grid as Q, fea_surf as SF, make_v3 as M
-z = np.load(f, allow_pickle=True); g = Q.Grid.__new__(Q.Grid); g.__dict__.update({k: z[k] for k in ('X', 'con', 'lo', 'cov', 'Ee', 'cell')}); g.h = float(z['h']); g.n = round(g.Ee.shape[1]**(1/3)); g.E = C.E_PLA; g.D = g.cell.max(0)+1; k = np.ravel_multi_index(g.cell.T, g.D); assert (np.diff(k) > 0).all(); g.ck = k; g.cx = g.lo+(g.cell+.5)*g.h
-CZ = json.load(open('results_2m/joint_body_czm.json', encoding='utf8'))['버팀_N_mm']; cap = {'1-2': CZ['1-2 고리 (맞댐 + 고리 14/8) | 벽이 휨 (나쁜 쪽)'], '2-3': CZ['2-3 맞댐이 안 붙음 | 벽이 휨 (나쁜 쪽)']}; a = .5; P0 = g.X.min(0); P1 = g.X.max(0); Y, Z = np.meshgrid(np.arange(P0[1], P1[1], a), np.arange(P0[2], P1[2], a), indexing='ij'); O = {}
-for J, x0s in (('1-2', (M.BCUT[1]-3, M.BCUT[1]+3)), ('2-3', (M.BCUT[2]-4, M.BCUT[2]+4, M.BCUT[2]+10))):
-    for x0 in x0s:
-        p = np.stack([np.full(Y.size, x0), Y.ravel(), Z.ravel()], 1); i, s = g.locate(p); far = np.abs(p-g.cx[i]).max(1) > g.h/2*1.001; q = np.clip(((s+1)/2*g.n).astype(int), 0, g.n-1); e = g.Ee[i, np.ravel_multi_index(q.T, (g.n,)*3)]/g.E*~far; k = e > .02; p, e = p[k], e[k]
-        yz = p[:, 1:]; H = yz[ConvexHull(yz).vertices]; H = np.r_[H, H[:1]]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(H, axis=0), axis=1))]; t = np.arange(0, L[-1], 1.); c = np.stack([np.interp(t, L, H[:, j]) for j in (0, 1)], 1); dd, w = C.cKDTree(c).query(yz); ok = dd < 9; n = len(c); tg = np.roll(c, -1, 0)-np.roll(c, 1, 0); tg /= np.linalg.norm(tg, axis=1)[:, None]; ker = np.zeros(n); ker[np.r_[0:6, n-5:n]] = 1/11
-        for nm, U in zip(z['names'], z['U']):
-            S = SF.at(g, U.astype(float), p)*e[:, None]; F = np.stack([S[:, 0], S[:, 5], S[:, 4]], 1)*a*a; T = np.stack([np.bincount(w[ok], F[ok, j], n) for j in range(3)], 1); T = np.stack([np.fft.irfft(np.fft.rfft(T[:, j])*np.fft.rfft(ker), n) for j in range(3)], 1); N = T[:, 0]; V = (T[:, 1:]*tg).sum(1); q = np.hypot(np.clip(N, 0, None), V)
-            zr = (np.abs(c[:, 0]) > 44) & (np.abs(c[:, 1]-M.J23['rod'][1]) < 14) if J == '2-3' else np.zeros(n, bool); T0 = np.stack([np.bincount(w[ok], F[ok, j], n) for j in (0, 1, 2)], 1); rd = {}      # 맞춤 봉 (카본 Ø4, 좌우) 이 지나는 덩이: 접착이 다 떨어져도 봉 혼자 그 둘레 28 mm 의 당김을 넘기나
-            if zr.any():
-                AR = np.pi*4*min(M.J23['L']/2, M.BCUT[2]-M.J23['hx'][0], M.J23['hx'][1]-M.BCUT[2]); fr = max(float(np.hypot(max(T0[zr & (np.sign(c[:, 0]) == sg), 0].sum(), 0), np.hypot(*T0[zr & (np.sign(c[:, 0]) == sg), 1:].sum(0)))) for sg in (1, -1)); rd = dict(봉_넘길힘N=round(fr), 봉_버팀N=round(AR*5), 봉만으로=round(AR*5/max(fr, 1), 2), 봉밖_가장센N_mm=round(float(q[~zr].max()), 2), 봉밖_버팀나누기힘=round(cap[J]/float(q[~zr].max()), 2))
-            r = O.setdefault(J, {}); r[f'{nm} | x {x0:.1f}'] = dict(온힘N=F.sum(0).round(1).tolist(), 가장센N_mm=round(float(q.max()), 2), 자리=c[q.argmax()].round(1).tolist(), 당김=round(float(N[q.argmax()]), 2), 버팀나누기힘=round(cap[J]/float(q.max()), 2), **rd); m = O.setdefault('_'+J, {}).setdefault(x0, [c, np.zeros(n)]); m[1] = np.maximum(m[1], q)
-    r = O[J]; b = sorted(r.items(), key=lambda t: -t[1]['가장센N_mm'])[:6]; print(J, '버팀', cap[J]); [print('  ', *x) for x in b]
-    if J == '2-3': print('   봉밖 최저', min((v['봉밖_버팀나누기힘'], k_) for k_, v in r.items()), '봉만으로 최저', min((v['봉만으로'], v['봉_넘길힘N'], v['봉_버팀N'], k_) for k_, v in r.items()))
-    for x0, (c, q) in O['_'+J].items():
-        bad = q > cap[J]/2; print('  x', x0, '띠가 필요한 둘레 mm', int(bad.sum()), '/', len(q)); r[f'띠가 필요한 자리 x {x0:.1f}'] = [[*map(float, c[i].round(0)), round(float(q[i]), 1)] for i in np.where(bad)[0][::4]]; print('    ', r[f'띠가 필요한 자리 x {x0:.1f}'][:30])
-json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 뜻=__doc__, 입력=pathlib.Path(f).name, **{k: v for k, v in O.items() if k[0] != '_'}), open('results_2m/joint_need.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+import numpy as np,os,sys
+W=os.environ['FEA_WORK']
+for n,y in (('e23a','369.3'),('e12d','193.5')):
+    z=np.load(W+f'/edge_{n}.npz',allow_pickle=True); e=z['e_'+y]; N=z['n_'+y]; x,zz=e.T
+    b=np.round(x/4).astype(int); hi={k:zz[b==k].max() for k in set(b)}; lo={k:zz[(b==k)&(zz>62)].min() if ((b==k)&(zz>62)).any() else 1e9 for k in set(b)}
+    top=np.array([hi[k]-q<q-lo[k] for k,q in zip(b,zz)]); inn=zz<62
+    Z={'윗면':top&~inn,'아랫면 허브 앞':~top&~inn&(x<149),'아랫면 허브 자리':~top&~inn&(x>=149)&(x<=316),'아랫면 허브 뒤':~top&~inn&(x>316),'z<62':inn}
+    print(n,{k:int(m.sum()) for k,m in Z.items()})
+    for i,a in enumerate(z['names']):
+        print(' ',a)
+        for k,m in Z.items():
+            if m.sum(): t=np.maximum(N[i][m][:,0],0); q=abs(N[i][m][:,1]); r=np.hypot(t,q); j=r.argmax(); print(f'      {k}: {r[j]:.2f} (당김 {t[j]:.2f} 전단 {q[j]:.2f} x {x[m][j]:.0f} z {zz[m][j]:.0f}) 평균당김 {t.mean():.2f} 전단 {q.mean():.2f}')

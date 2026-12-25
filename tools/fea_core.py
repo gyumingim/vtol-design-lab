@@ -2,11 +2,18 @@
 출력 벽을 정직하게: 적분점마다 겉면까지 깊이를 재어, 벽 줄 수 x 0.5 mm 안이면 PLA 100 %, 더 깊으면 채움의 약한 강성 (E = 0.3 rho^1.5 E_PLA, 추정).
 CPU: 코어 2~7, 스레드 2, 낮은 우선순위. 만들어 둔 도형·망은 임시 폴더 (환경변수 FEA_WORK) 에."""
 import os, sys, pathlib, math, time
-for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ[k] = '2'
+for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ[k] = os.environ.get('FEA_THREADS', '2')
 sys.dont_write_bytecode = True
 import psutil; _P = psutil.Process(); CORES = [int(c) for c in os.environ.get('FEA_CORES', '2,3,4,5').split(',')]; _P.cpu_affinity(CORES)      # 많아야 4 코어
 if os.name == 'nt': _P.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
 import numpy as np, scipy.sparse as sp
+if os.environ.get('FEA_MINFREE'):      # 12-25: 여유 메모리가 이 값 (GB) 밑으로 가면 스스로 멈춤 (다른 프로그램 보호)
+    import threading
+    def _guard(lim=float(os.environ['FEA_MINFREE'])*2**30):
+        while True:
+            if psutil.virtual_memory().available < lim: print('여유 메모리 부족 → 스스로 멈춤', flush=True); os._exit(77)
+            time.sleep(.5)
+    threading.Thread(target=_guard, daemon=True).start()
 from scipy.spatial import cKDTree
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT/'tools'))
 WORK = pathlib.Path(os.environ.get('FEA_WORK') or pathlib.Path(__import__('tempfile').gettempdir())/'vtol_fea'); WORK.mkdir(parents=True, exist_ok=True)
@@ -80,6 +87,7 @@ def assemble(M, E, Cx=None, chunk=4000):
 class Solver:
     def __init__(s, A):      # A 위 삼각, 양정치
         from pypardiso import PyPardisoSolver
+        while os.environ.get('FEA_WAIT') and psutil.virtual_memory().available < float(os.environ['FEA_WAIT'])*2**30: time.sleep(5)      # 분해 전에 메모리가 빌 때까지 쉼 (죽지 않고 이어 감)
         s.p = PyPardisoSolver(mtype=2); s.A = A.tocsr(); s.A.sort_indices(); s.p.factorize(s.A)
     def __call__(s, F): F = np.asfortranarray(F.reshape(len(F), -1)); x = s.p.solve(s.A, F).reshape(F.shape, order='A'); r = s.A@x+s.A.T@x-s.A.diagonal()[:, None]*x-F; s.res = float(np.linalg.norm(r)/np.linalg.norm(F)); assert s.res < 1e-6, s.res; return x
     def free(s): s.p.free_memory(everything=True)
