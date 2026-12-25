@@ -507,6 +507,7 @@ def main():
         for n, m in q.items(): save(m, dst/f"24_붐관_고리_{s}_{'앞' if n[0] == 'F' else '뒤'}_{n}_PLA100.stl", DN_X if n[0] == 'R' else UP_X)      # 쐐기가 위, 글자는 옆
     for i, (m, ax) in enumerate(zip(FP, (DN_X, UP_X, DN_X, UP_X))):
         save(m, dst/f"01_몸통조각_{i+1}of4_{('앞코', '가운데', '뒤', '꼬리쪽')[i]}_세움_x0.75.stl", ax)
+    import coupons as CO; CO.save_all(dst)      # 12-25 재료 시편·모터 각도 자
     import test_pieces as TP; TP.save_all(dst, p, src, FP[2], rear_lid(p, src))      # 12-24 먼저 뽑는 시험 조각
     save(COL[0], dst/'01_몸통_이음고리_조각1-2_x0.75.stl', UP_X); save(COL[1], dst/'01_몸통_이음고리_조각3-4_x0.75.stl', UP_X)
     save(plug, dst/'19_코_모터받침플러그_PETG_인서트구멍추가_x0.75.stl', DN_X)      # 12-24: 뒤 (배터리 쪽 막힌 벽) 가 바닥 -> 축 구멍·인서트 구멍이 위로 열림, 서포트 없이

@@ -73,7 +73,7 @@ def new(a, d, W, cfg):
     for n, (m, x, s) in NM.MASS.items(): a.append(dict(n=n, m=m, x=x-N, src=s))
     import legs2 as L2      # 12-24 다리 아치 (레일 없앰), 타공판 채움 50 %
     a = [q for q in a if not q['n'].startswith('출력 다리 레일')]; rep(a, '^출력 타공판', n='출력 타공판 (벽 4·50 %)', m=L2.GR['06']); a = [q for q in a if not re.match('^출력 다리 (앞|뒤)', q['n'])]+[dict(n=n, m=round(g, 1), x=x-N, src='3mf 순무게 + 추정 (legs2.items)') for n, g, x, _ in L2.items()]      # 12-24 밤 카본 ⊓ 틀 + 서스펜션
-    for k, m, x in (('출력 몸통 1 ', 67.5, 75.9), ('출력 몸통 2', 245.4, 260.7), ('출력 몸통 3', 106.1, 452.4), ('출력 몸통 이음고리 1-2', 12.6, 140.8), ('출력 뒤 뚜껑', 45.4, None), ('출력 배터리 끈 다리', 13.6, None)): rep(a, '^'+re.escape(k), m=m, **({} if x is None else dict(x=x)))      # 12-24 밤: 마지막 3mf 순무게와 새 조각 자리 (겉면 무게중심, 코끝 0) 를 바로. 이음 2-3 맞춤 봉 1.2 g 은 몸통 2·3 에 나눠 넣음
+    for k, m, x in (('출력 몸통 1 ', 67.5, 75.9), ('출력 몸통 2', 245.5, 260.7), ('출력 몸통 3', 106.4, 452.4), ('출력 몸통 이음고리 1-2', 12.5, 140.8), ('출력 붐 허브', 324.1, None), ('출력 뒤 뚜껑', 45.4, None), ('출력 배터리 끈 다리', 13.6, None)): rep(a, '^'+re.escape(k), m=m, **({} if x is None else dict(x=x)))      # 12-24 밤: 마지막 3mf 순무게와 새 조각 자리 (겉면 무게중심, 코끝 0) 를 바로. 이음 2-3 맞춤 봉 1.2 g 은 몸통 2·3 에 나눠 넣음
     T = dict(M.TRIM, x=cfg.get('batx', M.TRIM['x'])); rep(a, '^배터리 6S', n=f"배터리 6S {T['Ah']*1000:.0f} (157×44×43)", m=T['g'], x=T['x']+T['L']/2-N, src='판매처 값 710 g (자리 ±20 mm 흔듦은 예전 자와 같게 = 추정)'); rep(a, '^배터리 벨크로', x=T['x']+T['L']/2-N)      # 12-24 앞뒤 조절
     rep(a, '^앞 ESC', x=M.FESC['x0']+M.FESC['L']/2-N, n='앞 ESC 6S 40~50 A (왼쪽 옆벽)'); C.hover.__defaults__ = (22.2, 24.0, T['Ah']*0.8, 0.95)
     return a
