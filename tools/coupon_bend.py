@@ -30,9 +30,10 @@ def parts(): return dict(zip(NAME, (plate(), frame(), yoke().rotate([180, 0, 0])
 def laid(): return plate().rotate([0, 90, 0]).translate([-(Z0+SPAN/2), 0, BZ+T/2])      # 시험하는 자리 (발 = -x 쪽, 이 두 개 가운데 = x 0)
 def save_all(dst):
     for n, m in parts().items(): M.save(m, dst/n, np.eye(3))
+BOXV = 29      # v2 (12-25 밤): 상자를 천천히 돌아 부러질 자리 (z 18~48) 의 층 시간을 몸통 2 (약 33초) 로. v1 은 100 mm/s, 15초
 def slice3mf(src, d):      # make_3mf 는 구조 담당 파일이라 안 고치고, 작업 목록만 바꿔 부름. 프리셋·필라멘트 = 몸통 3mf 와 같은 것
     import make_3mf as K; P, w = K.P, K.w
-    K.JOBS = {'PLA_0_먼저_벽굽힘시편': ('PLA', [('벽 굽힘 5 (세움, 몸통 2 설정 + 벽 3줄) + 버리는 상자 2', [P('42_시편4_벽굽힘', dict(K.SU2, **w(3)))]*5+[P('42_시편4_버리는상자', dict(w(1, 0), top_shell_layers='0', bottom_shell_layers='0'))]*2),
+    K.JOBS = {'PLA_0_먼저_벽굽힘시편_v2': ('PLA', [('벽 굽힘 5 (세움, 몸통 2 설정 + 벽 3줄) + 버리는 상자 2', [P('42_시편4_벽굽힘', dict(K.SU2, **w(3)))]*5+[P('42_시편4_버리는상자', dict(w(1, 0), top_shell_layers='0', bottom_shell_layers='0', outer_wall_speed='60'), [(18, 48, dict(w(1, 0), outer_wall_speed=str(BOXV)))])]*2),
         ('굽힘 받침 + 누름대', [P('42_시편4_굽힘받침', dict(w(3, 15), brim_width='3')), P('42_시편4_굽힘누름대', dict(w(4, 25), brim_width='3'))])])}
     sys.argv = ['make_3mf', str(src), str(d)]; K.main()
 if __name__ == '__main__':
