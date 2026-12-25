@@ -5,7 +5,9 @@ A 는 띠 깊이 4 만 붙고 나머지는 느슨해서 관이 꺾이는 것만 
 하는 법: A 를 탁자 끝에 양쪽 클램프, 팔 끝 구멍 (중심에서 200 mm) 을 팔과 직각으로 손저울로 당김. 끊어진 kg 와 떨어진 면 (PLA 쪽/관 쪽/PLA 가 뜯김) 을 적음.
 다시 쓰기: 끊어지면 관의 쓴 끝 8 mm 를 잘라 새 면을 쓰고 새 A 만 붙임. B 와 관은 붙은 채 3번 다 씀 (자를 수 없으면 사포로 다시 갈되 그렇게 적음). 카본 자를 때 마스크·물.
 읽는 법: 전단 MPa = 당긴 kg x 9.81 x 200 / (붙은 넓이 235 mm2 x 12.5). 5 MPa 가정이 맞으면 약 7.5 kg. 합격 = 3개 중 가장 낮은 값이 5.3 kg 이상 (3.5 MPa = 허브 거친 풀이의 접착 당김 1.75 x 2).
-한계: 비틀기는 전단을 재는 시험임. 허브에서 가장 큰 것은 당김 (벗김) 이라, 벗김 세기는 간접으로만 앎. 3개는 흩어짐을 대강 보는 수. 모두 계산값."""
+한계: 비틀기는 전단을 재는 시험임. 허브에서 가장 큰 것은 당김 (벗김) 이라, 벗김 세기는 간접으로만 앎. 3개는 흩어짐을 대강 보는 수. 모두 계산값.
+둘째 시편 (PLA-PLA, 허브-날개 접착면): 네모 구멍 팔 B2 를 세워 뽑은 PLA 마개 C 의 네모 머리에 끼움. C 끝 고리면 (Ø25/Ø17) 을 받침 D 의 윗면에 붙여 비틂. C 는 판 바닥면, D 는 꽉 찬 윗면이고 둘 다 법선 = 층 방향 = 허브·날개 앞뒤 면과 같음. 틈 0.3 은 D 의 돌기 3개 (높이 0.3) 가 만듦. 가운데 심 (느슨) 은 꺾임만 막음.
+C·D 는 한 번 쓰고 버림 (C 3개, D 3개, 팔 B2 는 끼우기만 해서 다시 씀). 전단 MPa = 당긴 kg x 9.81 x 200 / 2804 (= 2π/3 x (12.5³ - 8.5³)). 5 MPa 면 약 7.1 kg. 합격 기준은 접착 읽기 (반지름 1 mm 평균) 값이 정해진 뒤 적음."""
 import sys, math, pathlib, numpy as np, manifold3d as m3
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M
 D, FIT, LAND, ARM = 25.0, M.BOOM_FIT, 4.0, 200.0
@@ -14,7 +16,12 @@ def octo(x0, x1, s=18., top=19., c=9.): return m3.Manifold.hull_points([(x, y, z
 def parts():      # {이름: (몸, 채움 100 % 자리)}
     r = (D+FIT)/2; L = 28.; a = octo(0, L)+M.box(0, L, -45, 45, -18, -9)-roofed(r, -1, LAND+.1)-roofed(r+.25, LAND, L+1)-roofed(r+2, LAND, LAND+4)      # 띠 바로 뒤 홈 = 넘친 에폭시가 안 번지게
     arm = m3.Manifold.hull_points([(x, y, z) for x in (0., 10.) for y, z in ((0, -18), (ARM+8, -18), (ARM+8, -6), (14, 10), (0, 10))])
-    b = octo(0, 20)+arm-roofed(r, -1, 21)-M.cyl((-1, ARM, -12), (11, ARM, -12), 3.25); return {'A받침_3개': (a, a^octo(-1, LAND+5)), 'B팔_1개': (b, b^octo(-1, 21))}
+    b = octo(0, 20)+arm; hole = M.cyl((-1, ARM, -12), (11, ARM, -12), 3.25); sq = lambda e, h0, h1: M.box(-9-e, 9+e, -9-e, 9+e, h0, h1)
+    c = M.cyl((0, 0, 0), (0, 0, 12), 25.)+m3.Manifold.hull_points([(12.4*math.cos(t), 12.4*math.sin(t), 7.) for t in np.linspace(0, 6.2, 60)]+[(u, v, 12.01) for u in (-11, 11) for v in (-11, 11)])+sq(2, 12, 33)-M.cyl((0, 0, -1), (0, 0, 10), 17.)      # C: 고리면이 판 바닥 (z 0), 위는 22 네모 머리 = 팔 B2 에 끼움 (층 사이 전단 6.3 MPa 라 접착보다 늦게 끊어짐; 18 이면 11.5 로 머리가 먼저 끊어짐)
+    d = M.box(-45, 45, -17, 17, 0, 7)+M.cyl((0, 0, 6.9), (0, 0, 16), 16.4)      # D (찍는 자세는 뒤집지 않고 심이 위: 붙는 면은 꽉 찬 윗면)
+    d = d+M.add(*[M.cyl((10.5*math.cos(q), 10.5*math.sin(q), 6.9), (10.5*math.cos(q), 10.5*math.sin(q), 7.3), 1.6) for q in (0, 2*math.pi/3, 4*math.pi/3)])
+    b2 = b-hole-M.box(-1, 21, -11.15, 11.15, -11.15, 11.15); b = b-roofed(r, -1, 21)-hole
+    return {'A받침_3개': (a, a^octo(-1, LAND+5)), 'B팔_1개': (b, b^octo(-1, 21)), 'PLA면_C마개_3개': (c, c), 'PLA면_D받침_3개': (d, d^M.cyl((0, 0, -1), (0, 0, 20), 36.)), 'PLA면_B2팔_1개': (b2, b2^octo(-1, 21))}
 if __name__ == '__main__':
     dst = pathlib.Path(sys.argv[1]); dst.mkdir(parents=True, exist_ok=True)
     for n, (m, f) in parts().items():
