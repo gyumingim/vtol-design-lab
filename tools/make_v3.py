@@ -96,6 +96,7 @@ W_PWR = (213.0, 75.45, 12.0)     # 12 AWG 2가닥 (바깥 Ø4.5 가정, 합 9). 
 W_SIG = (235.5, 74.35, 9.0)      # 신호선 7가닥 (Ø1.7 이하 가정), 3핀 서보 커넥터 (7.6 x 2.5) 도 지나감
 W_OUT_D = (-35.5, -13.5)         # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y = boomY + 이 값 (12-19: 손값 (287, 309) 을 붐 따라가게. boomY 352.5 -> 317, 339)
 W_PWR_END = -22.5                # 전원 길 끝 y = boomY + 이 값 (예전 손값 300)
+HUB_R = 4.0                      # 허브 주머니 안쪽 앞뒤 세로 모서리 둥글림 (허브는 틈만큼 작게)
 NOSE = 1.5                       # 전선 창 앞 끝 반타원의 길이 / 창 폭
 SIG_END = (-1.88, 9.12)          # 신호 길 끝 (옆으로 트인 상자 y0~y1, 관 끝 = y1) = 서보 주머니 (04) 안쪽 끝 + 이 값 (예전 손값 413, 424)
 
@@ -234,6 +235,8 @@ def design(p, src=None):
         return o-t_.rotate([180, 0, 90]).translate([(a+b_)/2, Y, BZ-R-.5+.5])
     d['collars'] = {n: collar(xm, s, n) for n, xm, s in (('FR', x0, 1), ('RR', x1, -1))}; d['collars_L'] = {n: collar(xm, s, n).translate([0, -2*Y, 0]) for n, xm, s in (('FL', x0, 1), ('RL', x1, -1))}
     d['pocket'] = add(prism_y(head(GAP, 30), yin-GAP, Y+hw+GAP), box(x0-GAP, x1+GAP, yin-GAP, Y+hw+GAP, 30, ztop+GAP))        # 밑으로 뚫림 -> 허브를 밑에서 올려 넣음
+    def nook(g, r): return add(*[box(*sorted((x-e*1., x+e*r)), yin-g-1, yin-g+r, 0, 120)-cyl((x+e*r, yin-g+r, -1), (x+e*r, yin-g+r, 121), 2*r) for x, e in ((x0-g, 1), (x1+g, -1))])
+    d['pocket'] -= nook(GAP, HUB_R); d['block'] -= nook(0, HUB_R-GAP)      # 12-26 안쪽 앞뒤 세로 모서리 (x 131·315, y 335.6) 를 둥글림: 네모 주머니 모서리에서 날개 층이 벌어짐 (1 mm 칸 1.60, 문턱 1.7). 허브도 같은 중심으로 깎아 틈은 그대로
     d['hub'] = dict(xa=xa, xb=xb, x0=x0, x1=x1, screws=hub_screws(), sy=Y+H['sy'], seat=BZ-H['seat'], boom=((p['boomX0'], xa), (xb, p['boomX1'])))
     d['groove'] = cyl((0, Y, BZ), (500, Y, BZ), p['boomD']+2*GROOVE)
     def nose(x, z, w): t = np.linspace(0, math.pi, 33); return m3.Manifold.hull_points([(x+w/2*math.cos(q), W_OUT[0]+.01-b*w*math.sin(q), h) for q in t for h, b in ((55, NOSE), (63, NOSE), (z, .5))])      # 12-26 창 앞 끝: 밑면에서는 길고 (NOSE x 폭) 관 중심 높이에서는 반원인 비스듬한 끝. 네모 끝은 1 mm 칸 전단 포함 0.69 (문턱 1.7)
