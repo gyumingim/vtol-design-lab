@@ -353,19 +353,25 @@ def battery_lid(p, src=None, outer=None):
     tongue = add((loft(p, W+tg, x0-1, x1+1)-loft(p, W+tg+tt, x0-1, x1+1)) ^ box(tx, xl+1, -tw, tw, L['zin']-20, 160), (top-loft(p, W+tg+tt+.2, x0-1, x1+1)) ^ box(xl, L['cf']+.5, -tw, tw, L['zin']-20, 160) ^ _pr(Lp.buffer(-L['gap'], join_style=1, quad_segs=12), L['zin']-20))
     d, h, mx, my, mi, mg = L['mag']; pk = add(*[cyl((x, y, z-1), (x, y, z+mi), d+.2) for x, y, z in lid_mag(p)])      # 자석 Ø6 x 3: 뚜껑에 2 mm, 1 mm 나옴 (몸통 구멍에 끼어 자리도 잡음)
     return clean(add(skin, lip, tongue)-pk, 5)
+RCR = float(__import__('os').environ.get('VTOL_RCR', 0))      # 12-25: 뒤 뚜껑 뒤쪽 두 모서리의 둥글기 mm (0 = 다른 모서리와 같은 8)
 def hatch_shapes():
     """뒤 뚜껑: Lp = 자르는 자리, C = 뚫린 자리, band = 몸통 테두리."""
     from shapely.geometry import box as sb, Polygon
     H = HATCH; q = H['seam']; Lp = Polygon(list(q)+[(x, -y) for x, y in q[::-1]]).buffer(-H['r'], quad_segs=16).buffer(2*H['r'], quad_segs=16).buffer(-H['r'], quad_segs=16)
+    if RCR: rd = lambda r: Polygon(list(q)+[(x, -y) for x, y in q[::-1]]).buffer(-r, quad_segs=24).buffer(r, quad_segs=24); Lp = Lp.intersection(rd(RCR).union(sb(0, -99, 355, 99)))      # 뒤 두 모서리만 더 크게 둥글림
     a, b, h, r = H['clear']; C = _rr(a, b, h, r).intersection(_rr(a-60, b, h, H['rr'])); c0, c1, cy_ = H['clampx']; band = Lp.buffer(H['band'], join_style=1, quad_segs=12)-C-sb(c0, cy_, c1, 200)-sb(c0, -200, c1, -cy_)-Polygon(H['open'])-Polygon([(x, -y) for x, y in H['open']]); return Lp, C, band
 def scr_axis(outer, m, x, y):      # 뒤 뚜껑 나사 자리: 자기 좌표 (축 = z, 겉면 z 0) 모양을 겉면 기울기대로 눕혀 놓음. 뚜껑 구멍·몸통 받침·인서트가 모두 이 축 하나를 씀
     s = _ztop(outer, x+3, y)-_ztop(outer, x-3, y); return m.rotate([0, -math.degrees(math.atan(s/6)), 0]).translate([x, y, _ztop(outer, x, y)])
+RCH = float(__import__('os').environ.get('VTOL_RCH', 0))      # 12-25: 뒤 뚜껑이 앉는 턱의 바닥 모서리 (x 338 뒤) 를 45도로 메우는 크기 mm (날카로운 안쪽 모서리에 꼬리 굽힘이 몰림). 뚜껑 아래 모서리는 그만큼 더 깎음. 0 = 예전
+def seat_wedge(p, Lp, dw=0., dz=0.):
+    n = 6; h = RCH/n; bx = Lp.buffer(1).bounds; q = __import__('shapely.geometry', fromlist=['box']).box(338, -99, 420, 99); a, b = 330, bx[2]+3
+    return add(*[(loft(p, p['wall']-(i+1)*h-dz, a, b)-loft(p, p['wall']+.6, a-1, b+1)) ^ _pr((Lp.buffer(.5 if not dw else 2)-Lp.buffer(-(RCH-i*h+dw), quad_segs=12)).intersection(q), 40) for i in range(n)])
 def hatch_body(p, outer=None):
     """몸통에서 뺄 것, 더할 것 (테두리 + 나사 받침)."""
     from shapely.geometry import Polygon; outer = outer or _outer()
     H = HATCH; W = p['wall']; Lp, C, band = hatch_shapes(); a, b = H['seam'][0][0]-12, H['seam'][-1][0]+12; f0, f1 = H['seam'][0][0]-H['band'], H['seam'][-1][0]+H['band']
     ramp = lambda k: (lambda x: W+max(0.01, min(k, x-f0, f1-x)))      # 앞뒤 끝은 45도 (세워 뽑을 때 처짐 없음)
-    cut = add(_pr(Lp, 40)-loft(p, W+.01, a, b), _pr(C, 40)-loft(p, W+25, a, b)); top = loft(p, W-.5, a, b)
+    cut = add(_pr(Lp, 40)-loft(p, W+.01, a, b), _pr(C, 40)-loft(p, W+25, a, b)); top = loft(p, W-.5, a, b); cut = cut-seat_wedge(p, Lp) if RCH else cut
     low = lambda k: top-top.translate([0, 0, -k-.5]); d, dep = H['boss']      # 천장에서 아래로 k mm 만 (옆벽을 타고 내려가지 않게)
     xr, tr_ = H['ftr']; frame = (low(H['ft']+tr_+3)-loft(p, lambda x: W+max(0.01, min(H['ft']+min(tr_, max(0, x-xr)), x-f0, f1-x)), a-1, b+1)) ^ _pr(band, 30)
     r0, r1, rt = H['rib']; frame = add(frame, (low(H['ft']+3)-loft(p, lambda x: W+H['ft']+max(.01, min(rt, x-r0, r1-x)), r0-2, r1+2)) ^ _pr(band.intersection(Polygon([(r0, -44.4), (r1, -44.4), (r1, 44.4), (r0, 44.4)])), 30))      # 클램프 둘레 두꺼운 테두리, 앞뒤 45도
@@ -380,6 +386,7 @@ def rear_lid(p, src=None, outer=None):
     top = loft(p, W-.5, a, b); lip = (top-top.translate([0, 0, -dep-.5])) ^ _pr(lg, 30); D, h = H['head']; o = []
     for x, y in H['scr']:
         m = m3.Manifold.revolve(m3.CrossSection([[(0, -30), (H['hole']/2/math.cos(math.pi/64), -30), (H['hole']/2/math.cos(math.pi/64), -h), (D/2, 0), (D/2, 6), (0, 6)]]), 64); o.append(both(scr_axis(outer, m, x, y)))      # 겉면 기울기에 맞춘 접시 자리
+    if RCH: skin = skin-seat_wedge(p, Lp, .4, .15)
     return clean(add(skin, lip)-add(*o), 5)
 def strap_legs(p):
     """배터리 끈 다리 (끈이 지나는 굴): x-z 단면 = 위 판 + 45도 다리 2개, y 로 +-24. 밑면 = 몸통 속면에서 0.1 (접착)."""
