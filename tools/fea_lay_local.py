@@ -4,7 +4,7 @@ python tools/fea_lay_local.py vblock|plug h=1.5 [nw=12] [old] -> FEA_WORK/lay_<�
 import sys, os, json; A = sys.argv[1:]; o = {a.split('=')[0]: a.split('=')[1] for a in A if '=' in a}; NM = A[0]; h = float(o.get('h', 2)); n = int(o.get('nw', round(h/.5))); sys.argv = ['x']
 import fea_core as C, fea_grid as Q, fea_surf as FS, numpy as np, fea_local as L
 I0, S0 = Q.Grid.__init__, Q.Grid.stress; W, LY = dict(vblock=(2.64, .4), plug=(4.44, 1.2))[NM]; LY = float(o.get('ly', LY)); W = float(o.get('w', W)); RH = o.get('rho'); SFX = ''.join(f'_{k}{o[k]}' for k in ('ly', 'w', 'rho', 'rh', 'th') if k in o)+('_cut' if 'cut' in A else '')      # ly, w, rho = 고침 견줌
-def init(g, *a, **k): k.update(n=n, walls=W, **(dict(rho=float(RH)) if RH else {})); 'old' in A or k.update(lay=(0, LY)); I0(g, *a, **k); g.tw = np.where(np.abs(g.N[:, 0]) > .9, LY, W/2); print('  마디', g.nn, '꽉 찬 살 몫', round(float(g.skin.sum()/(g.cov > .5).sum()), 3), flush=True)
+def init(g, *a, **k): k.update(n=k.pop('nn', n), walls=W, **(dict(rho=float(RH)) if RH else {})); 'old' in A or k.update(lay=(0, LY)); I0(g, *a, **k); g.tw = np.where(np.abs(g.N[:, 0]) > .9, LY, W/2); print('  마디', g.nn, '꽉 찬 살 몫', round(float(g.skin.sum()/(g.cov > .5).sum()), 3), flush=True)
 def stress(g, u, cells=None): g.u_ = u; g.fs_ = None; return np.zeros((1, 6))
 def hot(g, S, nL, excl=None, R=1., only=None, si=C.S_IN, sl=C.S_LAY):
     if g.fs_ is None: g.fs_ = FS.field(g, g.u_)
@@ -27,16 +27,24 @@ def vcut(h):
     q = (m ^ m3.Manifold.cube([200, 100, 200]).translate([xc, yc-100, 0])).to_mesh(); g = Q.Grid(np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=h, walls=3, rho=.15, name='V 블록 왼쪽 귀'); global LOADED; LOADED = lambda p: (np.linalg.norm((p-O)-((p-O)@e)[:, None]*e, axis=1) < rh+.6) | (np.linalg.norm((p-O-np.array([P['XL']+VT['pin'][2]-xr, 0, 0]))-((p-O)@e)[:, None]*e, axis=1) < 2.8); SL = o.get('sol')
     if SL:      # sol = 반지름:처음:끝 (판 길이 방향) : 관 구멍 둘레만 꽉 채우는 수정자 볼륨
         sr, s0, s1 = map(float, SL.split(':')); near = lambda x: (np.linalg.norm((x-O)-((x-O)@e)[..., None]*e, axis=-1) < sr) & ((x-O)@e > s0) & ((x-O)@e < s1); ks = near(g.pts()) & (g.cov > .3); g.Ee[ks] = g.E*g.cov[ks]; g.skin[ks] = True; g.tw = np.where(near(g.P-.3*g.N), 99., g.tw)
-    k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []
+    k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []; BO = {}
     MF = float(o.get('mf', 1.)); nv = np.array([0, math.sin(gm), math.cos(gm)]); w_ = (g.P-O)@e; fc_ = (np.abs(w_-VT['sJ']) < .3) & (g.N@e > .7); us, ws = P['XL']+VT['scr'][0], VT['sJ']+VT['scr'][1]; d_ = g.P-O-e*ws; d_[:, 0] -= us-xr; hol = (np.abs(np.hypot(d_[:, 0], d_@e)-2.) < .35) & (np.abs(d_@nv) < 3.3) & (d_@e > .5)      # mf = 앞뒤 휨 가운데 관 구멍이 나르는 몫. 나머지 = 판 뿌리 면이 블록 면을 누르고 (끝 10 mm) 혀의 M3 가 당기는 짝힘 (관은 구멍에서 0.2 mm 놀아 이 길이 먼저 섬). 반대쪽 (앞 끝을 누르는 쪽) 은 나사가 바로 그 자리라 팔이 없어 구멍이 다 나름
     for c in L.CASES:
         cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); mb = max(float(M_@nv), 0)*(1-MF); M_ = M_-mb*nv; fx = 0
         if abs(mb) > 1: x_ = g.P[:, 0]; pn = fc_ & ((x_ > VT['xB1']-10) if mb > 0 else (x_ < x_[fc_].min()+10)); HO = hol.sum() > 4; assert (HO or us < xc) and pn.sum() > 10, (hol.sum(), pn.sum(), us)      # 혀 나사가 자른 상자 밖이면 그 당김은 자른 면이 받는 것으로; xm = np.average(x_[pn], weights=g.W[pn]); C_ = abs(mb)/abs(xm-us); fx = g.fpoint(g.P[pn], -e[None]*C_*g.W[pn][:, None]/g.W[pn].sum())+(g.fpoint(g.P[hol], e[None]*C_*g.W[hol][:, None]/g.W[hol].sum()) if HO else 0); print('  짝힘 N', round(C_), '팔 mm', round(xm-us, 1), c, flush=True)
-        a, _ = g.bore(e, O, rh, 6, 40, F_, M_, tol=.35 if rh > 5.15 else .25); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
+        BO[c] = [(e, O, rh, 6, 40, F_, M_)]; a, _ = g.bore(e, O, rh, 6, 40, F_, M_, tol=.35 if rh > 5.15 else .25); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
         if xp > xc: q_ = Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e); f = f+g.bore(e, op, 2.15, 26, 40, q_*n, np.zeros(3), tol=.35)[0]+g.bore(e, O, rh, 6, 40, -q_*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
-        else: f = f+g.bore(e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
+        else: BO[c].append((e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3))); f = f+g.bore(e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
         FF.append(f+fx)
     U = g.solve(np.array(FF)); R = {}; ex = lambda x: (x[:, 1] > yc-8) | (x[:, 0] < xc+6)
-    for c, u in zip(L.CASES, U): S = g.stress(u); R[c] = Q.hot(g, S, (1, 0, 0), ex); show(c, R[c])
+    if 'sub' in o:      # sub = x0:x1:칸:잔칸 (앞뒤로만 더 자름, 구멍 길이는 다 들어감): 자른 면을 붙잡지 않고 위 풀이의 변위로 끎. 12-26: 구멍을 자른 상자 (yc -14) 는 bore 가 같은 모멘트를 짧은 길이에 몰아 틀렸음
+        x0, x1, hf, nf = (float(v) for v in o['sub'].split(':')); q = (m ^ m3.Manifold.cube([x1-x0, 100, 200]).translate([x0, yc-100, 0])).to_mesh(); f = Q.Grid.__new__(Q.Grid); init(f, np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=hf, walls=3, rho=.15, name='V 블록 잔 칸', nn=int(nf))
+        if SL: ks = near(f.pts()) & (f.cov > .3); f.Ee[ks] = f.E*f.cov[ks]; f.skin[ks] = True; f.tw = np.where(near(f.P-.3*f.N), 99., f.tw)
+        on = (np.abs(f.P[:, 1]-yc) < .02) | (np.abs(f.P[:, 0]-x0) < .02) | (np.abs(f.P[:, 0]-x1) < .02); pt = f.P[on]; kw = 3e4*f.W[on]; ci, s_ = g.locate(pt); N_ = Q.shp(s_)[0]; f.spring(pt, kw); BL = []
+        for c, u in zip(L.CASES, U): BL.append(f.fpoint(pt, np.einsum('ma,max->mx', N_, u[g.con[ci]])*kw[:, None])+sum(f.bore(*b_, tol=.35)[0] for b_ in BO[c]))
+        ex = lambda x: (x[:, 1] > yc-5) | (x[:, 0] < x0+3) | (x[:, 0] > x1-3); g.S.free() if hasattr(g.S, 'free') else None; f.solve_setup(); U = f.solve(np.array(BL)); g = f
+    for c, u in zip(L.CASES, U):
+        S = g.stress(u); R[c] = Q.hot(g, S, (1, 0, 0), ex); show(c, R[c]); k9, S9 = g.fs_; P9 = g.P[k9]
+        for a_ in ('층 사이', '층 사이 (전단 11.4)'): j9 = np.linalg.norm(P9-np.array(R[c][a_]['자리']), axis=1) < 1.; T9 = np.average(S9[j9, 0], axis=0, weights=g.W[k9][j9]); print('      성분 (1 mm 평균, 겉)', a_, dict(층사이당김_xx=round(float(T9[0]), 1), 층사이전단=round(float(np.hypot(T9[4], T9[5])), 1), 층안_yy_zz_yz=T9[[1, 2, 3]].round(1).tolist()), flush=True)
     save('V 블록 왼쪽 귀만', h, R, {})
 L.show = show; vcut(h) if 'cut' in A else L.vblock(h) if NM == 'vblock' else L.nose('plug', h)

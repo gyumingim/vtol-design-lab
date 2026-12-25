@@ -136,6 +136,8 @@ def cyl(a, b, d):      # 구멍이 작아지지 않게 다각형이 원 밖에 �
     return man(trimesh.creation.cylinder(radius=d/2/math.cos(math.pi/N), segment=[a, b], sections=N))
 def box(x0, x1, y0, y1, z0, z1): return m3.Manifold.cube([x1-x0, y1-y0, z1-z0]).translate([x0, y0, z0])
 def add(*a): return m3.Manifold.batch_boolean(list(a), m3.OpType.Add)
+def rodhole(z, c):      # 12-26 조각 맞춤 핀 구멍: 양 끝을 반구로 둥글림 (평평한 바닥 모서리가 1.79, 문턱 1.8 이었음). 핀이 들어가는 깊이 15 는 그대로, 반구는 그 밖
+    r = ROD[1]/2/math.cos(math.pi/N); return add(cyl((ROD[0], c-ROD[2], z), (ROD[0], c+ROD[2], z), ROD[1]), *[m3.Manifold.sphere(r, N).rotate([90, 0, 0]).translate([ROD[0], c+s*ROD[2], z]) for s in (1, -1)])
 def prism_y(pts, y0, y1):   # (x,z) 다각형을 y 로 늘임
     h = m3.Manifold.hull_points([(x, y, z) for x, z in pts for y in (y0, y1)]); return h
 def hull(*a): return m3.Manifold.batch_hull(list(a))
@@ -499,7 +501,7 @@ def main():
     save(mir(wing), dst/'02_날개_왼쪽(-Y거울)_한덩어리_참고용_구멍있음_x0.75.stl')
     servo = man(trimesh.load(next(src.glob('04_*+Y*'))))
     cuts = [c or D['pocketY'][1] for c in CUTS]; ys = [0]+cuts+[2000]
-    rods = add(*[cyl((ROD[0], c-ROD[2], _midz(raw, c)), (ROD[0], c+ROD[2], _midz(raw, c)), ROD[1]) for c in cuts])
+    rods = add(*[rodhole(_midz(raw, c), c) for c in cuts])
     w2 = wing-servo-rods
     for i in range(5):
         c = w2 ^ box(0, 600, ys[i], ys[i+1], -50, 200)
