@@ -14,9 +14,20 @@ def thick(g, cap=6.):      # 겉면 점마다 살 두께 (반대쪽 겉면까지
             dd, i = tr.query(g.P-g.N*d, workers=2, distance_upper_bound=.7); k = np.isfinite(dd); i = np.where(k, i, 0); z = np.einsum('ij,ij->i', g.P-g.P[i], g.N); k &= (np.einsum('ij,ij->i', g.N[i], g.N) < -.6) & (np.abs(z-d) < .15); T[k] = z[k]
         g.T_ = T
     return g.T_
+FILL = .2      # 살이 이만큼 (칸 부피 몫) 못 찬 칸의 변위는 안 믿음
+OFF = np.array([(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (a, b, c) != (0, 0, 0)])
+def place(g, p):      # locate 와 같되, 살이 거의 없는 칸 (모서리가 살짝 걸친 칸) 의 점은 옆의 찬 칸에서 가장 가까운 자리로 옮겨 읽음. 그런 칸은 힘을 못 받는 마디가 헛돌아 가짜 큰 응력이 나옴 (12-25 붐 허브: 칸 1.5 에서 한 점 162 MPa, 칸 0.5 로 풀면 2 MPa)
+    i, s = g.locate(p)
+    if not hasattr(g, 'cov') or not hasattr(g, 'cell'): return i, s
+    if getattr(g, 'fl_', None) is None: g.fl_ = np.asarray(g.cov).reshape(len(g.cell), -1).mean(1)
+    b = np.where(g.fl_[i] < FILL)[0]
+    if len(b):
+        c = g.cell[i[b]][:, None]+OFF[None]; ok = ((c >= 0) & (c < g.D)).all(-1); k = np.ravel_multi_index(np.clip(c, 0, np.asarray(g.D)-1).reshape(-1, 3).T, g.D); j = np.minimum(np.searchsorted(g.ck, k), len(g.ck)-1); ok &= (g.ck[j] == k).reshape(ok.shape); j = j.reshape(ok.shape); ok &= g.fl_[j] >= FILL
+        q = (p[b][:, None]-g.cx[j])*2/g.h; d = np.where(ok, np.linalg.norm(q-np.clip(q, -1, 1), axis=-1), np.inf); m = d.argmin(1); r = np.arange(len(b)); f = np.isfinite(d[r, m]); i, s = i.copy(), s.copy(); i[b[f]] = j[r, m][f]; s[b[f]] = np.clip(q[r, m][f], -1, 1)
+    return i, s
 def at(g, u, p):      # 점의 응력 (m, 6), 살이 꽉 찬 PLA 로
     o = np.empty((len(p), 6), np.float32)
-    for a in range(0, len(p), 40000): i, s = g.locate(p[a:a+40000]); o[a:a+40000] = np.einsum('sai,si->sa', Q._B(Q.shp(s)[1]*2/g.h), u[g.con[i]].reshape(len(i), 60), optimize=True)@C.C0.T*g.E
+    for a in range(0, len(p), 40000): i, s = place(g, p[a:a+40000]); o[a:a+40000] = np.einsum('sai,si->sa', Q._B(Q.shp(s)[1]*2/g.h), u[g.con[i]].reshape(len(i), 60), optimize=True)@C.C0.T*g.E
     return o
 def mat(g, p):      # 점이 든 잔 칸이 벽 (강성이 PLA 의 반 넘음) 인가. 읽기용 격자 (Light) 는 모름 → 모두 참
     if not hasattr(g, 'Ee'): return np.ones(len(p))
