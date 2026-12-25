@@ -38,7 +38,9 @@ def tie(nm, a, b, sel, k, d3=True):
     g, q = G[a], G[b]; m = np.where(sel(g.P, g.N))[0]; P = g.P[m]; D, i = C.cKDTree(q.P).query(P); o = D < .35; P, i, W_, N = P[o], i[o], g.W[m][o], g.N[m][o]
     for ax in range(3): add(f'{nm} {"xyz"[ax]}', a, b, P, q.P[i], np.tile(np.eye(3)[ax], (len(P), 1)), np.zeros(len(P)), W_, k, True)
     return P, W_
-gP, gW = tie('접착 받침-벽', '받침', '벽', lambda P, N: (N[:, 1] > .95) & (P[:, 1] > 49.3), 3000/.1); tie('너트-받침', '축', '받침', lambda P, N: (np.abs(ry(P, A)-2.8) < .1) & (P[:, 1] > 46.6), 1e4)
+gP, gW = tie('접착 받침-벽', '받침', '벽', lambda P, N: (N[:, 1] > .95) & (P[:, 1] > 49.3), 3000/.1)
+if opt.get('glue') == '0': CT[:] = [c for c in CT if not c['nm'].startswith('접착')]; pair('받침 → 벽 (접착 없음)', '받침', '벽', lambda P, N: (N[:, 1] > .95) & (P[:, 1] > 49.3));      # 접착이 다 떨어졌다고 볼 때
+tie('너트-받침', '축', '받침', lambda P, N: (np.abs(ry(P, A)-2.8) < .1) & (P[:, 1] > 46.6), 1e4)
 # 바깥 잡음
 B = sp.block_diag([G[k].solve_setup(raw=True) for k in NM], format='csr'); GR = []
 def ground(k, m, kk, dirs): g = G[k]; [GR.append((rows(k, g.P[m], np.tile(np.eye(3)[a], (m.sum(), 1))), kk*g.W[m])) for a in dirs]
@@ -52,7 +54,7 @@ def solve(F, mu, x0=None):
     ph = np.arctan(kc)-np.arctan(mu); n = -np.sin(ph)*CONE['rad']+np.array([0, -np.cos(ph), 0]); n0 = len(CT); add('원뿔 (핀 끝 → 턱)', '턱', '핀', CONE['pa'], CONE['pb'], n, CONE['gap'], CONE['w']); L = [c for c in CT if not c['tie']]
     f = np.zeros(ND); g = G['핀']; f[O['핀']:O['핀']+3*g.nn] = g.fpoint(g.P[pe], np.outer(g.W[pe]/g.W[pe].sum(), [0, F, 0])).ravel(); 
     R = sp.vstack([c['R'] for c in L]).tocsr(); gap = np.concatenate([c['gap'] for c in L]); kw = np.concatenate([c['kw'] for c in L]); 
-    q = lambda x_: B@x_+B.T@x_-DG*x_; ck = C.WORK/f'clamp_x_{F:.0f}_{mu}_{ND}.npy'; x = np.load(ck) if ck.exists() else np.zeros(ND) if x0 is None else x0      # 볼록한 에너지 → 뉴턴 방향 + 한 줄 찾기로 꼭 풀림
+    q = lambda x_: B@x_+B.T@x_-DG*x_; ck = C.WORK/f'clamp_x_{F:.0f}_{mu}_{ND}{'_noglue' if opt.get('glue') == '0' else ''}.npy'; x = np.load(ck) if ck.exists() else np.zeros(ND) if x0 is None else x0      # 볼록한 에너지 → 뉴턴 방향 + 한 줄 찾기로 꼭 풀림
     for it in range(80):
         pen = R@x-gap; a = pen > 0; g_ = f-q(x)-R.T@(kw*np.where(a, pen, 0)); S = C.Solver((B+up(R[a].T@sp.diags(kw[a])@R[a])).tocsr()); dx = S(g_[:, None])[:, 0]; S.free(); Rd = R@dx; g1, g2 = float((f-q(x))@dx), float(dx@q(dx)); dE = lambda t: t*g2-g1+float((kw*np.clip(pen+t*Rd, 0, None))@Rd); lo_, hi = 0., 1.
         while dE(hi) < 0 and hi < 64: hi *= 2
@@ -73,6 +75,7 @@ for mu in [float(a) for a in opt.get('mu', '0.2,0').split(',')]:
     for F in [float(a) for a in opt.get('F', '0,380,508,840').split(',')]:
         x, fc, st = solve(F, mu, st); U = {k: x[O[k]:O[k]+3*G[k].nn].reshape(-1, 3) for k in NM}; r = {}; r['닿음 힘 N'] = {n: dict(합=np.round((q[:, None]*c['n']).sum(0), 1).tolist(), 크기합=round(float(q.sum()), 1), 넓이mm2=round(float(c['w'][q > 0].sum()), 1)) for n, (q, c) in fc.items()}
         bal = float((-fc['원뿔 (핀 끝 → 턱)'][0][:, None]*fc['원뿔 (핀 끝 → 턱)'][1]['n']).sum(0)[1]) if F else 0; r['힘 맞음 (원뿔 y / 당김)'] = round(bal/F, 3) if F else None; assert not F or abs(bal/F-1) < .05, bal
+        q, c = fc['캠 → 턱 고리']; r['레버를 여는(+)·닫는(-) 모멘트 Nmm, 축 둘레 (y 축)'] = round(float(-((c['p'][:, 2]-A)*q*c['n'][:, 0]-(c['p'][:, 0]-X)*q*c['n'][:, 2]).sum()), 1)
         q, c = fc['원뿔 (핀 끝 → 턱)']; r['핀 당겨진 mm'] = round(float(U['핀'][:, 1].max()), 3); r['턱 z mm'] = [round(float(U['턱'][:, 2].min()), 2), round(float(U['턱'][:, 2].max()), 2)]
         for k in ('턱', '받침', '레버', '벽'):
             S = G[k].stress(U[k])/(1 if k == '벽' else FL); si, sl = (C.S_IN, C.S_LAY) if k == '벽' else (40., 30.); ex = (lambda x_: (x_[:, 0] < 240) | (x_[:, 0] > 292) | (x_[:, 2] < 34) | (x_[:, 1] < 41)) if k == '벽' else None; nl = (1, 0, 0) if k == '벽' else (0, 1, 0); RR = 2. if k == '벽' else 1.
@@ -83,6 +86,6 @@ for mu in [float(a) for a in opt.get('mu', '0.2,0').split(',')]:
             S = G[k].stress(U[k]); o = []
             for y in ys: V, M_ = section(k, S, y, .5, c0); d = dw; W_ = np.pi*d**3/32; A_ = np.pi*d*d/4; sb = np.hypot(M_[0], M_[2])/W_; o.append((round(float(np.sqrt((abs(V[1])/A_+sb)**2+3*(np.hypot(V[0], V[2])/A_*4/3)**2)), 1), round(float(y), 2), np.round(V, 1).tolist(), np.round(M_/1e3, 3).tolist()))
             r[f'{k} Ø{dw}'] = dict(뜻='(합친 응력 MPa, y, 힘 N, 휨 Nm)', 최대=max(o), 단면=o)
-        T = np.stack([3000/.1*(c['R']@x) for c in CT if c['nm'].startswith('접착')], 1); ix = C.cKDTree(gP).query_ball_point(gP, 2.); t = np.array([(T[i]*gW[i, None]).sum(0)/gW[i].sum() for i in ix]); q = np.hypot(np.maximum(t[:, 1], 0), np.hypot(t[:, 0], t[:, 2])); e = int(q.argmax()); r['받침 접착'] = dict(MPa=round(float(q[e]), 2), 안전율=round(C.S_BOND/float(q[e]), 2), 자리=gP[e].round(1).tolist(), 떼는힘최대MPa=round(float(t[:, 1].max()), 2), 고른값=round(float(q.mean()), 2))
+        if opt.get('glue') != '0': T = np.stack([3000/.1*(c['R']@x) for c in CT if c['nm'].startswith('접착')], 1); ix = C.cKDTree(gP).query_ball_point(gP, 2.); t = np.array([(T[i]*gW[i, None]).sum(0)/gW[i].sum() for i in ix]); q = np.hypot(np.maximum(t[:, 1], 0), np.hypot(t[:, 0], t[:, 2])); e = int(q.argmax()); r['받침 접착'] = dict(MPa=round(float(q[e]), 2), 안전율=round(C.S_BOND/float(q[e]), 2), 자리=gP[e].round(1).tolist(), 떼는힘최대MPa=round(float(t[:, 1].max()), 2), 고른값=round(float(q.mean()), 2))
         RES[f'F {F:.0f} N, 마찰 {mu}'] = r; print(json.dumps({f'F{F:.0f} mu{mu}': C.clean(r)}, ensure_ascii=False), flush=True)
 (C.WORK/f"clamp_{opt.get('n', 'a')}.json").write_text(json.dumps(C.clean(dict(뜻=__doc__, made=datetime.datetime.now().isoformat(timespec='seconds'), 칸=hh, 결과=RES)), ensure_ascii=False, indent=1), encoding='utf8')

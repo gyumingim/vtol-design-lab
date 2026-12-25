@@ -19,3 +19,8 @@ def read(T, A, idx):      # T (점, 3) = 풀 면 힘/넓이 (당김 = 1번), A =
     for s0, L in idx.items():
         t = np.array([(T[i]*A[i, None]).sum(0)/A[i].sum() if len(i) and A[i].sum() > 0 else np.zeros(3) for i in L]); q = np.hypot(np.maximum(t[:, 1], 0), np.hypot(t[:, 0], t[:, 2])); j = int(q.argmax()); o[s0] = (s0/float(q[j]), j, float(q[j]))
     return o
+def line(T, A, idx, D):      # 가장자리 점마다 깊이 D 안의 (당김, 전단) 힘 N/mm: 응집 영역 값과 비교할 '필요한 힘'
+    o = np.zeros((len(idx), 2))
+    for k, i in enumerate(idx):
+        if len(i) and A[i].sum() > 0: t = (T[i]*A[i, None]).sum(0)/A[i].sum(); o[k] = max(t[1], 0)*D, np.hypot(t[0], t[2])*D
+    return o

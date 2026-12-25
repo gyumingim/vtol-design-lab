@@ -87,14 +87,14 @@ def glue_s(S):
 JT = {}      # 날개 조각끼리 맞댄 면 (위·아래 껍질 0.4 mm 끼리 에폭시): 면 위 당김·전단, 반지름 2 mm 평균. 끝면 전체에 풀이 묻었다고 봄
 for y0 in (193.5, pY[1]):
     if ya+6 < y0 < yb-10: q_ = np.where((T == 0) & (np.abs(g.pts()[..., 1]-y0) < .5) & (cv > .6)); pj = g.pts()[q_]; k_ = np.hypot(pj[:, 0]-X, pj[:, 2]-Z) > 10.3; q_ = tuple(a[k_] for a in q_); pj = pj[k_]; t_ = C.cKDTree(pj); JT[round(y0, 1)] = (q_, pj, {R_: t_.query_ball_point(pj, R_) for R_ in (2., 1., .45)}); print('맞댄 면', y0, '넓이 mm2', round(len(pj)*g.d**3/1.))
-import joint_tcd as TCD; TE = {}
+import joint_tcd as TCD; TE = {}; EL = {}
 for y0, (q_, pj, NR) in JT.items(): e_, n_ = TCD.edge(g.P, g.N, y0, rin=lambda P: np.hypot(P[:, 0]-X, P[:, 2]-Z) > 11.5); TE[y0] = (e_, TCD.prep(pj, e_, n_)); print('  이음 둘레 점', y0, len(e_), {a: round(b, 2) for a, b in TCD.CRIT.items()})
 def joint_s(u):      # 판정 = joint_tcd (임계 거리). 반지름 2, 1, 0.45 mm 값은 참고로만
     o = {}
     for y0, (q_, pj, NR) in JT.items():
         ce = np.unique(q_[0]); s = np.zeros(g.cov.shape+(6,), np.float32); s[ce] = g.stress(u, ce); s = s[q_]*(EPLA[q_]/g.E)[:, None]; o[y0] = {}
         for R_, nr in NR.items(): m = np.array([s[i].mean(0) for i in nr]); q = np.hypot(np.maximum(m[:, 1], 0), np.hypot(m[:, 5], m[:, 3])); j = int(q.argmax()); o[y0][f'R{R_}'] = dict(MPa=round(float(q[j]), 2), 안전율=round(C.S_BOND/float(q[j]), 2), 자리=pj[j].round(1).tolist(), 고른값=round(float(q.mean()), 2))
-        t = TCD.read(s[:, [5, 1, 3]], np.ones(len(s)), TE[y0][1]); a = min(t, key=lambda k: t[k][0]); o[y0].update({f'TCD s0 {k:.0f}': dict(안전율=round(v[0], 2), MPa=round(v[2], 2), 자리=TE[y0][0][v[1]].round(1).tolist()) for k, v in t.items()}); o[y0]['판정'] = o[y0][f'TCD s0 {a:.0f}']; o[y0].update(o[y0]['판정'])
+        t = TCD.read(s[:, [5, 1, 3]], np.ones(len(s)), TE[y0][1]); EL.setdefault(y0, []).append(TCD.line(s[:, [5, 1, 3]], np.ones(len(s)), TE[y0][1][10.], TCD.CRIT[10.])); a = min(t, key=lambda k: t[k][0]); o[y0].update({f'TCD s0 {k:.0f}': dict(안전율=round(v[0], 2), MPa=round(v[2], 2), 자리=TE[y0][0][v[1]].round(1).tolist()) for k, v in t.items()}); o[y0]['판정'] = o[y0][f'TCD s0 {a:.0f}']; o[y0].update(o[y0]['판정'])
     return o
 R = {}; cS = np.where((g.skin | gl).any(1))[0]
 del S0, G0, s0, rho, void, I, J, lab, core, E0, fs, fr, y_, ok, FL; import gc; gc.collect(); print('풀이 전 여유 GB', round(C.psutil.virtual_memory().available/2**30, 1), '이 풀이가 쓰는 GB', round(C._P.memory_info().rss/2**30, 1))
@@ -117,3 +117,4 @@ mi = {v: {a: min((r[a]['안전율'], c) for c, r in R.items() if c[0] == v) for 
 print('맞댄 면 가장 낮은 셋', {(y0, R_): sorted((r['조각 맞댄 면 접착'][y0][R_]['안전율'], c[:40], r['조각 맞댄 면 접착'][y0][R_]['자리']) for c, r in R.items())[:3] for y0 in JT for R_ in ('판정', 'TCD s0 5', 'TCD s0 10', 'TCD s0 15', 'R2.0')}); print(json.dumps(mi, ensure_ascii=False, indent=1)); f = C.WORK/f"pocket_{opt.get('n', 'a')}_{h}.json"; f.write_text(json.dumps(C.clean(dict(뜻=__doc__, made=datetime.datetime.now().isoformat(timespec='seconds'), 입력=dict(채움=FSRC, 형상git=L.P['git'], 칸=h, y=[ya, yb]), 재료비_해석나누기Gcode=dict(전체=round(used/real, 3), **mat), 최저=mi, 경우=R)), ensure_ascii=False, indent=1), encoding='utf8')
 
 if 'save' in opt: pickle.dump(dict(names=list(JB), U=SV, g=dict(lo=g.lo, h=g.h, D=g.D, ck=g.ck, con=g.con, cx=g.cx)), open(C.WORK/f"pocket_{opt['save']}.pkl", 'wb'))
+if EL: np.savez_compressed(C.WORK/f"edge_{opt.get('n', 'a')}.npz", names=np.array(list(R)), **{f'e_{y0}': TE[y0][0] for y0 in EL}, **{f'n_{y0}': np.array(v) for y0, v in EL.items()})
