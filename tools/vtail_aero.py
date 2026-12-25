@@ -2,7 +2,7 @@
 후보 = [[각도, 시위, 판 길이], ...] (없으면 고른 값 하나). 판은 꼬리관 축 (y 0, z 46.5) 에서 시작, 뒷전 x = vtail.VT['TE']. 예전 ㅗ 꼬리 값 (np_chosen.json) 과 같은 조건."""
 import sys, json, pathlib, numpy as np, aerosandbox as asb
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import aero_np as AN, vtail as VT
-AVL = r'C:\Users\a3162\Desktop\비행기\design\analysis\tools\avl352.exe'
+import os; AVL = os.environ.get('AVL_EXE') or str(pathlib.Path.home()/'Desktop/비행기/design/analysis/tools/avl352.exe')      # 다른 곳에 있으면 환경 변수 AVL_EXE
 d = json.loads((VT.ROOT/'results_2m/page_2m.json').read_text(encoding='utf8'))[0]; orig = AN.plane
 def vplane(G, c, bv, xTE=VT.VT['TE'], zc=VT.VT['ZT']):
     def pl(d, tail=True):

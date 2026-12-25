@@ -8,7 +8,7 @@ import sys, json, copy, pathlib, re, time, datetime, subprocess, numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import cg_v3 as C, cg_2m as G, spar_2m as SP, page_try as PT, aero_np as AN
 ROOT = C.ROOT; K = 7.5; RHO, NU = 1.225, 1.5e-5; CLMAX = (1.2, 1.5); VH, VV = 0.499, 0.0334
-AVL = r'C:\Users\a3162\Desktop\비행기\design\analysis\tools\avl352.exe'
+import os; AVL = os.environ.get('AVL_EXE') or str(pathlib.Path.home()/'Desktop/비행기/design/analysis/tools/avl352.exe')      # 다른 곳에 있으면 환경 변수 AVL_EXE
 SPANS = sorted({1400, 1425, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200})
 CAP_WH = 5.2*0.8*22.2; ETA = (0.50, 0.55, 0.60)      # 배터리 80 % 씀, 전기→추력 효율 (프롭 0.7 x 모터 0.85 x ESC 0.95 ≈ 0.56, 추정)
 PLATE = {'날개 3': (241.5, 7.40), '날개 4': (219.6, 7.17), '날개 5': (209.6, 5.65), '에일러론': (83.3, 3.35), '수평 꼬리': (119.1, 5.05), '수직 꼬리': (77.8, 3.68)}  # 2000 판 무게 g / 시간 h (SPAN_2000_REPORT 3절)
