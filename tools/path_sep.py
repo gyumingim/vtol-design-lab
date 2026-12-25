@@ -1,7 +1,7 @@
 """옆벽 안팎 휨의 원인 가르기 (12-25): 형상 하나 (몸통 격자 3 mm) 에 하중만 바꿔 한 번에 풂. python tools/path_sep.py [칸 mm]
 스파-날개: 붙음 / 미끄러짐.  뿌리판: 지금 / R = x 172~195, 255~275 에서만 닿음.  다리 받침: 지금 / E = 누름 자리를 |y| 40~45 로.  버팀대: 없음 / S1 (x 163, z 62) / S2 (+ x 222, z 60).
 잣대: 옆벽이 안으로 휜 거리 mm, 벽 속 막 + 휨 응력 MPa (겉면 읽기 아님: 벽 두께를 따라 직선을 맞춘 값). 버팀대와 뿌리판 힘은 겹치기 (선형) 로 같이 풂."""
-import sys, pathlib; sys.path.insert(0, 'tools'); sys.argv = [sys.argv[0]]+(sys.argv[1:] or ['3']); import fea_body as B, numpy as np, pickle, json, root_contact as RC, fea_core as C, fea_grid as Q, fea_surf as SF, functools; print = functools.partial(print, flush=True); RC.print = print; import time; t0 = time.time()
+import sys, pathlib; sys.path.insert(0, 'tools'); sys.argv = [sys.argv[0]]+(sys.argv[1:] or ['3']); ARGV = list(sys.argv); import fea_body as B, numpy as np, pickle, json, root_contact as RC, fea_core as C, fea_grid as Q, fea_surf as SF, functools; print = functools.partial(print, flush=True); RC.print = print; import time; t0 = time.time()
 B.RC = RC; D, P, G = B.D, B.P, B.G; h = float(sys.argv[1]); import fea_global as FG; D['names'] = FG.names(); g = B.grid(h); B.supports(g); W1 = C.WORK; WE = W1/'E'; WE.mkdir(exist_ok=True)
 LG = pickle.load(open(W1/'legs.pkl', 'rb'))
 for k, J in LG.items():      # E: 누름 점을 같은 쪽 |y| 40~45 로 옮기고, 합힘과 앞뒤 축 모멘트가 그대로가 되게 좌우 몫을 고침 (틀을 다시 푼 것이 아님 = 어림)
@@ -45,18 +45,19 @@ def pins(lk):      # 핀이 구멍을 누르는 힘 (fea_body.loads 와 같음)
 @functools.lru_cache(None)
 def base(k, lg):      # 하중 중 뼈대 풀이와 상관없는 부분: 한 번만 만듦
     c = D['cases'][k]; c.pop('side', None); C.WORK = W1 if lg == '-' else WE; B.o.clear(); f = B.loads(g, k)-pins(c['link']); C.WORK = W1; print('바탕 하중', k, lg, B.o.get('다리 힘 점검'), f'{time.time()-t0:.0f}s'); return f
-LD = {'곧게': '네 발 15.6 g 곧게 + 짐', '뒤로': '네 발 15.6 g + 뒤로 끌림 0.4 + 짐', '옆': '네 발 15.6 g + 옆 끌림 0.4 + 짐'}; lk0 = {k: dict(D['cases'][k]['link']) for k in LD.values()}; runs, FF = [], []
+NS = (0, 1, 2) if '--버팀' in ARGV else (0,); RT = ('-', 'R', 'C0.3', 'C0.5', 'C0.8')      # C틈 = x 252~266 (클램프 바로 앞) 에서만 닿고 나머지 뿌리판은 그만큼 더 비움 (12-25: 스파가 양 날개를 묶을 때 앞쪽 판이 옆벽을 380 N 으로 누르던 길이 끊김)
+LD = {'앞으로': '네 발 15.6 g + 앞으로 끌림 0.4 + 짐', '곧게': '네 발 15.6 g 곧게 + 짐', '뒤로': '네 발 15.6 g + 뒤로 끌림 0.4 + 짐', '옆': '네 발 15.6 g + 옆 끌림 0.4 + 짐'}; lk0 = {k: dict(D['cases'][k]['link']) for k in LD.values()}; runs, FF = [], []
 for sp in ('붙음', '미끄러짐'):
     bm = RC.beam(sp != '붙음')
     for ln, k in LD.items():
         L_ = RC.forces(D, k); RC._LAST[:] = [None]*3; R_, H_, u_ = RC._part(bm, PT, L_)
-        for ns in (0, 1, 2):
+        for ns in NS:
             AS, X = strut(ns)
-            for rt in ('-', 'R'):
-                ix = list(range(nA)) if rt == '-' else [i for i, q in enumerate(PA) if q[0] == '클램프']+list(range(nA, len(PT))); PS = [PT[i] for i in ix]; jx = ix+[len(PT)]; RC._LAST[:] = [bm, L_, (R_[:, jx], H_[ix], u_[:, jx])]; lk, N, re = RC.solve(bm, PS, AS[np.ix_(ix, ix)], L_); gap = RC.solve.gap; bj = root(bm, RC.solve.U, lk, PS, N)
+            for rt in RT:
+                ix = list(range(nA)) if rt != 'R' else [i for i, q in enumerate(PA) if q[0] == '클램프']+list(range(nA, len(PT))); PS = [PT[i] for i in ix]; jx = ix+[len(PT)]; RC._LAST[:] = [bm, L_, (R_[:, jx], H_[ix], u_[:, jx])]; lk, N, re = RC.solve(bm, PS, AS[np.ix_(ix, ix)], L_, gap=np.array([float(rt[1:]) if rt[0] == 'C' and q[0] != '클램프' and not 252 < q[4][0] < 266 else 0. for q in PS]), rel=.7 if rt[0] != 'C' else max(0, .7-float(rt[1:]))); gap = RC.solve.gap; bj = root(bm, RC.solve.U, lk, PS, N)
                 for lg in ('-', 'E'):
                     f = base(k, lg)+pins(lk)+sum(v*T[i] for i, v in zip(ix, N) if v > .5); runs.append(dict(스파=sp, 하중=ln, 버팀=ns, 뿌리=rt, 다리=lg, 미는힘={f'{q[0]} {q[1]:+d}'.replace('뿌리판 ', ''): round(float(v)) for q, v in zip(PS, N) if v > .5}, 뼈대=bj, 클램프벌어짐=[round(float(v), 2) for q, v in zip(PS, gap) if q[0] == '클램프'], X=X)); FF.append(f)
-            print(f'하중 만듦 {len(FF)}/72  {time.time()-t0:.0f}s')
+            print(f'하중 만듦 {len(FF)}/{len(LD)*2*len(NS)*len(RT)*2}  {time.time()-t0:.0f}s')
 print('풀 하중', len(FF)); U = []; NB = 24 if Q.GPU else 6
 for a in range(0, len(FF), NB): U += list(g.solve(np.array(FF[a:a+NB]))); print(f'풂 {len(U)}/{len(FF)}  {time.time()-t0:.0f}s')
 np.savez(W1/f'path_sep_{h}.npz', U=np.array(U, 'f4'), US=np.array(US, 'f4')); pickle.dump(runs, open(W1/f'path_sep_{h}.pkl', 'wb'))      # 읽기가 멈춰도 다시 안 풀게
