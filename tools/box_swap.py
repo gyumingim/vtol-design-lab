@@ -1,6 +1,6 @@
 """같은 온몸통 3 mm 변위로 상자 안 도형만 바꿔 견줌: 3 mm 변위 → 1.5 mm 상자 → 그 속 0.5 mm 상자. 온몸통은 다시 안 풂 = 상자 밖 단단함은 그대로라는 가정.
 python tools/box_swap.py <VAR> <큰 상자 x0:x1:y0:y1:z0:z1> <잔 상자> "<이름=geom.pkl>,.." "<경우>" ...   ($FEA_WORK 에 VAR 의 온몸통 풀이) -> results_2m/box_swap.json. 이름만 쓰면 VAR 의 도형 그대로"""
-import os, sys, json, glob, pickle, datetime, numpy as np; VAR, b1, b2, GS, *CS = sys.argv[1:]; sys.argv = ['x', '3', '--var='+VAR]
+import os, sys, json, glob, pickle, hashlib, datetime, numpy as np; VAR, b1, b2, GS, *CS = sys.argv[1:]; sys.argv = ['x', '3', '--var='+VAR]
 import fea_body as B, root_contact as RC, fea_global as FG, fea_grid as Q, fea_surf as SF; from fea_body import C; W = C.WORK; bxs = [tuple((q[2*i], q[2*i+1]) for i in range(3)) for q in ([float(v) for v in b.split(':')] for b in (b1, b2))]
 BXS = bxs; src = open(C.ROOT/'tools/fine_truth.py', encoding='utf8').read(); hd = src[src.index("src_ = open"):src.index("for NM, bx in zip")]; exec(compile(hd, 'fine_truth.py', 'exec'))      # 하중 다시 만들기는 fine_truth 와 같은 코드: g, z0, REC, mk, K_
 TF = TF or lidf(CS)
