@@ -1,6 +1,6 @@
 """저장된 확대 풀이 변위 (u_<VAR>_<자리>_<칸>.npz) 를 다시 풀지 않고 지금 fea_surf 로 다시 읽기 (12-25). 격자도 저장된 것을 그대로 씀 (다시 안 만듦).
 FEA_WORK=<폴더> python tools/fea_boxread.py <VAR> [칸 1.5] [자리 이름 조각] -> results_2m/fea_boxread.json. fea_body 의 sub 와 같은 읽기: 겉면, 못 읽은 벽, 접착 겉면 (맞댄 면). 끝에 자리마다 종류별 (평벽·모서리·구멍) 최저와 문턱 견줌"""
-import sys, json, datetime, numpy as np; VAR, h, *ON = sys.argv[1:]; h = float(h); sys.argv = ['x', '3', '--var='+VAR]
+import sys, json, datetime, numpy as np; VAR, h, *ON = sys.argv[1:]; h = float(h); sys.argv = ['x', '3', '--var='+VAR, '--맞은편']
 import fea_body as B, fea_surf as SF, fea_grid as Q, fea_core as C
 def load(nm):
     z = np.load(C.WORK/f'u_{VAR}_{nm}_{h}.npz'.replace(' ', '_').replace('·', '_'), allow_pickle=True); g = Q.Grid.__new__(Q.Grid)
@@ -23,7 +23,7 @@ def kinds(g):      # 겉면 점마다 0 평벽 / 1 모서리·뿌리·얇은 살
 R = {}; TB = []
 for nm, box in B.SUB.items():
     if ON and not any(o in nm for o in ON) or not (C.WORK/f'u_{VAR}_{nm}_{h}.npz'.replace(' ', '_').replace('·', '_')).exists(): continue
-    g, U, names = load(nm); R[nm] = {}; dm = lambda x: np.min([np.abs(x[:, a]-v) for a in range(3) for v in box[a]], 0); ex5 = lambda x: B.excl(x) | (dm(x) < 5); kd = kinds(g); print(f'== {nm}: 칸 {len(g.ck)}, 칸 안 {g.n}, 겉면 몫 (살 0.6 밑, 평벽, 모서리, 구멍)', [round(float(g.W[kd == j].sum()/g.W.sum()), 3) for j in (-1, 0, 1, 2)], flush=True); key = C.cKDTree(g.P)
+    g, U, names = load(nm); R[nm] = {}; dm = lambda x: np.min([np.abs(x[:, a]-v) for a in range(3) for v in box[a]], 0); ex5 = lambda x: B.excl(x) | (dm(x) < B.EDGE.get(nm, 5)); kd = kinds(g); print(f'== {nm}: 칸 {len(g.ck)}, 칸 안 {g.n}, 겉면 몫 (살 0.6 밑, 평벽, 모서리, 구멍)', [round(float(g.W[kd == j].sum()/g.W.sum()), 3) for j in (-1, 0, 1, 2)], flush=True); key = C.cKDTree(g.P)
     for k, u in zip(names, U):
         u = np.asarray(u, float); FS = SF.field(g, u); r = dict(겉면=SF.hot(g, u, (1, 0, 0), ex5, FS=FS)); r['종류별'] = {w: SF.hot(g, u, (1, 0, 0), ex5, only=lambda x, j=j: kd[key.query(x, workers=2)[1]] == j, FS=FS) for j, w in ((0, '평벽'), (1, '모서리'), (2, '구멍'), (-1, '얇음'))}; r['못 읽은 벽'] = SF.read_check(g, ex5)
         for n, J in (('이음12_접착', B.J12), ('이음23_접착', B.J23)):

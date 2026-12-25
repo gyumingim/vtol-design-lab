@@ -159,6 +159,11 @@ def legs(g, case):
         for s in ss: v = np.array([C.landmx(c, i)*Fz, my*Fz, Fz]); tf += v; tm += np.cross([Lg['foot'], s*P['FY'], -125.75+sl], v)
     dm = np.linalg.norm(tm-mom); o['다리 힘 점검'] = dict(발힘=tf.round(1).tolist(), 넣은힘=tot.round(1).tolist(), 발모멘트Nm=(tm/1e3).round(1).tolist(), 넣은모멘트Nm=(mom/1e3).round(1).tolist()); assert np.linalg.norm(tot-tf) < .01*np.linalg.norm(tf) and dm < .06*np.linalg.norm(tm)+2e3, o['다리 힘 점검']; return F
 SUB = {'꼬리 쪽 윗면·꼬리관 받침': ((405, 480), (-60, 60), (38, 75)), '뒤 뚜껑 구멍 뒤 모서리': ((340, 405), (-60, 60), (25, 95)), '뒤 뚜껑 구멍 앞 모서리': ((186, 240), (-60, 60), (55, 95)), '몸통 2-3 이음·뒤 다리 자리': ((262, 335), (-2, 60), (-2, 30)), '배터리 구멍 앞 모서리·코 나사': ((-40, 20), (-60, 60), (40, 95)), '핀 구멍·클램프 벽': ((250, 283), (30, 60), (50, 95)), '옆벽 (뿌리 판·클램프 받침)': ((206, 306), (12, 60), (28, 95)), '앞 다리 자리': ((62, 150), (-2, 60), (-2, 30)), '이음 2-3 위쪽 (뚜껑 테두리)': ((288, 336), (-60, 60), (42, 95)), '클램프 앞 뚜껑 테두리': ((230, 264), (-60, 60), (60, 95)), '이음 1-2 위쪽': ((58, 102), (-60, 60), (50, 95)), '스파 통 바닥': ((180, 225), (-60, 60), (-3, 25)), '배터리 칸 옆·바닥': ((-5, 62), (-2, 60), (-3, 45)), '스파 앞 옆벽': ((96, 190), (20, 60), (28, 82))}      # 12-25 밤: 거친 칸 겉면 읽기에서 낮았는데 잔 칸 상자가 없던 두 곳
+if '--맞은편' in sys.argv: SUB.update({k+' 맞은편': (x, (-b, -a), z) for k, (x, (a, b), z) in list(SUB.items()) if '다리 자리' in k})      # 옆 끌림은 한쪽으로만 끌므로 다리 자리는 -y 쪽도
+EDGE = {}      # 자른 면에서 이만큼 안쪽부터만 읽음 (기본 5 mm)
+_c = next((a.split('=')[1] for a in sys.argv if a.startswith('--덮개=')), os.environ.get('FEA_COVER'))
+if _c:      # 몸통 전체를 x 로 빈틈없이 자른 토막: 간격,겹침 (예: 30,10). 단면은 안 자르고, 겹친 곳은 안쪽으로 든 토막의 값만 읽음
+    _d, _e = map(float, _c.split(',')); _v = G['geo']['body_pads'][0]; _a, _b = float(_v[:, 0].min()), float(_v[:, 0].max()); _n = int(np.ceil((_b-_a)/_d)); SUB = {f'덮개 {i:02d}': ((_a+i*_d-(_e if i else 5+_e), _a+(i+1)*_d+(_e if i < _n-1 else 5+_e)), (-200, 200), (-200, 300)) for i in range(_n)}; EDGE = dict.fromkeys(SUB, _e)
 if any(a.startswith('--sub=') for a in sys.argv): _s = next(a[6:] for a in sys.argv if a.startswith('--sub=')).split(','); SUB = {k: v for k, v in SUB.items() if any(q in k for q in _s)}      # 고른 자리만 잔 칸으로 (예: --sub=클램프,1-2)
 def cutgeo(box):
     import manifold3d as m3, trimesh; V, F = G['geo']['body_pads']; (a, b), (c, d), (e, f) = box; m = m3.Manifold(m3.Mesh(V.astype(np.float32), F.astype(np.uint32))) ^ m3.Manifold.cube([b-a, d-c, f-e]).translate([a, c, e]); q = m3.Manifold.batch_boolean([t for t in m.decompose() if t.volume() > 300], m3.OpType.Add).to_mesh(); return np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts)
@@ -196,7 +201,10 @@ def sub(g0, U, REC, names, R, hs=tuple(map(float, os.environ.get("FEA_HS", "2,1.
                         for (sx, sy), fs in zip(SCR, TF[names.index(k)]):
                             if box[0][0]+4 < sx < box[0][1]-4 and box[1][0]+4 < sy < box[1][1]-4 and box[2][1] > 60: m_ = scr_patch(g, sx, sy, False); f += g.fpoint(g.P[m_], fs[None]*g.W[m_][:, None]/g.W[m_].sum())
                     FF.append((k, f))
-            UU = g.solve(np.array([f for _, f in FF])); g.S.free(); savu(g, UU, [k for k, _ in FF], nm, h); ex5 = lambda x: excl(x) | (dm(x) < 5)
+            UU = g.solve(np.array([f for _, f in FF])); g.S.free(); savu(g, UU, [k for k, _ in FF], nm, h); ex5 = lambda x: excl(x) | (dm(x) < EDGE.get(nm, 5))
+            if '--확대만' in sys.argv:      # 읽기는 저장한 변위로 fea_boxread 가 한 번만 함
+                for k, _ in FF: out[nm].setdefault(k, {})[f'칸 {h}'] = r = {'변위만': True}; ck and ck.put(r, '확대', nm, h, k)
+                print('   풂', nm, len(g.ck), '칸', flush=True); continue
             for (k, _), u in zip(FF, UU): S = g.stress(u, dev=True); FS = SF.field(g, u); r = Q.hot(g, S, (1, 0, 0), ex5); r['겉면'] = SF.hot(g, u, (1, 0, 0), ex5, FS=FS); r['못 읽은 벽'] = SF.read_check(g, ex5); out[nm].setdefault(k, {})[f'칸 {h}'] = r; jj = {n: joint(g, S, J, RGS[n], box) for n, J in (('이음12_접착', J12), ('이음23_접착', J23)) if box[0][0]+8 < J < box[0][1]-8}; r.update(jj); [r[n].__setitem__('겉면', bondsurf(g, u, J, lambda x: dm(x) > 5)) for n, J in (('이음12_접착', J12), ('이음23_접착', J23)) if n in jj]; print('     접착', jj) if jj else 0; print('  ', nm, h, k, {a: (b['MPa'], b['안전율'], b['자리'], b['한점꼭대기MPa']) for a, b in r.items() if 'MPa' in b}, '| 겉면', {a: (b['MPa'], b['안전율'], b['자리'], b['막MPa']) for a, b in r['겉면'].items()}); ck and ck.put(r, '확대', nm, h, k)
     return out
 if __name__ == '__main__':
@@ -232,7 +240,9 @@ if __name__ == '__main__':
         for i, k in enumerate(ks_): got[k] = (U_[i], None if t1 is None else t1[i], None if t2 is None else t2[i]); ck.put(got[k], '변위', *sg_(k))
     Q.GPU and hasattr(g, 'S') and g.S.free(); U = [got[k][0] for k in names]; savu(g, U, names, '온몸통', h); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
     TF, UL = ([got[k][j] for k in names] if got[names[0]][j] is not None else None for j in (1, 2))
+    ZO = '--확대만' in sys.argv      # 온 몸통 읽기는 건너뛰고 고른 상자마다 모든 경우를 잔 칸으로 (후보 견줌: 경우를 후보마다 다르게 고르지 않게)
     for ic, (k, u) in enumerate(zip(names, U)):
+        if ZO: S = g.stress(u, dev=True); R[k] = {'하중': OO[k], '고를': list(SUB), '최대변위mm': round(float(np.linalg.norm(u, axis=1).max()), 2), '이음12_접착': joint(g, S, J12, RG12), '이음23_접착': joint(g, S, J23, RG23, u=u), '카본 [x, 당김 N, 휨 위아래 N m, 휨 옆 N m, 넓이비]': carbon(g, u)}; page[k] = u; print('온몸통', k, {a: b for a, b in R[k].items() if a not in ('하중', '고를')}, [round(t, 3) for t in g.tbs], flush=True); continue
         S = g.stress(u, dev=True); FS = SF.field(g, u); r = dict(하중=OO[k], 겉면={n: SF.hot(g, u, (1, 0, 0), excl, f, FS=FS) for n, f in REG.items()}, 부위={n: Q.hot(g, S, (1, 0, 0), excl, only=f) for n, f in REG.items()}, 이음12_접착=joint(g, S, J12, RG12), 이음23_접착=joint(g, S, J23, RG23, u=u), 최대변위mm=round(float(np.linalg.norm(u, axis=1).max()), 2)); r['못 읽은 벽'] = SF.read_check(g, excl); R[k] = r; r['카본 [x, 당김 N, 휨 위아래 N m, 휨 옆 N m, 넓이비]'] = cb_ = carbon(g, u); print('   카본 배율', [round(t, 3) for t in g.tbs], cb_)
         if '--no-sub' in sys.argv: r['상자별 겉면'] = bm_ = boxmin(g, u, FS); [print('상자 |', k, '|', n, '|', {a: (b['안전율'], b['자리']) for a, b in v.items()}) for n, v in bm_.items()]
         if TF is not None: t_ = TF[ic]; r['뚜껑 나사 힘 N'] = {f'{a[0]:.0f},{a[1]:.0f}': [round(float(np.hypot(b[0], b[1]))), round(float(b[2]))] for a, b in zip(SCR, t_)}; r['뚜껑'] = Q.hot(g.mate, g.mate.stress(UL[ic], dev=True), (0, 1, 0), lambda x: np.min([np.hypot(x[:, 0]-a, x[:, 1]-b) for a, b in SCR], 0) < 4.2); print('  나사 최대 [옆, 당김]', np.hypot(t_[:, 0], t_[:, 1]).max().round(), t_[:, 2].max().round(), t_[:, 2].min().round(), '뚜껑', {a: (b['MPa'], b['안전율'], b['자리']) for a, b in r['뚜껑'].items()})
@@ -242,8 +252,8 @@ if __name__ == '__main__':
         else: a, b = C.measure(S, (1, 0, 0)); m = g.skin & (g.cov > .6); q = g.pts()[m]; a, b = a[m], b[m]
         q32 = q.astype(np.float32) if ic == 0 else q32; sf = np.minimum(C.S_IN/np.maximum(a, .05), C.S_LAY/np.maximum(b, .05)); page[k] = (q32, sf.astype(np.float32), u)
     # 자리마다 가장 나쁜 경우 2개 + 하드 랜딩만 잔 칸으로
-    for k in names: R[k]['고를'] = []
-    for nm, box in SUB.items():
+    for k in names: R[k].setdefault('고를', [])
+    for nm, box in ({} if ZO else SUB).items():
         f = lambda x: np.all([(x[..., a] > box[a][0]+5) & (x[..., a] < box[a][1]-5) for a in range(3)], 0); w = {k: float(np.sort(page[k][1][f(page[k][0])])[:50].mean()) for k in names}
         jn = [n for n, J in (('이음12_접착', J12), ('이음23_접착', J23)) if box[0][0]+8 < J < box[0][1]-8]; zq = lambda k, fc: min([R[k][n][fc]['안전율'] for n in jn if all(box[a][0]+5 < R[k][n][fc]['자리'][a] < box[a][1]-5 for a in (1, 2))] or [99]); zb = lambda k: zq(k, '맞댄 면'); zr = lambda k: zq(k, '고리 면')
         for gp, n1, n2 in ((lambda k: '참고' not in k and '순간' not in k, 3, 2), (lambda k: '순간' in k and '참고' not in k, 2, 1), (lambda k: '참고' in k and '순간' not in k, 1, 1), (lambda k: '참고 순간' in k, 1, 0)):      # 정적 목표 / 순간 / 참고 를 따로 골라 서로 밀어내지 않게
