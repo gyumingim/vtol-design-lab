@@ -126,7 +126,7 @@ def items():
     for k in ('front', 'rear'):
         q = LEG[k]; at = lambda u: (q['bar']-q['sg']*u*math.sin(math.radians(TILT)), BAR['z']-u*CT); xs, zs = (q['pad'][0]+q['pad'][1])/2, -10.; n = f'다리 {KO[k]} 틀: '
         def mix(*L_): g = sum(a for a, _, _ in L_); return g, sum(a*b for a, b, _ in L_)/g, sum(a*c for a, _, c in L_)/g
-        o += [(n+'받침 07 + 모서리 08 ×2 + 마개 36 ×2 + 발캡 38 ×2 (PLA)', *mix((GR['07'], xs, zs), (2*GR['08'], *at(18.)), (2*GR['36'], *at((PLG['u0']+UT)/2)), (2*GR['38'], *at(UG-6)))),
+        o += [(n+('받침 07 + 모서리 08 ×2 + 발·마개 36 ×2 (PLA)' if ROD else '받침 07 + 모서리 08 ×2 + 마개 36 ×2 + 발캡 38 ×2 (PLA)'), *mix((GR['07'], xs, zs), (2*GR['08'], *at(18.)), (2*GR['36'], *at((PLG['u0']+UT)/2)), (2*GR['38'], *at(UG-6)))),
               (n+'카본관 가로대 Ø20/18 + 다리 Ø14/12 ×2', *mix((cf(BAR, BAR['L']), *at(0.)), (2*cf(TUB, TUB['L']), *at(UT-TUB['L']/2)))),
               (n+'스프링 ×2 · M3x80 ×2 · O링 · 에폭시 · 고정 나사', *mix(*([(2*spr, *at(8.)), (2*4.8, *at(8.))] if not ROD else [(4*spr+.4, *at(SUS['uc']+SPR['L']/2)), (2*4.8, *at(PLG['u0']-32.)), (2*5.3, *at(SUS['uc']+ROD['L']/2))]), (.4, *at(ORG['u'])), (4., *at(0.)), (GR['bolt']/2+1.2, xs, 0.)))]
     return o
@@ -142,7 +142,7 @@ def make(p, body=None, ring=None):
     return dict(plate=plate_mod(M.man(t)), saddle=saddle(), corner=corner(), plug=plug(), foot=foot(), payload=payload_plate()[0]), T
 def save_all(dst, p, body=None, ring=None):
     q, T = make(p, body, ring); dst = pathlib.Path(dst); t = M.tm(q['plate']); t.apply_transform(np.linalg.inv(T)); pp = M.tm(q['payload']); pp.vertices -= pp.bounds[0]
-    for n, g in ((F06, t), (F07, lay(q['saddle'], FLIP)), (F08, lay(q['corner'], LAYC)), (F36, M.tm(q['plug'])), (F38, M.tm(q['foot'])), (F34, pp)):
+    for n, g in ((F06, t), (F07, lay(q['saddle'], FLIP)), (F08, lay(q['corner'], LAYC)), (F36, M.tm(q['plug'])), *([] if ROD else [(F38, M.tm(q['foot']))]), (F34, pp)):      # 긴 다리: 38 은 36 과 한 조각이라 없음
         for k in (0, 1e-3, 3e-3, 1e-2, 2e-2):      # 저장했다 다시 읽어도 닫혀 있게 (STL 반올림)
             h = M._tm(M.man(g).simplify(k)) if k else g; h.export(dst/n); q_ = trimesh.load(dst/n)
             if q_.is_watertight and q_.is_winding_consistent and q_.body_count == 1 and q_.volume > 0: break
