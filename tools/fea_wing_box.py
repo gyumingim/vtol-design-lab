@@ -72,9 +72,9 @@ import types; SN_ = opt.get('sub') or opt.get('subin'); SUB = pickle.load(open(C
 var0 = opt.get('ab', 'A')[0]; SV = {}
 if SUB: SUB['g'] = types.SimpleNamespace(**SUB['g'])
 NL = NH or 'noload' in opt      # noload = 붐 구멍이 들어 있지 않은 좁은 구역 (두 끝 변위만 따라감, 허브 재료는 그대로)
-FH, LD, TG = [], {}, []
+FH, LD, TG = [], {}, []; RECO = {} if 'recout' in opt else None; RECI = pickle.load(open(C.WORK/f"rec_{opt['rec']}.pkl", 'rb')) if 'rec' in opt else None      # recout: 붐·허브 힘을 점마다 적어 둠, rec = 그 힘 가운데 이 상자 안의 것을 넣음 (허브 속 0.5 mm 상자, noload 와 같이)
 for c, (H, Ty, (ux, uz), Fa, Ma) in JB.items():
-    f = 0; o = np.array([X, Y, Z]); Fs, Ms = 0, 0
+    f = 0; o = np.array([X, Y, Z]); Fs, Ms = 0, 0; g.rec = [] if RECO is not None else None
     if NL: H = []
     for (F, M), x0, x1 in zip(H, (B['x0'], B['xb']), (B['xa'], B['x1'])): cm = np.array([(x0+x1)/2, Y, BZ]); a, _ = g.bore(0, (Y, BZ), 12.65, x0, x1, F, M, tol=.5); f = f+a+g.fpoint(P[hb], np.tile([F[0]/hb.sum(), 0, 0], (hb.sum(), 1))*0); Fs = Fs+F; Ms = Ms+M+np.cross(cm-o, F)
     hx = (np.abs(np.hypot(P[:, 1]-Y, P[:, 2]-BZ)-12.65) < .5) & (P[:, 0] > B['x0']) & (P[:, 0] < B['x1']) & ((P[:, 1]-Y)*N[:, 1]+(P[:, 2]-BZ)*N[:, 2] < 0); Fx = Fs[0] if H else 0; Mx = sum(M[0] for _, M in H); f = f if NL else f+g.patch(hx, (Fx, 0, 0), (Mx, 0, 0), (0, Y, BZ))
@@ -87,8 +87,11 @@ for c, (H, Ty, (ux, uz), Fa, Ma) in JB.items():
     if SUB:
         i_ = SUB['names'].index(c)
         for m in ((e0, e1) if 'sub' in opt else (e0,)): j_, q_ = g.locate.__func__(SUB['g'], P[m]); t[m] = np.einsum('ma,max->mx', Q.shp(q_)[0], SUB['U'][var0][i_][SUB['g'].con[j_]])
+    if RECO is not None: RECO[c] = Q.pack(g.rec); g.rec = None
+    if RECI: pr_, fr_ = RECI[c]; in_ = (pr_[:, 0] > xa_) & (pr_[:, 0] < xb_) & (pr_[:, 1] > ya) & (pr_[:, 1] < yb); f = f+g.fpoint(pr_[in_], fr_[in_]); print('  넣은 붐·허브 힘 N', c[-24:], fr_[in_].sum(0).round(1), '온 합', fr_.sum(0).round(1), int(in_.sum()))
     f = f+g.patch(e1, (0, 0, 0), (0, 0 if 'sub' in opt else Ty, 0), (X, yb, Z)); FH.append(f); TG.append(t); LD[c] = dict(허브힘N=np.round(Fs, 1).tolist(), 스파둘레모멘트Nm=np.round(Ms/1e3, 2).tolist())
-MG = 15 if yb-ya > 60 else 4
+if RECO is not None: pickle.dump(RECO, open(C.WORK/f"rec_{opt['n']}.pkl", 'wb')); print('적은 힘', len(RECO)); opt['recout'] == '1' and sys.exit()      # recout=2 면 적고 이어서 풂
+MG = float(opt.get('mg', 15 if yb-ya > 60 else 4))      # mg = 자른 면에서 이만큼 안쪽부터 읽음
 ex = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2) & ((x[:, 1] < pY[0]) | (x[:, 1] > pY[1])); al = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG)
 gl = (T == 2) & (cv > .6); pg = g.pts()[gl]; hp, hn, _ = Q.surf_samples(*K['hub'], .6); jn = C.cKDTree(hp).query(pg)[1] if gl.any() else []; ng = hn[jn] if gl.any() else hp[:0]; tg = C.cKDTree(pg) if gl.any() else None; near = [] if NH or tg is None else tg.query_ball_point(pg, 2.)
 def glue_s(S):
@@ -131,7 +134,7 @@ for var in opt.get('ab', 'AB'):
     ih, sh_ = g.locate(P[hb]); Nh = Q.shp(sh_)[0]; i0, s_0 = g.locate(P[e0]); N0 = Q.shp(s_0)[0]
     if 'fs' in opt:      # 새 겉면 읽기 (fea_surf bebac88) 로 자리마다: 살 = 날개 PLA 만 (허브·접착 겉면 빼고)
         import fea_surf as FS; __import__('fast_read').on() if os.environ.get('FEA_GPU') == '1' and not os.environ.get('NOFAST') else None; S0_ = opt.get('fs'); r_ = lambda x: np.hypot(x[:, 0]-X, x[:, 2]-Z); RZ = {f'{q} y {a:.0f}~{a+10:.0f}': (lambda x, a=a, w=w: (x[:, 1] >= a) & (x[:, 1] < a+10) & ((r_(x) <= 11.2) if w is None else (near_(x, IDX) == w) & (r_(x) > 11.2))) for a in np.arange(ya, yb-1, 10) for q, w in (('껍질', True), ('그밖', False), ('스파벽', None))} if S0_ == 'map' else {'겉껍질·속벽': lambda x: r_(x) > 11.5, '스파 구멍 벽': lambda x: r_(x) <= 11.5}
-        RB_ = [float(v) for v in opt['rb'].split(':')] if 'rb' in opt else None; g.tw = np.full(len(P), 6.); og_ = {}; FLD = []
+        RB_ = [float(v) for v in opt['rb'].split(':')] if 'rb' in opt else None; g.tw = np.full(len(P), 6.); og_ = {}; FLD = []; SKZ = set(); e0_ = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG) | (x[:, 0] < xa_+MG) | (x[:, 0] > xb_-MG); q_m = ~e0_(P); print('읽은 범위', *(f'{q} {P[q_m, a].min():.1f}~{P[q_m, a].max():.1f}' for a, q in enumerate('xyz')), '| 자른 면 가까이라 안 읽은 겉면', int((~q_m).sum()), '점 (옆 상자가 읽어야 함)', '| rb', opt.get('rb'))
         for (c, _), u in zip(JB.items(), U):
             f3 = FS.field(g, u); o_ = {}
             if 'SKM' not in globals():      # 새 읽기를 쓸 점: 살이 얇고 (한 줄), 바로 뒤가 속채움이고, 바깥 껍질이고, 이음 면·자른 면·스파 구멍·허브 주머니에서 떨어진 점만. 나머지는 옛 읽기 그대로 (따로 찍음)
@@ -141,8 +144,8 @@ for var in opt.get('ab', 'AB'):
             S_ = f3[1].copy(); S_[SKM] = __import__('skin_read').proj(f3[1][SKM], N[f3[0]][SKM]); f3 = (f3[0], S_); NM_ = globals().get('NM_') or {}; near_ = lambda x, m: m[NM_[(len(x), float(x.sum()))] if (len(x), float(x.sum())) in NM_ else NM_.setdefault((len(x), float(x.sum())), TP_.query(x)[1])]; TP_ = globals().get('TP_') or C.cKDTree(P); FLD.append((f3[0].astype(np.int32), f3[1].astype(np.float16))) if 'dump' in opt else None
             for nm_, sel in (RZ.items() if S0_ == 'map' else ()):
                 e_ = lambda x: (x[:, 1] < ya+MG) | (x[:, 1] > yb-MG) | (x[:, 0] < xa_+MG) | (x[:, 0] > xb_-MG) | (np.any([(x[:, a_] < RB_[2*a_]) | (x[:, a_] > RB_[2*a_+1]) for a_ in range(3)], 0) if RB_ else False)      # rb = x0:x1:y0:y1:z0:z1 이 안만 읽음
-                if (sel(P) & ~e_(P)).sum() < 50: continue
-                o_[nm_] = {a: dict(안전율=b['안전율'], MPa=b['MPa'], 막MPa=b['막MPa'], 자리=b['자리'], 성분=b.get('성분'), 무리넓이=b.get('무리넓이'), 뺀조각=b.get('뺀조각')) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
+                if (q_n := int((sel(P) & ~e_(P)).sum())) < 50: q_n and nm_ not in SKZ and print('경고, 점이 50 개 밑이라 안 읽은 구역', nm_, q_n, '점'); SKZ.add(nm_); continue
+                o_[nm_] = {a: dict(안전율=b['안전율'], MPa=b['MPa'], 막MPa=b['막MPa'], 자리=b['자리'], 성분=b.get('성분'), 무리넓이=b.get('무리넓이'), 뺀조각=b.get('뺀조각'), 낮은자리=b.get('낮은자리')) for a, b in FS.hot(g, u, (0, 1., 0), e_, sel, R=1., FS=f3).items() if '안전율' in b}
             og_[c] = o_; print('읽기', var, c, json.dumps(C.clean(o_), ensure_ascii=False), flush=True)
         (C.WORK/f"pocket_fs_{opt.get('n', 'a')}_{var}.json").write_text(json.dumps(C.clean(og_), ensure_ascii=False), encoding='utf8'); pickle.dump(dict(P=P, N=N, W=W, F=FLD, names=list(JB)), open(C.WORK/f"fld_{opt['n']}{'_'+var if len(opt.get('ab', 'AB')) > 1 else ''}.pkl", 'wb')) if 'dump' in opt else None; continue
     for (c, _), u, t in zip(JB.items(), U, TG):

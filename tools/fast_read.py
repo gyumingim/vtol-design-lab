@@ -33,6 +33,10 @@ class _Avg:      # 점마다 면 안 반지름 R 평균 (같은 쪽을 보는 �
         I, J = np.concatenate(I), np.concatenate(J); v = w[J]; sw = np.bincount(I, v, a.n); a.sw = np.bincount(I, g.W[k][J], a.n); v = v/sw[I]; ip = np.r_[0, np.cumsum(np.bincount(I, minlength=a.n))]; a.A = torch.sparse_csr_tensor(torch.as_tensor(ip, dtype=torch.int64), torch.as_tensor(J.astype(np.int64)), torch.as_tensor(v, dtype=torch.float64), (a.n, a.n)).to(D)
     def __call__(a, S): return (a.A@torch.as_tensor(S.reshape(a.n, -1).astype(np.float64), device=D)).cpu().numpy().reshape(S.shape)
 LAST = [None]
+def low(P, q, A, lim, S0=2.2, d=3., nx=15):      # 안전율 S0 (= 문턱 1.7 x 1.25 남짓) 밑의 자리를 d mm 떨어진 것마다 하나씩 모두: 두 번째로 약한 자리가 가려지지 않게
+    v = q.max(1); c = np.where(v > lim/S0)[0]; c = c[np.argsort(-v[c])]; o = []
+    while len(c) and len(o) < nx: i = c[0]; o.append([round(float(lim/v[i]), 2), P[i].round(1).tolist(), A[i, int(q[i].argmax())].round(1).tolist()]); c = c[np.linalg.norm(P[c]-P[i], axis=1) > d]
+    return o
 def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, FS=None):      # fea_surf.hot 과 같은 값 (온 점을 다 셈)
     import fea_surf as F; k, S = FS or F.field(g, u, None, fix); ok = np.ones(len(k), bool)
     if only is not None: ok &= only(g.P[k])
@@ -45,7 +49,7 @@ def hot(g, u, nL, excl=None, only=None, R=1., si=C.S_IN, sl=C.S_LAY, fix=True, F
     big = M[('avg', id(g), len(k), R, int(k[::97].astype(np.int64).sum()))].sw >= .02      # 같은 쪽을 보는 둘레 겉면이 0.02 mm2 도 안 되는 외톨이 조각면 (모델의 실금) 은 뺌 (12-26: 스파 구멍 벽 1.04 가 넓이 0.00 인 한 점이었음)
     _, _, A, mv, m1 = LAST[0]; f_ = lambda x: round(float(x), 2); o = {}; oi = np.where(ok)[0]
     for (nm, lim), v, v1 in zip((('층 안', si), ('층 사이', sl), ('층 사이 (전단 11.4)', sl)), mv, m1):
-        q = np.where(big[oi, None], v[oi], -1.); i_, z_ = np.unravel_index(int(q.argmax()), q.shape); m_ = float(q[i_, z_]); i_ = oi[i_]; t_, r_ = F.trac(A[[i_], [0]], g.N[k][[i_]]) if hasattr(F, 'trac') else ([0.], [0.]); o[nm] = dict(**(dict(겉면힘MPa=f_(t_[0]), 겉면힘몫=f_(r_[0]), 의심=bool(t_[0] > F.FREE*m_)) if hasattr(F, 'trac') else {}), 성분=dict(zip(('x', '층사이y', 'z', 'yz', 'xz', 'xy'), A[i_, z_].round(1).tolist())), MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 뺀조각=(lambda x: (len(x), f_(lim/max(float(x.max()), 1e-6))) if len(x) else (0, 0))(v[oi[~big[oi]]].reshape(-1, v.shape[1])), 무리넓이=f_(M[('avg', id(g), len(k), R, int(k[::97].astype(np.int64).sum()))].sw[i_]), 자리=g.P[k[i_]].round(1).tolist(), 깊이=float(F.DEP[z_]), 막MPa=f_(v[i_, 1]), 한점꼭대기MPa=f_(v1[oi].max()), 본점=int(q.size))
+        q = np.where(big[oi, None], v[oi], -1.); i_, z_ = np.unravel_index(int(q.argmax()), q.shape); m_ = float(q[i_, z_]); i_ = oi[i_]; t_, r_ = F.trac(A[[i_], [0]], g.N[k][[i_]]) if hasattr(F, 'trac') else ([0.], [0.]); o[nm] = dict(**(dict(겉면힘MPa=f_(t_[0]), 겉면힘몫=f_(r_[0]), 의심=bool(t_[0] > F.FREE*m_)) if hasattr(F, 'trac') else {}), 성분=dict(zip(('x', '층사이y', 'z', 'yz', 'xz', 'xy'), A[i_, z_].round(1).tolist())), MPa=f_(m_), 안전율=f_(lim/max(m_, 1e-6)), 뺀조각=(lambda x: (len(x), f_(lim/max(float(x.max()), 1e-6))) if len(x) else (0, 0))(v[oi[~big[oi]]].reshape(-1, v.shape[1])), 무리넓이=f_(M[('avg', id(g), len(k), R, int(k[::97].astype(np.int64).sum()))].sw[i_]), 자리=g.P[k[i_]].round(1).tolist(), 깊이=float(F.DEP[z_]), 막MPa=f_(v[i_, 1]), 한점꼭대기MPa=f_(v1[oi].max()), 본점=int(q.size), 낮은자리=low(g.P[k[oi]], q, A[oi], lim))
     return o
 def on():
     FS.at, FS.mat, FS.hot = at, mat, hot
