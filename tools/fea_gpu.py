@@ -112,7 +112,7 @@ class Solver:
     def __call__(s, F, x0=None, tol=None):
         F = np.asarray(F).reshape(len(F), -1); out = np.empty(F.shape); s.it = 0; s.res = 0.; s.hist = []; tol = tol or TOL; nb = int(os.environ.get('FEA_GPU_BATCH', 30)); t0 = s.t0 = time.time()
         for a in range(0, F.shape[1], nb): out[:, a:a+nb] = s.refine(T(F[:, a:a+nb]).view(s.nn, 3, -1), tol, None if x0 is None else T(x0[:, a:a+nb]).view(s.nn, 3, -1))
-        s.solve_s = time.time()-t0; assert s.res < 1e-6, s.res; return out
+        s.solve_s = time.time()-t0; assert s.res < max(1e-6, tol*2), s.res; return out
     def refine(s, b, tol, x):      # 유연한 켤레기울기. 벡터는 float32, 답 x 에만 float64 로 더함. 나머지가 INNER 배 줄 때마다 float64 로 참 나머지를 다시 재어 바꿔 넣음 (방향은 이어 감 → 처음부터 다시 하는 손해가 적음)
         dot = lambda p, q: (p*q).sum((0, 1), dtype=F8); nb = dot(b, b).sqrt().clamp_min(1e-300); r8 = b if x is None else b-s.mul8(x); x = torch.zeros_like(b) if x is None else x.clone(); r = (r8/nb).to(F4); z = s.pre(r); p = z.clone(); rz = dot(r, z); last = float(dot(r, r).max())**.5; H = [(s.it, last)]; bad = 0; best = last
         for it in range(int(os.environ.get('FEA_GPU_MAXIT', 6000))):
@@ -183,17 +183,34 @@ def at(g, u, p):
         e = torch.stack([G[:, 0, 0], G[:, 1, 1], G[:, 2, 2], G[:, 1, 2]+G[:, 2, 1], G[:, 0, 2]+G[:, 2, 0], G[:, 0, 1]+G[:, 1, 0]], 1); o[a:a+100000] = (e@C0.T).to(F4).cpu().numpy()
     return o
 class Near:      # 가장 가까운 점 찾기 (cKDTree.query 의 GPU 판): r 상자마다 점을 모아 두고 둘레 27 상자를 모두 견줌. 한도 r 안에서만 정확
-    def __init__(s, P, r): s.r = r; s.P = P = T(P, F8); s.lo = P.min(0).values-r*1.01; c = torch.floor((P-s.lo)/r).long(); s.D = c.max(0).values+2; k = (c[:, 0]*s.D[1]+c[:, 1])*s.D[2]+c[:, 2]; k, s.o = torch.sort(k); M = int(s.D.prod()); s.st = torch.zeros(M+1, dtype=torch.long, device=DEV); s.st[1:] = torch.cumsum(torch.bincount(k, minlength=M), 0); s.Q = P[s.o]; a = torch.arange(-1, 2, device=DEV); s.O = torch.stack(torch.meshgrid(a, a, a, indexing='ij'), -1).view(-1, 3)
-    def __call__(s, q, st=150000):      # q (m, 3) -> 거리 (없으면 inf), 점 번호
+    def __init__(s, P, r): s.r = r; P = P if torch.is_tensor(P) else T(P, F8); s.lo = P.min(0).values-r*1.01; c = torch.floor((P-s.lo)/r).long(); s.D = c.max(0).values+2; k = (c[:, 0]*s.D[1]+c[:, 1])*s.D[2]+c[:, 2]; k, s.o = torch.sort(k); M = int(s.D.prod()); s.st = torch.zeros(M+1, dtype=torch.long, device=DEV); s.st[1:] = torch.cumsum(torch.bincount(k, minlength=M), 0); s.Q = P[s.o]; a = torch.arange(-1, 2, device=DEV); s.O = torch.stack(torch.meshgrid(a, a, a, indexing='ij'), -1).view(-1, 3)
+    def __call__(s, q, k=1, top=5000000):      # q (m, 3) -> 거리 (m, k) (없으면 inf), 점 번호
         d_, i_ = [], []
-        for a in range(0, len(q), st):
-            x = q[a:a+st]; m = len(x); c = torch.floor((x-s.lo)/s.r).long()[:, None]+s.O; ok = ((c >= 0) & (c < s.D)).all(-1); k = torch.where(ok, (c[..., 0]*s.D[1]+c[..., 1])*s.D[2]+c[..., 2], 0); b = s.st[k]; n = torch.where(ok, s.st[k+1]-b, 0).view(-1); w = torch.repeat_interleave(n); j = b.view(-1)[w]+torch.arange(len(w), device=DEV)-(torch.cumsum(n, 0)-n)[w]; w //= 27
-            d = (x[w]-s.Q[j]).pow(2).sum(1); mn = torch.full((m,), float('inf'), dtype=F8, device=DEV).scatter_reduce_(0, w, d, 'amin'); h = d == mn[w]; i = torch.zeros(m, dtype=torch.long, device=DEV); i[w[h]] = s.o[j[h]]; mn = mn.sqrt(); mn[mn >= s.r] = float('inf'); d_.append(mn); i_.append(i)
-        return torch.cat(d_), torch.cat(i_)
+        for a in range(0, len(q), 400000):
+            X = q[a:a+400000]; c = torch.floor((X-s.lo)/s.r).long()[:, None]+s.O; ok = ((c >= 0) & (c < s.D)).all(-1); c = torch.where(ok, (c[..., 0]*s.D[1]+c[..., 1])*s.D[2]+c[..., 2], 0); B = s.st[c]; N = torch.where(ok, s.st[c+1]-B, 0); cs = torch.cumsum(N.sum(1), 0); del c, ok; e = 0; n_ = len(X)
+            while e < n_:      # 견줄 쌍이 top 개 넘지 않게 나눔
+                f = max(e+1, int(torch.searchsorted(cs, (cs[e-1] if e else 0)+top, right=True))); x = X[e:f]; n = N[e:f].reshape(-1); m = len(x); w = torch.repeat_interleave(n); j = B[e:f].reshape(-1)[w]+torch.arange(len(w), device=DEV)-(torch.cumsum(n, 0)-n)[w]; w //= 27; e = f
+                d = (x[w]-s.Q[j]).pow(2).sum(1); D = torch.full((m, k), float('inf'), dtype=F8, device=DEV); I = torch.zeros((m, k), dtype=torch.long, device=DEV); ar = torch.arange(len(w), device=DEV)
+                for q_ in range(k):
+                    mn = torch.full((m,), float('inf'), dtype=F8, device=DEV).scatter_reduce_(0, w, d, 'amin'); h = (d == mn[w]) & torch.isfinite(d); g = torch.full((m,), -1, dtype=torch.long, device=DEV); g[w[h]] = ar[h]; v = g >= 0; D[v, q_] = mn[v].sqrt(); I[v, q_] = s.o[j[g[v]]]
+                    if q_ < k-1: d[g[v]] = float('inf')
+                D[D >= s.r] = float('inf'); d_.append(D); i_.append(I)
+        D, I = torch.cat(d_), torch.cat(i_); return (D[:, 0], I[:, 0]) if k == 1 else (D, I)
+class Tree:      # 가장 가까운 점: 0.3 → 0.8 → 한도 순서로 상자를 키워, 덜 찾은 점만 다시 찾음 (겉면 점이 mm2 에 수십 개라 큰 상자는 비쌈). thick 이 씀. 격자 만들기에는 cKDTree 가 더 빨라서 (74 초 대 130 초) 안 씀
+    def __init__(s, P): s.P = P; s.nr = {}
+    def near(s, r):
+        if r not in s.nr: s.nr[r] = Near(s.P, r)
+        return s.nr[r]
+    def q(s, p, k, b):      # GPU 텐서로
+        R = [r for r in (.3, .8) if r < b]+[b]; d, i = s.near(R[0])(p, k)
+        for r in R[1:]:
+            m = torch.nonzero(~torch.isfinite(d if k == 1 else d[:, -1]))[:, 0]
+            if len(m): d[m], i[m] = s.near(r)(p[m], k)
+        return d, i
 def thick(g, cap=6.):      # fea_surf.thick 과 같은 답. 가까운 깊이부터 보고 찾은 점은 뺌 (원래도 가장 얕은 답이 남음)
     if getattr(g, 'T_', None) is None:
-        tr = Near(g.P, .7); P, N = tr.P, T(g.N, F8); t = torch.full((len(P),), cap, dtype=F8, device=DEV); live = torch.arange(len(P), device=DEV)
+        torch.cuda.empty_cache(); P, N = T(g.P, F8), T(g.N, F8); tr = Tree(P); t = torch.full((len(P),), cap, dtype=F8, device=DEV); live = torch.arange(len(P), device=DEV)
         for d in np.arange(.3, cap+.01, .15):
-            p, n = P[live], N[live]; dd, i = tr(p-n*d); z = ((p-P[i])*n).sum(1); k = torch.isfinite(dd) & ((N[i]*n).sum(1) < -.6) & ((z-d).abs() < .15); t[live[k]] = z[k]; live = live[~k]
-        g.T_ = t.cpu().numpy(); del tr, P, N, t, live; torch.cuda.empty_cache()
+            p, n = P[live], N[live]; dd, i = tr.q(p-n*d, 1, .7); z = ((p-P[i])*n).sum(1); k = torch.isfinite(dd) & ((N[i]*n).sum(1) < -.6) & ((z-d).abs() < .15); t[live[k]] = z[k]; live = live[~k]
+        g.T_ = t.cpu().numpy(); del tr, P, N, t, live, p, n, dd, i, z, k; torch.cuda.empty_cache()
     return g.T_
