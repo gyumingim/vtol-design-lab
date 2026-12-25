@@ -366,7 +366,8 @@ def lid_body(p, plug_air, outer):
     rw, rl, rd = L['rec']; xb = L['xb']; z0, z1 = _ztop(outer, xb, 0), _ztop(outer, xb+rl, 0)
     rec = hull(box(xb-1, xb, -rw, rw, z0-rd, z0+10), box(xb+rl, xb+rl+.01, -rw, rw, z1, z1+10))       # 손가락 홈: 뚜껑 뒤 끝에서 깊이 3 -> 8 mm 뒤 0
     return add(cut, *holes, rec), gain
-def battery_lid(p, src=None, outer=None):
+HANDK = 10.6      # 손나사 머리 (Ø10) 가 앉는 평평한 자리 지름
+def battery_lid(p, src=None, outer=None, hand=int(__import__('os').environ.get('VTOL_LIDH', 0))):
     """배터리 윗뚜껑 (비행기 자리). 겉 = 몸통 겉모양 그대로 (틈 0.3), 밑에 옆 턱 2개 + 앞 혀 + 뒤 자석 구멍 2개."""
     from shapely.geometry import box as sb
     L = LID; W = p['wall']; Lp, C, band, side = lid_shapes(); x0, x1 = L['xf']-30, L['xb']+30; outer = outer or _outer(src)
@@ -377,6 +378,10 @@ def battery_lid(p, src=None, outer=None):
     lip = (top-loft(p, W+dep, x0-1, x1+1)) ^ _pr(lg, L['zin']-20)
     tx, tg, tt, tw = L['tg']; xl = L['xf']+L['gap']
     tongue = add((loft(p, W+tg, x0-1, x1+1)-loft(p, W+tg+tt, x0-1, x1+1)) ^ box(tx, xl+(3 if Q4 else 1), -tw, tw, L['zin']-20, 160), (top-loft(p, W+tg+tt+.2, x0-1, x1+1)) ^ box(xl, L['cf']+.5, -tw, tw, L['zin']-20, 160) ^ _pr(Lp.buffer(-L['gap']-(.03 if Q4 else 0), join_style=1, quad_segs=12), L['zin']-20))
+    if LS and hand:      # 12-26 준비만: 손으로 여는 뚜껑. 앞 = 가운데 혀 (|y| < 9.6, 껍질 밑으로 4.9 들어감), 뒤 = 손나사 M3 두 개가 지금 있는 인서트에. 몸통은 나사 뚜껑과 똑같음 → 두 뚜껑을 바꿔 낄 수 있음
+        q = L['sc']; tw = 9.6; tongue = add((loft(p, W+tg, x0-1, x1+1)-loft(p, W+tg+tt, x0-1, x1+1)) ^ box(tx, xl+3, -tw, tw, L['zin']-20, 160), (top-loft(p, W+tg+tt+.2, x0-1, x1+1)) ^ box(xl, L['cf']+.5, -tw, tw, L['zin']-20, 160) ^ _pr(Lp.buffer(-L['gap']-.03, join_style=1, quad_segs=12), L['zin']-20)); sq = lid_scr(p, outer)[2:]
+        pad = add(*[cyl((x, y, zs), (x, y, zs+9), q[6]) for x, y, zh, zs in sq]) ^ _pr(Lp.buffer(-L['gap'], join_style=1, quad_segs=12)-C.buffer(-L['lip'][0], join_style=1, quad_segs=12), L['zin']-20) ^ loft(p, 1., x0, x1)
+        return clean(add(skin, lip, tongue, pad)-add(*[cyl((x, y, zs-1), (x, y, zh+1), q[3])+cyl((x, y, zh-.4), (x, y, zh+20), HANDK) for x, y, zh, zs in sq]), 5)
     if LS:
         q = L['sc']; sq = lid_scr(p, outer); body = Lp.buffer(-L['gap'], join_style=1, quad_segs=12); pad = add(*[cyl((x, y, zs), (x, y, zs+9), q[6]) for x, y, zh, zs in sq]) ^ _pr(body-C.buffer(-L['lip'][0], join_style=1, quad_segs=12), L['zin']-20) ^ loft(p, 1., x0, x1)
         ho = add(*[m3.Manifold.revolve(m3.CrossSection([[(0, zs-1), (q[3]/2, zs-1), (q[3]/2, zh-q[2]), (q[1]/2, zh), (q[0]/2, zh), (q[0]/2, zh+20), (0, zh+20)]]), 64).translate([x, y, 0]) for x, y, zh, zs in sq])
