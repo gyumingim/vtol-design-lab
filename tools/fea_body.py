@@ -239,7 +239,7 @@ if __name__ == '__main__':
     for k in names:
         L_ = RC.forces(D, k, SNAP.get(k)); bm = bm_s if '[미끄러짐]' in k else bm_a; lk, N_, re_ = RC.solve(bm, PT, AL_, L_, **VV[k]); c_ = D['cases'][k]; c_['link'] = {**c_['link'], **lk}; c_['side'] = N_; f_ = lambda **q_: (lambda n_: (lambda h_: [round(n_[h_-1]), round(n_[-1]), round(n_[:h_-1].sum()), round(n_[h_:-1].sum())])(len(n_)//2))(RC.solve(bm, PT, AL_, L_, **{**VV[k], **q_})[1])
         print('옆힘', k, '반력', round(re_, 2), '[클램프 +, -, 뿌리판 +, -]', f_(), '클램프 단단함 300/3000', f_(kj=300.), f_(kj=3000.), '틈 0.2', f_(gap=.2))
-    for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec]), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
+    for k in names: o.clear(); g.rec = []; FF.append(loads(g, k)); REC[k] = (*Q.pack(g.rec), g.acc); g.rec = None; OO[k] = dict(o); print(k, dict(o))
     sg_ = lambda k: (k, hash_(FF[names.index(k)])); hash_ = lambda f: __import__('hashlib').sha256(np.round(f, 4).tobytes()).hexdigest()[:16]; got = {k: ck.get('변위', *sg_(k)) for k in names}; todo = [k for k in names if got[k] is None]; print('이어 하기: 끝난 경우', len(names)-len(todo), '남은', len(todo))
     nb_ = 24 if Q.GPU else 4      # GPU 는 여럿을 한 번에 풀어도 시간이 거의 같음
     for a in range(0, len(todo), nb_):

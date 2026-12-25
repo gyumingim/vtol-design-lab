@@ -30,6 +30,8 @@ def inside(V, F, xs, ys, zs):      # 점 격자가 도형 안인지 (x 마다 �
         if len(k) == 0: continue
         j = np.arange(len(k))-np.repeat(np.cumsum(b-a)-(b-a), b-a)+a[k]; zc = P[k, 0, 1]+(ys[j]-y0[k])/(y1[k]-y0[k])*(P[k, 1, 1]-P[k, 0, 1]); np.add.at(cnt, (j, np.searchsorted(zs, zc)), 1); out[i] = np.cumsum(cnt, 1)[:, :-1] % 2 == 1
     return out
+def pack(rec):      # 적어 둔 점 힘을 같은 점끼리 더해 줄임 (경우가 30개 넘으면 메모리 5 GB 를 넘었음). -> (점, 힘)
+    p = np.concatenate([a for a, _ in rec]).astype(np.float64); f = np.concatenate([b for _, b in rec]); k = (f != 0).any(1); p, f = p[k], f[k]; v = np.ascontiguousarray(p).view(np.dtype((np.void, 24))).ravel(); _, i, j = np.unique(v, return_index=True, return_inverse=True); j = j.ravel(); return p[i], np.stack([np.bincount(j, f[:, a], len(i)) for a in range(3)], 1)
 class Grid:
     def __init__(g, V, F, h=3., n=None, walls=1, rho=.05, E=C.E_PLA, solid=None, tubes=(), true=None, org=None, name='', emod=None, lay=None):
         """walls, rho = 수 또는 f(점) → 벽 줄 수, 채움. solid = f(점) → 참이면 속이 참. lay = (층 쌓는 축, 위·아래 껍질 mm): 층과 나란한 면은 벽 줄이 아니라 위·아래 껍질만큼만 참 (12-25: 프리셋은 2겹 = 0.4 mm. 전에는 벽 두께만큼 참으로 봤음). tubes = [(축 0/1/2, 가운데 두 좌표, 안, 바깥 반지름, (자리 처음, 끝))] 카본."""

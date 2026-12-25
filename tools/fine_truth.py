@@ -29,7 +29,7 @@ for c in CS:
     if '[비움 ' in c: q = c.split('[비움 ')[1].rstrip(']').split(); V = dict(xr=float(q[0]), rel=float(q[1])); B.D['cases'][c] = dict(B.D['cases'][k])
     if c not in B.LAND and k in B.LAND: B.LAND[c] = B.LAND[k]
     if k in B.SNAP: B.SNAP[c] = B.SNAP[k]
-    lk, N, _ = RC.solve(bm, PT, AL, RC.forces(B.D, c, B.SNAP.get(c)), **V); D_ = B.D['cases'][c]; D_['link'] = {**D_['link'], **lk}; D_['side'] = N; B.o.clear(); g.rec = []; B.loads(g, c); REC[c] = (np.concatenate([a for a, _ in g.rec]), np.concatenate([b for _, b in g.rec]), g.acc); g.rec = None
+    lk, N, _ = RC.solve(bm, PT, AL, RC.forces(B.D, c, B.SNAP.get(c)), **V); D_ = B.D['cases'][c]; D_['link'] = {**D_['link'], **lk}; D_['side'] = N; B.o.clear(); g.rec = []; B.loads(g, c); REC[c] = (*Q.pack(g.rec), g.acc); g.rec = None
 mk = lambda V, F, h, n: Q.Grid(V, F, h=h, walls=B.walls_v, rho=B.rho, solid=B.solid, tubes=B.TUBES, true=B.TRUE, n=n, name=f'칸 {h}', lay=B.LAY)
 for NM, bx in zip(NMS, BXS):
     gf = gp = z1 = u1 = FF = UU = uf = kd = tr = FS = T = U0 = a = u = None; __import__('gc').collect()      # 앞 상자를 먼저 놓아줌 (12-25: 네 번째 상자에서 메모리 5 GB 넘음)
