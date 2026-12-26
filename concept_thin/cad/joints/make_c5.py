@@ -10,4 +10,6 @@ def c5():
 def c7():      # 핀 속 마개만 남음 (잠금 나사 인서트 자리, 핀 속 y 38~50). 옛 스파 부싱은 뺌: 핀은 몸통 뒤 블록 B8R 이 받침
     Q = C['c7']
     d, h = Q['plug_D'], Q['plug_L']; p = L.cut(L.cyl((0, 0, 0), (h, 0, 0), d), L.cyl((h/2, 0, d), (h/2, 0, d/2-7.5), F['insert']), L.cyl((h/2, 0, -d), (h/2, 0, d), 2.5)); save('C7_plug', brep(p), np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]), [('a', box((-1, -9, -9), (20, 9, 9)), 'solid')], step=p)
-if __name__ == '__main__': dict(C5=c5, C7=c7)[sys.argv[1]]()
+def plug():      # 스파 Ø20/16 속 마개: 옆판 자리 (y ±31.5) 에서 관 벽이 안 찌그러지게. 풀 틈 0.3
+    p = L.cyl((0, 0, 0), (20, 0, 0), 15.7); save('SPAR_PLUG', brep(p), np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]), [('a', box((-1, -9, -9), (21, 9, 9)), 'solid')], step=p)
+if __name__ == '__main__': dict(C5=c5, C7=c7, PLUG=plug)[sys.argv[1]]()
