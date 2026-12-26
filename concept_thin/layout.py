@@ -7,13 +7,13 @@ P = dict(
     tail=dict(G=36., xr=850., cr=160., xt=900., ct=120., b=360., z=52., inc=-1.),     # 옛 V 판 = 42도, 140x340. 밑그림 = 46도, 297
     xf=-210., xr=625., boom_y=391., boom_z=48., joint=(-8., 440.), prop_r=228.6, prop_z=99.,
     nose=-72.5, nose_prop=-108., nose_r=165.1, thrust_z=69., motor_d=43., motor_l=43.,
-    bat=(135., 52., 43.), bat_x=64., bat_z=74., bat_g=617., bat2=(136., 56., 45.), gps_x=370., esc_x=(164., 250.), bat_cases=[('VEGA 617 g (판매처 값)', (135., 52., 43.), 617., 64.), ('VEGA 가 740 g 이면', (135., 52., 43.), 740., 64.), ('VEGA 740 g, 맨 뒤', (135., 52., 43.), 740., 79.), ('예비 EX-C40 711 g', (136., 56., 45.), 711., 79.), ('VEGA 617 g + 32 g GPS (Holybro M10)', (135., 52., 43.), 617., 64., 32.)], spar=(207., 73.5), split=110., ballast=12., ballast_x=-68.,
+    bat=(135., 52., 43.), bat_x=64., bat_z=74., bat_g=617., bat2=(136., 56., 45.), gps_x=370., esc_x=(164., 250.), bat_cases=[('VEGA 617 g (판매처 값)', (135., 52., 43.), 617., 64.), ('VEGA 가 740 g 이면', (135., 52., 43.), 740., 64.), ('VEGA 740 g, 맨 뒤', (135., 52., 43.), 740., 79.), ('예비 EX-C40 711 g', (136., 56., 45.), 711., 79.), ('VEGA 617 g + 32 g GPS (Holybro M10)', (135., 52., 43.), 617., 64., 32.)], spar=(207., 73.5), split=110., ballast=0., ballast_x=-68.,
     outer=dict(D=16., d=14., a=(230., 301., 74.), b=(282., 904., 72.3)),      # 바깥 스파: 안쪽 스파 뒤에 나란히 겹쳐 y 301~451 을 두 받침 (y 308, 444) 으로 묶음. 4.8도 뒤로
     pin=dict(D=14., d=10., x=286., z=72., y0=-135., y1=135., hold=(31.5, 115.), core=(10., [[-100., 0.], [0., 100.], [-123., -93.], [93., 123.]]), lock_y=129., ins=(246., 326.)),                    # 뿌리 뒤 핀
     tube=dict(D=28., d=26., x0=222., x1=895., z0=77.),                        # 꼬리관
     plate=dict(y=31.5, t=2., x0=-38., x1=334.),                               # 카본 옆판 2장 (배터리 양옆)
     keel=dict(t=2., dbl=4.5),      # 옆판 두께, 안쪽 덧판 두께
-    foot=(55., 365.), foot_y=205., foot_z=-232., hub_x=(137., 307.), np_prop=-3.4, flex=6., screw=dict(pitch=72., toe=8., N=510., name='나일론 M4'), hoop=dict(bar_x=(70., 308.), bar_z=(34., 45.), bar_y=189., foot=[(55., 205., -232.), (365., 205., -232.)], bar=(20., 18.), bar_in=(17.7, 14., 0., 205.), bar_end=205., leg=(20., 18.), leg0=13., rod=(16., 14.), elbow=31., elbow_y0=136., elbow_g=38.5, grip=34., pre=18., k=1.2, stroke=63., fp=150., crush=12., ku=20., fric=5., ext=95., lap=[67., 67., 83.5, 83.5], tube_h=93.5, wire=1.6, spring_OD=17., spring_gap=2., foot_h=26.5, foot_g=30.), ail=(560., 960., .75), clmax=1.2, cruise=1.3, wmax=7280., skin=2., gap=3.)
+    foot=(55., 365.), foot_y=205., foot_z=-232., hub_x=(137., 307.), np_prop=-3.4, flex=6., screw=dict(pitch=72., toe=8., N=510., name='나일론 M4'), hoop=dict(bar_x=(70., 308.), bar_z=(34., 45.), bar_y=189., foot=[(55., 205., -232.), (365., 205., -232.)], bar=(20., 18.), bar_in=(17.7, 14., 0., 205.), bar_end=205., leg=(20., 18.), leg0=13., rod=(16., 14.), elbow=31., elbow_y0=136., elbow_g=45., grip=34., pre=18., k=1.2, stroke=63., fp=150., crush=12., ku=20., fric=5., ext=95., lap=[67., 67., 83.5, 83.5], tube_h=93.5, wire=1.6, spring_OD=17., spring_gap=2., foot_h=26.5, foot_g=30.), ail=(560., 960., .75), clmax=1.2, cruise=1.3, wmax=7280., skin=2., gap=3.)
 ROOT_W, ROOT_W2 = 1.0, 1.0      # 날개 뿌리 (y 110~411) 껍질 두께 mm (두 줄)
 SPT = dict(D=20., d=16., E=53.7e9, sig=400., src='Carbon Lab Japan 공개 참고값: 휨 세기 942 MPa, 휨 강성 53.7 GPa (https://cfrp-japan.com/pipe-size/). 허용 = 942/2 를 400 으로 자름. 완성 스파 시험이 조건')      # 안쪽 스파만 증거 값
 E_C, SIG = 70e9, 200.      # 카본 (가정, 옛 해석과 같음)
@@ -27,7 +27,7 @@ _w = G.seg(52.5, 1000, ST=SO); _raw = lambda s: 2*(s['wet']*.5*RHO_PLA+s['vol']*
 OLD_WING = sum(old(f'출력 날개 {i} ×2')['m'] for i in range(1, 6))+old('출력 에일러론')['m']; K_WING = OLD_WING/_raw(_w)
 _R = np.array(json.load(open(G.ROOT/'results_2m/page_2m.json', encoding='utf8'))[0]['rings']); _wet = np.trapezoid(2*(2*_R[:,2]+_R[:,1]/(2*_R[:,2])), _R[:,0])
 OLD_BODY = sum(old(n)['m'] for n in ('출력 몸통 1', '출력 몸통 2', '출력 몸통 3', '출력 몸통 4', '출력 뒤 뚜껑', '출력 배터리 윗뚜껑')); BODY_GSM = OLD_BODY/_wet      # g/mm2
-REAL = dict(wing=614.3, vfix=169.7, rud=52.6, hatch_w=10.1, hatch_t=10.1, C1=191.1, C2=436.8, C3=314.9, C4=28.6, C5=23.5, C6=56.4, C7=2.4, C8=5.8, core=19.4, B4=36.0, B0=21.2, B1=103.4, B2=121.4, B3=28.3, CF=34.3, CR=33.2, HB=16.0, HA=4.8, B5=16.2, E=19.4)      # C·B = cad/joints, cad/body 의 out/slice.json (2026-12-26 23:36). 다 만든 바깥 날개·V 꼬리의 슬라이서 무게 g (cad/wingtail/README.md). 피토 꽂이 8 g 은 '피토' 39 g 안에 있음
+REAL = dict(wing=610.9, vfix=163.7, rud=49.6, hatch_w=10.2, hatch_t=10.1, C1=193.0, C2=436.8, C3=316.2, C4=28.6, C5=24.4, C6=65.8, C7=2.4, C8=5.8, B4=30.2, B0=21.4, B1=103.0, B2=121.7, B3=28.4, CF=43.0, CR=33.4, HB=16.0, HA=4.8, B5=16.4, E=20.9)      # cad/*/out/slice.json (2026-12-27 05시까지 가장 새 것). CF 43 은 CAD 부피 어림. C1·C2·C5·B8R 은 핀을 바꾸기 전 것
 FAIR = {'코': (48211, -21, 78, 36000), '등줄기': (37027, 371, 80, 21000), '안장': (58260, 194, 39, 22000), '허브': (31747, 226, 41, 0)}      # 매끈한 덮개 겉넓이 mm2, 가운데 x, z, 가려진 원래 겉넓이 (geom.f_center / f_hub 그물에서 잼, 가려진 몫은 나눈 어림)
 # ---- 무게 표 ----
 def items(p, pk):
@@ -42,7 +42,7 @@ def items(p, pk):
     a('윗덮개 M3×8·인서트 18벌', 24, 130, 98, '추정', 'est')
     a('배터리 받침 (B5)', REAL['B5'], pk['battery'][0], 50, PB, 'slice'); a('배터리 끈 다리·당김 끈', 10, pk['battery'][0], 55, '추정', 'est'); a('꼬리관 받침 블록 C45 (C4 와 C5 를 하나로)', REAL['C4']+REAL['C5']+15, 278, 77, 'cad/joints 슬라이서 (C4+C5) + 이어지는 살 15 어림', 'est'); a('꼬리관 구멍 자리 속 덧관 (Ø26/24 토막을 길게 터서 넣음, 80 mm)', 8, 286, 74.6, '계산 + 접착', 'calc'); a('옆판 뿌리 핀 둘레 덧판·창 모서리 덧판·아랫변 (2장)', 12, 285, 72, '계산 (y 31.5)', 'calc'); a('전장 받침 7개 (E1~E7)', REAL['E'], 150, 85, PB, 'slice')
     a('배터리 끈·폼·자석', 14.5, pk['battery'][0], 66, '옛 표: 추정', 'est')
-    a('뿌리 핀 속 마개 ×2 (C7_plug)', REAL['C7'], 286, 72, PJ_, 'slice'); a('뿌리 카본 리브 2 mm (몸통 ×2, 날개 ×2. 스파와 핀을 함께 묶음)', 2*7.2+2*12.3, 245, 72.5, 'cad/joints 넓이', 'calc')
+    a('뿌리 핀 속 마개 ×2 (C7_plug)', REAL['C7'], 286, 72, PJ_, 'slice'); a('뿌리 카본 리브 2 mm (몸통 ×2, 날개 ×2. 스파와 핀을 함께 묶음)', 2*6.4+2*10.7, 240, 72.5, 'cad/joints 넓이', 'calc')
     nx = p['nose']; o('앞 모터 AT3520', nx, p['thrust_z'], k='spec'); a('앞 프롭 APC 13×8E', 31, p['nose_prop'], p['thrust_z'], '추정 (13×6.5E 가 1.06 oz)', 'est'); o('스피너', p['nose_prop']-9, p['thrust_z'], n='스피너 Ø45 + 프롭 어댑터')
     a('코 모터 받침 (옆판 사이)', REAL['B4'], -22, p['thrust_z'], 'cad/body 슬라이서', 'slice'); a('코 받침 볼트 M3×12 ×8·인서트', 14, -22, p['thrust_z'], '계산', 'calc'); o('모터 나사', nx+28, p['thrust_z'])
     a('배터리 VEGA 6S 5200 (135×52×43)', p['bat_g'], *pk['battery'][::2], 'parts.json 판매처 값 (확인 필요, 740 g 도 따로 셈)', 'spec', '배터리')
@@ -53,7 +53,7 @@ def items(p, pk):
     x0, x1 = xf-30, xr+30; a('붐 카본관 Ø25/23 ×2', 2*tube(25, 23, x1-x0-90), (x0+x1)/2, bz, '계산 (관절 자리 90 mm 뺌)', 'calc')
     a('붐 선 구멍 덧관 Ø28/26 × 78 mm ×4 (접착 넣음)', 47, 206.5, bz, '계산 41 + 접착 6 (cad/joints/boom_slot.py)', 'calc')
     o('접이 관절 ×2', p['joint'][0], bz, k='spec') if 0 else [a(f'접이 관절 ×2 ({s})', 164, x, bz, '옛 표: 판매 글 82 g', 'spec') for s, x in zip('앞뒤', p['joint'])]
-    a('날개 안쪽 스파 Ø20/16 × 900 mm', tube(SPT['D'], SPT['d'], 900), sx, sz, '계산', 'calc'); a('날개 안쪽 스파 속 PLA 마개 Ø15.7 × 20 ×2 (옆판 자리)', 2*np.pi/4*15.7**2*20*1.24e-3+1, sx, sz, '계산 + 접착 1', 'calc')
+    a('날개 안쪽 스파 Ø20/16 × 900 mm', tube(SPT['D'], SPT['d'], 900), sx, sz, '계산', 'calc'); a('날개 안쪽 스파 속 PLA 마개 Ø15.7 (20 ×2 옆판, 12 ×2 날개 리브 자리)', 2*np.pi/4*15.7**2*32*1.24e-3+2, sx, sz, '계산 + 접착 1', 'calc')
     Lo = np.hypot(ou['b'][0]-ou['a'][0], ou['b'][1]-ou['a'][1]); a(f"날개 바깥 스파 Ø{ou['D']:.0f}/{ou['d']:.0f} × {Lo:.0f} mm ×2", 2*tube(ou['D'], ou['d'], Lo), (ou['a'][0]+ou['b'][0])/2, 73, '계산', 'calc')
     a('뿌리 뒤 핀 Ø14/10 × 270 mm (한 토막, 몸통에 붙임)', tube(pn['D'], pn['d'], 270), pn['x'], pn['z'], '계산', 'calc'); a('안쪽 날개 뿌리 보강 (C1·C2 속살, 리브)', 28, 262, G.ZW+4, 'cad/joints 어림. 슬라이서로 다시 잴 것', 'est'); a('뿌리 리브·핀 심봉 접착', 5, pn['x']-30, pn['z'], '추정 (턱과 먼 고리는 C1·C2 슬라이서 무게에 들어 있음)', 'est')
     xm = T['xr']+(T['xt']-T['xr'])*.45; fa = T['b']*(T['cr']+T['ct'])/2/(340*140); fb = T['b']/340; h = T['b']*np.sin(g)      # 판 무게 = 옛 판 x 넓이비, 봉 = 길이비
@@ -129,7 +129,7 @@ def parts_load(M, p, thr=None, side=1):
     a0, a1 = pn['hold']; Mp = lambda y: side*(-1)*M['날개 뿌리 y 110'][:,1]/arm*(a1-np.clip(y, a0, a1))/1e3; sp = lambda k, y: float(np.hypot(M[k][:,0]-Mp(y), M[k][:,2]).max())
     add('꼬리관 뿌리 (속관 있음)', h('꼬리관 뿌리', [1, 2]), Zt(tb['D'], tb['d']-2)); add('꼬리관 x 460 (속관 끝)', h('꼬리관 x 460 (속관 끝)', [1, 2]), Zt(tb['D'], tb['d'])); add('붐 앞 허브 끝', h('붐 앞 허브 끝', [1, 2]), Zt(25, 23)); add('붐 뒤 허브 끝', h('붐 뒤 허브 끝', [1, 2]), Zt(25, 23)); add('앞 스파 가운데 (옆판 사이)', sp('앞 스파 y 25', a0), ZS, SS)
     add('앞 스파 y 115', sp('날개 뿌리 y 110', a1), ZS, SS); add('앞 스파 y 371 (바깥 스파 몫 뺌)', float(np.hypot(*(M['앞 스파 y 371']-M['바깥 스파 y 451']*(63/136))[:,[0, 2]].T).max()), ZS, SS); add('바깥 스파 y 451', h('바깥 스파 y 451', [0, 2]), Zt(ou['D'], ou['d']))
-    Mc = Fp*(a1-a0)/1e3; add('뿌리 뒤 핀 옆판 사이 (관만 셈)', Mc, Zt(pn['D'], pn['d']), SS); add('V 판 뿌리 관 Ø10/8', h('V 판 뿌리', [0, 2]), Zt(10, 8)); hp = plate_h(207, p['plate']['y'])[1]-plate_h(207, p['plate']['y'])[0]; None
+    Mc = float(np.hypot(M['날개 뿌리 y 110'][:,1]/arm*(a1-a0)/1e3, .3*M['앞 스파 y 25'][:,2]).max()); add('뿌리 뒤 핀 옆판 사이 (관만 셈)', Mc, Zt(pn['D'], pn['d']), SS); add('V 판 뿌리 관 Ø10/8', h('V 판 뿌리', [0, 2]), Zt(10, 8)); hp = plate_h(207, p['plate']['y'])[1]-plate_h(207, p['plate']['y'])[0]; None
     le, c, tc = G.at(200); a, b = G.foil(200, tc); Am = np.trapezoid(a-b, G.U)*c*c*.92; J = max(h('접이 관절 앞', [1, 2]), h('접이 관절 뒤', [1, 2]))
     R['뿌리 비틀림'] = dict(Nm=round(T, 1), 핀_짝힘_N=round(Fp), 날개껍질_MPa=round(T*1e3/(2*Am*ROOT_W), 1)); R['접이 관절'] = dict(Nm=round(J, 1), sf_시험하중_27Nm=round(27/max(J, 1e-6), 1)); return R
 def ail_lift(ys, p, deg=25., eff=.6, V=100/3.6):      # 에일러론을 끝까지 쳤을 때 띠마다 늘어나는 양력 N (한쪽, 양력선 식). eff = 25도에서 실제 효과 60 %
