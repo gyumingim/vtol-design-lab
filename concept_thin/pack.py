@@ -29,7 +29,12 @@ def plate_h(x, y=31.5): a, b = zl(x, y); return max(a+4, 46), min(b-4, 98)      
 WIN = [(152, 192, 51, 67), (20, 120, 60, 84)]      # 옆판 창 (x0, x1, z0, z1): 전원선 (아랫변 홈) / 가볍게 하는 창
 NOTCH = (150, 192)      # 옆판 윗변 홈 (깊이 5, 모서리 R5): 배터리 선과 신호선이 넘어감
 DBL = [(135, 200, 67, 97), (200, 232, 58, 95)]      # 옆판 안쪽 덧판 2 mm (x0, x1, z0, z1)
-LOBE = [(-38, 1, 2), (226, 288, 2)]      # 옆판 아래 귀 (x0, x1, 아래 z): 다리 뿌리 블록을 양옆에서 물음
+def keel(p):      # 카본 옆판 한 장의 바깥선과 구멍 (x, z). 좌우 같음. 그림과 CAD 가 같이 씀
+    pl = p['plate']; y = pl['y']; xs = np.unique(np.r_[np.arange(pl['x0'], pl['x1'], 4.), pl['x1']]); lo = [[float(x), round(float(plate_h(x, y)[0]), 2)] for x in xs]; hi = [[float(x), round(float(plate_h(x, y)[1]), 2)] for x in xs]; a, b = NOTCH; z = [q for q in hi if a <= q[0] <= b]; top = [q for q in hi if q[0] < a]+[[a, float(np.interp(a, xs, [q[1] for q in hi]))]]; d = 5.
+    top += [[a+d*np.sin(t), top[-1][1]-d*(1-np.cos(t))] for t in np.linspace(.4, np.pi/2, 4)]+[[b-d*np.sin(t), float(np.interp(b, xs, [q[1] for q in hi]))-d*(1-np.cos(t))] for t in np.linspace(np.pi/2, .4, 4)]+[[b, float(np.interp(b, xs, [q[1] for q in hi]))]]+[q for q in hi if q[0] > b]
+    N = [(x, z) for x in (-32., -10.) for z in (57., 77.)]; S1 = [(x, z) for x in (229., 253.) for z in (66., 86.)]; S2 = [(x, z) for x in (298., 326.) for z in (69., 74.)]; hb = p['hoop']['bar_x']; LB = [(hb[0]+dx, z) for dx in (-36., 36.) for z in (54.,)]+[(hb[0], 54.)]
+    H = [dict(k='앞 스파', x=p['spar'][0], z=p['spar'][1], d=20.4), dict(k='뿌리 핀', x=p['pin']['x'], z=p['pin']['z'], d=p['pin']['D']+.3)]+[dict(k=k, x=x, z=z, d=3.4) for k, L in (('코 받침 M3', N), ('꼬리관 앞 받침 M3', S1), ('꼬리관 뒤 받침 M3', S2), ('앞다리 블록 M3', LB)) for x, z in L]
+    return dict(y=y, t=pl['t'], outline=[[round(float(a), 2), round(float(b), 2)] for a, b in top+lo[::-1]], holes=H, windows=[dict(x=w[:2], z=w[2:], r=5.) for w in WIN], doubler=[dict(x=w[:2], z=w[2:]) for w in DBL], doubler_t=p['keel']['dbl'], doubler_split='안쪽 2.0 + 바깥쪽 2.5')
 def parts(p):
     """kind: elec 전장 / str 뼈대·받침 / plug 플러그·선 휨 자리. touch = 닿아도 되는 짝, need = 겉면까지 있어야 할 거리. 크기는 parts/parts.json"""
     tb, pn, ou, pl = p['tube'], p['pin'], p['outer'], p['plate']; sx, sz = p['spar']; bx = p['bat_x']; bd = p['bat']; Q = []; zb = p.get('bat_z', 74); tt = 2.5; py = pl['y']; iw = 2*(py-pl['t']/2)
@@ -42,15 +47,18 @@ def parts(p):
     A('xt90', '전원 켜는 플러그 AS150U', 'elec', (158, -63, 85.5), (24, 50, 14)); A('xt90_p', 'AS150U 선 휨 자리', 'plug', (158, -96, 80), (22, 15, 24), 0, 3, ['xt90'])
     A('receiver', '수신기', 'elec', (66, 58, 74), (22, 13, 4)); A('rx_plug', '수신기 선 자리', 'plug', (82, 58, 74), (10, 13, 6), 0, 3, ['receiver']); A('buzzer', '부저', 'elec', (20, 48, 72), (12, 12, 9))
     W('ant1', '안테나 1 (앞뒤 방향)', 'str', (50, 100, 71), (115, 100, 71), 1.5); W('ant2', '안테나 2 (좌우 방향)', 'str', (40, 36, 71), (40, 101, 68), 1.5, 2)
-    A('bec', '서보 전원 BEC 8 V', 'elec', (250, -56.5, 75), (35, 24, 5.5), touch=['bec2']); A('bec2', '예비 BEC 7.4 V', 'elec', (250, -56.5, 68.5), (35, 24, 5.5)); A('bec_p', 'BEC 선 자리 (둘레 10 mm)', 'plug', (250, -56.5, 74), (55, 42, 7), 0, 3, ['bec', 'bec2']); A('diode', 'BEC 합침 다이오드', 'elec', (238, -88.5, 80), (16, 11, 6)); A('airspeed', '속도 센서', 'elec', (246, 57, 75), (20, 20, 10)); A('as_p', '속도 센서 튜브·선 자리', 'plug', (246, 61, 75), (20, 52, 8), 0, 3, ['airspeed'])
+    A('bec', '서보 전원 BEC 8 V', 'elec', (246, -56.5, 75), (35, 24, 5.5), touch=['bec2']); A('bec2', '예비 BEC 7.4 V', 'elec', (246, -56.5, 68.5), (35, 24, 5.5)); A('bec_p', 'BEC 선 자리 (둘레 10 mm)', 'plug', (246, -56.5, 74), (55, 42, 7), 0, 3, ['bec', 'bec2']); A('diode', 'BEC 합침 다이오드', 'elec', (238, -88.5, 80), (16, 11, 6)); A('airspeed', '속도 센서', 'elec', (246, 57, 75), (20, 20, 10)); A('as_p', '속도 센서 튜브·선 자리', 'plug', (246, 61, 75), (20, 52, 8), 0, 3, ['airspeed'])
     gz = tb['z0']+(p['tail']['z']-tb['z0'])*(p['gps_x']-tb['x0'])/(tb['x1']-tb['x0'])+tb['D']/2; A('gps', 'GPS·나침반', 'elec', (p['gps_x'], 0, gz+2+4.1), (22, 22, 8.2), 0, None)
     for s, n in ((-1, '왼쪽'), (1, '오른쪽')):
         A(f'xt60{s}', f'날개 전원 플러그 XT60 {n}', 'plug', (178, s*132, 68), (17, 40, 10), 0, 3, []); A(f'mpx{s}', f'날개 신호 플러그 6핀 {n}', 'plug', (150, s*132, 68), (22, 34, 11), 0, 3, []); A(f'bush{s}', f'스파 부싱 {n}', 'str', (sx, s*103, sz), (26, 14, 26), 0, 2, ['spar'])
         A(f'clamp{s}', f'날개 클램프 {n}', 'str', (pn['x'], s*92, pn['z']), (24, 24, 18), 0, 0, [f'pin{s}']); A(f'rib{s}', f'뿌리 카본 리브 (위아래는 껍질 모양대로) {n}', 'str', (250, s*106, 71), (110, 2, 14), 0, 0, [f'pin{s}', f'clamp{s}', f'bush{s}', 'spar']); A(f'servo{s}', f'에일러론 서보 {n}', 'elec', (297, s*620, 72), (23.5, 16.8, 8), 0, 3)
         W(f'outer{s}', f"바깥 스파 Ø{ou['D']:.0f} {n}", 'str', (ou['a'][0], s*ou['a'][1], ou['a'][2]), (ou['b'][0], s*ou['b'][1], ou['b'][2]), ou['D']/2); W(f'pin{s}', f'뿌리 뒤 핀 {n}', 'str', (pn['x'], s*pn['y0'], pn['z']), (pn['x'], s*pn['y1'], pn['z']), pn['D']/2, 1, ['plate', 'sad2'])
         A('plate', f'카본 옆판 {n}', 'str', (148, s*py, 72), (372, 2, 44), 0, 0, ['battery'])
-    A('sad1', '꼬리관 받침 앞', 'str', (241, 0, 76), (38, iw, 32), 0, 0, ['tail', 'plate']); A('sad2', '꼬리관 받침 뒤', 'str', (307, 0, 72), (46, iw, 13), 0, 0, ['tail', 'plate', 'pin1', 'pin-1']); A('nosem', '코 모터 받침', 'str', (-25, 0, 70), (30, 40, 36), 0, 1.5, ['plate'])
-    A('legf', '앞다리 뿌리 블록', 'str', (-18.5, 0, 24), (39, iw, 44), 0, None, ['plate', 'nosem', 'battery']); A('legr', '뒷다리 뿌리 블록', 'str', (257, 0, 29), (62, iw, 54), 0, None, ['plate', 'sad1', 'sad2', 'tail'])
+    A('sad1', '꼬리관 받침 앞', 'str', (241, 0, 76), (38, iw, 32), 0, 0, ['tail', 'plate']); A('sad2', '꼬리관 받침 뒤', 'str', (307, 0, 72), (46, iw, 13), 0, 0, ['tail', 'plate', 'pin1', 'pin-1']); A('nosem', '코 모터 받침', 'str', (-22, 0, 68), (32, iw, 36), 0, None, ['plate'])
+    hb, hz = p['hoop']['bar_x'], p['hoop']['bar_z']
+    for s, n in ((-1, '왼쪽'), (1, '오른쪽')):
+        A(f'hbf{s}', f'앞다리 블록 {n}', 'str', (hb[0], s*41, 55), (90, 17, 12), 0, .5, ['plate']); A(f'hbr{s}', f'뒷다리 블록 {n}', 'str', (hb[1]+15, s*41, 69.5), (54, 17, 9), 0, .5, ['plate', f'pin{s}', f'hbq{s}']); A(f'hbq{s}', f'뒷다리 앞 볼트 기둥 {n}', 'str', (hb[1]-36, s*41, 63), (12, 14, 6), 0, .5, ['plate', f'hbr{s}', f'pin{s}'])
+    W('barf', 'ㄷ자 가로관 앞', 'str', (hb[0], -106, hz[0]), (hb[0], 106, hz[0]), p['hoop']['bar'][0]/2, 2); Q[-1]['need'] = None; W('barr', 'ㄷ자 가로관 뒤', 'str', (hb[1], -106, hz[1]), (hb[1], 106, hz[1]), p['hoop']['bar'][0]/2, 2, ['plate']); Q[-1]['need'] = None
     W('spar', '안쪽 스파 Ø20', 'str', (sx,-450,sz), (sx,450,sz), 10, 2, ['plate'])
     tz = lambda x: tb['z0']+(p['tail']['z']-tb['z0'])*(x-tb['x0'])/(tb['x1']-tb['x0']); W('tail', f"꼬리관 Ø{tb['D']:.0f} (껍질 속, x 222~275)", 'str', (tb['x0'], 0, tb['z0']), (275, 0, tz(275)), tb['D']/2, 2, ['plate']); return Q
 AWG = {10: (5.0, 70.), 12: (4.0, 45.), 14: (3.5, 28.), 16: (3.0, 19.), 20: (1.8, 8.5), 22: (1.5, 5.5), 24: (1.3, 3.7), 26: (1.2, 2.6), 28: (1.0, 1.8)}      # 바깥지름 mm, 무게 g/m (실리콘 전선, 어림)
@@ -69,15 +77,15 @@ def routes(p):
         P0 = [(188, 62, 82), (184, 84, 88), (165, 96, 80), (152, 113, 70)] if s > 0 else [(187, 54, 84), (188, 40, 96.6), (188, -40, 96.6), (178, -75, 92), (174, -100, 80), (152, -113, 70)]
         r(f'sg{s}', f"비행 컨트롤러 출력 {'7·6·1' if s < 0 else '5·8·2'}", f'날개 신호 플러그 {n}', 'signal', 26, 6, P0, '서보 플러그 + MPX 6핀', ['pixhawk', 'plate'], r_=2.5)
         r(f'es{s}', f'날개 신호 플러그 {n}', f'리프트 ESC 앞·뒤 {n}', 'signal', 26, 3, [(150, s*150, 66), (162, s*300, 64), (165, s*375, 56), (190, s*by, 28)], 'MPX 6핀 + 서보 플러그', extra=40, r_=1.8)
-        r(f'as{s}', f'날개 신호 플러그 {n}', f'에일러론 서보 {n}', 'servo', 24, 3, [(154, s*150, 70), (188, s*170, 72), (190, s*430, 72), (225, s*560, 72), (285, s*611, 72)], 'MPX 6핀 + 서보 플러그', extra=40, r_=2)
+        r(f'as{s}', f'날개 신호 플러그 {n}', f'에일러론 서보 {n}', 'servo', 24, 3, [(154, s*150, 70), (180, s*160, 82), (207, s*165, 86.2), (235, s*175, 80), (250, s*285, 73.5), (257.5, s*411, 73.5), (289, s*601, 72.5), (287, s*624, 72)], 'MPX 6핀 + 서보 플러그', extra=40, r_=2)
     r('ne', '나눔판', '앞 모터 ESC', 'power', 12, 2, [(170, -25, 61), (170, -40, 61), (166, -47, 71), (140, -50, 71.5), (86, -54, 72)], '납땜', ['pdb', 'esc', 'plate'])
     r('nm', '앞 모터 ESC', '앞 모터', 'power', 14, 3, [(13.5, -50, 72), (-20, -42, 69), (-42, -34, 68), (-48, -20, 69)], '3.5 mm 총알 플러그', ['esc', 'nosem'], own=True)
     r('bi', '나눔판', 'BEC 2개 (7.5 A 퓨즈 하나씩)', 'power', 20, 4, [(189, -25, 60), (189, -44, 60), (207, -50, 60), (222, -52, 62), (238, -56, 72)], '납땜 + 7.5 A 퓨즈', ['pdb', 'bec', 'bec2', 'plate'], r_=1.8)
     r('bo', 'BEC 2개 → 다이오드', '비행 컨트롤러 서보 줄 (8 V)', 'servo', 20, 2, [(250, -47, 75), (232, -42, 86), (210, -42, 90), (190, -37, 97), (189, 37, 97), (189, 46, 87)], '다이오드 합침 + 서보 플러그', ['bec', 'bec2', 'diode', 'pixhawk', 'plate'], extra=60, r_=1.8)
     r('ts', '비행 컨트롤러 출력 9·10', '꼬리 서보 ×2', 'servo', 24, 6, [(188, 50, 84), (188, 38, 96.6), (189, 28, 96.6), (212, 10, 91), (224, 4, 85), (240, 0, 80), (600, 0, 63), (890, 0, 52)], '서보 플러그', ['pixhawk', 'plate', 'tail', 'sad1', 'sad2'], extra=60, r_=2.5)
-    r('gp', '비행 컨트롤러 GPS1', 'GPS·나침반', 'signal', 28, 6, [(150, 80, 80), (160, 92, 88), (200, 84, 91), (240, 60, 88), (288, 50, 82.5), (325, 40, 73), (345, 25, 71), (gx-20, 19, 70), (gx-10, 8, 86)], 'JST-GH 10핀 → 6핀', ['pixhawk', 'gps'], extra=30, r_=2)
+    r('gp', '비행 컨트롤러 GPS1', 'GPS·나침반', 'signal', 28, 6, [(150, 80, 80), (160, 92, 88), (200, 84, 91), (240, 60, 88), (288, 58, 82), (322, 56, 76), (355, 54, 70.5), (358, 28, 70), (gx-6, 8, 86)], 'JST-GH 10핀 → 6핀', ['pixhawk', 'gps'], extra=30, r_=2)
     r('ad', '비행 컨트롤러 I2C', '속도 센서', 'signal', 28, 4, [(136, 80, 78), (140, 91, 86), (200, 78, 88), (236, 50, 82), (240, 46, 76)], 'JST-GH 4핀', ['pixhawk', 'airspeed'], r_=1.5)
-    r('tu', '속도 센서', '피토관 (오른쪽 날개 y 660)', 'tube', None, 2, [(246, 70, 75), (240, 95, 82), (236, 130, 80), (236, 280, 74), (205, 470, 74), (205, 655, 72), (150, 660, 70)], '실리콘 튜브 Ø4, 뿌리에서 꽂음', ['airspeed'], extra=60, r_=2)
+    r('tu', '속도 센서', '피토관 (오른쪽 날개 y 660)', 'tube', None, 2, [(246, 70, 75), (236, 100, 84), (222, 125, 86.8), (207, 135, 87.2), (190, 150, 82), (189.5, 405, 72.5), (190, 452, 72.5), (222, 648, 71.5), (212, 660, 70)], '실리콘 튜브 Ø4, 뿌리에서 꽂음', ['airspeed'], extra=60, r_=2)
     r('rx', '수신기', '비행 컨트롤러 TELEM1', 'signal', 28, 4, [(77, 58, 74), (96, 82, 76), (118, 88, 80), (122, 80, 80)], 'JST-GH 6핀', ['receiver', 'pixhawk'], r_=1.5)
     r('pw', '나눔판', '비행 컨트롤러 POWER (5 V·GND·전류·전압 1/21 만)', 'signal', 26, 6, [(156, 23, 62), (155, 40, 60), (148, 90, 64), (146, 91, 76), (146, 80, 78)], '납땜 + POWER 플러그', ['pdb', 'pixhawk', 'plate'], r_=2)
     r('ns', '비행 컨트롤러 출력 3', '앞 모터 ESC', 'signal', 26, 2, [(187, 46, 84), (187, 37, 96), (187, -40, 96), (176, -46, 96), (140, -46, 96), (100, -50, 84), (82, -54, 77)], '서보 플러그 (빨간 선 뺌)', ['pixhawk', 'esc', 'plate'], r_=1.2)
@@ -139,4 +147,4 @@ def packing(p):
     ok = lambda d: [x for x in range(60, 96) if max(clear(tilted((x, 0, z), d, 2.5)) for z in (74, 75)) >= 4.95]
     R = routes(p); g = np.array(next(q for q in Q if q['k'] == 'gps')['c']); mag = {r['frm']+' → '+r['to']: round(seg_dist(r['P'], g)) for r in R if r['t'] == 'power'}
     rg = lambda d: [min(ok(d)), max(ok(d))] if ok(d) else None
-    return Q, dict(bad=bad, near=near, cowl_d=p['motor_d']+7, battery_x=rg(p['bat']), battery_x_backup=rg(p['bat2']), route_bad=route_check(p, Q), compass_min=min(mag.values()), compass_mm=mag, routes=R, win=WIN, notch=NOTCH, dbl=DBL, lobe=LOBE)
+    return Q, dict(bad=bad, near=near, cowl_d=p['motor_d']+7, battery_x=rg(p['bat']), battery_x_backup=rg(p['bat2']), route_bad=route_check(p, Q), compass_min=min(mag.values()), compass_mm=mag, routes=R, win=WIN, notch=NOTCH, dbl=DBL, keel=keel(p))
