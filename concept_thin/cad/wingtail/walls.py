@@ -16,8 +16,8 @@ def measure():
         for y in kn:
             n = ('W' if k == 'wing' else 'V')+str(1+sum(y > c for c in (W['cuts'][1:3] if k == 'wing' else [T['cut']])))+'_R'; q = rows(lambda dz: wall(n, np.asarray(mv['p'])+np.asarray(mv['axis'])*((y-y0)/Z[ax]+dz), mv['axis'], X, AFT), np.linspace(-b+.15, b-.15, 24)); me.append(round(float(q.mean(0).min()), 2)); up.append(round(float(q[:, [0, -1]].min()), 2))
         o[nm+' 마디'] = me; o[nm+' 마디 위아래'] = up
-    r = W['recv']; ys = np.arange(r['y']+.5, K.W['inner']['y1']+1, 1.); i = W['inner']; cap = lambda q: np.minimum(q, r['t']); ds = K.spar(500)-K.spar(400); X = np.array([1., 0, 0])
-    a = cap(rows(lambda y: wall('W1_R', np.array([i['x'], y, i['z']]), [0, 1., 0], X, A360), ys)); b = cap(rows(lambda y: wall('W1_R', K.spar(y), ds, X, A360), np.arange(r['y']+.5, r['y']+r['L'], 1.)))
-    o['안쪽 스파 고리'] = round(float(a.mean(0).min()), 2); o['안쪽 스파 고리 최소'] = round(float(a.min()), 2); o['바깥 스파 고리'] = round(float(b.mean(0).min()), 2)
+    r = W['recv']; ys = np.arange(r['y']+.5, K.W['inner']['y1']+1, 1.); i = W['inner']; cap = lambda q: np.minimum(q, r['t']); X = np.array([1., 0, 0])
+    a = cap(rows(lambda y: wall('W1_R', np.array([i['x'], y, i['z']]), [0, 1., 0], X, A360), ys))
+    o['안쪽 스파 고리'] = round(float(a.mean(0).min()), 2); o['안쪽 스파 고리 최소'] = round(float(a.min()), 2)
     v = rows(lambda w: wall('V2_R', K.t2a([T['rod']['xR'], 0, w])[0], TM[:, 2], TM[:, 0], A360), np.arange(T['cut']+.5, T['rod']['w1']+1, 1.)); o['V2 봉 구멍'] = round(float(v.min()), 2); o['V2 봉 구멍 뿌리 쪽'] = round(float(v[0].min()), 2); return o
 if __name__ == '__main__': [print(k, v) for k, v in measure().items()]

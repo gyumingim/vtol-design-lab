@@ -116,10 +116,10 @@ def wing():
             t = T+(chP if s == 'R' and i < 2 else [])+(pitot_cuts(O) if s == 'R' and i == 1 else []); q = one(cut(body, *t)); PART[f'W{i+1}_{s}'] = q
             m = [(f'pin{j}', z, 'ring') for j, z in enumerate(pinz)]+[(f'web{j}', z, 'solid') for j, z in enumerate(webs)]+[(f'knuckle{j}', H.solidzone(z), 'solid') for j, (z, y) in enumerate(zip(kn, W['knuckles'])) if y0 < y < y1]
             if i == 0:
-                R = W['recv']; w0, w1 = R['y'], R['y']+R['L']; m += [('recv_in', cyl(V(in_['x'], w0, in_['z']), V(in_['x'], w1, in_['z']), in_['D']+.4+2*R['t']), 'solid'), ('recv_out', cyl(spar(w0), spar(w1), W['spar_D']+.4+2*R['t']), 'solid'), ('recv_web', box((in_['x']+8, w0, 73.5-R['web']/2), (spar(w0)[0]-6, w1, 73.5+R['web']/2)), 'solid')]+[(f'boss{j}', b, 'solid') for j, b in enumerate(B.bosses())]
-            if i == 0: P_ = W['pad']; bx = lambda e: box((100, Y[0]-e, 0), (600, Y[0]+3+e, 200)); m += [('band411', cut(bx(0), prism(inset(Y[0]+1.5, W['band411']), (0, 6, 0))), 'solid'), ('pad411', box((spar(Y[0])[0]-W['pad411'], Y[0], 0), (spar(Y[0])[0]+W['pad411'], Y[0]+3, 200)), 'solid'), ('pad', box((P_[0], P_[2], 0), (P_[1], P_[3], 200)), 'pad')]      # 뿌리 맞댄 면의 풀 자리, 안쪽 스파 끝 위아래 껍질 (seat_beam.py)
+                R = W['recv']; w0, w1 = R['y'], R['y']+R['L']; m += [('recv_in', cyl(V(in_['x'], w0, in_['z']), V(in_['x'], w1, in_['z']), in_['D']+.4+2*R['t']), 'solid')]+[(f'boss{j}', b, 'solid') for j, b in enumerate(B.bosses())]
+            if i == 0: P_ = W['tip']; bx = lambda e: box((100, Y[0]-e, 0), (600, Y[0]+3+e, 200)); m += [('band411', cut(bx(0), prism(inset(Y[0]+1.5, W['band411']), (0, 6, 0))), 'solid'), ('pad411', box((spar(Y[0])[0]-W['pad411'], Y[0], 0), (spar(Y[0])[0]+W['pad411'], Y[0]+3, 200)), 'solid'), ('tip', box((in_['x']-P_[0], P_[1], 0), (in_['x']+P_[0], P_[2], 200)), 'solid')]      # 뿌리 맞댄 면의 풀 자리, 바깥 스파 둘레, 안쪽 스파 끝 (spar_opts.py)
             if i == 1 and s == 'R': m += pitot_mods(O)
-            m += [(f'rim{yc:.0f}', box((100, yc-4 if i == 0 and yc == Y[1] else yc, 0), (600, yc if i == 0 and yc == Y[1] else yc+3, 200)), 'rim') for yc in Y[:2] if yc in (y0, y1)]
+            m += [(f'rim{yc:.0f}', box((100, yc-4 if yc == y1 else yc, 0), (600, yc if yc == y1 else yc+(4 if i == 2 else 3), 200)), f"rim{W['rims'][f'{yc:.0f}']}") for yc in Y[:3] if yc in (y0, y1)]
             MODS[f'W{i+1}_{s}'] = m
         if i == 2: PART['W3_L'] = PART['W3_R']; MODS['W3_L'] = MODS['W3_R']
         if i == 0: PART['SERVO_HATCH_R'] = PART['SERVO_HATCH_L'] = B.hatch()
@@ -233,7 +233,7 @@ def main():
             c = common(ms, s)
             if not solids(c) or vol(c) < 3: continue
             q = mesh(mirror_y(ms) if left else ms, .05, .3); q.vertices = q.vertices@R.T+off; MOD[n].append((mn, np.asarray(q.vertices), np.asarray(q.faces), mc))
-        MOD[n].sort(key=lambda q: ('root', 'dense', 'pad', 'rim', 'ring', 'solid').index(q[3]))      # 슬라이서는 뒤에 적힌 것이 이김: 성긴 것부터, 꽉 채움이 맨 뒤
+        MOD[n].sort(key=lambda q: ('root', 'dense', 'rim2', 'rim4', 'rim5', 'ring', 'solid').index(q[3]))      # 슬라이서는 뒤에 적힌 것이 이김: 성긴 것부터, 꽉 채움이 맨 뒤
         step(a, n); print(f'{n:14s}', m.extents.round(1), round(m.volume/1000, 2), 'cm3', m.is_watertight, flush=True)
     RF = {}
     for n, s in REF.items():

@@ -1,26 +1,26 @@
 {
  "1_날개안쪽": {
   "ok": true,
-  "made": "2026-12-27T04:55:17",
-  "plate_g": 279.57,
-  "net_g": 277.77,
-  "h": 9.16,
+  "made": "2026-12-27T06:19:14",
+  "plate_g": 271.98,
+  "net_g": 270.16,
+  "h": 8.71,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "W1_L": 135.78,
-   "W1_R": 141.99
+   "W1_L": 131.99,
+   "W1_R": 138.17
   },
   "feature_g": {
    "Custom": 0.3,
    "Brim": 1.8,
-   "Inner wall": 15.6,
-   "Outer wall": 147.8,
+   "Inner wall": 11.7,
+   "Outer wall": 143.8,
    "Bottom surface": 0.9,
    "Internal solid infill": 1.4,
-   "Sparse infill": 159.5,
-   "Floating vertical shell": 7.7,
+   "Sparse infill": 155.0,
+   "Floating vertical shell": 7.8,
    "Bridge": 3.5,
    "Top surface": 1.5,
    "Gap infill": 0.3
@@ -28,43 +28,43 @@
  },
  "2_날개가운데": {
   "ok": true,
-  "made": "2026-12-27T03:07:21",
-  "plate_g": 139.49,
-  "net_g": 138.13,
-  "h": 4.63,
+  "made": "2026-12-27T06:20:37",
+  "plate_g": 141.56,
+  "net_g": 140.19,
+  "h": 4.66,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "W2_L": 68.27,
-   "W2_R": 69.86
+   "W2_L": 69.31,
+   "W2_R": 70.88
   },
   "feature_g": {
    "Custom": 0.3,
    "Brim": 1.3,
-   "Inner wall": 3.6,
+   "Inner wall": 6.2,
    "Outer wall": 75.4,
-   "Bottom surface": 0.8,
+   "Bottom surface": 0.7,
    "Internal solid infill": 1.0,
-   "Sparse infill": 75.4,
-   "Floating vertical shell": 11.1,
-   "Bridge": 1.6,
+   "Sparse infill": 74.8,
+   "Floating vertical shell": 11.0,
+   "Bridge": 1.5,
    "Top surface": 1.1,
    "Gap infill": 0.2
   }
  },
  "3_날개끝": {
   "ok": true,
-  "made": "2026-12-27T03:08:58",
-  "plate_g": 123.64,
-  "net_g": 122.16,
-  "h": 4.02,
+  "made": "2026-12-27T06:21:42",
+  "plate_g": 124.72,
+  "net_g": 123.23,
+  "h": 4.03,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "W3_L": 61.08,
-   "W3_R": 61.08
+   "W3_L": 61.61,
+   "W3_R": 61.62
   },
   "feature_g": {
    "Custom": 0.3,
@@ -72,11 +72,12 @@
    "Outer wall": 68.4,
    "Bottom surface": 0.7,
    "Internal solid infill": 0.8,
-   "Sparse infill": 67.8,
-   "Floating vertical shell": 5.4,
-   "Bridge": 1.9,
+   "Sparse infill": 67.7,
+   "Floating vertical shell": 5.0,
+   "Bridge": 1.8,
    "Top surface": 1.2,
-   "Gap infill": 0.3
+   "Gap infill": 0.3,
+   "Inner wall": 1.3
   }
  },
  "4_에일러론": {

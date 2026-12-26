@@ -481,7 +481,7 @@
     "part": "W1_R",
     "mod": "pin4",
     "kind": "ring",
-    "fill": 0.987,
+    "fill": 0.986,
     "worst": [
      0.95,
      1.8
@@ -491,7 +491,7 @@
     "part": "W1_R",
     "mod": "web4",
     "kind": "solid",
-    "fill": 0.978,
+    "fill": 0.979,
     "worst": [
      0.96,
      8.8
@@ -519,9 +519,9 @@
    },
    {
     "part": "W1_L",
-    "mod": "recv_out",
+    "mod": "recv_in",
     "kind": "solid",
-    "fill": 0.988,
+    "fill": 0.99,
     "worst": [
      0.98,
      18.8
@@ -529,52 +529,32 @@
    },
    {
     "part": "W1_R",
-    "mod": "recv_out",
-    "kind": "solid",
-    "fill": 0.986,
-    "worst": [
-     0.98,
-     40.8
-    ]
-   },
-   {
-    "part": "W1_L",
     "mod": "recv_in",
     "kind": "solid",
-    "fill": 0.984,
+    "fill": 0.99,
     "worst": [
-     0.97,
+     0.98,
      32.8
     ]
    },
    {
     "part": "W1_L",
-    "mod": "recv_web",
+    "mod": "tip",
     "kind": "solid",
     "fill": 0.997,
     "worst": [
      0.99,
-     20.8
+     37.8
     ]
    },
    {
     "part": "W1_R",
-    "mod": "recv_in",
+    "mod": "tip",
     "kind": "solid",
-    "fill": 0.982,
-    "worst": [
-     0.98,
-     30.8
-    ]
-   },
-   {
-    "part": "W1_R",
-    "mod": "recv_web",
-    "kind": "solid",
-    "fill": 0.997,
+    "fill": 0.996,
     "worst": [
      0.99,
-     29.8
+     37.8
     ]
    },
    {
@@ -641,19 +621,19 @@
     "part": "W1_L",
     "mod": "pin0",
     "kind": "ring",
-    "fill": 0.99,
+    "fill": 0.996,
     "worst": [
-     0.94,
-     230.8
+     0.99,
+     231.8
     ]
    },
    {
     "part": "W1_L",
     "mod": "pin1",
     "kind": "ring",
-    "fill": 0.989,
+    "fill": 0.995,
     "worst": [
-     0.96,
+     0.98,
      231.8
     ]
    },
@@ -661,9 +641,9 @@
     "part": "W1_L",
     "mod": "web0",
     "kind": "solid",
-    "fill": 0.985,
+    "fill": 0.988,
     "worst": [
-     0.96,
+     0.95,
      229.8
     ]
    },
@@ -681,29 +661,29 @@
     "part": "W1_R",
     "mod": "pin0",
     "kind": "ring",
-    "fill": 0.986,
+    "fill": 0.995,
     "worst": [
-     0.94,
-     232.8
+     0.99,
+     228.8
     ]
    },
    {
     "part": "W1_R",
     "mod": "pin1",
     "kind": "ring",
-    "fill": 0.988,
+    "fill": 0.994,
     "worst": [
-     0.96,
-     230.8
+     0.98,
+     232.8
     ]
    },
    {
     "part": "W1_R",
     "mod": "web0",
     "kind": "solid",
-    "fill": 0.985,
+    "fill": 0.987,
     "worst": [
-     0.95,
+     0.94,
      229.8
     ]
    },
@@ -761,45 +741,9 @@
   "midair": [
    {
     "part": "W1_L",
-    "z": 16.2,
-    "mm": 75.0,
-    "gap": 4.0
-   },
-   {
-    "part": "W1_R",
-    "z": 16.2,
-    "mm": 56.0,
-    "gap": 3.4
-   },
-   {
-    "part": "W1_R",
-    "z": 16.0,
-    "mm": 50.0,
-    "gap": 1.4
-   },
-   {
-    "part": "W1_L",
-    "z": 16.0,
-    "mm": 45.0,
-    "gap": 1.4
-   },
-   {
-    "part": "W1_L",
-    "z": 230.0,
-    "mm": 32.0,
-    "gap": 0.8
-   },
-   {
-    "part": "W1_L",
     "z": 220.4,
     "mm": 29.0,
     "gap": 8.8
-   },
-   {
-    "part": "W1_R",
-    "z": 230.0,
-    "mm": 29.0,
-    "gap": 1.0
    },
    {
     "part": "W1_R",
@@ -834,27 +778,27 @@
     "part": "W2_L",
     "mod": "pin0",
     "kind": "ring",
-    "fill": 0.985,
+    "fill": 0.992,
     "worst": [
-     0.95,
-     1.8
+     0.98,
+     11.8
     ]
    },
    {
     "part": "W2_L",
     "mod": "pin1",
     "kind": "ring",
-    "fill": 0.981,
+    "fill": 0.991,
     "worst": [
-     0.94,
-     1.8
+     0.98,
+     2.8
     ]
    },
    {
     "part": "W2_L",
     "mod": "web0",
     "kind": "solid",
-    "fill": 0.987,
+    "fill": 0.99,
     "worst": [
      0.97,
      4.8
@@ -864,37 +808,37 @@
     "part": "W2_L",
     "mod": "web1",
     "kind": "solid",
-    "fill": 0.997,
+    "fill": 0.996,
     "worst": [
      0.99,
-     9.8
+     1.8
     ]
    },
    {
     "part": "W2_R",
     "mod": "pin0",
     "kind": "ring",
-    "fill": 0.984,
+    "fill": 0.991,
     "worst": [
-     0.94,
-     2.8
+     0.98,
+     3.8
     ]
    },
    {
     "part": "W2_R",
     "mod": "pin1",
     "kind": "ring",
-    "fill": 0.983,
+    "fill": 0.991,
     "worst": [
-     0.94,
-     2.8
+     0.98,
+     3.8
     ]
    },
    {
     "part": "W2_R",
     "mod": "web0",
     "kind": "solid",
-    "fill": 0.985,
+    "fill": 0.986,
     "worst": [
      0.97,
      8.8
@@ -954,19 +898,19 @@
     "part": "W2_L",
     "mod": "pin2",
     "kind": "ring",
-    "fill": 0.995,
+    "fill": 0.993,
     "worst": [
      0.98,
-     163.8
+     171.8
     ]
    },
    {
     "part": "W2_L",
     "mod": "pin3",
     "kind": "ring",
-    "fill": 0.995,
+    "fill": 0.992,
     "worst": [
-     0.98,
+     0.97,
      172.8
     ]
    },
@@ -974,7 +918,7 @@
     "part": "W2_L",
     "mod": "web2",
     "kind": "solid",
-    "fill": 0.992,
+    "fill": 0.99,
     "worst": [
      0.97,
      170.8
@@ -994,27 +938,27 @@
     "part": "W2_R",
     "mod": "pin2",
     "kind": "ring",
-    "fill": 0.994,
+    "fill": 0.992,
     "worst": [
      0.98,
-     168.8
+     172.8
     ]
    },
    {
     "part": "W2_R",
     "mod": "pin3",
     "kind": "ring",
-    "fill": 0.994,
+    "fill": 0.991,
     "worst": [
      0.98,
-     168.8
+     172.8
     ]
    },
    {
     "part": "W2_R",
     "mod": "web2",
     "kind": "solid",
-    "fill": 0.99,
+    "fill": 0.989,
     "worst": [
      0.97,
      169.8
@@ -1032,6 +976,18 @@
    }
   ],
   "midair": [
+   {
+    "part": "W2_R",
+    "z": 171.0,
+    "mm": 54.8,
+    "gap": 0.5
+   },
+   {
+    "part": "W2_L",
+    "z": 171.0,
+    "mm": 40.2,
+    "gap": 0.5
+   },
    {
     "part": "W2_R",
     "z": 161.0,
@@ -1131,7 +1087,7 @@
     "kind": "ring",
     "fill": 0.995,
     "worst": [
-     0.99,
+     0.98,
      176.8
     ]
    },
@@ -1139,17 +1095,17 @@
     "part": "W3_L",
     "mod": "pin3",
     "kind": "ring",
-    "fill": 0.995,
+    "fill": 0.994,
     "worst": [
      0.98,
-     168.8
+     176.8
     ]
    },
    {
     "part": "W3_L",
     "mod": "web2",
     "kind": "solid",
-    "fill": 0.992,
+    "fill": 0.991,
     "worst": [
      0.98,
      171.8
@@ -1179,7 +1135,7 @@
     "part": "W3_R",
     "mod": "pin3",
     "kind": "ring",
-    "fill": 0.993,
+    "fill": 0.992,
     "worst": [
      0.98,
      177.8
@@ -1189,7 +1145,7 @@
     "part": "W3_R",
     "mod": "web2",
     "kind": "solid",
-    "fill": 0.989,
+    "fill": 0.987,
     "worst": [
      0.96,
      175.8
@@ -1207,6 +1163,18 @@
    }
   ],
   "midair": [
+   {
+    "part": "W3_L",
+    "z": 176.0,
+    "mm": 49.5,
+    "gap": 0.5
+   },
+   {
+    "part": "W3_R",
+    "z": 176.0,
+    "mm": 43.8,
+    "gap": 0.5
+   },
    {
     "part": "W3_L",
     "z": 166.0,
