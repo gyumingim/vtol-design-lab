@@ -28,7 +28,7 @@ for pl in S.PLATES:
     mods = {n: [(a, trimesh.Trimesh(b, c, process=False), k) for a, b, c, k in MO.get(n, [])] for n in names}; TM_ = {n: mm(T[n].vertices, T[n].faces) for n in names}; MM = {(n, a): mm(m.vertices, m.faces) for n in names for a, m, _ in mods[n]}; hit = collections.defaultdict(lambda: [0, 0, 1., 0.]); prev, U, bad = {}, [], []
     for n in names:
         for i, (a, m, k) in enumerate(mods[n]):      # 뒤가 이김: 성긴 것이 꽉 찬 것 뒤에 겹치면 잘못
-            bad += [f'{n}: {b} ({k2}) 가 {a} 를 덮음' for b, m2, k2 in mods[n][i+1:] if k in ('solid', 'ring') and k2 in ('sparse', 'dense') and np.all(m.bounds[0] < m2.bounds[1]) and np.all(m2.bounds[0] < m.bounds[1])]
+            bad += [f'{n}: {b} ({k2}) 가 {a} 를 덮음' for b, m2, k2 in mods[n][i+1:] if k in ('solid', 'ring') and k2 in ('sparse', 'mid', 'dense', 'half') and np.all(m.bounds[0] < m2.bounds[1]) and np.all(m2.bounds[0] < m.bounds[1])]
     def flush(z, L, li):
         for n, seg in L.items():
             A = np.vstack([p for p, _ in seg]); tr = cKDTree(A); w = [p for p, f in seg if f in WL]

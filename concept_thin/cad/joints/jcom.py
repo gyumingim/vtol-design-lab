@@ -57,4 +57,4 @@ def save(name, m, R, mods=(), step=None, steptol=.04, note='', **meta):
     M.sort(key=lambda q: ORDER.index(q[3]))
     s = (write_step(step, name) or dict(kind='brep')) if step is not None else _fs(m, name, steptol)
     pickle.dump(dict(name=name, air=(v, f), R=R, off=off, mods=M, step=s, meta=meta, made=datetime.datetime.now().isoformat(timespec='seconds')), open(HERE/f'out/{name}.pkl', 'wb')); print(f'{name:12s}', t.extents.round(1), round(m.volume()/1e3, 2), 'cm3', '닫힘' if t.is_watertight else '!! 안 닫힘', 'STEP', s, note, flush=True)
-ORDER = ('sparse', 'wall2', 'wall3', 'wall4', 'dense', 'ring', 'solid')      # 슬라이서는 뒤에 적힌 것이 이김: 약한 것부터, 꽉 채움이 맨 뒤
+ORDER = ('sparse', 'wall2', 'wall3', 'wall4', 'mid', 'dense', 'half', 'ring', 'solid')      # 슬라이서는 뒤에 적힌 것이 이김: 약한 것부터, 꽉 채움이 맨 뒤

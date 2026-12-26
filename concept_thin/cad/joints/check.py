@@ -7,7 +7,7 @@ def stl():
         t = trimesh.load(p); m = man(t); n = len(m.decompose()); fc, nz = t.triangles_center[:, 2], t.face_normals[:, 2]; fl = trimesh.Trimesh(t.vertices, t.faces[(nz < -.985) & (fc > .3)], process=True); big = max([round(float(q.area)) for q in fl.split(only_watertight=False)] or [0]) if len(fl.faces) else 0
         rec(p.stem, dict(size=t.extents.round(1).tolist(), cm3=round(t.volume/1e3, 1), bodies=n, closed=bool(t.is_watertight), winding=bool(t.is_winding_consistent), bed_mm2=round(float(t.area_faces[(fc < .02) & (nz < -.99)].sum())), flat_ceiling_mm2=big), t.is_watertight and t.is_winding_consistent and n == 1 and t.extents.max() <= 240, '닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장')
 def shape():
-    for n, fn, w in (('C3I_R', G.f_hub, 1.), ('C3O_R', G.f_hub, 1.), ('C6_R', lambda p: G.f_pod(p, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')}), 1.)):
+    for n, fn, w in (('C3I_R', G.f_hub, 1.), ('C3O_R', G.f_hub, 1.), ('C6_R', lambda p: J.f_pod(p, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')}), 1.)):      # C6 는 geom.f_pod 보다 짧고 가늘게 다시 그린 것 (jgeom.f_pod) 과 비교
         v, t = ld(n)['air']; k = trimesh.Trimesh(v, t, process=False); p, i = trimesh.sample.sample_surface(k, 60000, seed=0)
         try: d = np.asarray(fn(p), float)
         except Exception as e: rec(n+' 겉모양', f'못 잼: {e}', None); continue
@@ -24,6 +24,8 @@ def carbon():
     for t in IF['tubes']:
         if t['k'] in ('SPAR', 'OSPAR', 'PIN', 'TAIL', 'VROD') : o[t['k']] = cyl(t['a'], t['b'], t['OD'])
     o['붐+덧관'] = tubes_real(); o['ESC'] = add(*[box((x-34, BY-12.5, H['esc_z']-4.35), (x+34, BY+12.5, H['esc_z']+4.35)) for x in H['esc_x']]); return o
+def inside():      # 새 C6 겉이 배치표 겉모양보다 밖으로 나가지 않나
+    v, t = ld('C6_R')['air']; v = np.asarray(v, float); g = np.radians(IF['vtail']['G']); v = v[np.abs(v[:, 1])*np.cos(g)+(v[:, 2]-IF['vtail']['z'])*np.sin(g) < 46]; d = G.f_pod(v, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')}); rec('C6 겉이 geom.f_pod 밖으로 나간 양 mm', round(float(d.max()), 2), d.max() < .3, '0.3 이하 (짧고 가늘기만 해야 함). V 판과 맞닿는 면 2 mm 는 뺌, 거기는 face 검사')
 def over():
     M = {n: A(n) for n in PARTS}; T = carbon(); T['VROD_L'] = mir(T['VROD']); N = list(M); b = {}
     for i, n in enumerate(N):
@@ -43,7 +45,7 @@ def over():
         p = [np.array(q, float) for q in W[k]['P']]; p = [q for q in p if 116 < q[1] < 411]; m = path(p, 2*r)-T['붐+덧관']; v = {n: round(ov(m, q)) for n, q in M.items() if ov(m, q) > 20}; rec(f'선 {k} (Ø{2*r:g}) ↔ 부품', v or 0, None if v else True, '끝점 근처는 iface 점과 통로가 다를 수 있음')
     r6 = ld('C6_R')['meta']['ref']
     if 'skid' in r6:
-        sk = man(r6['skid']); PW = C['pod']; o = {'부품': ov(sk, M['C6_R']), '선 길': ov(sk, path([np.array(q, float) for q in PW['wire']], PW['wire_d'])), 'V 봉': ov(sk, man(r6['rod_R'])), '나사·드라이버': ov(sk, man(r6['screw_R'])+man(r6['driver_R'])), '꼬리관': ov(sk, T['TAIL'])}; rec('미끄럼 봉 Ø6 과 겹침 mm3', {k: round(v, 1) for k, v in o.items()}, max(o.values()) < .5, '0.5 이하'); rec('미끄럼 봉 ↔ 선 길 / V 봉 / 드라이버 틈 mm', [round(float(sk.min_gap(q, 30.)), 1) for q in (path([np.array(q, float) for q in PW['wire']], PW['wire_d']), man(r6['rod_R']), man(r6['driver_R']))], True)
+        sk = man(r6['skid']); PW = C['pod']; o = {'부품': ov(sk, M['C6_R']), '선 길': ov(sk, path([np.array(q, float) for q in PW['wire']], PW['wire_d'])), 'V 봉': ov(sk, man(r6['rod_R'])), '나사·드라이버': ov(sk, man(r6['screw_R'])+man(r6['driver_R'])), '꼬리관': ov(sk, T['TAIL'])}; rec('미끄럼 관 Ø10 과 겹침 mm3', {k: round(v, 1) for k, v in o.items()}, max(o.values()) < .5, '0.5 이하'); rec('미끄럼 관 ↔ 선 길 / V 봉 / 드라이버 틈 mm', [round(float(sk.min_gap(q, 30.)), 1) for q in (path([np.array(q, float) for q in PW['wire']], PW['wire_d']), man(r6['rod_R']), man(r6['driver_R']))], True)
     rod = add(*[cyl(ld('C6_R')['meta']['TM'][:, :3]@np.array([910, 0, w0]) + ld('C6_R')['meta']['TM'][:, 3], ld('C6_R')['meta']['TM'][:, :3]@np.array([910, 0, w1]) + ld('C6_R')['meta']['TM'][:, 3], 10.4) for w0, w1 in ((5.5, 48),)]) if 'TM' in ld('C6_R')['meta'] else None
     if rod is not None:
         PW = C['pod']; w = [np.array(q, float) for q in PW['wire']]; rec('C6 선 길 (Ø8.6) ↔ 봉 구멍 겹침 mm3', round(ov(path(w, PW['wire_d']), rod), 1), None, '0 이면 봉을 안 건드림')
@@ -75,5 +77,5 @@ def iface():
     b = np.array(M['C2_R'].bounding_box()).reshape(2, 3); rec('C2 y 범위', b[:, 1].round(1).tolist(), abs(b[0, 1]-155) < .1 and abs(b[1, 1]-355) < .1, 'iface 155~355'); bb = np.array((M['C3I_R']+M['C3O_R']).bounding_box()).reshape(2, 3); rec('C3 y 범위', bb[:, 1].round(1).tolist(), abs(bb[0, 1]-355) < .1 and abs(bb[1, 1]-411) < .1, 'iface 355~411')
     for y, k, n in ((355., 'dow355', 'C3I_R'), (155., 'dow155', 'C2_R')): rec(f'맞춤 봉 y {y:g}', C['wing'][k], None, 'y 155 뒤쪽은 iface (250,72.6) 에서 옮김')
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('stl', 'shape', 'over', 'face', 'fold', 'driver', 'iface'): R.clear(); print('==', n); globals()[n](); OUT[n] = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=[dict(q) for q in R]); f.write_text(json.dumps(OUT, ensure_ascii=False, indent=1, default=float), encoding='utf8')
+    for n in sys.argv[1:] or ('stl', 'shape', 'inside', 'over', 'face', 'fold', 'driver', 'iface'): R.clear(); print('==', n); globals()[n](); OUT[n] = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=[dict(q) for q in R]); f.write_text(json.dumps(OUT, ensure_ascii=False, indent=1, default=float), encoding='utf8')
     print('실패', sum(q['ok'] is False for v in OUT.values() for q in v['rows']))

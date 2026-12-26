@@ -1,5 +1,5 @@
 """겉모양: geom.py 와 같은 식. 허브만 날개까지 거리를 단면에서 바로 재서 (점구름 대신) 물결을 없앰."""
-import sys, pathlib, numpy as np; CT = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(CT))
+import sys, json, pathlib, numpy as np; CT = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(CT))
 import geom as G
 from scipy.interpolate import RectBivariateSpline, CubicSpline
 from scipy.spatial import cKDTree
@@ -23,8 +23,9 @@ def f_pod(p, T, cap=False):      # geom.f_pod 와 같은 식. V 판 단면 거�
     if 'pod' not in _D:
         tt = np.linspace(0, np.pi, 6001); u = (1-np.cos(tt))/2; t = .5*(.2969*np.sqrt(u)-.126*u-.3516*u*u+.2843*u**3-.1036*u**4); P = np.vstack([np.c_[u, -t][:0:-1][-40:], np.c_[u, t]]); X = np.linspace(-.3, 1.3, 1601); V = np.linspace(0, .5, 501); q = np.stack(np.meshgrid(X, V, indexing='ij'), -1).reshape(-1, 2); d = segd(q, P, cKDTree(P)); ins = (q[:, 0] > 0) & (q[:, 0] < 1) & (q[:, 1] < np.interp(q[:, 0], u, t)); S = RectBivariateSpline(X, V, np.where(ins, -d, d).reshape(len(X), len(V)), kx=1, ky=1); _D['pod'] = lambda q: S.ev(np.clip(q[:, 0], -.3, 1.3), np.clip(q[:, 1], 0, .5))
     old = G._F2.get('f'); G._F2['f'] = _D['pod']; p = np.asarray(p, float)
+    old_p = G._P, G.POD_X; Q = json.load(open(pathlib.Path(__file__).with_name('params.json'), encoding='utf8'))['pod']['profile']; G._P, G.POD_X = G._tab([tuple(q) for q in Q]), (Q[0][0], Q[-1][0])      # 겉: geom.POD 보다 짧고 가늘게 (꼬리 무게)
     try: f = G.f_pod(p, T)
-    finally: G._F2.pop('f'); old is not None and G._F2.update(f=old)
+    finally: G._P, G.POD_X = old_p; G._F2.pop('f'); old is not None and G._F2.update(f=old)
     if cap: return f
     g = np.radians(T['G']); rr = np.abs(p[:, 1])*np.cos(g)+(p[:, 2]-T['z'])*np.sin(g); m = f <= rr-48+1e-9      # 자른 면이 정한 자리는 속 거리로 바꿈
     if m.any(): q = p[m].copy(); b = (rr[m]-47.99); b = np.maximum(b, 0); q[:, 1] -= np.sign(q[:, 1])*b*np.cos(g); q[:, 2] -= b*np.sin(g); G._F2['f'] = _D['pod']; r = G.f_vpanel(q, T, 0, 1); G._F2.pop('f'); f[m] = r
