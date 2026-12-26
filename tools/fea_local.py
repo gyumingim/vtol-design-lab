@@ -29,12 +29,12 @@ def hub(h):
     for c in CASES:
         f = 0; L[c] = {}
         for nm, x0, x1, xm, sg in (('앞', B['x0'], B['xa'], B['x0'], -1), ('뒤', B['xb'], B['x1'], B['x1'], 1)):
-            cm = np.array([(x0+x1)/2, Y, BZ]); F_, M_ = cut(c, lambda k, r: k[0] == 'b' and k[1] == 1 and (r[0]-xm)*sg > 0, cm); a, _ = g.bore(0, (Y, BZ), 12.65, x0, x1, F_, M_, tol=.5); f = f+a; Mm = M_+np.cross(cm-[xm, Y, BZ], F_); L[c][nm] = dict(힘N=F_.round(1).tolist(), 입구굽힘Nm=round(float(np.hypot(Mm[1], Mm[2]))/1e3, 2), 비틀림Nm=round(float(M_[0])/1e3, 2))
+            cm = np.array([(x0+x1)/2, Y, BZ]); F_, M_ = cut(c, lambda k, r: k[0] == 'b' and k[1] == 1 and (r[0]-xm)*sg > 0, cm); a, _ = g.tube(0, (Y, BZ), 12.65, x0, x1, F_, M_); f = f+a; Mm = M_+np.cross(cm-[xm, Y, BZ], F_); L[c][nm] = dict(힘N=F_.round(1).tolist(), 입구굽힘Nm=round(float(np.hypot(Mm[1], Mm[2]))/1e3, 2), 비틀림Nm=round(float(M_[0])/1e3, 2))
         FF.append(f)
     SN = pickle.load(open(C.WORK/'snap.pkl', 'rb'))['O'] if (C.WORK/'snap.pkl').exists() else {}; names = CASES+list(SN)
     for c, o in SN.items():      # 순간 하중 (snap_land): 붐이 허브 입구를 미는 힘
         f = 0; L[c] = {}
-        for nm, x0, x1, xm, k_ in (('앞', B['x0'], B['xa'], B['x0'], 131), ('뒤', B['xb'], B['x1'], B['x1'], 315)): cm = np.array([(x0+x1)/2, Y, BZ]); F_, M0 = o['허브'][k_]; a, _ = g.bore(0, (Y, BZ), 12.65, x0, x1, F_, M0+np.cross(np.array([xm, Y, BZ])-cm, F_), tol=.5); f = f+a; L[c][nm] = dict(힘N=F_.round(1).tolist(), 입구굽힘Nm=round(float(np.hypot(M0[1], M0[2]))/1e3, 2), 비틀림Nm=round(float(M0[0])/1e3, 2))
+        for nm, x0, x1, xm, k_ in (('앞', B['x0'], B['xa'], B['x0'], 131), ('뒤', B['xb'], B['x1'], B['x1'], 315)): cm = np.array([(x0+x1)/2, Y, BZ]); F_, M0 = o['허브'][k_]; a, _ = g.tube(0, (Y, BZ), 12.65, x0, x1, F_, M0+np.cross(np.array([xm, Y, BZ])-cm, F_)); f = f+a; L[c][nm] = dict(힘N=F_.round(1).tolist(), 입구굽힘Nm=round(float(np.hypot(M0[1], M0[2]))/1e3, 2), 비틀림Nm=round(float(M0[0])/1e3, 2))
         FF.append(f)
     U = g.solve(np.array(FF)); keepu(g, 'hub', [np.asarray(U)], names, L); R = {}; SS = {}; ex = lambda x: (dS(x) < 4.5) | (np.hypot(x[:, 0]-X, x[:, 2]-Z) < 11.2)
     m_ = g.skin & (g.cov > .6)
@@ -45,7 +45,7 @@ def vblock(h):
     for c in CASES:
         f = 0; L[c] = {}
         for s, nm in ((1, '오른쪽'), (-1, '왼쪽')):
-            xr = P['rodx'][0 if s > 0 else 1]; e = np.array([0, s*math.cos(gm), math.sin(gm)]); o = np.array([xr, 0, ZT]); cm = o+e*23; F_, M_ = cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); a, _ = g.bore(e, o, 5.2, 6, 40, F_, M_, tol=.35); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); q = Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e); b, _ = g.bore(e, op, 2.15, 26, 40, q*n, np.zeros(3), tol=.35); d, _ = g.bore(e, o, 5.2, 6, 40, -q*n, np.zeros(3), tol=.35); f = f+a+b+d; Ms = M_+np.cross(cm-(o+e*40), F_); L[c][nm] = dict(힘N=F_.round(1).tolist(), 이음굽힘Nm=round(float(np.linalg.norm(Ms-e*(Ms@e)))/1e3, 2), 비틀림Nm=round(float(Tw)/1e3, 2), 맞춤봉N=round(float(q), 1), 합=(f.sum(0)).round(1).tolist())
+            xr = P['rodx'][0 if s > 0 else 1]; e = np.array([0, s*math.cos(gm), math.sin(gm)]); o = np.array([xr, 0, ZT]); cm = o+e*23; F_, M_ = cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); a, _ = g.tube(e, o, 5.2, 6, 40, F_, M_); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); q = Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e); b, _ = g.tube(e, op, 2.15, 26, 40, q*n, np.zeros(3)); d, _ = g.tube(e, o, 5.2, 6, 40, -q*n, np.zeros(3)); f = f+a+b+d; Ms = M_+np.cross(cm-(o+e*40), F_); L[c][nm] = dict(힘N=F_.round(1).tolist(), 이음굽힘Nm=round(float(np.linalg.norm(Ms-e*(Ms@e)))/1e3, 2), 비틀림Nm=round(float(Tw)/1e3, 2), 맞춤봉N=round(float(q), 1), 합=(f.sum(0)).round(1).tolist())
         FF.append(f)
     U = g.solve(np.array(FF)); R = {}; SS = {}; ex = lambda x: (np.hypot(x[:, 1], x[:, 2]-ZT) < 12.2) & (x[:, 0] < VT['x1T'])
     for c, u in zip(CASES, U): S = g.stress(u); SS[c] = S; R[c] = dict(하중=L[c], **Q.hot(g, S, (1, 0, 0), ex), 처짐mm=round(float(np.abs(u).max()), 3)); show(c, R[c])
@@ -181,7 +181,7 @@ def wside(h):
     def add(c, u, N, s):      # s = -1: 왼쪽 날개를 y 거울로
         z = [(s*a, u[i, 2], s*u[i, 3]) for a, i in ks if s*a >= 0]; z = np.array(sorted(z)); W_ = CH(z[:, 0], z[:, 1], z[:, 2]); th = W_.derivative()(YE); T = np.zeros((bore.sum(), 3)); T[:, 2] = W_(g.P[bore, 1])-W_(YE)
         A = g.fpoint(g.P[bore], (T*d).sum(1)[:, None]*d*(300*g.W[bore])[:, None]+T*(.02*g.W[bore])[:, None]); B = np.zeros((e.sum(), 3)); B[:, 1] = -th*(g.P[e, 2]-Z); A = A+g.fpoint(g.P[e], B*(3e3*g.W[e])[:, None])
-        fp = -f.links(u.ravel())[('f', 266), ('pin', s)][0]; A = A+g.bore(1, (cx, cz), 5.15, py.min()-.1, min(py.max(), 122)+.1, [fp[0], 0, fp[2]], (0, 0, 0))[0]; o = dict(핀N=[round(float(fp[0])), round(float(fp[2]))], 뿌리판N=0, 클램프N=0)
+        fp = -f.links(u.ravel())[('f', 266), ('pin', s)][0]; A = A+g.tube(1, (cx, cz), 5.15, py.min()-.1, min(py.max(), 122)+.1, [fp[0], 0, fp[2]], (0, 0, 0))[0]; o = dict(핀N=[round(float(fp[0])), round(float(fp[2]))], 뿌리판N=0, 클램프N=0)
         for a, v in N.items():
             if not a.endswith('+1' if s > 0 else '-1') or not v: continue
             if a.startswith('클램프'): w = g.W[pin]; A = A+g.fpoint(g.P[pin], np.array([[0, -float(v), 0]])*w[:, None]/w.sum()); o['클램프N'] += v

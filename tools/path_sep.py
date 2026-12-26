@@ -40,7 +40,7 @@ def root(f, U, lk, PS, N):      # 날개 1 뿌리와 클램프·핀 (뼈대 모�
     o['클램프 당김 +/-'] = [float(v) for q_, v in zip(PS, N) if q_[0] == '클램프']; return {k: np.round(np.array(v, float), 1).tolist() for k, v in o.items()}
 def pins(lk):      # 핀이 구멍을 누르는 힘 (fea_body.loads 와 같음)
     F = np.zeros((g.nn, 3)); q = P['CP']
-    for s in (1, -1): fp = lk[('f', 266), ('pin', s)][0]; F += g.bore(1, (q['x'], q['z']), 5.15, *sorted((s*46.5, s*52.6)), (fp[0], 0, fp[2]), (0, 0, 0), tol=.4)[0]
+    for s in (1, -1): fp = lk[('f', 266), ('pin', s)][0]; F += g.tube(1, (q['x'], q['z']), 5.15, *sorted((s*46.5, s*52.6)), (fp[0], 0, fp[2]), (0, 0, 0), tol=.4)[0]
     return F
 @functools.lru_cache(None)
 def base(k, lg):      # 하중 중 뼈대 풀이와 상관없는 부분: 한 번만 만듦
