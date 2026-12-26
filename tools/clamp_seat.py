@@ -20,3 +20,18 @@ def seat(p, body, y_in=35.3):      # body = 고치기 전 몸통 (지붕이 있�
         web = M.box(281.2, 296.2, 46.3, 49.6, Z0, 73.) ^ full; cut = cut+flap+hp([[x, y, z] for x, z in ((286.9, 71.5), (286.9, 55.), (296.2, 55.), (296.2, 67.2)) for y in (36, 46.3)])
     return ((M.box(X0-RF, X1+RF, Y0, 49.6, Z0, Z1)+M.box(X0-3, 283.2, 46.3, 49.6, Z0, Z1)+fil) ^ full)-cut+web-M.cyl((X, 30, Z), (X, 60, Z), M.CP['d']+M.PIN_FIT), cut      # 둘째 = 앞뒤 원래 덧살 (y 46.3) 과의 틈을 메움. 뚜껑 나사 덩이와의 좁은 틈 (y 44.4~46.3) 은 일부러 둠: 메우면 힘이 덩이로 몰려 1.43 (안 메우면 1.87)
 def both(m): return m+m.mirror([0, 1, 0])
+# ---- 12-26 초안 (판정 전): 날개 뿌리 판이 옆벽을 미는 힘을 받는 긴 받침 + 세로 띠 (안 '띠'), 거기에 옆벽 5 mm (안 '두꺼움')
+LONG = 40.5; ROOF = 4.25; TX, TT, TR = (236., 296.), 2.0, 6.0      # 받침 판아래 (핀 중심에서 아래로 mm), 받침 지붕 낮춤, 두껍게 할 x, 더할 두께, 앞뒤 끝을 잇는 길이
+def strip(p): return M.box(X0-RF, X1+RF, Y0, 53, 2, 58) ^ M.loft(p, p['wall']-.3, 236, 300)      # 자리와 같은 면 (y 45.4) 을 바닥까지
+def thick(p):
+    w0 = float(p['wall']); a, b = TX[0]-TR, TX[1]+TR; f = lambda x: w0+TT*float(np.clip(min((x-a)/TR, (b-x)/TR), 0, 1))
+    t = (M.loft(p, w0-.3, a, b)-M.loft(p, f, a-.01, b+.01)) ^ M.box(a, b, 30, 60, 16, 82); return m3.Manifold.compose([z for z in t.decompose() if z.volume() > 5])
+def wall(p, body, kind='띠'):      # 몸통 전체 (좌우) 를 고침. kind = '자리' (받침 자리만) / '띠' / '두꺼움'
+    add, cut = seat(p, body); b = M.clean((body-both(cut))+both(add))
+    if kind != '자리': b = M.clean(b+both(strip(p)))
+    if kind == '두꺼움': b = M.clean(b+both(thick(p)))
+    return b
+def receiver(kind='띠'):      # 받침 (오른쪽, PETG). 왼쪽 = 거울 (y)
+    import clamp_bolt_parts as CB; o = CB.D['판아래']; CB.D['판아래'] = o if kind == '자리' else LONG
+    try: return CB.part(dy=DY, roof=ROOF)
+    finally: CB.D['판아래'] = o
