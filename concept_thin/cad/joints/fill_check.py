@@ -18,7 +18,7 @@ def gcode(pl):      # 한 줄씩: (z, 종류, 부품, 점들)
             x, y = a, b
 import slice_all as S; from slice_all import mm; from matplotlib.path import Path
 F = HERE/'out/fill.json'; J = json.load(open(F, encoding='utf8')) if F.exists() else {}; pat = sys.argv[1] if len(sys.argv) > 1 else ''; MO = {f.stem: pickle.load(open(f, 'rb')).get('mods', []) for f in (HERE/'out').glob('C*.pkl')}; WL = ('Outer wall', 'Overhang wall', 'Floating vertical shell')
-OFFSET = (0., 0.)
+OFFSET = (128., 126.)
 def dens(q):
     d = np.linalg.norm(np.diff(q, axis=0), axis=1); return np.vstack([a+(b-a)*np.linspace(0, 1, max(2, int(l/.25)+1))[:, None] for a, b, l in zip(q[:-1], q[1:], d)]).astype(np.float32)
 for pl in S.PLATES:
@@ -39,8 +39,8 @@ for pl in S.PLATES:
             if li % 5: continue
             r = pos[names.index(n)][2]; sec = TM_[n].slice(z-.1); V = np.vstack([np.asarray(v) for v in sec.to_polygons()]); V = np.c_[-V[:, 1], V[:, 0]] if r else V; w = np.vstack([p for p, f in seg if f in WL]); cx, cy = (w.min(0)+w.max(0)-V.min(0)-V.max(0))/2      # 층 파일은 판 위치와 2 mm 어긋남 -> 겉벽으로 맞춤
             if np.abs(np.ptp(V, axis=0)-np.ptp(w, axis=0)-.5).max() < .3: OFF[n] = (cx, cy)
-            elif n in OFF or OFF: cx, cy = OFF.get(n) or list(OFF.values())[0]      # 뾰족한 끝 (뒷전) 은 벽이 덜 가서 겉벽 크기로 못 맞춤: 어긋남은 판마다 일정하므로 맞은 층의 값을 씀
-            else: cx, cy = OFFSET
+            elif n in OFF or solo: cx, cy = OFF.get(n, OFFSET)      # 뾰족한 끝 (뒷전) 은 벽이 덜 가서 겉벽 크기로 못 맞춤: 어긋남은 일정하므로 맞은 층의 값, 하나짜리 판은 판 가운데 (128, 126)
+            else: pass      # 어림값 그대로
             for a, m, k in mods[n]:
                 lo, hi = m.bounds
                 if k not in ('solid', 'ring') or not max(lo[2], 0)+.3 < z < min(hi[2], T[n].bounds[1][2])-.3: continue
