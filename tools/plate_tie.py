@@ -36,7 +36,7 @@ def solve_small(cn, A, H, uL, FL, u0, skip=(), gaps=()):      # -> 이음 힘 (�
     raise AssertionError('판 닿음이 안 풀림')
 class Plate:
     def __init__(s, B, g):
-        s.B, s.g = B, g; h = float(os.environ.get('FEA_LIDH') or 1.5); s.L = L = Q.Grid(*B.G['geo']['leg_plate'], h=h, walls=float(B.LW(4)), rho=.5, name='타공판', lay=(2, .4)); s.cn = cn = conns(B, g, L)      # 판 06: 벽 4줄, 속 50 %, z 로 쌓음
+        s.B, s.g, s.ready = B, g, None; h = float(os.environ.get('FEA_LIDH') or 1.5); s.L = L = Q.Grid(*B.G['geo']['leg_plate'], h=h, walls=float(B.LW(4)), rho=.5, name='타공판', lay=(2, .4)); s.cn = cn = conns(B, g, L)      # 판 06: 벽 4줄, 속 50 %, z 로 쌓음
         print('  판 이음', [(c[0], round(c[3]), round(c[4], 2), len(c[5]), len(c[7])) for c in cn], flush=True)
         ap = lambda G, i, j: np.stack([G.fpoint(c[i], c[2][None]*c[j][:, None]/c[j].sum()) for c in cn]); rec, g.rec = getattr(g, 'rec', None), None; s.Tb = ap(g, 5, 6); s.Tp = ap(L, 7, 8); g.rec = rec
         X = L.X-L.X.mean(0); s.R = R = np.zeros((L.nn, 3, 6)); R[:, 0, 0] = R[:, 1, 1] = R[:, 2, 2] = 1; R[:, 0, 4] = X[:, 2]; R[:, 0, 5] = -X[:, 1]; R[:, 1, 3] = -X[:, 2]; R[:, 1, 5] = X[:, 0]; R[:, 2, 3] = X[:, 1]; R[:, 2, 4] = -X[:, 0]; s.mw = np.bincount(L.con.ravel(), minlength=L.nn).astype(float); s.G = np.linalg.inv(np.einsum('nai,n,naj->ij', R, s.mw, R))
@@ -44,9 +44,13 @@ class Plate:
     def plate(s, FL):      # 판 쪽 (작아서 다른 풀이와 따로)
         L = s.L; L.extra = []; L.spring(L.P, 1e-4*L.W); L.solve_setup(); F = np.concatenate([s.Tp, FL]); E = s.self_eq(F); s.Up = L.solve(E); Q.GPU and L.S.free(); m = len(s.cn); T = E[:m].reshape(m, -1); s.Ap = T@s.Up[:m].reshape(m, -1).T; s.aL = T@s.Up[m:].reshape(len(FL), -1).T; print('  판 무름 비대칭', float(np.abs(s.Ap-s.Ap.T).max()/np.abs(s.Ap).max())); s.H = np.einsum('jna,nai->ji', s.Tp, s.R); s.RL = np.einsum('nai,cna->ci', s.R, FL)
     def body(s):
-        nb = 24 if Q.GPU else 4; g = s.g; Us = []; tf = []; Um = []
+        nb = 24 if Q.GPU else 4; g = s.g; Us = []; tf = []; Um = []; import hashlib; q_ = hashlib.sha256()      # 단위 힘 답은 몸통이 같으면 같음 → 파일로 남김
+        for v_ in (np.round(s.Tb, 6), g.Ee, g.con, *[np.asarray(x_) for x_ in (g.tb, os.environ.get('FEA_LIDK', ''))], *[x_ for e_ in g.extra for x_ in (e_[0], e_[2])]): q_.update(np.ascontiguousarray(v_).tobytes())
+        fn = C.WORK/f'plateU_{q_.hexdigest()[:12]}.npz'; T = s.Tb.reshape(len(s.cn), -1)
+        if fn.exists(): z = np.load(fn); s.Ub = z['Ub']; s.tf, s.Um = (z[a] if a in z.files else None for a in ('tf', 'Um')); s.Ab = T@s.Ub.reshape(len(s.cn), -1).T; print('  단위 힘 답 다시 씀', fn.name); return
+        s.ready and s.ready()
         for a in range(0, len(s.cn), nb): Us.append(g.solve(s.Tb[a:a+nb]).astype(np.float32)); t_, u_ = getattr(g, 'tf', None), getattr(g, 'Um', None); tf.append(t_); Um.append(None if u_ is None else u_.astype(np.float32))
-        s.Ub = np.concatenate(Us); s.tf = None if tf[0] is None else np.concatenate(tf); s.Um = None if Um[0] is None else np.concatenate(Um); T = s.Tb.reshape(len(s.cn), -1); s.Ab = T@s.Ub.reshape(len(s.cn), -1).T; print('  몸통 무름 비대칭', float(np.abs(s.Ab-s.Ab.T).max()/np.abs(s.Ab).max()), '대각 mm/N', s.Ab.diagonal().round(5).tolist())
+        s.Ub = np.concatenate(Us); s.tf = None if tf[0] is None else np.concatenate(tf); s.Um = None if Um[0] is None else np.concatenate(Um); np.savez(fn, Ub=s.Ub, **{a: v for a, v in (('tf', s.tf), ('Um', s.Um)) if v is not None}); s.Ab = T@s.Ub.reshape(len(s.cn), -1).T; print('  몸통 무름 비대칭', float(np.abs(s.Ab-s.Ab.T).max()/np.abs(s.Ab).max()), '대각 mm/N', s.Ab.diagonal().round(5).tolist())
     def run(s, names, got, REC, VAR):
         cn, L = s.cn, s.L; FL = np.zeros((len(names), L.nn, 3)); bot = np.where(L.N[:, 2] < -.9)[0]; tr = C.cKDTree(L.P[bot][:, :2])
         for c, k in enumerate(names):

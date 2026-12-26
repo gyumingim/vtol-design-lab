@@ -265,8 +265,8 @@ if __name__ == '__main__':
         ks_ = todo[a:a+nb_]; ready(); U_ = g.solve(np.array([FF[names.index(k)] for k in ks_])); t1, t2 = getattr(g, 'tf', None), getattr(g, 'Um', None)
         for i, k in enumerate(ks_): got[k] = (U_[i], None if t1 is None else t1[i], None if t2 is None else t2[i]); ck.put(got[k], '변위', *sg_(k))
     if PLT.ON:
-        setup[0] and Q.GPU and g.S.free(); pl_ = PLT.Plate(sys.modules[__name__], g); run_ = pl_.run; pb_ = pl_.body; pl_.body = lambda: (g.solve_setup(), pb_()); setup[0] = True; got = run_(names, got, REC, VAR)
-    Q.GPU and hasattr(g, 'S') and g.S.free(); U = [got[k][0] for k in names]; savu(g, U, names, '온몸통', h); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
+        setup[0] and Q.GPU and g.S.free(); pl_ = PLT.Plate(sys.modules[__name__], g); run_ = pl_.run; pl_.ready = lambda: (g.solve_setup(), setup.__setitem__(0, True)); setup[0] = False; got = run_(names, got, REC, VAR)
+    setup[0] and Q.GPU and g.S.free(); setup[0] = False; U = [got[k][0] for k in names]; savu(g, U, names, '온몸통', h); R = {}; surf = g.P[::max(1, len(g.P)//60000)]; page = {}
     TF, UL = ([got[k][j] for k in names] if got[names[0]][j] is not None else None for j in (1, 2))
     ZO = '--확대만' in sys.argv      # 온 몸통 읽기는 건너뛰고 고른 상자마다 모든 경우를 잔 칸으로 (후보 견줌: 경우를 후보마다 다르게 고르지 않게)
     for ic, (k, u) in enumerate(zip(names, U)):
