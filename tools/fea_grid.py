@@ -119,6 +119,12 @@ class Grid:
     def bore(g, ax, c, r, a0, a1, F, Mo, tol=.35):      # 구멍 (축 ax = 0/1/2 또는 방향, c = 축 위 점) 을 관이 누름: 길이 따라 곧은 분포, 둘레는 cos, 닿는 쪽만. F, Mo = 구멍 가운데 둘레 (축 방향 성분은 뺌)
         e = np.eye(3)[ax] if np.ndim(ax) == 0 else np.asarray(ax, float)/np.linalg.norm(ax); c = np.asarray(c, float); c = np.insert(c, ax, 0) if len(c) == 2 else c; d = g.P-c; A = d@e; d = d-A[:, None]*e; rr = np.linalg.norm(d, axis=1); k = np.where((np.abs(rr-r) < tol) & (A > a0) & (A < a1) & ((d*g.N).sum(1) < 0))[0]; assert len(k) > 20, '구멍 점 없음'
         a0, a1 = A[k].min()-.1, A[k].max()+.1; am = (a0+a1)/2; L = a1-a0; a = A[k]-am; F = np.asarray(F, float); F = F-e*(F@e); ql = F[None]/L+12*np.cross(Mo, e)[None]*a[:, None]/L**3; u = d[k]/rr[k][:, None]; act = np.clip((u*ql).sum(1), 0, None); nb = max(6, int(L/3)); b = np.minimum(((a+L/2)/L*nb).astype(int), nb-1); s = np.bincount(b, g.W[k]*act*act/np.maximum((ql**2).sum(1), 1e-12), minlength=nb); f = u*(act*g.W[k]/np.maximum(s[b], 1e-9)*(L/nb))[:, None]; return g.fpoint(g.P[k], f), f.sum(0)
+    def tube(g, ax, c, r, a0, a1, F, Mo, tol=.2):
+        """bore 와 같은 부름꼴, 힘은 tubefit 으로 (물방울꼴·잘린 구멍도 맞음). F, Mo = 구멍 가운데 (a0+a1)/2 둘레, 축 방향 성분은 뺌. 마디에 들어간 합힘·합모멘트가 바라는 값과 1 % 안이 아니면 멈춤 (풀지 말 것).
+        12-26: 둥근 구멍 식 bore 를 허브의 45도 물방울 구멍에 써서 옆힘이 섞였고 (바라는 (-58,-122) → 넣은 (-200,-58) N), 돌려받은 힘을 버려 몰랐음."""
+        e = np.eye(3)[ax] if np.ndim(ax) == 0 else np.asarray(ax, float)/np.linalg.norm(ax); c = np.asarray(c, float); c = np.insert(c, ax, 0) if len(c) == 2 else c; m = c-e*(c@e)*(np.ndim(ax) == 0)+e*(a0+a1)/2; F = np.asarray(F, float); Mo = np.asarray(Mo, float); f, got = g.tubefit(e, m, r, (a0-a1)/2, (a1-a0)/2, F, Mo, tol); pr = lambda v: v-e*(v@e); X = getattr(g, 'X', None)
+        if X is None: X = np.zeros((g.nn, 3)); X[g.con.ravel()] = (g.cx[:, None]+ND[None]*g.h/2).reshape(-1, 3)
+        Fn = f.sum(0); Mn = np.cross(X-m, f).sum(0); s = np.linalg.norm(pr(F)); t = np.linalg.norm(pr(Mo))+s*(a1-a0)/2; assert np.linalg.norm(pr(Fn-F)) < .01*s+1e-3 and np.linalg.norm(pr(Mn-Mo)) < .01*t+.1, ('관 구멍 힘 틀림', F, Fn, Mo, Mn); return f, got
     def tubefit(g, ax, c, r, a0, a1, F, Mo, tol=.2):
         """구멍 (축 ax, 가운데 c) 을 곧고 단단한 관이 미는 누름 힘. 누름 = 관이 다가온 깊이에 비례 (밀기만, 당김 없음). 관의 옆 옮김 2 + 기울기 2 를 합힘 F, c 둘레 합모멘트 Mo 에 딱 맞을 때까지 뉴턴법으로 품.
         bore 는 '구멍 점이 힘 방향 좌우로 똑같고 길이 따라 빠진 데가 없다' 고 봐서, 45도 지붕으로 깎은 구멍·O링 홈이 있는 다리 모서리에서 옆힘 방향이 10도 틀어졌음 (12-24)."""
