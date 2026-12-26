@@ -60,6 +60,8 @@ def carbon():
         if k[0] == 'H' or k in ('FPIN', 'BOOM'): continue
         m = tube(t['a'], t['b'], t['OD'], t['ID']); D = f"Ø{t['OD']:g}"+(f"/{t['ID']:g}" if t['ID'] else '')
         for s, sn in SD if t['mirror'] else ((1, ''),): put(k+('' if s > 0 else '_L'), f"{t['name']} {D} {sn}".strip(), my(m, s), 'carbon', cg(m), ex=EX(k, s))
+    TJ = json.load(open(OUT/'test.json', encoding='utf8'))['시험3_관시험_마개']['parts']; sp = next(t for t in IF['tubes'] if t['k'] == 'SPAR')
+    for i, y in enumerate(IF['tube_tests']['spar_plug']['at_y'], 1): put(f'SPLUG_{i}', '스파 속 마개 Ø15.7 × 20', tube((sp['a'][0], y-10, sp['a'][2]), (sp['a'][0], y+10, sp['a'][2]), 15.7), 'inner', TJ[f'spar_plug_15.7x20_{i}'], 'cad/body/test/시험3_관시험_마개.3mf', note='스파 관 속에 에폭시로 붙임')
     for k, m in keel.solids().items():
         for s, sn in SD: put('판_'+k+('' if s > 0 else '_L'), ('옆판 2' if k == '옆판' else k.replace('_', ' '))+f' mm 카본 {sn}', my(m, s), 'carbon', cg(m))
 def blade(Lr, c0, pitch):

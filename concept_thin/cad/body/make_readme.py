@@ -23,6 +23,8 @@ o += '## 무게\n\n'+tab(['부품', '이름', 'g (슬라이서)'], [[k, N[k], f'
 
 판은 `3mf/` 에 있고 그대로 열어 뽑으면 된다. 받침 (서포트) 은 쓰지 않는다. 모든 껍질은 앞뒤로 세워서 뽑는다.
 
+시험 판은 `test/` 에 있다 (`test_parts.py`, `test_tube.py`). 비행기에 들어가는 **스파 속 마개 Ø15.7 × 20 2개** ({sum(g for k, g in J('out/test.json')['시험3_관시험_마개']['parts'].items() if k.startswith('spar_plug')):.1f} g) 도 `시험3_관시험_마개` 판에서 나온다. 움직일 때 남는 틈은 `out/gaps.json` (`gaps.py`).
+
 """+tab(['판', '부품', 'g', '시간'], [[k, ' '.join(v['parts']) if len(v['parts']) < 9 else f"{len(v['parts'])}개", f"{v['net_g']:.0f}", f"{v['h']:.1f} h"] for k, v in S.items()])+f"""
 - 껍질은 속을 채운 1.0~1.5 mm 벽이다. 슬라이서의 구멍 보정을 0 으로 껐다 (켜면 벽이 0.1 얇아진다). 다른 부품은 프리셋 그대로다.
 - B2 는 높이가 239 mm 다. 브림을 떼지 말고, 먼저 첫 층이 잘 붙는지 본다.
