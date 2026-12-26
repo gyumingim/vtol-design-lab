@@ -20,10 +20,10 @@
  "shipping_included": false,
  "totals": {
   "1": {
-   "total_krw": 664256,
+   "total_krw": 1006476,
    "carbon_krw": 255332,
    "rows": 39,
-   "unpriced": 9
+   "unpriced": 8
   },
   "2": {
    "total_krw": 2601096,
@@ -32,7 +32,7 @@
    "unpriced": 5
   }
  },
- "grand_total_krw": 3265352,
+ "grand_total_krw": 3607572,
  "items": [
   {
    "id": "g1-01",
@@ -843,47 +843,47 @@
    "id": "g1-36",
    "group": 1,
    "category": "시험 틀",
-   "name": "매달림 저울 (디지털)",
-   "dim": "300 kg 까지",
+   "name": "매달림 저울 KERN HCD 300K-1",
+   "dim": "300 kg 까지, 눈금 0.1 kg",
    "need": "1개",
-   "seller": "",
-   "url": "",
-   "price": null,
-   "currency": "KRW",
+   "seller": "KERN (독일)",
+   "url": "https://www.kern-sohn.com/shop/en/products/industrial-scales/crane-scales/thcd-300k-1-a/",
+   "price": 200,
+   "currency": "EUR",
    "vat_excluded": false,
    "packs": 1,
-   "unit_krw": null,
-   "total_krw": null,
-   "converted": false,
+   "unit_krw": 286120,
+   "total_krw": 286120,
+   "converted": true,
    "estimated": false,
    "weight": "",
-   "delivery": "",
-   "status": "가격 미확인",
+   "delivery": "재고 있음",
+   "status": "확인됨",
    "carbon_group": false,
-   "note": "판매 페이지를 직접 못 봄 (자동 조회를 막음). 검색 글에는 11번가 110,400원부터, G마켓 22,230원 (200/300 kg 표기가 섞임, 상품평 없음)"
+   "note": "300 kg 이라고 분명히 적힘. 세금과 배송비 뺀 값. 한국 배송은 확인 필요. 국내에서 300 kg 이 분명하고 재고 있는 것은 못 찾음 (카스 300HD 736,989원은 출하일이 없음)"
   },
   {
    "id": "g1-37",
    "group": 1,
    "category": "시험 틀",
-   "name": "라쳇 끈 (자동바 세트)",
-   "dim": "폭 50 × 8 m, NV-RTDS508O",
+   "name": "라쳇 끈 TRUSCO GV25HA-500ELS",
+   "dim": "폭 25, 길이 5 m, 고리 없이 한 바퀴 두르는 것",
    "need": "1개",
    "seller": "나비엠알오",
-   "url": "https://www.navimro.com/g/2428320/",
-   "price": 7990,
+   "url": "https://www.navimro.com/g/3492906/",
+   "price": 58990,
    "currency": "KRW",
    "vat_excluded": true,
    "packs": 1,
-   "unit_krw": 8789,
-   "total_krw": 8789,
+   "unit_krw": 64889,
+   "total_krw": 64889,
    "converted": false,
    "estimated": false,
    "weight": "",
-   "delivery": "다음 날 출하",
+   "delivery": "1/7 출하",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "끊어지는 힘 3톤이라고 적힘. 쓰는 하중은 안 적혀 있음 (3분의 1 로 보면 약 1톤, 추정). 쓰는 하중 500 kg 이 적힌 것: 오에이치공업 90,189원 (나비엠알오 410031)"
+   "note": "최대 사용 하중 0.509톤이라고 적힘 (JIS 규격품). 반품 안 됨. 사용 하중이 안 적힌 끈은 쓰지 않음. 고리가 달린 것: 오에이치공업 AWR-600J 500 kg, 92,389원 (나비엠알오 410031)"
   },
   {
    "id": "g1-38",
