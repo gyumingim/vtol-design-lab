@@ -1,0 +1,24 @@
+"""C45 꼬리관 받침 한 덩어리 (옆판 사이, x 222~334) 와 꼬리관 구멍 틀. python make_c45.py C45|JIG
+앞 (x 222~260): 고리 + 옆판에 닿는 볼. 가운데: 고리만. 뒤 (x 284~334): 밑이 트인 U. x 222 면을 바닥에 세워 뽑음 (뒤쪽 볼은 45도로 퍼짐). 뿌리 핀 관이 x 286 을 가로지름 (구멍 Ø16, 안 닿음)."""
+import sys; from jcom import *; Q, F = C['c45'], C['fit']; ax = lambda x: np.array([x, 0., G.tube_z(x)]); PX, PZ = 286., 72.; TD = 28+F['glue']
+def flare(x0, x1, P, cz, s):      # 작은 팔각형 -> 큰 팔각형 (45도 받침)
+    from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections; from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon; o = BRepOffsetAPI_ThruSections(True, True)
+    for x, k in ((x0, s), (x1, 1.)):
+        p = BRepBuilderAPI_MakePolygon(); [p.Add(L.P3((x, y*k, cz+(z-cz)*k))) for y, z in P]; p.Close(); o.AddWire(p.Wire())
+    o.Build(); return L.solids(o.Shape())[0]
+def c45():
+    a, b, Y0, Y1 = Q['front'], Q['rear'], Q['y_free'], Q['y_plate']; (z0, z1), (w0, w1) = Q['front_z'], Q['rear_z']; r = Q['ring']/2; k = 2.; n = Q['notch']; cr = [(Y1, w0), (Y1, 80), (18, w1-1.5), (13, w1), (-13, w1), (-18, w1-1.5), (-Y1, 80), (-Y1, w0)]
+    fr = [(Y0-k, z0), (Y0, z0+k), (Y0, z1-k), (Y0-k, z1), (k-Y0, z1), (-Y0, z1-k), (-Y0, z0+k), (k-Y0, z0)]; cz = G.tube_z(b[0]); s0 = Q['flare_s']
+    s = L.fuse(L.prism([(a[0], y, z) for y, z in fr], (a[1]-a[0], 0, 0)), L.common(L.cyl(ax(a[0]-5), ax(b[0]+3), 2*r), L.box((a[0], -99, 0), (b[0]+.5, 99, 200))), flare(b[0]-(1-s0)*Y1, b[0], cr, cz, s0), L.prism([(b[0], y, z) for y, z in cr], (b[1]-b[0], 0, 0)))
+    t = [L.cyl(ax(a[0]-9), ax(b[1]+9), TD), L.box((b[0]+.3, -Q['slot'], w0-20), (b[1]+1, Q['slot'], G.tube_z(309.))), L.cyl((PX, -40, PZ), (PX, 40, PZ), Q['pin_d'])]
+    for m in (1, -1): t += [L.prism([(a[0]-1, m*Y1, 0), (n, m*Y1, 0), (n+2.4, m*(Y0+.3), 0), (a[0]-1, m*(Y0+.3), 0)], (0, 0, 200))]+[L.cyl((x, m*(Y0+1), z), (x, m*(18.6 if x < 270 else 17.6), z), F['insert']) for x, z in Q['screws']]
+    s = L.one(L.cut(s, *t)); assert L.valid(s); m = brep(s); v, _ = arr(m); d = -G.f_center(v); print('몸통 겉까지 mm (x 앞에서부터 14 씩)', [(x0, round(float(d[(v[:, 0] >= x0-.1) & (v[:, 0] < x0+14)].min()), 2)) for x0 in range(222, 334, 14) if ((v[:, 0] >= x0-.1) & (v[:, 0] < x0+14)).any()], flush=True)
+    mods = [('ring', cyl(ax(a[0]-1), ax(b[1]+1), TD+2*Q['ring_wall']), 'solid')]+[(f'boss{j}{"LR"[q > 0]}', cyl((x, q*32, z), (x, q*16.6, z), 9.5), 'solid') for j, (x, z) in enumerate(Q['screws']) for q in (1, -1)]
+    scr = {f's{j}{"LR"[q > 0]}': cyl((x, q*(Y1-9.5), z), (x, q*(Y1+3), z), 3) for j, (x, z) in enumerate(Q['screws']) for q in (1, -1)}; save('C45', m, np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]), mods, step=s, ref={k_: arr(q) for k_, q in scr.items()})
+def jig():      # 꼬리관 핀 구멍 틀 네 가지. 관 축 = x', 관 앞 끝 = 0, 구멍은 축에서 dz 만큼 (밑이 -). 구멍 틀: 밑이 트여 M3 두 개로 조임, 앞 끝 위의 2 mm 금 = 위, 속 덧관의 터진 쪽을 맞춤
+    u = ax(PX)-ax(222.); u /= np.linalg.norm(u); w = np.array([PX, 0, PZ])-ax(222.); d, dz = float(w@u), float(w@np.array([-u[2], 0, u[0]])); J_ = Q['jig']; R = J_['D']/2; X1 = d+J_['tail']; xs = (10., X1-10.); Yp = R+4; print('구멍 틀: 관 앞 끝에서', round(d, 2), '축에서', round(dz, 2), flush=True)
+    m = add(cyl((-3, 0, 0), (X1, 0, 0), 2*R), box((d-13, -Yp, dz-12), (d+13, Yp, dz+12)), *[box((x-6, -10, -R-9), (x+6, 10, -R+3)) for x in xs])-add(cyl((0, 0, 0), (X1+1, 0, 0), J_['d']), cyl((-4, 0, 0), (1, 0, 0), 20.), cyl((d, -60, dz), (d, 60, dz), J_['side']), box((-4, -1.5, -60), (X1+1, 1.5, 0)), box((-4, -1, 0), (6, 1, 60)), *[cyl((x, -20, -R-4.5), (x, 0, -R-4.5), 3.4) for x in xs], *[cyl((x, 0, -R-4.5), (x, 20, -R-4.5), 4.) for x in xs])
+    up = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]); save('JIG_pin', one(m), up, []); y0 = np.sqrt((J_['d']/2)**2-min(J_['side']/2+abs(dz), 14)**2+0j).real; L_ = Yp-np.sqrt((J_['d']/2)**2-dz**2)-.6      # 안내 토막: 관에 닿기 0.6 앞까지
+    save('JIG_bush', cyl((0, 0, 0), (3, 0, 0), 21.)+cyl((0, 0, 0), (3+L_, 0, 0), J_['side']-.3)-cyl((-1, 0, 0), (40, 0, 0), J_['guide']), up, []); D, Lp = J_['plug']; save('JIG_plug', cyl((0, 0, 0), (Lp, 0, 0), D)-cyl((-1, 0, 7.8), (Lp+1, 0, 7.8), 2.6), up, []); a, b = J_['gauge']      # 받침 마개: 뚫린 뒤에도 위쪽 살이 남아 실로 뽑힘
+    save('JIG_gauge', add(cyl((0, 0, 0), (22, 0, 0), b), cyl((22, 0, 0), (22.5, 0, 0), b, a), cyl((22.5, 0, 0), (44, 0, 0), a), cyl((44, 0, 0), (45, 0, 0), a, a-2)), up, [])
+if __name__ == '__main__': dict(C45=c45, JIG=jig)[sys.argv[1]]()

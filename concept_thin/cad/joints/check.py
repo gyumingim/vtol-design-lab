@@ -1,6 +1,6 @@
 """저장된 STL 과 비행기 자리 그물을 다시 읽어 검사 -> check.json. python check.py [stl shape over face fold driver iface] (나눠 돌려도 결과는 합쳐짐)"""
 import sys; from jcom import *; from make_hub import tubes_real, ellip, H, BY, BZ; from make_pod import bump; f = HERE/'check.json'; OUT = json.load(open(f, encoding='utf8')) if f.exists() else {}; ld = lambda n: pickle.load(open(HERE/f'out/{n}.pkl', 'rb')); R = []
-PARTS = ['C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R', 'C4', 'C5', 'C6_R', 'C6_L']; A = lambda n: man(ld(n)['air']); ov = lambda a, b: float((a^b).volume())
+PARTS = ['C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R', 'C45', 'C6_R', 'C6_L']; A = lambda n: man(ld(n)['air']); ov = lambda a, b: float((a^b).volume())
 def rec(n, v, ok, lim=''): R.append(dict(name=n, value=v, limit=lim, ok=None if ok is None else bool(ok))); print('  ' if ok is None else 'ok' if ok else '!!', n, '|', v, '|', lim, flush=True)
 def stl():
     for p in sorted((HERE/'stl').glob('*.stl')):
@@ -72,9 +72,9 @@ def fold():
 def driver():
     D = [('C3H_R', (x, BY+y, H['seat_z']-.1), (x, BY+y, H['seat_z']-80)) for x, y in H['screws']]
     for n, a, b in D: m = add(*[A(k) for k in PARTS]); v = ov(cyl(a, b, 5.8), m); rec(f'드라이버 길 {n} x {a[0]:g}', round(v, 1), v < .5, 'Ø5.8 곧은 길, 0')
-    v = ov(man(ld('C6_R')['meta']['ref']['driver_R']), A('C6_R')); rec('드라이버 길 C6 (M3x20)', round(v, 1), v < .5, '0'); rec('C4·C5 나사는 몸통 옆판 밖에서 옆으로', None, None, '몸통 (모듈 B) 구멍에 달림')
+    v = ov(man(ld('C6_R')['meta']['ref']['driver_R']), A('C6_R')); rec('드라이버 길 C6 (M3x20)', round(v, 1), v < .5, '0'); rec('C45 나사는 몸통 옆판 밖에서 옆으로', None, None, '몸통 (모듈 B) 구멍에 달림')
 def iface():
-    M = {n: A(n) for n in PARTS}; T = {t['k']: t for t in IF['tubes']}; exp = dict(C1F_R=['SPAR'], C1A_R=['PIN'], C2_R=['SPAR', 'PIN', 'OSPAR'], C3I_R=['SPAR', 'OSPAR'], C4=['TAIL'], C5=['TAIL'], C6_R=['TAIL', 'VROD'])
+    M = {n: A(n) for n in PARTS}; T = {t['k']: t for t in IF['tubes']}; p = cyl(T['PIN']['a'], T['PIN']['b'], 14); [rec(f'뿌리 핀 ↔ {n} 틈 mm (안 닿아야 함)', round(float(M[n].min_gap(p, 9.)), 2), M[n].min_gap(p, 9.) > .8, '0.8 이상') for n in ('C1A_R', 'C1F_R', 'C2_R', 'C45')]; exp = dict(C1F_R=['SPAR'], C2_R=['SPAR', 'OSPAR'], C3I_R=['SPAR', 'OSPAR'], C45=['TAIL'], C6_R=['TAIL', 'VROD'])
     for n, ks in exp.items():
         for k in ks: t = T[k]; o = [d for d in np.arange(0, 1.6, .05) if ov(M[n], cyl(t['a'], t['b'], t['OD']+d)) < 1]; rec(f'{n} 의 {k} 구멍: 관보다 큰 양 mm', round(float(max(o)) if o else -1, 2), bool(o) and .2 <= max(o) <= .45, '붙임 0.3, 빼는 곳 0.4')
     b = np.array(M['C2_R'].bounding_box()).reshape(2, 3); rec('C2 y 범위', b[:, 1].round(1).tolist(), abs(b[0, 1]-155) < .1 and abs(b[1, 1]-355) < .1, 'iface 155~355'); bb = np.array((M['C3I_R']+M['C3O_R']).bounding_box()).reshape(2, 3); rec('C3 y 범위', bb[:, 1].round(1).tolist(), abs(bb[0, 1]-355) < .1 and abs(bb[1, 1]-411) < .1, 'iface 355~411')
