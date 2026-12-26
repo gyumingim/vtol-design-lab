@@ -1,0 +1,829 @@
+{
+ "over": {
+  "made": "2026-12-26T22:20:34",
+  "rows": [
+   {
+    "name": "부품끼리 겹침 mm3",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "부품 ↔ 관·ESC 겹침 mm3",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "리브 (y 115) ↔ 부품",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "나사 C3I_R:screws ↔ 관·ESC",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "나사 C7_R:screw ↔ 관·ESC",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "나사 C5:s01 ↔ 관·ESC",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "나사 C5:s0-1 ↔ 관·ESC",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "나사 C5:s11 ↔ 관·ESC",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "나사 C5:s1-1 ↔ 관·ESC",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "나사 C6_R:screw_R ↔ 관·ESC",
+    "value": 0,
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "선 wq1 (Ø6.8) ↔ 부품",
+    "value": 0,
+    "limit": "끝점 근처는 iface 점과 통로가 다를 수 있음",
+    "ok": true
+   },
+   {
+    "name": "선 es1 (Ø4) ↔ 부품",
+    "value": 0,
+    "limit": "끝점 근처는 iface 점과 통로가 다를 수 있음",
+    "ok": true
+   },
+   {
+    "name": "선 mf1 (Ø6.8) ↔ 부품",
+    "value": {
+     "C3I_R": 136
+    },
+    "limit": "끝점 근처는 iface 점과 통로가 다를 수 있음",
+    "ok": null
+   },
+   {
+    "name": "선 mr1 (Ø6.8) ↔ 부품",
+    "value": {
+     "C3I_R": 179
+    },
+    "limit": "끝점 근처는 iface 점과 통로가 다를 수 있음",
+    "ok": null
+   },
+   {
+    "name": "선 tu (Ø6) ↔ 부품",
+    "value": 0,
+    "limit": "끝점 근처는 iface 점과 통로가 다를 수 있음",
+    "ok": true
+   },
+   {
+    "name": "미끄럼 봉 Ø6 과 겹침 mm3",
+    "value": {
+     "부품": 0.0,
+     "선 길": 0.0,
+     "V 봉": 0.0,
+     "나사·드라이버": 0.0,
+     "꼬리관": 0.0
+    },
+    "limit": "0.5 이하",
+    "ok": true
+   },
+   {
+    "name": "미끄럼 봉 ↔ 선 길 / V 봉 / 드라이버 틈 mm",
+    "value": [
+     3.1,
+     8.4,
+     9.1
+    ],
+    "limit": "",
+    "ok": true
+   },
+   {
+    "name": "C6 선 길 (Ø8.6) ↔ 봉 구멍 겹침 mm3",
+    "value": 0.0,
+    "limit": "0 이면 봉을 안 건드림",
+    "ok": null
+   }
+  ]
+ },
+ "driver": {
+  "made": "2026-12-26T22:20:42",
+  "rows": [
+   {
+    "name": "드라이버 길 C3H_R x 125.4",
+    "value": 0.0,
+    "limit": "Ø5.8 곧은 길, 0",
+    "ok": true
+   },
+   {
+    "name": "드라이버 길 C3H_R x 207",
+    "value": 0.0,
+    "limit": "Ø5.8 곧은 길, 0",
+    "ok": true
+   },
+   {
+    "name": "드라이버 길 C3H_R x 288.6",
+    "value": 0.0,
+    "limit": "Ø5.8 곧은 길, 0",
+    "ok": true
+   },
+   {
+    "name": "드라이버 길 C7_R x 286",
+    "value": 0.0,
+    "limit": "Ø5.8 곧은 길, 0",
+    "ok": true
+   },
+   {
+    "name": "드라이버 길 C6 (M3x20)",
+    "value": 0.0,
+    "limit": "0",
+    "ok": true
+   },
+   {
+    "name": "C4·C5 나사는 몸통 옆판 밖에서 옆으로",
+    "value": null,
+    "limit": "몸통 (모듈 B) 구멍에 달림",
+    "ok": null
+   }
+  ]
+ },
+ "iface": {
+  "made": "2026-12-26T22:20:54",
+  "rows": [
+   {
+    "name": "C1F_R 의 SPAR 구멍: 관보다 큰 양 mm",
+    "value": 0.4,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C1A_R 의 PIN 구멍: 관보다 큰 양 mm",
+    "value": 0.3,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C2_R 의 SPAR 구멍: 관보다 큰 양 mm",
+    "value": 0.4,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C2_R 의 PIN 구멍: 관보다 큰 양 mm",
+    "value": 0.3,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C2_R 의 OSPAR 구멍: 관보다 큰 양 mm",
+    "value": 0.3,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C3I_R 의 SPAR 구멍: 관보다 큰 양 mm",
+    "value": 0.4,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C3I_R 의 OSPAR 구멍: 관보다 큰 양 mm",
+    "value": 0.3,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C7_R 의 SPAR 구멍: 관보다 큰 양 mm",
+    "value": 0.4,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C7_R 의 PIN 구멍: 관보다 큰 양 mm",
+    "value": 0.4,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C4 의 TAIL 구멍: 관보다 큰 양 mm",
+    "value": 0.3,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C5 의 TAIL 구멍: 관보다 큰 양 mm",
+    "value": 0.3,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C6_R 의 TAIL 구멍: 관보다 큰 양 mm",
+    "value": 0.3,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C6_R 의 VROD 구멍: 관보다 큰 양 mm",
+    "value": 0.3,
+    "limit": "붙임 0.3, 빼는 곳 0.4",
+    "ok": true
+   },
+   {
+    "name": "C2 y 범위",
+    "value": [
+     155.0,
+     355.0
+    ],
+    "limit": "iface 155~355",
+    "ok": true
+   },
+   {
+    "name": "C3 y 범위",
+    "value": [
+     355.0,
+     411.0
+    ],
+    "limit": "iface 355~411",
+    "ok": true
+   },
+   {
+    "name": "맞춤 봉 y 355",
+    "value": [
+     [
+      160.0,
+      69.3
+     ],
+     [
+      290.0,
+      72.2
+     ]
+    ],
+    "limit": "y 155 뒤쪽은 iface (250,72.6) 에서 옮김",
+    "ok": null
+   },
+   {
+    "name": "맞춤 봉 y 155",
+    "value": [
+     [
+      118.0,
+      68.8
+     ],
+     [
+      262.0,
+      72.4
+     ]
+    ],
+    "limit": "y 155 뒤쪽은 iface (250,72.6) 에서 옮김",
+    "ok": null
+   }
+  ]
+ },
+ "fold": {
+  "made": "2026-12-26T22:18:51",
+  "rows": [
+   {
+    "name": "앞 붐 접기 0~90도: 날개·허브까지 / 다리까지 (mm, 각도)",
+    "value": [
+     60.0,
+     0,
+     60.0,
+     0
+    ],
+    "limit": "5 이상 (60 = 그보다 멂). 경첩 핀은 관 가운데에서 16 안쪽 (가정). 프롭은 접기 전에 붐과 나란히",
+    "ok": true
+   },
+   {
+    "name": "앞 접은 자리 상자",
+    "value": [
+     -52.0,
+     143.0,
+     28.0,
+     4.0,
+     375.0,
+     97.0
+    ],
+    "limit": "",
+    "ok": null
+   },
+   {
+    "name": "뒤 붐 접기 0~90도: 날개·허브까지 / 다리까지 (mm, 각도)",
+    "value": [
+     60.0,
+     0,
+     60.0,
+     0
+    ],
+    "limit": "5 이상 (60 = 그보다 멂). 경첩 핀은 관 가운데에서 16 안쪽 (가정). 프롭은 접기 전에 붐과 나란히",
+    "ok": true
+   },
+   {
+    "name": "뒤 접은 자리 상자",
+    "value": [
+     428.0,
+     160.0,
+     28.0,
+     484.0,
+     375.0,
+     97.0
+    ],
+    "limit": "",
+    "ok": null
+   }
+  ]
+ },
+ "stl": {
+  "made": "2026-12-26T22:20:56",
+  "rows": [
+   {
+    "name": "C1A_L",
+    "value": {
+     "size": [
+      34.0,
+      128.8,
+      45.0
+     ],
+     "cm3": 84.0,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 1835,
+     "flat_ceiling_mm2": 15
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C1A_R",
+    "value": {
+     "size": [
+      128.8,
+      34.0,
+      45.0
+     ],
+     "cm3": 84.0,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 1835,
+     "flat_ceiling_mm2": 15
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C1F_L",
+    "value": {
+     "size": [
+      46.6,
+      200.5,
+      45.0
+     ],
+     "cm3": 239.6,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4634,
+     "flat_ceiling_mm2": 54
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C1F_R",
+    "value": {
+     "size": [
+      200.5,
+      46.6,
+      45.0
+     ],
+     "cm3": 237.9,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4595,
+     "flat_ceiling_mm2": 54
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C2_L",
+    "value": {
+     "size": [
+      196.0,
+      195.6,
+      200.0
+     ],
+     "cm3": 804.4,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 6457,
+     "flat_ceiling_mm2": 161
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C2_R",
+    "value": {
+     "size": [
+      196.0,
+      195.6,
+      200.0
+     ],
+     "cm3": 796.7,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 6418,
+     "flat_ceiling_mm2": 161
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C3H_L",
+    "value": {
+     "size": [
+      171.7,
+      32.4,
+      5.9
+     ],
+     "cm3": 17.1,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4564,
+     "flat_ceiling_mm2": 0
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C3H_R",
+    "value": {
+     "size": [
+      171.7,
+      32.4,
+      5.9
+     ],
+     "cm3": 17.1,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4564,
+     "flat_ceiling_mm2": 0
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C3I_L",
+    "value": {
+     "size": [
+      208.0,
+      207.8,
+      36.0
+     ],
+     "cm3": 239.7,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4397,
+     "flat_ceiling_mm2": 1394
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C3I_R",
+    "value": {
+     "size": [
+      208.0,
+      207.8,
+      36.0
+     ],
+     "cm3": 238.3,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4358,
+     "flat_ceiling_mm2": 1394
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C3O_L",
+    "value": {
+     "size": [
+      207.9,
+      207.8,
+      20.0
+     ],
+     "cm3": 135.8,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4397,
+     "flat_ceiling_mm2": 704
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C3O_R",
+    "value": {
+     "size": [
+      207.9,
+      207.8,
+      20.0
+     ],
+     "cm3": 135.0,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4358,
+     "flat_ceiling_mm2": 704
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C4",
+    "value": {
+     "size": [
+      60.6,
+      34.8,
+      38.0
+     ],
+     "cm3": 31.7,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 897,
+     "flat_ceiling_mm2": 8
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C5",
+    "value": {
+     "size": [
+      56.4,
+      26.1,
+      46.0
+     ],
+     "cm3": 34.0,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 804,
+     "flat_ceiling_mm2": 7
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C6_L",
+    "value": {
+     "size": [
+      228.0,
+      55.3,
+      43.4
+     ],
+     "cm3": 124.0,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4709,
+     "flat_ceiling_mm2": 491
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C6_R",
+    "value": {
+     "size": [
+      228.0,
+      55.3,
+      43.4
+     ],
+     "cm3": 124.0,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 4709,
+     "flat_ceiling_mm2": 491
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C7_L",
+    "value": {
+     "size": [
+      103.0,
+      27.0,
+      11.6
+     ],
+     "cm3": 10.8,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 896,
+     "flat_ceiling_mm2": 135
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C7_plug",
+    "value": {
+     "size": [
+      9.7,
+      9.7,
+      12.0
+     ],
+     "cm3": 0.8,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 74,
+     "flat_ceiling_mm2": 5
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C7_R",
+    "value": {
+     "size": [
+      103.0,
+      27.0,
+      11.6
+     ],
+     "cm3": 10.8,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 896,
+     "flat_ceiling_mm2": 135
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C8_cap",
+    "value": {
+     "size": [
+      25.0,
+      25.0,
+      10.0
+     ],
+     "cm3": 1.4,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 131,
+     "flat_ceiling_mm2": 0
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "JIG_slot",
+    "value": {
+     "size": [
+      15.0,
+      33.8,
+      78.0
+     ],
+     "cm3": 9.5,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 126,
+     "flat_ceiling_mm2": 1
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   }
+  ]
+ },
+ "face": {
+  "made": "2026-12-26T22:14:31",
+  "rows": [
+   {
+    "name": "y 411: 허브 ↔ 바깥 날개 겉 차이 mm",
+    "value": {
+     "max": 0.09,
+     "mean": 0.01
+    },
+    "limit": "0.4 이하",
+    "ok": true
+   },
+   {
+    "name": "y 355: C2_R ↔ C3I_R 겉 차이 mm",
+    "value": {
+     "max": 0.12,
+     "mean": 0.009
+    },
+    "limit": "0.4 이하",
+    "ok": true
+   },
+   {
+    "name": "y 155: C1F_R ↔ C2_R 겉 차이 mm",
+    "value": {
+     "max": 0.09,
+     "mean": 0.014
+    },
+    "limit": "0.4 이하",
+    "ok": true
+   },
+   {
+    "name": "w 48: 가운데 블록 ↔ V 판 겉 차이 mm",
+    "value": {
+     "max": 0.02,
+     "mean": 0.008,
+     "at_x": 864
+    },
+    "limit": "0.5 이하",
+    "ok": true
+   }
+  ]
+ },
+ "shape": {
+  "made": "2026-12-26T22:19:07",
+  "rows": [
+   {
+    "name": "C3I_R 겉 ↔ geom.py mm",
+    "value": {
+     "n": 13356,
+     "p1": -0.446,
+     "p99": 0.286,
+     "p90abs": 0.216,
+     "max": 0.976
+    },
+    "limit": "C6: 90 % 가 0.15 안. C3: 주름을 없애려고 일부러 매끈하게 함 → 90 % 가 0.5 안",
+    "ok": true
+   },
+   {
+    "name": "C3O_R 겉 ↔ geom.py mm",
+    "value": {
+     "n": 19600,
+     "p1": -0.594,
+     "p99": 0.418,
+     "p90abs": 0.432,
+     "max": 0.957
+    },
+    "limit": "C6: 90 % 가 0.15 안. C3: 주름을 없애려고 일부러 매끈하게 함 → 90 % 가 0.5 안",
+    "ok": true
+   },
+   {
+    "name": "C6_R 겉 ↔ geom.py mm",
+    "value": {
+     "n": 35404,
+     "p1": -0.13,
+     "p99": 0.734,
+     "p90abs": 0.021,
+     "max": 0.999
+    },
+    "limit": "C6: 90 % 가 0.15 안. C3: 주름을 없애려고 일부러 매끈하게 함 → 90 % 가 0.5 안",
+    "ok": true
+   },
+   {
+    "name": "C1·C2 겉 ↔ geom.sec3 mm",
+    "value": {
+     "max": 0.063,
+     "p99": 0.026
+    },
+    "limit": "0.15 이하",
+    "ok": true
+   }
+  ]
+ }
+}

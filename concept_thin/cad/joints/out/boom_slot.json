@@ -1,0 +1,220 @@
+{
+ "made": "2026-12-26T20:57:32",
+ "adopted": "덧관 28/26 + 타원 22x7",
+ "sleeve": {
+  "OD": 28,
+  "ID": 26,
+  "length": 78.0,
+  "x": [
+   [
+    69.0,
+    147.0
+   ],
+   [
+    266.0,
+    344.0
+   ]
+  ],
+  "g_each": 10.3,
+  "g_4": 41.0,
+  "bond_sf": 2.03,
+  "glue_gap_per_side": 0.5
+ },
+ "cases": {
+  "덧관 없음, 둥근 끝 홈 18x9": [
+   {
+    "case": "착지 3.6 km/h",
+    "Mv": 11.8,
+    "Ml": 1.2,
+    "T": 0.3,
+    "nominal_MPa": 13.9,
+    "sf_round": 1.79,
+    "sf_ellipse": 3.06
+   },
+   {
+    "case": "착지 7.2 km/h",
+    "Mv": 24.1,
+    "Ml": 3.2,
+    "T": 0.6,
+    "nominal_MPa": 30.9,
+    "sf_round": 0.82,
+    "sf_ellipse": 1.39
+   },
+   {
+    "case": "앞 모터 100 %, 뒤 0",
+    "Mv": 11.0,
+    "Ml": 1.7,
+    "T": 0.95,
+    "nominal_MPa": 14.9,
+    "sf_round": 1.59,
+    "sf_ellipse": 2.72
+   },
+   {
+    "case": "네 모터 80 % + 자이로 0.95",
+    "Mv": 9.0,
+    "Ml": 2.6,
+    "T": 0.95,
+    "nominal_MPa": 16.4,
+    "sf_round": 1.5,
+    "sf_ellipse": 2.55
+   },
+   {
+    "case": "손 50 N 위아래",
+    "Mv": 15.9,
+    "Ml": 0.0,
+    "T": 0.0,
+    "nominal_MPa": 13.3,
+    "sf_round": 1.86,
+    "sf_ellipse": 3.17
+   },
+   {
+    "case": "손 50 N 옆 (프롭 높이)",
+    "Mv": 0.0,
+    "Ml": 15.9,
+    "T": 2.4,
+    "nominal_MPa": 53.0,
+    "sf_round": 0.49,
+    "sf_ellipse": 0.83
+   },
+   {
+    "case": "손 50 N 비스듬히 45도 (가장 나쁜 쪽)",
+    "Mv": 11.2,
+    "Ml": 11.2,
+    "T": 2.4,
+    "nominal_MPa": 46.9,
+    "sf_round": 0.54,
+    "sf_ellipse": 0.92
+   }
+  ],
+  "덧관 없음, 타원 22x7": [
+   {
+    "case": "착지 3.6 km/h",
+    "Mv": 11.8,
+    "Ml": 1.2,
+    "T": 0.3,
+    "nominal_MPa": 11.3,
+    "sf_round": 2.31,
+    "sf_ellipse": 4.45
+   },
+   {
+    "case": "착지 7.2 km/h",
+    "Mv": 24.1,
+    "Ml": 3.2,
+    "T": 0.6,
+    "nominal_MPa": 25.4,
+    "sf_round": 1.04,
+    "sf_ellipse": 2.04
+   },
+   {
+    "case": "앞 모터 100 %, 뒤 0",
+    "Mv": 11.0,
+    "Ml": 1.7,
+    "T": 0.95,
+    "nominal_MPa": 12.3,
+    "sf_round": 2.01,
+    "sf_ellipse": 3.68
+   },
+   {
+    "case": "네 모터 80 % + 자이로 0.95",
+    "Mv": 9.0,
+    "Ml": 2.6,
+    "T": 0.95,
+    "nominal_MPa": 13.9,
+    "sf_round": 1.85,
+    "sf_ellipse": 3.52
+   },
+   {
+    "case": "손 50 N 위아래",
+    "Mv": 15.9,
+    "Ml": 0.0,
+    "T": 0.0,
+    "nominal_MPa": 10.3,
+    "sf_round": 2.5,
+    "sf_ellipse": 4.75
+   },
+   {
+    "case": "손 50 N 옆 (프롭 높이)",
+    "Mv": 0.0,
+    "Ml": 15.9,
+    "T": 2.4,
+    "nominal_MPa": 48.5,
+    "sf_round": 0.57,
+    "sf_ellipse": 1.14
+   },
+   {
+    "case": "손 50 N 비스듬히 45도 (가장 나쁜 쪽)",
+    "Mv": 11.2,
+    "Ml": 11.2,
+    "T": 2.4,
+    "nominal_MPa": 41.6,
+    "sf_round": 0.65,
+    "sf_ellipse": 1.29
+   }
+  ],
+  "채택: 덧관 28/26 + 타원 22x7": [
+   {
+    "case": "착지 3.6 km/h",
+    "Mv": 11.8,
+    "Ml": 1.2,
+    "T": 0.3,
+    "nominal_MPa": 4.8,
+    "sf_round": 5.67,
+    "sf_ellipse": 10.78
+   },
+   {
+    "case": "착지 7.2 km/h",
+    "Mv": 24.1,
+    "Ml": 3.2,
+    "T": 0.6,
+    "nominal_MPa": 10.9,
+    "sf_round": 2.55,
+    "sf_ellipse": 4.93
+   },
+   {
+    "case": "앞 모터 100 %, 뒤 0",
+    "Mv": 11.0,
+    "Ml": 1.7,
+    "T": 0.95,
+    "nominal_MPa": 5.3,
+    "sf_round": 4.87,
+    "sf_ellipse": 8.83
+   },
+   {
+    "case": "네 모터 80 % + 자이로 0.95",
+    "Mv": 9.0,
+    "Ml": 2.6,
+    "T": 0.95,
+    "nominal_MPa": 6.1,
+    "sf_round": 4.45,
+    "sf_ellipse": 8.39
+   },
+   {
+    "case": "손 50 N 위아래",
+    "Mv": 15.9,
+    "Ml": 0.0,
+    "T": 0.0,
+    "nominal_MPa": 4.2,
+    "sf_round": 6.28,
+    "sf_ellipse": 11.73
+   },
+   {
+    "case": "손 50 N 옆 (프롭 높이)",
+    "Mv": 0.0,
+    "Ml": 15.9,
+    "T": 2.4,
+    "nominal_MPa": 22.0,
+    "sf_round": 1.32,
+    "sf_ellipse": 2.66
+   },
+   {
+    "case": "손 50 N 비스듬히 45도 (가장 나쁜 쪽)",
+    "Mv": 11.2,
+    "Ml": 11.2,
+    "T": 2.4,
+    "nominal_MPa": 18.5,
+    "sf_round": 1.53,
+    "sf_ellipse": 3.03
+   }
+  ]
+ }
+}

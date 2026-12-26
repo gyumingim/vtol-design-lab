@@ -1,0 +1,23 @@
+"""리프트 모터 받침 (사는 Ø25 알루미늄 클램프 2개 + 카본 판 3 mm) 과 붐 끝 고리 C8. python make_motor.py"""
+from jcom import *; M, F = C['motor'], C['fit']; BY, BZ = 391., 48.
+def plate():
+    a, b = np.array(M['plate'])/2; r = 5.; P = [(sx*(a-r)+r*np.cos(t), sy*(b-r)+r*np.sin(t)) for sx, sy, t0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for t in np.radians(np.linspace(t0, t0+90, 13))]; z = M['clamp_h']/2+M['spacer']; q = M['bc']/2/2**.5
+    H = [(sx*M['clamp_x'], sy*M['clamp_y'], M['hole']+.1) for sx in (1, -1) for sy in (1, -1)]+[(sx*q, sy*q, M['hole']) for sx in (1, -1) for sy in (1, -1)]+[(0, 0, M['center'])]
+    s = L.prism([(x, y, z) for x, y in P], (0, 0, M['plate_t'])); s = L.cut(s, *[L.cyl((x, y, z+M['plate_t']-1.7), (x, y, z+M['plate_t']+.02), 3, 6.14) for x, y, d in H[:4]]); return L.cut(s, *[L.cyl((x, y, z-1), (x, y, z+9), d) for x, y, d in H]), P, H
+def clamp(x):      # 제조사 그림 치수. 모서리 둥근 곳은 생략 (조금 크게)
+    h, w, l = M['clamp_h']/2, M['clamp_w']/2, M['clamp_L']/2; q = add(cyl((x-w, 0, 0), (x+w, 0, 0), M['clamp_h']), *[box((x-w, s*l if s < 0 else l-7, -h), (x+w, s*l+7 if s < 0 else l, h)) for s in (1, -1)], box((x-w, -l, -5), (x+w, l, 5))); return q-cyl((x-9, 0, 0), (x+9, 0, 0), 25.01)-box((x-9, -30, -.55), (x+9, 30, .55))-add(*[cyl((x, s*M['clamp_y'], -30), (x, s*M['clamp_y'], 30), 3.5) for s in (1, -1)])
+def assembly():      # 모터 가운데 x = 0, 붐 축 = 원점
+    s, P, H = plate(); zc = M['clamp_h']/2; z = zc+M['spacer']; zt = z+M['plate_t']; q = M['bc']/2/2**.5; A = dict(plate=brep(s), clamps=add(*[clamp(k*M['clamp_x']) for k in (1, -1)]))
+    A['bolts'] = add(*[add(cyl((a*M['clamp_x'], b*M['clamp_y'], zt), (a*M['clamp_x'], b*M['clamp_y'], zt-40), 3), cyl((a*M['clamp_x'], b*M['clamp_y'], zt-1.7), (a*M['clamp_x'], b*M['clamp_y'], zt), 3, 6), cyl((a*M['clamp_x'], b*M['clamp_y'], -zc-4), (a*M['clamp_x'], b*M['clamp_y'], -zc), 6.35)) for a in (1, -1) for b in (1, -1)])
+    A['mscrews'] = add(*[add(cyl((a*q, b*q, z-.5), (a*q, b*q, z+7.5), 3), cyl((a*q, b*q, z-.5-1.65), (a*q, b*q, z-.5), 5.7), cyl((a*q, b*q, z-.5), (a*q, b*q, z), 7)) for a in (1, -1) for b in (1, -1)])
+    A['motor'] = add(cyl((0, 0, zt), (0, 0, zt+2), 24), cyl((0, 0, zt+2), (0, 0, zt+M['motor_H']), M['motor_D']), cyl((0, 0, zt-M['shaft_out']), (0, 0, zt+1), 4)); A['spacers'] = add(*[cyl((a*M['clamp_x'], b*M['clamp_y'], zc), (a*M['clamp_x'], b*M['clamp_y'], z), M['spacer_D'])-cyl((a*M['clamp_x'], b*M['clamp_y'], zc-1), (a*M['clamp_x'], b*M['clamp_y'], z+1), 3.3) for a in (1, -1) for b in (1, -1)]); A['circlip'] = cyl((0, 0, zt-M['shaft_out']), (0, 0, zt-M['shaft_out']+1), M['circlip_D']); return A, s, P, H
+def cap():      # 붐 끝 고리: 선이 카본 모서리에 안 닿게
+    p = [(9.4, 0), (11.4, 0), (12.5, 1.1), (12.5, 2.4), (11.4, 2.4), (11.4, 9.6), (11., 10), (9.9, 10), (9.4, 9.5)]; from OCP.BRepPrimAPI import BRepPrimAPI_MakeRevol; from OCP.gp import gp_Ax1
+    m = L.BRepBuilderAPI_MakePolygon(); [m.Add(L.gp_Pnt(r, 0, z)) for r, z in p]; m.Close(); return BRepPrimAPI_MakeRevol(L.BRepBuilderAPI_MakeFace(m.Wire(), True).Face(), gp_Ax1(L.gp_Pnt(0, 0, 0), L.gp_Dir(0, 0, 1))).Shape()
+def dxf(P, H, f):
+    o = ['0\nSECTION\n2\nENTITIES']; o += [f'0\nLINE\n8\nCUT\n10\n{a[0]:.4f}\n20\n{a[1]:.4f}\n11\n{b[0]:.4f}\n21\n{b[1]:.4f}' for a, b in zip(P, P[1:]+P[:1])]+[f'0\nCIRCLE\n8\nCUT\n10\n{x:.4f}\n20\n{y:.4f}\n40\n{d/2:.4f}' for x, y, d in H]; f.write_text('\n'.join(o+['0\nENDSEC\n0\nEOF\n']))
+if __name__ == '__main__':
+    A, s, P, H = assembly(); write_step(s, 'MOTOR_PLATE_carbon3'); dxf(P, H, HERE/'step/MOTOR_PLATE_carbon3.dxf'); g = A['plate'].volume()*1.55e-3; tot = g+2*M['clamp_g']+4*(.7+.1+M['spacer_g'])
+    c = cap(); mc = brep(c); T = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0.]]); save('C8_cap', mc, np.eye(3), [('all', box((-20, -20, -1), (20, 20, 20)), 'solid')], step=c)
+    ov = {f'{a}-{b}': round((A[a]^A[b]).volume(), 3) for i, a in enumerate(A) for b in list(A)[i+1:]}; tube = cyl((-30, 0, 0), (60, 0, 0), 25)
+    r = dict(plate_g=round(g, 1), mount_g=round(tot, 1), shaft_to_boom=round(A['motor'].min_gap(tube, 20), 2), mscrew_to_boom=round(A['mscrews'].min_gap(tube, 20), 2), mscrew_to_clamp=round(A['mscrews'].min_gap(A['clamps'], 20), 2), motor_to_bolt=round(A['motor'].min_gap(A['bolts'], 20), 2), circlip_to_boom=round(A['circlip'].min_gap(tube, 20), 2), bolt_end_past_nut=round(40-(M['clamp_h']+M['spacer']+M['plate_t']+4), 2), motor_face_z=BZ+M['clamp_h']/2+M['spacer']+M['plate_t'], prop_seat_z=BZ+M['clamp_h']/2+M['spacer']+M['plate_t']+M['motor_H'], overlap=ov); print(json.dumps(r, ensure_ascii=False)); (HERE/'out/motor.json').write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf8'); pickle.dump({k: arr(v) for k, v in A.items()}, open(HERE/'out/motor_asm.pkl', 'wb'))

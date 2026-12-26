@@ -1,0 +1,6 @@
+__pycache__/
+out/slice/
+out/*.pkl
+*.log
+step/C3?_L.step
+step/C6_L.step
