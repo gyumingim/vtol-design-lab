@@ -13,7 +13,7 @@ P = dict(
     tube=dict(D=28., d=26., x0=222., x1=895., z0=77.),                        # 꼬리관
     plate=dict(y=31.5, t=2., x0=-38., x1=334.),                               # 카본 옆판 2장 (배터리 양옆)
     keel=dict(t=2., dbl=4.5),      # 옆판 두께, 안쪽 덧판 두께
-    foot=(55., 365.), foot_y=205., foot_z=-232., hub_x=(137., 307.), np_prop=-3.4, flex=6., screw=dict(pitch=72., toe=8., N=510., name='나일론 M4'), hoop=dict(bar_x=(70., 308.), bar_z=(34., 45.), bar_y=189., foot=[(55., 205., -232.), (365., 205., -232.)], bar=(20., 18.), bar_in=(18., 16., 50., 175.), bar_end=205., leg=(20., 18.), leg0=11., rod=(16., 14.), elbow=31., elbow_y0=136., elbow_g=39., grip=34., pre=18., k=1.2, stroke=63., fp=150., crush=12., ku=20., fric=5., ext=95., lap=[67., 67., 83.5, 83.5], tube_h=92.5, wire=1.6, spring_OD=17., spring_gap=2., foot_h=26.5, foot_g=30.), ail=(560., 960., .75), clmax=1.2, cruise=1.3, wmax=7280., skin=2., gap=3.)
+    foot=(55., 365.), foot_y=205., foot_z=-232., hub_x=(137., 307.), np_prop=-3.4, flex=6., screw=dict(pitch=72., toe=8., N=510., name='나일론 M4'), hoop=dict(bar_x=(70., 308.), bar_z=(34., 45.), bar_y=189., foot=[(55., 205., -232.), (365., 205., -232.)], bar=(20., 18.), bar_in=(18., 16., 50., 175.), bar_end=205., leg=(20., 18.), leg0=11., rod=(16., 14.), elbow=31., elbow_y0=136., elbow_g=37.1, grip=34., pre=18., k=1.2, stroke=63., fp=150., crush=12., ku=20., fric=5., ext=95., lap=[67., 67., 83.5, 83.5], tube_h=92.5, wire=1.6, spring_OD=17., spring_gap=2., foot_h=26.5, foot_g=30.), ail=(560., 960., .75), clmax=1.2, cruise=1.3, wmax=7280., skin=2., gap=3.)
 ROOT_W, ROOT_W2 = 1.0, 1.0      # 날개 뿌리 (y 110~411) 껍질 두께 mm (두 줄)
 E_C, SIG = 70e9, 200.      # 카본 (가정, 옛 해석과 같음)
 tube = lambda D, d, L: np.pi/4*(D*D-d*d)*L*RHO_C
