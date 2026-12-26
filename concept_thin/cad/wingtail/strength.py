@@ -34,7 +34,7 @@ for y0 in W['cuts'][:3]:
         if y0 == 411:
             F2 = t/32.5; r_ = W['recv']; a(w, f'풀·봉 없이 스파 두 개만 (사이 32): 받침 고리 {r_["t"]} mm', k, f'{F2:.0f} N', ring(F2+abs(b)*1e3/136, 20, r_['t'], r_['L']), PLA, 1.8, kd)
     # 굽힘: 풀이 스파와 나눠 받는 몫
-    b = wing(y0, 3.8, 0)[1]*1e3; u, l = G.foil(y0, .14); z = (u-l)/2*ch; Is = 2*np.trapezoid(z*z, G.U*ch)*WALL; Ic = math.pi/64*(16**4-14**4); Ei = 2700*Is; Ec = 70e3*(Ic+(math.pi/64*(20**4-18**4) if y0 == 411 else 0)); sg = b*Ei/(Ei+Ec)*z.max()/Is; lo = f'{b/1e3:.1f} N·m 가운데 {100*Ei/(Ei+Ec):.0f} %'; rim = y0 < 700; a(w, f'맞댄 면 풀, 굽힘을 스파와 나눠 받는 몫 (이음 곁 벽 {"3줄 1.4" if rim else "1줄 0.5"} mm)', '당김 3.8 g', lo, sg*WALL/(1.4 if rim else GLW), EP, 2.)
+    b = wing(y0, 3.8, 0)[1]*1e3; u, l = G.foil(y0, .14); z = (u-l)/2*ch; Is = 2*np.trapezoid(z*z, G.U*ch)*WALL; Ic = math.pi/64*(16**4-14**4); Ei = 2700*Is; Ec = 70e3*(Ic+(math.pi/64*(20**4-18**4) if y0 == 411 else 0)); sg = b*Ei/(Ei+Ec)*z.max()/Is; lo = f'{b/1e3:.1f} N·m 가운데 {100*Ei/(Ei+Ec):.0f} %'; rim = y0 < 700; a(w, f'맞댄 면 풀, 굽힘을 스파와 나눠 받는 몫 (이음 곁 벽 {"4줄 1.85" if rim else "1줄 0.5"} mm)', '당김 3.8 g', lo, sg*WALL/(1.85 if rim else GLW), EP, 2.)
     if rim: a(w, '  옛 모양: 벽 1줄이었을 때 같은 풀', '당김 3.8 g', lo, sg, EP, 2., 'old')
     a(w, '스파 혼자 굽힘 (풀이 떨어졌을 때)', '당김 3.8 g', f'{b/1e3:.1f} N·m', b*8/Ic if y0 > 411 else b*10/(Ec/70e3), CF, 2.)
 # ---------------------------------------------------------------- 조종면과 경첩
