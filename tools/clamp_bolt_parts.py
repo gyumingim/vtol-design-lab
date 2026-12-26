@@ -3,7 +3,7 @@
 조임 멈춤 = 어깨볼트 어깨가 핀 끝에 닿음: 끝까지 조이면 스프링 눌림이 항상 같음. python tools/clamp_bolt_parts.py -> results_2m/clamp_bolt/. 계산값, 실물 시험 전. 풀이 합격 전에는 뽑지 않음."""
 import sys, json, pathlib, datetime, pickle; sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, fea_core as C, numpy as np, manifold3d as m3, trimesh
 CP = M.CP; X, Z = CP['x'], CP['z']; cyl = lambda y0, y1, d: M.cyl((X, y0, Z), (X, y1, Z), d)
-D = dict(핀끝y=46.2, 핀구멍=10.3, 핀구멍끝y=45.7, 볼트구멍=5.6, O링자리=(7.5, 1.5), 코바깥=10.6, 코앞면y=41.7, 판y=(45.5, 49.4), 판폭=26.0, 판아래=16.0, 어깨길이=30.0, 와셔t=1.0, 스프링L0=25.0, 스프링k=70.2)
+D = dict(핀끝y=46.2, 핀구멍=10.3, 핀구멍끝y=45.7, 볼트구멍=5.6, O링자리=(7.5, 1.5), 코바깥=12.2, 코앞면y=41.7, 판y=(45.5, 49.4), 판폭=26.0, 판아래=16.0, 어깨길이=30.0, 와셔t=1.0, 스프링L0=25.0, 스프링k=70.2)
 def cone(y0, d0, y1, d1): return M.man(trimesh.creation.revolve([(0, y0), (d0/2, y0), (d1/2, y1), (0, y1)], sections=96)).rotate([-90, 0, 0]).mirror([0, 0, 1]).translate([X, 0, Z])      # y0 < y1
 def part(dy=0., roof=0.):      # dy = 몸통 벽이 안쪽으로 두꺼워진 만큼 통째로 안쪽으로 (핀 끝도 같이), roof = 뚜껑 턱을 피해 지붕을 낮춘 mm
     c = D; w = c['판폭']/2; pl = M.prism_y([(X-w, Z-c['판아래']), (X+w, Z-c['판아래'])]+[(X+u, z-.1) for u, z in CP['roof']], *c['판y'])

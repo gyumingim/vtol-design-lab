@@ -23,9 +23,9 @@ def both(m): return m+m.mirror([0, 1, 0])
 # ---- 12-26 초안 (판정 전): 날개 뿌리 판이 옆벽을 미는 힘을 받는 긴 받침 + 세로 띠 (안 '띠'), 거기에 옆벽 5 mm (안 '두꺼움')
 LONG = 40.5; ROOF = 4.25; TX, TT, TR = (236., 296.), 2.0, 6.0      # 받침 판아래 (핀 중심에서 아래로 mm), 받침 지붕 낮춤, 두껍게 할 x, 더할 두께, 앞뒤 끝을 잇는 길이
 def strip(p): return M.box(X0-RF, X1+RF, Y0, 53, 2, 58) ^ M.loft(p, p['wall']-.3, 236, 300)      # 자리와 같은 면 (y 45.4) 을 바닥까지
-def thick(p):
+def thick(p):      # z 56 위는 뚜껑·뿌리 커넥터·맞춤 봉 자리라 아래쪽 벽만, 위아래 끝은 비스듬히 (2 를 5 mm 에 걸쳐)
     w0 = float(p['wall']); a, b = TX[0]-TR, TX[1]+TR; f = lambda x: w0+TT*float(np.clip(min((x-a)/TR, (b-x)/TR), 0, 1))
-    t = (M.loft(p, w0-.3, a, b)-M.loft(p, f, a-.01, b+.01)) ^ M.box(a, b, 30, 60, 16, 82); return m3.Manifold.compose([z for z in t.decompose() if z.volume() > 5])
+    t = (M.loft(p, w0-.3, a, b)-M.loft(p, f, a-.01, b+.01)) ^ m3.Manifold.hull_points([(x, y, z) for x in (a, b) for y, z in ((49.4-TT, 20.), (49.4-TT, 56.), (49.9, 61.), (60., 61.), (60., 15.), (49.9, 15.))]); return m3.Manifold.compose([z for z in t.decompose() if z.volume() > 5])
 def wall(p, body, kind='띠'):      # 몸통 전체 (좌우) 를 고침. kind = '자리' (받침 자리만) / '띠' / '두꺼움'
     add, cut = seat(p, body); b = M.clean((body-both(cut))+both(add))
     if kind != '자리': b = M.clean(b+both(strip(p)))
