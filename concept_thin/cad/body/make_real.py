@@ -1,4 +1,4 @@
-"""진짜 출력물을 조립한 3D 페이지 자료: concept_thin/real.bin + real_data.js.  python ../runjob.py 13 make_real.py
+"""진짜 출력물을 조립한 3D 페이지 자료: concept_thin/real.bin + real_data.js.  GB=2.5 python ../runjob.py 13 make_real.py  (C 부품이 바뀌어도 이 한 줄이면 됨: 다시 만들고 보기 폴더 concept-thin-body 에도 복사)
 출력물 = 각 모듈의 조립 자리 그물 (body/out/*.npz, joints/out/*.pkl, wingtail/out/air.pkl), 무게 = 슬라이서 (브림 뺌).
 카본·산 부품 = iface.json / layout.json 치수. 모터·관절·전장은 치수만 맞춘 단순한 모양, 프롭 날은 그림용."""
 from body_lib import *; import pickle, datetime; from scipy.spatial import cKDTree as KD; import legparts as L, keel, check
@@ -35,10 +35,10 @@ def body():
         ('B7F', '앞 안장', 'skin', (0, 0, -210)), ('B7R', '뒤 안장', 'skin', (0, 0, -210))): z = np.load(OUT/f'{k}.npz'); pr('body', k, n, (z['v'], z['f']), gr, ex)
     GR = dict(다리관='Ø20/18', 봉='Ø16/14')
     for i, q, w in ((0, 'F', '앞'), (1, 'R', '뒤')):
-        T_ = L.tubes(i); ex = (0, 0, -290); put('HBAR_'+q, f'{w} 가로관 Ø20/18', T_['가로관'], 'carbon', cg(T_['가로관']), ex=ex)
+        T_ = L.tubes(i); ex = (0, 0, -290); put('HBAR_'+q, f'{w} 가로관 Ø20/18', T_['가로관'], 'carbon', cg(T_['가로관']), ex=ex); put('HBIN_'+q, f'{w} 가로관 속관 Ø17.7/14 알루미늄', T_['속관'], 'buy', T_['속관'].volume()*2.7e-3, ex=ex)
         for s, sn in SD:
-            j = '' if s > 0 else '_L'; N = 2*i+(s < 0)+1; nn = '' if N == 1 else f'_{N}'; m = T_['속관']^box((-500, 0 if s > 0 else -500, -400), (900, 500 if s > 0 else 0, 400))
-            pr('body', f'B8{q}{j}', f'{w} 안장 블록 {sn}', my(load('B8'+q), s), 'inner', (0, 0, -60)); pr('body', f'B9{q}{j}', f'{w} 꺾쇠 {sn}', my(load('B9'+q), s), 'skin', (0, s*70, -290)); put(f'HBIN_{q}{j}', f'{w} 가로관 속관 Ø18/16 {sn}', m, 'carbon', cg(m), ex=ex)
+            j = '' if s > 0 else '_L'; N = 2*i+(s < 0)+1; nn = '' if N == 1 else f'_{N}'
+            pr('body', f'B8{q}{j}', f'{w} 안장 블록 {sn}', my(load('B8'+q), s), 'inner', (0, 0, -60)); pr('body', f'B9{q}{j}', f'{w} 꺾쇠 {sn}', my(load('B9'+q), s), 'skin', (0, s*70, -290))
             for a, d in (('다리관', -330), ('봉', -400)): put(f'{a}_{q}{j}', f'{w} {"미끄럼 봉" if a == "봉" else a} {GR[a]} {sn}', my(T_[a], s), 'carbon', cg(T_[a]), ex=(0, s*80, d))
             pr('body', 'B11'+nn, f'{w} 부싱 끝 덮개 {sn}', my(L.cap(i), s), 'inner', (0, s*80, -365)); pr('body', 'B10'+nn, f'{w} 발 {sn}', my(L.foot(i), s), 'inner', (0, s*80, -450))
             C, F_, u, Ln = L.axis(i); S = L.Q['spring']; a0 = L.TU['leg_s0']; x = np.cross(u, [0, 1, 0]); x /= np.linalg.norm(x); y = np.cross(u, x); t = np.linspace(0, 1, 460); R = (S['OD']-S['wire'])/2; w_ = 2*np.pi*16.8*t; ln = a0+.8+(S['fitted']-1.6)*t
@@ -75,13 +75,13 @@ def booms():
         g7, p7 = SL['joints']['C7_plug']; put('C7'+('' if s > 0 else '_L'), f'뿌리 핀 속 마개 {sn}', (v7, f7) if s > 0 else mirv((v7, f7)), 'inner', g7, p7, (0, s*70, 0))
         q = '' if s > 0 else '_L'; ex = (0, s*290, 0); m = B_(j0+22.5, j1-22.5, 25, 23); put('BOOM_M'+q, f'붐 가운데 Ø25/23 {sn}', my(m, s), 'carbon', cg(m), ex=ex)
         for x, xm, a, b, d, w in ((j0, I_['xf'], xa, j0-22.5, -1, '앞'), (j1, I_['xr'], j1+22.5, xb, 1, '뒤')):
-            o = dict(ex=ex, fold=[x, s*(by+16), s*d]); m = B_(a, b, 25, 23); put(f'BOOM_{w}{q}', f'붐 {w} Ø25/23 {sn}', my(m, s), 'carbon', cg(m), **o); al = dict(col='#9aa3ad', note='산 부품, 단순한 모양')      # fold = 접는 축 x, y, 도는 쪽 (바깥으로 90도)
+            o = dict(ex=ex, fold=[x, s*(by-16), -s*d]); m = B_(a, b, 25, 23); put(f'BOOM_{w}{q}', f'붐 {w} Ø25/23 {sn}', my(m, s), 'carbon', cg(m), **o); al = dict(col='#9aa3ad', note='산 부품, 단순한 모양')      # fold = 접는 축 x, y, 도는 쪽 (안쪽으로 90도, cad/joints/README.md)
             put(f'JS_{w}{q}', f'접이 관절 {w} 안쪽 {sn}', my(B_(x-d*52.75, x, 28)-B_(x-d*60, x-d*8.75, 25.1), s), 'buy', ex=ex, **al); put(f'JM_{w}{q}', f'접이 관절 {w} 바깥쪽 {sn} (관절 한 벌 82 g)', my(B_(x, x+d*46.75, 28)-B_(x+d*8.75, x+d*60, 25.1), s), 'buy', 82, **al, **o)
             put(f'JR_{w}{q}', f'접이 관절 {w} 잠금 고리 {sn}', my(B_(x+d*1, x+d*35.6, 40, 28.1), s), 'buy', col='#7d8791', **o)
             for k, n, col, g in (('clamps', '모터 클램프', '#8794a6', None), ('plate', '모터 판 3 mm 카본', '#24282e', 7.9), ('spacers', '모터 받침 고리', '#dfe5ec', None), ('bolts', '클램프 볼트', '#c9ced6', None), ('mscrews', '모터 나사', '#c9ced6', None)): v, f = A[k][:2]; put(f'M{k}_{w}{q}', f'{w} {n} {sn}', (np.array(v)+[xm, s*by, bz], f), 'carbon' if k == 'plate' else 'buy', g, col=col, **o)
             v, f = C8; v = np.array(v); v = np.c_[(xa if d < 0 else xb)+d*(2.4-v[:, 2]), v[:, 1], v[:, 0]*-d]+[0, by, bz]; f = f if vol(v, f) > 0 else np.array(f)[:, ::-1]; g8, p8 = SL['joints']['C8_cap']; put(f'C8_{w}{q}', f'붐 끝 고리 {w} {sn}', (v, f) if s > 0 else mirv((v, f)), 'inner', g8, p8, **o)
             c = lambda z0, z1, D: tube((xm, by, bz+z0), (xm, by, bz+z1), D); m = c(19.4, 27, 55.6)+c(26.9, 27.7, 52)+c(27.6, 45, 55.6)+c(44.9, 48.3, 46)+c(48, 58, 10); put(f'MOT_{w}{q}', f'리프트 모터 MN501-S KV360 {w} {sn}', my(m, s), 'buy', 175, col='#9aa3ad', note='단순한 모양', **o)
-            v, f = prop(I_['prop_r'], 44, 155, 22, 8); v = v@np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]); v, f = (v, f) if s > 0 else mirv((v, f)); put(f'PROP_{w}{q}', f'리프트 프롭 18×6.1 {w} {sn}', (np.array(v)+[xm, s*by, I_['prop_z']+1], f), 'prop', 30, note='날은 그림용', **o)
+            v, f = prop(I_['prop_r'], 44, 155, 22, 8); v = v@np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]); v, f = (v, f) if s > 0 else mirv((v, f)); put(f'PROP_{w}{q}', f'리프트 프롭 18×6.1 {w} {sn}', (np.array(v)+[xm, s*by, I_['prop_z']+1], f), 'prop', 30, note='날은 그림용', ex=ex, fold=o['fold']+[xm, s*by])      # 뒤 둘 = 프롭 축: 접을 때 붐과 직각으로 돌려 둠
 def wingtail():
     D = pickle.load(open(CAD/'wingtail/out/air.pkl', 'rb')); A, R, MV = D['air'], D['ref'], D['move']; tl = np.array([220, 0, 0]); X6 = np.array([60, 0, 0])
     N = dict(W1=('바깥 날개 1', 'skin'), W2=('바깥 날개 2', 'skin'), W3=('날개 끝', 'skin'), A1=('에일러론 안쪽', 'ctrl'), A2=('에일러론 바깥쪽', 'ctrl'), HORN_A=('에일러론 혼', 'ctrl'), SERVO_HATCH=('에일러론 서보 뚜껑', 'cover'), V1=('V 꼬리 판 안쪽', 'skin'), V2=('V 꼬리 판 바깥쪽', 'skin'), D1=('러더베이터 안쪽', 'ctrl'), D2=('러더베이터 바깥쪽', 'ctrl'), HORN_T=('러더베이터 혼', 'ctrl'), TAIL_HATCH=('꼬리 서보 뚜껑', 'cover'))
@@ -114,4 +114,5 @@ if __name__ == '__main__':
     for f in (body, joints, carbon, booms, wingtail, bought): f(); print(f.__name__, len(PARTS), round(sum(map(len, BLOB))/1e6, 2), 'MB', flush=True)
     have = {p['k'] for p in PARTS}; assert len(have) == len(PARTS); print('페이지에 없는 출력물:', [n for d in SL for n in SL[d] if n not in have and n not in ('C7_plug', 'C8_cap')]); b = b''.join(BLOB); open(CT/'real.bin', 'wb').write(b)
     made = datetime.datetime.now().isoformat(timespec='minutes'); open(CT/'real_data.js', 'w', encoding='utf8', newline='\n').write('window.REAL='+json.dumps(dict(made=made, parts=PARTS), ensure_ascii=False, separators=(',', ':'))+';\n')
+    import shutil; W = CT.parents[1]/'concept-thin-body'; [shutil.copyfile(CT/n, W/n) for n in ('real.html', 'real.bin', 'real_data.js') if W.exists()]
     print(len(PARTS), '개', sum(p['nt'] for p in PARTS), '삼각형', round(len(b)/1e6, 2), 'MB, 출력물', round(sum(p['g'] for p in PARTS if '3mf' in p.get('src', '')), 1), 'g')
