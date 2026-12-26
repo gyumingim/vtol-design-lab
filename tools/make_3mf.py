@@ -29,7 +29,7 @@ SOL = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag')
 def w(n, f=None): return dict(wall_loops=str(n), **({} if f is None else dict(SOL) if f == 100 else dict(sparse_infill_density=f'{f}%')))
 SUP = dict(enable_support='1'); SU2 = dict(SUP, support_threshold_angle='20', support_on_build_plate_only='1'); SU3 = dict(SU2, support_threshold_angle='30')     # 예전 출력본 값 (몸통·날개·뚜껑 20도, 꼬리 30도). 다리·레일은 프리셋 45도
 SH = dict(top_shell_layers='6', bottom_shell_layers='4')      # PETG 힘받는 부품은 위 6 · 아래 4 겹 (블록 무게를 잰 설정)
-SH8 = dict(top_shell_layers='8', bottom_shell_layers='8')      # 12-26 다리 모서리 08: 벽 4줄 1.7 mm·위아래 8겹 1.6 mm, 나머지 15 % (fea_leg56 이 이 채움으로 풂). 38 발캡은 36 과 한 조각이 됨 = 긴 다리 legs2 (wip/leg-parts-real-fill) 와 같이 써야 함
+SH8 = dict(top_shell_layers='8', bottom_shell_layers='8')      # 12-26 다리 모서리 08: 벽 4줄 1.7 mm·위아래 8겹 1.6 mm, 나머지 15 % (fea_leg56 이 이 채움으로 풂)
 ROT = dict(tipdown=[[1, 0, 0], [0, 0, 1], [0, -1, 0]], side=[[0, 0, 1], [1, 0, 0], [0, 1, 0]], flip=[[1, 0, 0], [0, -1, 0], [0, 0, -1]], xdown=[[0, 1, 0], [0, 0, 1], [1, 0, 0]], xup=[[0, 0, 1], [0, 1, 0], [-1, 0, 0]])
 # (STL 이름 앞부분, 설정, 높이 범위 [(아래, 위, 설정)], 돌리기, 덩어리 고르기)
 def P(stl, cfg=None, rng=(), rot=None, pick=None, mods=None): return dict(stl=stl, cfg=cfg or {}, rng=list(rng), rot=rot, pick=pick, mods=mods)
@@ -51,7 +51,8 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
                        ('커넥터 나사 껍질', ('screws',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5), SHELL),
                        *([('뿌리 겉면 안쪽 한 줄 더', ('skin', *M.WROOT['wall'][:4], .5+.45*(M.WROOT['wall'][4]-1)), SHELL)] if M.WROOT['wall'] else []), *([('뿌리 면 꽉 채움', bx(*M.WROOT['solid']), dict(SOL))] if M.WROOT['solid'] else [])]      # 12-25 옆힘 (fea_local wside, A3W2): 뿌리 판이 몸통 옆벽에 눌림. 겉벽은 안 끊고 속에 한 줄 (concentric)
     if i == 2: return [('이음 띠 2-3', *full(c-10, c+5.7, 20)), ('블록 주머니 채움', bx(HX0-6, HX1+6, a-7.7, c+5.7), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, a-15.7, a+.3), SHELL),
-                       ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL)]
+                       ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL),
+                       *[('전선 창 앞 끝 밑면 채움', bx(x-w_/2-5, x+w_/2+5, params()['boomY']+M.W_OUT_D[0]-M.NOSE*w_-5, params()['boomY']+M.W_OUT_D[0]+6, 60, 73.), fill(100)) for x, _, w_ in (M.W_PWR, M.W_SIG)]]
     if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(HX0-6, HX1+6, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
                        ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, c-4.3, c+5.7), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, E-15, E+6), SHELL),
                        ('바깥 관 끝 고리 껍질', cy(SX, SZ, M.RING_O[0], W1, E+3.5, E+3.75+M.RING_O[1]+1), SHELL), ('바깥 관 시작 껍질', cy(SX, SZ, 14.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, M.CUTS[2]), SHELL)]
@@ -67,12 +68,13 @@ def rodmods():      # 안 C: 카본 봉 둘레 살, 클램프 받침 뒤 옆벽 
 def lidmods(k): return [(f'배터리 뚜껑 나사 받침 {i+1} {n} (꽉 채움)', bx(a, b, *sorted((s*c, s*d)), e, f), w(3, 100)) for i, (a, b, c, d, e, f) in enumerate(M.LIDSOLID) if M.BCUT[k-1] < a < M.BCUT[k] for n, s in (('오른쪽', 1), ('왼쪽', -1))]      # 12-26
 def connpad(): a, b, y, c, d = M.CONNPAD; return [(f'커넥터 창 둘레 {n} (벽 4줄, 꽉 채움)', bx(a, b, *sorted((s*y, s*60)), c, d), w(4, 100)) for n, s in (('오른쪽', 1), ('왼쪽', -1))]
 def band23(k): J = M.BCUT[2]; a, b = (J-9 if k == 2 else J-.1), J+8.5; return [('이음 2-3 띠 (꽉 채움)', bx(a, b, -60, 60, -10, 120), w(3, 100))]      # 12-25: 안쪽 테·입술·맞댄 벽. 해석은 속이 찬 것으로 풀었는데 입술 (두께 1.45) 이 55 % 만 차 있었음
+def vmods(): import vtail as VTL; return [('관 구멍 둘레 (꽉 채움)', VTL.rodfill(), w(3, 100))]
 def bodymods():      # 몸통 조각 2: 스파 통 (x 164~200) 과 클램프 자리 (x 252~281) 는 단면 전체 벽 2줄 15 % (예전 높이 범위와 같음)
     return [('스파 통 띠', bx(164, 200, -60, 60, -10, 120), w(2, 15)), ('이음고리 띠 (12-24, 껍질 3 mm 가 거의 속이 참: 고리 힘을 안·바깥 벽에 같이 넘김)', bx(M.BCUT[1]-.1, M.BCUT[1]+20, -60, 60, -10, 120), w(3)), ('뚜껑 띠 (12-24, 튀는 착지 15.6 g)', bx(M.BCUT[1]+20, 164, -60, 60, -10, 120), w(2)), ('클램프 띠', bx(252, 281, -60, 60, -10, 120), w(2, 15))]+wall3(2)+padmods(2)+lidmods(2)+solid23(2)+[(f'다리 나사 덩이·배 밑 바닥 {i+1} (벽 4줄 40 %)', bx(max(a, M.BCUT[1]), min(b, M.BCUT[2]+8), -60, 60, c, d), w(4, 40)) for i, (a, b, c, d) in enumerate(M.LEGBOX)]+[(f'다리 안쪽 나사 구멍 둘레 {i+1} {n} (꽉 채움)', bx(a, b, *sorted((s*c, s*d)), e, f), w(4, 100)) for i, (a, b, c, d, e, f) in enumerate(M.EARSOLID) for n, s in (('오른쪽', 1), ('왼쪽', -1))]+band23(2)+connpad()+rodmods()+[('이음고리 1-2 겹친 자리 (꽉 채움)', bx(M.BCUT[1]-.1, M.BCUT[1]+M.RING12['b'], -60, 60, -10, 120), w(3, 100))]
 def wing(s, i): return P(f'02_날개조각_{s}_{i}of5', dict(SU2, top_shell_layers=str(max(2, round(M.WROOT['top']/.2)))) if i == 1 else None, mods=(wingmods, i, s) if i < 4 or (i == 4 and s == '오른쪽') else None)
 CL = dict(w(6, 100)); JAW = dict(CL, xy_hole_compensation='0')     # 턱은 구멍 보정을 끔 (용수철 판 두께·틈이 바뀌지 않게)
-clampset = lambda s: [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
-HUB = lambda s: P(f'20_붐날개_허브_{s}', dict(w(4, 100), brim_width='5')); RINGS = [P('24_붐관_고리_'+n, dict(w(4, 100), brim_width='5')) for n in ('오른쪽_앞', '오른쪽_뒤', '왼쪽_앞', '왼쪽_뒤')]; BUSH = P('21_', w(4, 100))
+clampset = lambda s: [P(f'22_날개볼트_받침_{s}', CL)] if M.CLW else [P(f'22_날개클램프_받침_{s}', CL), P(f'22_날개클램프_턱_{s}', JAW), P(f'22_날개클램프_레버_{s}', CL)]
+HUB = lambda s: P(f'20_붐날개_허브_{s}', dict(w(4, 100), brim_width='5')); RINGS = [] and [P('24_붐관_고리_'+n, dict(w(4, 100), brim_width='5')) for n in ('오른쪽_앞', '오른쪽_뒤', '왼쪽_앞', '왼쪽_뒤')]; BUSH = P('21_', w(4, 100))
 JOBS = {
  'PLA_0_먼저_시험조각3': ('PLA', [('1 뒤 뚜껑 나사 자리 (뚜껑 + 몸통) · 2 카본관 맞춤 · 3 다리 모서리 이음 1 + 마개 1', [P('40_시험1_뚜껑', dict(SU2, **w(3, 15))), P('40_시험1_몸통', dict(w(3, 15), brim_width='5')), P('40_시험2', dict(w(4, 15), brim_width='4')), P('08_', dict(w(4, 15), **SH8, brim_width='5')), P('36_', dict(w(4, 100), brim_width='5'))])]),
  'PLA_0_먼저_재료시편': ('PLA', [('층 사이 5 (세움) · 층 안 3 (눕힘)', [P('41_시편1', dict(w(4, 100), brim_width='6'))]*5+[P('41_시편2', dict(w(4, 100), brim_width='3'))]*3), ('접착 5쌍 (갈래 5 + 혀 5)', [P('41_시편3_접착_갈래', dict(w(3, 100), brim_width='3'))]*5+[P('41_시편3_접착_혀', dict(w(3, 100), brim_width='3'))]*5)]),
@@ -84,12 +86,12 @@ JOBS = {
  'PLA_3_에일러론_꼬리': ('PLA', [('에일러론 4조각', [P(f'03_에일러론조각_{s}_{n}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for n in ('안쪽', '바깥쪽')]),
                              ('V 꼬리 고정판 4조각 (12-23, 뿌리 조각 아래 30 mm = 혀 홈·나사·플러그 자리만 벽 3줄 25 %, 나머지는 날개처럼 프리셋)', [P(f'12_V판_{s}_고정_{k}', None, [(0, 30, w(3, 25))] if k.startswith('1') else ()) for s in ('오른쪽', '왼쪽') for k in ('1of2', '2of2')]),
                              ('러더베이터 4조각 (12-23)', [P(f'13_러더베이터_{s}_{k}', dict(brim_width='5')) for s in ('오른쪽', '왼쪽') for k in ('1of2', '2of2')]),
-                             ('V 꼬리 가운데 블록 (서포트, 벽 3줄 15 %: 관 구멍·혀)', [P('11_V꼬리_가운데블록', dict(SU3, **w(3, 15)))])]),
- 'PLA_4_뚜껑_타공판_다리': ('PLA', [('뒤 뚜껑 (서포트, 12-24 벽 3줄 15 %) + 타공판', [P('10_', dict(SU2, **w(3, 15)), (), 'side'), P('06_', w(4, 50))]), ('다리: 받침 2 + 모서리 이음 4 (눕힘) + 발 4 (발과 마개 한 조각, 꽉 채움, 서포트 없이)', [P('07_', dict(w(5, 15), brim_width='4'))]*2+[P('08_', dict(w(4, 15), **SH8, brim_width='5'))]*4+[P('36_', dict(w(4, 100), brim_width='5'))]*4), ('짐판 (12-24, 짐 달 때만)', [P('34_', w(4, 100))])]),
+                             ('V 꼬리 가운데 블록 (서포트, 벽 3줄 15 %: 관 구멍·혀)', [P('11_V꼬리_가운데블록', dict(SU3, **w(3, 15)), mods=(vmods, None, 'V'))])]),
+ 'PLA_4_뚜껑_타공판_다리': ('PLA', [('뒤 뚜껑 (서포트, 12-24 벽 3줄 15 %) + 타공판', [P('10_', dict(SU2, **w(3, 15)), (), 'side'), P('06_', w(4, 50))]), ('다리: 받침 2 + 모서리 이음 4 (눕힘) + 발 4 (발과 마개 한 조각, 꽉 채움, 서포트 없이)', [P('07_', dict(w(5, 15), brim_width='4', bottom_shell_layers='5'))]*2+[P('08_', dict(w(4, 15), **SH8, brim_width='5'))]*4+[P('36_', dict(w(4, 100), brim_width='5'))]*4), ('짐판 (12-24, 짐 달 때만)', [P('34_', w(4, 100))])]),
  'PLA_6_코고리': ('PLA', [('코 연장 고리 (12-24)', [P('33_', dict(w(3, 15), brim_width='5'))])]),
  'PETG_0_먼저_클램프오른쪽': ('PETG', [('클램프 오른쪽', clampset('오른쪽'))]),
  'PETG_1_나머지': ('PETG', [('클램프 왼쪽 + 부싱 2', clampset('왼쪽')+[BUSH, BUSH]), ('코 플러그 + 모터 어댑터 (12-24)', [P('19_', dict(w(5, 40), **SH)), P('32_', dict(w(5, 100), brim_width='5'))])]),
- 'PLA_5_붐허브_관고리': ('PLA', [('허브 오른쪽 + 관 고리 2', [HUB('오른쪽')]+RINGS[:2]), ('허브 왼쪽 + 관 고리 2', [HUB('왼쪽')]+RINGS[2:]),      # 12-20: 허브를 하나씩 따로 뽑게
+ 'PLA_5_붐허브': ('PLA', [('허브 오른쪽', [HUB('오른쪽')]+RINGS[:2]), ('허브 왼쪽', [HUB('왼쪽')]+RINGS[2:]),      # 12-20: 허브를 하나씩 따로 뽑게
                              ('커넥터 꽂이 4 (JX-9)', [P('28_뿌리커넥터_꽂이_몸통', w(4, 100)), P('28_뿌리커넥터_꽂이_몸통', w(4, 100)), P('28_뿌리커넥터_꽂이_날개', w(4, 100)), P('28_뿌리커넥터_꽂이_날개', w(4, 100))]), ('피토 꽂이 2 + 칸 덮개 (날개 4 와 함께 바뀔 수 있음 → 나중에)', [P('26_피토_꽂이_위', w(4, 100)), P('26_피토_꽂이_아래', w(4, 100)), P('27_', w(4, 100))])]),      # 12-19 앞·뒤 붐을 잇는 허브 (이음 블록 20, 붐 배선 24·25 대신)
 }
 def overhang(t):
@@ -134,6 +136,7 @@ def modmesh(src, part, t):
         ref = ref ^ bx(0, 600, ys[i-1], ys[i], -50, 200); tip = i-1 in M.TIP_DOWN; ax = (M.UP_L if tip else M.UP_R) if s == '오른쪽' else (M.UP_R if tip else M.UP_L)
         if s == '왼쪽': ref = M.mir(ref); L = [(n, M.mir(m), c) for n, m, c in L]
         r = M.tm(ref)
+    elif s == 'V': m_, ax = M.vtail_local()['V 꼬리 가운데 블록']; r = M.tm(m_)
     else: ax = M.DN_X if s in (1, 3) else M.UP_X; r = None      # 몸통 1·3 = 꼬리 쪽이 바닥, 2 = 코 쪽이 바닥
     A = np.array(ax, float); out = []
     if r is not None: q = r.vertices@A.T; off = -np.array([*(q.min(0)+q.max(0))[:2]/2, q[:, 2].min()])

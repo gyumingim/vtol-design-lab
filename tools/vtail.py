@@ -74,6 +74,8 @@ def rods_local(side=1):     # (이름, 축 점 2개, 지름) 판 자리. 꽂힌 
     L = VT['cut']; r0, p0, h0 = w0r+1, sJ-pin_out+1, sJ+VT['knuck'][0][0]+.5      # 자를 길이 (1 mm 단위) 그대로, 구멍 시작에서 1 / 0.5 mm 띄움
     return {'V 판 카본관 Ø10/8': ((xr, 0, r0), (xr, 0, r0+L[0]), D), 'V 판 맞춤 봉 Ø4': ((XL+px, 0, p0), (XL+px, 0, p0+L[1]), pd),
             '러더베이터 힌지 봉 Ø3': ((XH, 0, h0), (XH, 0, h0+L[2]), 3.0)}
+RODWALL = dict(w=(26.9, 39.7), r=9.9, fill=((9.5, 27., 40.), (9.5, 2., 15.)))      # 12-26 블록 관 구멍 (Ø10.4) 옆 얇은 살 1.7 mm 에 3 mm 더함 (w = 판 길이 방향, 바깥 반지름), 구멍 바깥쪽·안쪽 끝 둘레는 꽉 채움 (반지름, w0, w1). 1 mm 칸 전단 포함 최저 2.18 / 2.94 (문턱 1.7, 예전 안쪽 끝 1.59). 계산값
+def rodfill(): return M.add(*[place(lcyl_w(xR(s), 0, a, b, 2*r), s) for s in (1, -1) for r, a, b in RODWALL['fill']])
 def block():
     sJ = VT['sJ']; R0 = 11.0+2.5; R1 = 20.0; zt = VT['ZT']; x0, x1 = VT['xB0'], VT['xB1']
     disc = lambda x, r: M.cyl((x, 0, zt), (x+.01, 0, zt), 2*r)
@@ -82,6 +84,7 @@ def block():
     B = M.add(pod, place(stub, 1), place(stub, -1))
     t0, t1, tt, tl = VT['tongue']; tg = lbox(XL+t0, XL+t1, -tt/2, tt/2, sJ-2, sJ+tl) ^ ext(foil(), sJ-2, sJ+tl)
     B = M.add(B, place(tg, 1), place(tg, -1))
+    B = M.add(B, *[place(lcyl_w(xR(s), 0, *RODWALL['w'], 2*RODWALL['r']), s) for s in (1, -1)])
     cut = [M.cyl((x0-1, 0, zt), (VT['x1T'], 0, zt), 22.4)]
     D, _, Dh, Lin, beyond = VT['rod']; pd, ph, px, _, pin_out = VT['pin']; sx, sw, _ = VT['scr']; cw, ct, cl, co = VT['con']; cu = XL+VT['conX']*VT['c']
     for s in (1, -1):

@@ -12,6 +12,7 @@ from shapely import affinity
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M, storage_items as SI
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DESK = pathlib.Path(os.path.expanduser('~'))/'Desktop'; OUTD = DESK/'출력_STL_보관통'
+V3D = pathlib.Path(os.environ.get('VTOL_3D', ROOT/'v3_3d'))
 RHO = 1.24e-3                      # PLA g/mm3
 L, W, H = 1080.0, 735.0, 251.0     # 바깥
 DEP, RIB, CELL, BORD = 8.0, 1.0, 65.0, 1.6      # 판 두께 (격자 깊이), 리브 폭, 마름모 칸, 테두리
@@ -436,7 +437,7 @@ def viewer(parts, WM, items_w):
         key = IK.get(k, 'props' if '프롭' in k else k); node.setdefault(key, []).append(simp(m, 30000) if key in ('wing1', 'wing2', 'body', 'vp1', 'vp2', 'legF', 'legR') else M.tm(m))
     sc = trimesh.Scene()
     for k, ts in node.items(): sc.add_geometry(trimesh.util.concatenate(ts), node_name=k, geom_name=k)
-    sc.export(ROOT/'v3_3d/storage.glb')
+    sc.export(V3D/'storage.glb')
     steps = [dict(n='빈 통: 뚜껑 열기', mv=['lid'], how='lid_open'),
              dict(n='날개 오른쪽 (붐 접음, 프롭 뗌) 을 아래 받침 2 개 위에. 찍찍이 끈으로 받침 띠와 같이 감음', mv=['wing1']),
              dict(n='날개 위 받침대 2 개를 기둥 핀에 끼움', mv=['wbar']),
@@ -451,8 +452,8 @@ def viewer(parts, WM, items_w):
              dict(n='앞 프롭 + 2 mm 육각렌치', mv=['fprop', 'wrench']),
              dict(n='뚜껑 닫고 앞 걸쇠 3 개 돌려 잠금', mv=['lid'], how='lid_close')]
     js = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), nodes=list(node), hinge=dict(y=-6, z=H-DEP+3), steps=steps, size=[L, W, H])
-    (ROOT/'v3_3d/storage.json').write_text(json.dumps(js, ensure_ascii=False, indent=1), encoding='utf8')
-    return (ROOT/'v3_3d/storage.glb').stat().st_size
+    (V3D/'storage.json').write_text(json.dumps(js, ensure_ascii=False, indent=1), encoding='utf8')
+    return (V3D/'storage.glb').stat().st_size
 
 def readme(res):
     S = res.get('슬라이스', {}); tg = sum(v.get('g', 0) for v in S.values()); th = sum(v.get('시간', 0) for v in S.values()); npl = sum(v.get('판수', 0) for v in S.values()); n = res['나사']

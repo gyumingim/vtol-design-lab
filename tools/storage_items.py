@@ -22,7 +22,7 @@ def ld(g): return M.man(trimesh.load(next(iter(sorted(M.OUT.glob(g))))))
 def build():
     p = v3_params.read(); D = M.design(p); out = {}
     wing = ld('02_날개_오른쪽*'); kit = M.add(*[m for _, m, _ in PI.kit()], *PI.holder())
-    esc = M.add(BM.esc(p, 0, BM.ESC_LONG), BM.esc(p, 1, BM.ESC_LONG)); col = M.add(*D['collars'].values())
+    esc = M.add(BM.esc(p, 0, BM.ESC_LONG), BM.esc(p, 1, BM.ESC_LONG)); col = M.add(*D['collars'].values()) if D['collars'] else M.m3.Manifold()
     st = M.add(*[F.still(p, k)+F.cx(p, *F.tubes(p, k)[0], 25) for k in (0, 1)])
     arms = [F.turn(p, k, M.add(F.cx(p, *F.tubes(p, k)[1], 25), F.half(p, k), F.motor(p, k), F.ring(p, k, 36)), 90) for k in (0, 1)]
     import rootconn as RC; at = trimesh.load(next(M.SRC.glob('03_에일러론_오른쪽*'))); at.merge_vertices(); at.fix_normals(); ail = M.man(at); con = RC.holder_wing()+RC.male()      # 12-24 에일러론·뿌리 커넥터도 (전에는 빠졌음)
@@ -34,7 +34,7 @@ def build():
     import legs2 as L2; plate = next(M.man(t) for n, t in L2.placed() if n == '타공판')
     flat = np.array([[0, 1., 0, 0], [0, 0, 1., 0], [1., 0, 0, 0]])      # 눕힘: 통 x = 비행기 y, y = z, z = x
     for k, n in (('legF', 'front'), ('legR', 'rear')): out[k] = M.add(*L2.frame(n).values(), *[f(n, s) for f in (L2.legtube, L2.rubber, L2.stopbolt) for s in (1, -1)]).transform(flat)      # ⊓ 틀 한 벌 (발캡까지)
-    cr = M.add(*M.clamp()); rc = RC.holder_body()+RC.female(); B = {'01': M.add(*FP, *COL), '06': plate, '10': M.rear_lid(p, M.SRC), '11': VTL.block(), '19': plug, '22': cr+M.mir(cr), '28몸통': rc+M.mir(rc), '29': M.battery_lid(p),
+    import clamp_seat as CS; cr = M.add(CS.receiver(M.CLW), *CS.hardware().values()) if M.CLW else M.add(*M.clamp()); rc = RC.holder_body()+RC.female(); B = {'01': M.add(*FP, *COL), '06': plate, '10': M.rear_lid(p, M.SRC), '11': VTL.block(), '19': plug, '22': cr+M.mir(cr), '28몸통': rc+M.mir(rc), '29': M.battery_lid(p),
          '30': M.add(*M.strap_legs(p)), '31': M.add(*M.battery_stop(p)), '32': mot, '33': mot, '관': tube}
     out['body'] = M.add(*B.values())
     bad = coverage({'몸통': set(B), '날개': {'02', '03', '20', '24', '26', '27', '28날개'}, '다리': {'07', '08', '36', '38'}, 'V판': {'12', '13'}}); assert not bad, bad

@@ -2,7 +2,7 @@
 출력 STL 은 출력 자세라서, make_v3 의 함수로 비행기 자리 그대로 다시 만든다. 카본관·붐·모터·프롭은 단순 원통 (모양만)."""
 import sys, pathlib, json, numpy as np, trimesh
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import v3_params, make_v3 as M, fold as FO
-ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT/'v3_3d'; OUT.mkdir(exist_ok=True)
+ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = pathlib.Path(__import__('os').environ.get('VTOL_3D', ROOT/'v3_3d')); OUT.mkdir(exist_ok=True)
 V2 = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else M.SRC; V3 = M.OUT   # 몸통 원본: v3_src (코 한 곡선, 12-19) 가 있으면 그것
 p = v3_params.read(); D = M.design(p); FP, COL, plug, seat = M.fuselage(p, V2)
 sc = trimesh.Scene(); info = []
@@ -21,7 +21,10 @@ put('날개 오른쪽', trimesh.load(next(V3.glob('02_날개_오른쪽*'))), 'wi
 put('날개 왼쪽', trimesh.load(next(V3.glob('02_날개_왼쪽*'))), 'wing')
 for s_, g_ in (('오른쪽', '03_에일러론_오른쪽*'), ('왼쪽', '03_에일러론_왼쪽*')): put(f'에일러론 {s_}', trimesh.load(next(V2.glob(g_))), 'wing')      # 12-20: 전에는 에일러론이 빠져 있었음
 put('붐 허브 오른쪽 (PLA 100 %)', D['block'], 'petg'); put('붐 허브 왼쪽 (PLA 100 %)', M.mir(D['block']), 'petg')
-for n, m in zip(('받침', '턱', '레버'), M.clamp()):
+if M.CLW:      # 12-26 볼트 안
+    import clamp_seat as CS
+    for n, m in [('받침 (PETG)', CS.receiver(M.CLW)), *CS.hardware().items()]: put(f'날개 볼트 {n} 오른쪽', m, 'clamp'); put(f'날개 볼트 {n} 왼쪽', M.mir(m), 'clamp')
+for n, m in () if M.CLW else zip(('받침', '턱', '레버'), M.clamp()):
     put(f'날개 클램프 {n} 오른쪽 (PETG)', m, 'clamp'); put(f'날개 클램프 {n} 왼쪽 (PETG)', M.mir(m), 'clamp')
 import rootconn as RC      # 12-20 날개 뿌리 자동 커넥터 (몸통 = 암 + 꽂이, 날개 = 수 + 꽂이), 좌우
 for s_, f_ in (('오른쪽', lambda m: m), ('왼쪽', M.mir)):
@@ -41,7 +44,7 @@ import legs2 as L2
 for k_, d_ in L2.KO.items():
     if k_ not in L2.LEG: continue
     for s_ in (1, -1):
-        e_ = f'{d_} {L2.KO[s_]}'; put('다리 고정 나사 M3×20 ×2 '+e_, L2.screws(k_, s_), 'motor'); put('다리 발캡 38 '+e_, L2.rubber(k_, s_), 'leg'); put('다리 스프링 '+e_, L2.spring(k_, s_), 'sus'); put('다리 멈춤 볼트 M3×80 '+e_, L2.stopbolt(k_, s_), 'motor'); put('다리 O링 '+e_, L2.oring(k_, s_), 'rub')
+        e_ = f'{d_} {L2.KO[s_]}'; put('다리 고정 나사 M3×35 ×2 '+e_, L2.screws(k_, s_), 'motor'); put(('다리 발 36 ' if L2.ROD else '다리 발캡 38 ')+e_, L2.rubber(k_, s_), 'leg'); put('다리 스프링 '+e_, L2.spring(k_, s_), 'sus'); put(('다리 지붕 볼트 M3×16 ' if L2.ROD else '다리 멈춤 볼트 M3×80 ')+e_, L2.stopbolt(k_, s_), 'motor'); L2.ROD and (put('다리 안내봉 '+e_, L2.guide(k_, s_), 'carbon'), put('다리 당김 볼트 M3×80 '+e_, L2.pullbolt(k_, s_, 0.), 'motor')); put('다리 O링 '+e_, L2.oring(k_, s_), 'rub')
 put('짐 자리 (빈 곳, 바닥에서 30 mm 위까지)', L2.free(), 'free')
 X, Z, Y, BZ = p['sparX'], p['sparZ'], p['boomY'], p['boomZ']
 MOT_D, MOT_H, PROP_D = 55.6, 33.9, 18*25.4      # 12-19: MN501-S KV360 (T-Motor 도면 Ø55.6 x 33.9) + P18x6.1 (457 mm). 예전 Ø35 x 29.5 + 13 in (330)
@@ -66,7 +69,7 @@ pb = M.tm(plug).bounds; pz = (pb[0][2]+pb[1][2])/2; nx = pb[0][0]
 import nose_mount as NM; H_ = p['trZ']; mo_ = NM.motor(H_)      # 12-24 실물 크기 (43 mm + 축 20 mm)
 put('모터 어댑터 (PETG)', NM.adapter(H_), 'petg'); put('코 연장 고리 (PLA)', NM.ring(H_, p['plugDX']), 'body')
 for n_, m_ in mo_.items(): put('앞 모터 AT3520 '+n_, m_, 'motor')
-for i_, m_ in enumerate(NM.screws(H_)[1]): put(f'어댑터 나사 M3×12 {i_+1}', m_, 'motor')
+for i_, m_ in enumerate(NM.screws(H_)[1]): put(f'어댑터 나사 M3  {i_+1}', m_, 'motor')
 put('앞 프롭 10인치', tube((NM.XPROP-.5, 0, H_), (NM.XPROP+.5, 0, H_), 254), 'prop')
 import make_boom_mounts as BM
 import pitot as PI

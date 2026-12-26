@@ -31,5 +31,5 @@ print('무게', round(MT))
 print('무게중심', round(CG, 1))
 out = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), src='v3_params + results_2m/cg_2m.json',
            noseX=N, spar=p['sparX'], cg=R(CG), cgTxt=f'{CG:.0f} (날개폭 2000, 실제 슬라이스 무게 + 구입품 추정, 전체 {MT/1000:.2f} kg)', cgBand=[R(AFT-22), R(AFT-5)], cgBandTxt=f'목표 {AFT-22:.0f}~{AFT-5:.0f}', aftLimit=R(AFT), aftTxt=f'뒤 한계 {AFT:.0f}', boxes=B)
-pathlib.Path(__file__).resolve().parent.parent.joinpath('v3_3d', 'inside.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+pathlib.Path(__import__('os').environ.get('VTOL_3D', pathlib.Path(__file__).resolve().parent.parent/'v3_3d')).joinpath('inside.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
 print('ok', len(B))
