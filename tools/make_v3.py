@@ -74,7 +74,12 @@ LEGBOX = ((90.0, 150.0, -5.0, 17.5), (255.0, 311.5, -5.0, 17.5))      # 12-24 �
 def body_walls(x):      # 몸통 벽 줄 수 (make_3mf 의 띠와 같은 자리, WALL3 상자 빼고). 구조 해석 (fea_body, fea_global) 이 같이 씀
     c1, c2, c3 = BCUT[1:4]; return 3 if c1-18 <= x < c1+20 else 2 if c1-24 <= x < 200 or 252 <= x < 281 else 1 if x < c2 else 2 if x < c3 else 3
 def hub_x(): return HUB['xa'], HUB['xb'], HUB['xa']-HUB['eng'], HUB['xb']+HUB['eng']
-def hub_screws(): xa, xb, x0, x1 = hub_x(); return [x0+s for s in HUB['scr']]+[x1-s for s in HUB['scr']]
+def nosepad(x0, y0, y1, ztop, h=3.5, gap=GAP):
+    """허브 윗면에서 날개 앞 코 밑면까지 채우는 받침 (접착 틈 GAP). 단면 = 코 겉선 아래, 앞은 45도"""
+    raw = trimesh.load(next(SRC.glob('02_*+Y*'))); from shapely.geometry import Polygon, box as sb; from shapely.affinity import translate
+    g = max((Polygon(l[:, [0, 2]]).buffer(0) for l in raw.section(plane_origin=[0, (y0+y1)/2, 0], plane_normal=[0, 1, 0]).discrete), key=lambda k: k.area); xn = g.intersection(sb(0, ztop, 600, ztop+.4)).bounds[0]
+    a = Polygon([(xn-9, ztop-1), (xn+4, ztop-1), (xn+4, ztop+h), (xn-4, ztop+h), (xn-9, ztop)]).difference(g.buffer(gap)); a = max(getattr(a, 'geoms', [a]), key=lambda k: k.area)
+    c = [(float(u), float(v)) for u, v in a.simplify(.02).exterior.coords[:-1]]; c = c[::1 if a.exterior.is_ccw else -1]; return m3.CrossSection([c]).extrude(y1-y0).rotate([90, 0, 0]).translate([0, y1, 0])
 D_CLR, D_INS = 3.4, 4.0     # M3 통과 / 인서트 구멍 (페이지 MOUNT.hole)
 CUTS = [193.5, None, 560.0, 780.0]   # 조각 경계. None = 블록 주머니 바깥 면. 12-20 날개폭 2000: 461.25·587.25 -> 560·780 (조각 5개 그대로, 가장 긴 것 220. 560 = 서보 주머니 573 안쪽·피토 칸 592 안쪽)
 ROD = (365*0.75, 3.2, 15.0)            # 조각끼리 맞추는 Ø3 핀: x (예전 365 x 0.75), 구멍 지름, 깊이
@@ -98,7 +103,7 @@ W_PWR = (213.0, 75.45, 12.0)     # 12 AWG 2가닥 (바깥 Ø4.5 가정, 합 9). 
 W_SIG = (235.5, 74.35, 9.0)      # 신호선 7가닥 (Ø1.7 이하 가정), 3핀 서보 커넥터 (7.6 x 2.5) 도 지나감
 W_OUT_D = (-35.5, -13.5)         # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y = boomY + 이 값 (12-19: 손값 (287, 309) 을 붐 따라가게. boomY 352.5 -> 317, 339)
 W_PWR_END = -22.5                # 전원 길 끝 y = boomY + 이 값 (예전 손값 300)
-HUB_END = (0.5, 2.0)              # 허브 안쪽 끝: 줄인 길이, 윗면 모서리 깎기 (45도)
+HUB_SLANT = 8.0                  # 허브·주머니 뒤 안쪽 모서리의 45도 빗면 (한 변)
 HUB_R = 4.0                      # 허브 주머니 안쪽 앞뒤 세로 모서리 둥글림 (허브는 틈만큼 작게)
 NOSE = 1.5                       # 전선 창 앞 끝 반타원의 길이 / 창 폭
 SIG_END = (-1.88, 9.12)          # 신호 길 끝 (옆으로 트인 상자 y0~y1, 관 끝 = y1) = 서보 주머니 (04) 안쪽 끝 + 이 값 (예전 손값 413, 424)
@@ -208,13 +213,12 @@ def design(p, src=None):
     prism_x = lambda pts, a, b: m3.Manifold.hull_points([(x, Y+y, BZ+z) for y, z in pts for x in (a, b)])
     ring = [(R*math.cos(t), R*math.sin(t)) for t in np.linspace(-math.pi/2, math.pi/2, 49)]; e, c = H['ear'], 8.0
     barrel = prism_x(ring+[(-H['yin'], -R+c), (-H['yin'], H['top']), (-H['yin']+c, -R)], x0, x1)
-    ears = add(*[prism_x([(0, R), (0, -R), (R*.72, R*.69), (R*.72, -R*.69), (e[0], e[1]), (e[0], -e[1])], max(x0, s-H['boss']-1), min(x1, s+H['boss']+1)) for s in hub_screws()],
-                *[m3.Manifold.hull_points([(x, Y+y, BZ+v*z) for y, z, g in ((R-1, 10.9, 6), (R+5, 10.5, 0)) for v in (-1, 1) for x in (max(x0, s-H['boss']-1-g), min(x1, s+H['boss']+1+g))]) for s in hub_screws()],
-                *[m3.Manifold.hull_points([(x, Y+y, BZ+v*z) for y, z, g in ((R-3, 10.9, 15), (R+2, 10.7, 3)) for v in (-1, 1) for x in (max(x0, s-H['boss']-1-g), min(x1, s+H['boss']+1+g))]) for s in hub_screws()])      # 귀 뿌리: 앞뒤 안쪽 모서리를 45도쯤 살로 메움. 둘째 (12-26) = 45도 살의 끝을 1:2.4 로 완만하게 (1 mm 칸 전단 포함 1.40, 문턱 1.7)
+    # 12-26 관을 막힌 구멍에 에폭시로 붙임 (조임 귀·틈·나사·관 고리 24 없앰): 나사를 300 N 만 조여도 귀 밑이 1 mm 칸 0.88 이고, 빠지는 힘은 조임 마찰뿐이었음. 보관은 허브 밖 접는 관절이 맡음
+    yo = H['roof']+H['t']; ears = add(prism_x([(0, R), (0, -R), (R*.72, -R*.72), (yo, yo-R*1.44), (yo, R*1.44-yo), (R*.72, R*.72)], x0, x1), prism_x([(H['rail'][1]-2, -R), (H['rail'][1], -R-H['rail'][0]), (H['roof'], H['roof']-R*1.44), (H['rail'][1]-2, -R+5)], x0, x1))      # 관 지붕 (y +14.5) 밖 살 4.2 + 바닥 덧살과 잇는 빗면
     cm = prism_x([(-H['yin'], 0), (-H['yin'], -R+4), (-H['yin']+4, -R), (H['yin']-4, -R), (H['yin'], -R+4), (H['yin'], 0)], xa-8, xb+8)      # 선 방 둘레는 모서리를 채움 (얇은 끝이 안 생기게)
     rt, rh = H['rail']; barrel = add(barrel, *[prism_x([(-rh-rt, -R+rt), (-rh+rt, -R-rt), (rh, -R-rt), (rh, -R+rt)], a, b) for a, b in ((x0, xa), (xb, x1))])
     rk = H['lip'][1]; barrel = add(barrel, *[prism_x([(-rh-rt, -R+rt), (-rh+rk-rt, -R-rk), (rh, -R-rk), (rh, -R+rt)], a, b) for a, b in ((x0, x0+H['lip'][0]), (x1-H['lip'][0], x1))],      # 12-26 입구: 쐐기 홈 밑에 바닥을 둠 (예전은 밑으로 뚫려 홈 끝에서 바닥이 y 로 벌어짐: 1 mm 칸 1.50)
-                 *[prism_x([(rh-2, -R), (rh, -R-rt), (14.5, -8.5), (rh-2, -R+5)], max(x0, s-H['boss']-7), min(x1, s+H['boss']+7)) for s in hub_screws()])      # 12-26 덧살 옆 턱 (y 361) 과 귀 밑면 사이 오목 모서리를 비스듬히 메움 (1 mm 칸 1.51)
+                 )
     barrel = (barrel+ears+cm) - box(x0-1, x1+1, Y-60, Y+60, ztop, ztop+60)
     body = add(barrel, box(x0, x1, yin, Y+hw, BZ+2, ztop), prism_y(head(0, BZ+2), yin, Y+hw))
     for xe in H['esc']:
@@ -225,28 +229,22 @@ def design(p, src=None):
     plan = Polygon([(xa, -cw), (xb, -cw), (xb, y0_), (xb-(y1_-y0_), y1_), (xa+(y1_-y0_), y1_), (xa, y0_)]).buffer(-H['fil'], quad_segs=12).buffer(H['fil'], quad_segs=12)      # 구멍 천장도 양 끝에서 45도 -> 평평한 다리 12.5 mm (예전 32)
     q0 = math.pi/4; yt = H['roof']-1.5; cut += [prism_x([(cw*math.cos(q), cw*math.sin(q)) for q in np.linspace(q0, 2*math.pi-q0, 97)]+[(yt, cw*math.sqrt(2)-yt), (yt, -cw*math.sqrt(2)+yt)], xa-1, xb+1),
             m3.CrossSection([[(float(a), float(b)) for a, b in plan.exterior.coords[:-1]][::1 if plan.exterior.is_ccw else -1]]).extrude(40).translate([0, Y, BZ-40])]
-    for a, b_, e_ in ((x0-1, xa-H['stop'], 1), (xb+H['stop'], x1+1, 0)): cut += [box(a, b_, Y, Y+60, BZ-SLIT/2, BZ+SLIT/2), cyl(((a, b_)[e_]-(H['rel'] if e_ else -H['rel']), Y+6, BZ), ((a, b_)[e_]-(H['rel'] if e_ else -H['rel']), Y+60, BZ), 2*H['rel'])]
-    for xs in hub_screws():
-        ys_ = Y+H['sy']; cut += [cyl((xs, ys_, BZ-40), (xs, ys_, BZ), D_CLR), cyl((xs, ys_, BZ-1), (xs, ys_, BZ+H['ins']+.1), D_CLR), cyl((xs, ys_, BZ+H['ins']), (xs, ys_, BZ+40), D_INS), cyl((xs, ys_, BZ-40), (xs, ys_, BZ-H['seat']), 7.0)]
     for xe in H['esc']:
         for s in (-1, 1): xt = xe+s*H['tie'][0]; cut.append(box(xt-2.7, xt+2.7, Y-60, Y+60, BZ-H['pad']+H['slot'][0], BZ-H['pad']+H['slot'][1]))
-    kd, k0, k1 = H['key']; wedge = lambda x, s, g, zb=3.: m3.Manifold.hull_points([(x+s*q, Y+v*(w_-g), z) for q, w_ in ((-1-g, k0+(k0-k1)/kd), (kd-g, k1)) for v in (-1, 1) for z in (BZ-R-zb, BZ-rb+.5)])
-    cut += [wedge(x0, 1, 0, .4), wedge(x1, -1, 0, .4)]+[cyl((x_, Y, BZ-R-.4), (x_, Y, BZ-rb+.5), 2*k1) for x_ in (x0+kd, x1-kd)]      # 12-26 홈 안쪽 끝은 반원 (네모 모서리에서 층이 벌어짐: 1 mm 칸 1.47). 쐐기가 닿는 옆면은 그대로
     d['block'] = body-add(*cut)
-    # 관 고리 (관에 접착, 카본에 구멍 없음): 허브 입구에서 0.4 떨어져 쐐기가 먼저 물림. 위는 날개 밑을 지나가게 트임
-    def collar(xm, s, name):
-        a, b_ = sorted((xm-s*.4, xm-s*12.4)); o = add(cyl((a, Y, BZ), (b_, Y, BZ), 2*R+1), box(a, b_, Y-11, Y+11, BZ-R-.5, BZ-8)); o += wedge(xm, s, .1) ^ box(min(xm-s*1, xm+s*20), max(xm-s*1, xm+s*20), Y-9, Y+9, BZ-R-.2, BZ-rb-.35)
-        o -= add(cyl((a-9, Y, BZ), (b_+9, Y, BZ), p['boomD']+.2), box(a-1, b_+1, Y-40, Y+40, BZ+7, BZ+40)); t_ = text(name, 6.5)
-        return o-t_.rotate([180, 0, 90]).translate([(a+b_)/2, Y, BZ-R-.5+.5])
-    d['collars'] = {n: collar(xm, s, n) for n, xm, s in (('FR', x0, 1), ('RR', x1, -1))}; d['collars_L'] = {n: collar(xm, s, n).translate([0, -2*Y, 0]) for n, xm, s in (('FL', x0, 1), ('RL', x1, -1))}
     d['pocket'] = add(prism_y(head(GAP, 30), yin-GAP, Y+hw+GAP), box(x0-GAP, x1+GAP, yin-GAP, Y+hw+GAP, 30, ztop+GAP))        # 밑으로 뚫림 -> 허브를 밑에서 올려 넣음
     def nook(g, r): return add(*[box(*sorted((x-e*1., x+e*r)), yin-g-1, yin-g+r, 0, 120)-cyl((x+e*r, yin-g+r, -1), (x+e*r, yin-g+r, 121), 2*r) for x, e in ((x0-g, 1), (x1+g, -1))])
+    def slant(g, z): u = HUB_SLANT+g*(2-math.sqrt(2)); return m3.Manifold.hull_points([(x, y, h) for x, y in ((x1+g+1, yin-g-1), (x1+g-u-1, yin-g-1), (x1+g+1, yin-g+u+1)) for h in (z, 120)])      # 뒤 안쪽 모서리를 45도로 (접착 틈은 모든 면에서 g)
     d['pocket'] -= nook(GAP, HUB_R); d['block'] -= nook(0, HUB_R-GAP)      # 12-26 안쪽 앞뒤 세로 모서리 (x 131·315, y 335.6) 를 둥글림: 네모 주머니 모서리에서 날개 층이 벌어짐 (1 mm 칸 1.60, 문턱 1.7). 허브도 같은 중심으로 깎아 틈은 그대로
-    d['block'] -= box(x0-1, x1+1, yin-1, yin+HUB_END[0], 0, 120)+add(*[m3.Manifold.hull_points([(x, yin+HUB_END[0]+a, ztop+b) for x in (u, v) for a, b in ((-1, -HUB_END[1]-1), (-1, 1), (HUB_END[1]+1, 1))]) for u, v in ((X-hl-4, x0-1), (X+hl+4, x1+1))])      # 12-26 안쪽 끝: 날개와 틈을 0.3 → 0.8 로 (여기는 접착 안 함) + 윗면 접착 끝을 45도로 얇아지게. 접착 끝의 날카로운 전단 (0.5 mm 칸 1.55) 을 풂
-    d['hub'] = dict(xa=xa, xb=xb, x0=x0, x1=x1, screws=hub_screws(), sy=Y+H['sy'], seat=BZ-H['seat'], boom=((p['boomX0'], xa), (xb, p['boomX1'])))
+    d['pocket'] -= slant(GAP, -1); d['block'] -= slant(0, BZ+12.5)      # 12-26 날개 밑 껍질의 힘이 주머니 뒤 모서리에서 한 점으로 돌지 않게 비스듬한 접착면으로 넘김. 허브는 날개에 닿는 높이만 깎음
+    np_ = m3.Manifold.hull_points([(x, y, z) for x in (x0-30, x0+60) for y, z in ((yin-1, ztop-.02), (yin-1, ztop+9), (yin+8, ztop+9), (yin+8, ztop+4.5))])      # 코 받침의 안쪽 끝은 8 mm 에 걸쳐 낮아짐: 직각으로 끝나면 접착 모서리 한 곳에 벗김이 몰림 (반지름 1 mm 평균 1.07, 문턱 2.0)
+    d['block'] += nosepad(x0, yin, Y+hw, ztop)-np_      # 12-26 날개 앞 코 밑을 허브 살로 받침: 접착이 코 모서리 (x 150) 에서 갑자기 시작해 1 mm 칸 1.08
+    d['block'] -= add(*[box(a_, b_, Y-8.85, Y+2.4, BZ-20, BZ-6.8) for a_, b_ in ((xa-.01, xa+1.2), (xb-1.2, xb+.01))])      # 12-26 관 구멍 끝과 전선 길의 둥근 모서리가 스쳐 남던 0~0.3 mm 날 (thin_check)
+    d['collars'] = d['collars_L'] = {}      # 12-26 없앰 (관을 허브에 붙임)
+    d['hub'] = dict(xa=xa, xb=xb, x0=x0, x1=x1, screws=[], sy=Y+H['sy'], seat=BZ-H['seat'], boom=((p['boomX0'], xa), (xb, p['boomX1'])))
     d['groove'] = cyl((0, Y, BZ), (500, Y, BZ), p['boomD']+2*GROOVE)
     def nose(x, z, w): t = np.linspace(0, math.pi, 33); return m3.Manifold.hull_points([(x+w/2*math.cos(q), W_OUT[0]+.01-b*w*math.sin(q), h) for q in t for h, b in ((55, NOSE), (63, NOSE), (z, .5))])      # 12-26 창 앞 끝: 밑면에서는 길고 (NOSE x 폭) 관 중심 높이에서는 반원인 비스듬한 끝. 네모 끝은 1 mm 칸 전단 포함 0.69 (문턱 1.7)
-    def out(x, z, w): return add(nose(x, z, w), m3.Manifold.hull_points([(a, y, h) for a in (x-w/2, x+w/2) for y, h in ((W_OUT[0], 55), (W_OUT[1], 55), (W_OUT[1], 64), (W_OUT[1]-(z-64), z), (W_OUT[0], z))]))   # 위쪽은 45도. 천장 = 관 중심, 폭 -0.4 = 관 옆면과 겹치는 면이 없게 (STL 이 안 닫힘) (12-26: z+1 이면 관 옆구리에 턱이 생김)
+    def out(x, z, w): return add(box(x-w/2, x+w/2, W_OUT[1]-(ztop+GAP-64), yin-GAP+.01, 55, ztop+GAP), nose(x, z, w), m3.Manifold.hull_points([(a, y, h) for a in (x-w/2, x+w/2) for y, h in ((W_OUT[0], 55), (W_OUT[1], 55), (W_OUT[1], 64), (W_OUT[1]-(z-64), z), (W_OUT[0], z))]))   # 위쪽은 45도. 천장 = 관 중심, 폭 -0.4 = 관 옆면과 겹치는 면이 없게 (STL 이 안 닫힘) (12-26: z+1 이면 관 옆구리에 턱이 생김)
     (px, pz, pd), (sx, sz, sd) = W_PWR, W_SIG
     d['wires'] = add(cyl((px, 60, pz), (px, Y+W_PWR_END, pz), pd), cyl((sx, 70, sz), (sx, s1, sz), sd), *[out(a, b, c-.4) for a, b, c in (W_PWR, W_SIG)], box(sx, 242, s0, s1, 69.9, 77.3))      # 12-20: 신호 길은 y 70 부터 (그 앞은 커넥터 뒤 빈 곳). y 60 부터면 커넥터 꽂이 나사 (x 240, y 57~67) 가 길로 뚫림
     d['wireY'] = dict(out=W_OUT, pwr=Y+W_PWR_END, sig=(s0, s1))
@@ -375,7 +373,7 @@ def hatch_body(p, outer=None):
     xr, tr_ = H['ftr']; frame = (low(H['ft']+tr_+3)-loft(p, lambda x: W+max(0.01, min(H['ft']+min(tr_, max(0, x-xr)), x-f0, f1-x)), a-1, b+1)) ^ _pr(band, 30)
     r0, r1, rt = H['rib']; frame = add(frame, (low(H['ft']+3)-loft(p, lambda x: W+H['ft']+max(.01, min(rt, x-r0, r1-x)), r0-2, r1+2)) ^ _pr(band.intersection(Polygon([(r0, -44.4), (r1, -44.4), (r1, 44.4), (r0, 44.4)])), 30))      # 클램프 둘레 두꺼운 테두리, 앞뒤 45도
     bos = low(dep) ^ add(*[both(scr_axis(outer, cyl((0, 0, -20), (0, 0, 20), d), x, y)) for x, y in H['scr']])
-    gain = add(frame, bos, j23_block(p))-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
+    gain = add(frame, bos, j23_block(p))-cyl((CP['x'], -80, CP['z']), (CP['x'], 80, CP['z']), CP['d']+1.2)-cyl((p['sparX'], -300, p['sparZ']), (p['sparX'], 300, p['sparZ']), 21.0)-both(box(198.6, 243.4, 30, 60, 66.9, 79.2)+box(198.6, 242.2, 30, 60, 79.1, 84.1))      # 클램프 핀·스파 길, 날개 뿌리 커넥터 꽂이 자리와 안에서 밀어 넣는 길은 비움
     return add(cut, *[both(scr_axis(outer, cyl((0, 0, -14), (0, 0, 10), H['ins']), x, y)) for x, y in H['scr']]), gain
 def rear_lid(p, src=None, outer=None):
     """뒤 뚜껑 (비행기 자리). 겉 = 몸통 겉모양 그대로 (틈 0.3), 접시머리 M3x8 로 몸통 테두리 인서트에. 옆 턱이 닫힌 클램프 레버를 막음."""

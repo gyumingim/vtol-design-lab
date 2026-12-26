@@ -50,7 +50,8 @@ def wingmods(i):     # 'rods' = 조각 맞춤 봉 구멍 둘레 (자르는 y), '
                        ('뿌리 스파 껍질', cy(SX, SZ, 20.4, W1, 30, 124), SHELL), ('핀 껍질', cy(PX, PZ, 10.3, W1, 30, 125), SHELL),
                        ('커넥터 나사 껍질', ('screws',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5), SHELL)]
     if i == 2: return [('이음 띠 2-3', *full(c-10, c+5.7, 20)), ('블록 주머니 채움', bx(HX0-6, HX1+6, a-7.7, c+5.7), fill(25)), ('스파 껍질', cy(SX, SZ, 20.4, W1, a-15.7, a+.3), SHELL),
-                       ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL)]
+                       ('블록 주머니 껍질', ('pocket',), SHELL), ('맞춤 봉 껍질', ('rods', 193.5, c), SHELL),
+                       *[('전선 창 앞 끝 밑면 채움', bx(x-w_/2-5, x+w_/2+5, params()['boomY']+M.W_OUT_D[0]-M.NOSE*w_-5, params()['boomY']+M.W_OUT_D[0]+6, 60, 73.), fill(100)) for x, _, w_ in (M.W_PWR, M.W_SIG)]]
     if i == 3: return [('이음 띠 2-3', *full(c-5.3, c+10, 20)), ('주머니 옆 채움', bx(HX0-6, HX1+6, c-4.3, c+4.7), fill(25)), ('관 바뀌는 곳 채움', bx(SX-15, SX+15, E-11, E+17), fill(15)),
                        ('주머니 옆 스파 껍질', cy(SX, SZ, 20.4, W1, c-4.3, c+5.7), SHELL), ('안쪽 관 끝 껍질', cy(SX, SZ, 20.4, W1, E-15, E+6), SHELL),
                        ('바깥 관 끝 고리 껍질', cy(SX, SZ, M.RING_O[0], W1, E+3.5, E+3.75+M.RING_O[1]+1), SHELL), ('바깥 관 시작 껍질', cy(SX, SZ, 14.4, W1, E+1, E+25), SHELL), ('맞춤 봉 껍질', ('rods', c, M.CUTS[2]), SHELL)]
