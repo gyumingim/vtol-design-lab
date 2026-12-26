@@ -20,7 +20,7 @@ def fe(S, sgn, RD=35., glued=False, h=.125, nu=.36, E=2700., c0=(BY, BZ), r0_=14
     y, z = xs[I]-c0[0], zs[J]-c0[1]; rr = np.hypot(y, z); em = np.where(rr < 14., 8000./E, 1.) if glued else np.ones(len(q))
     A = sp.coo_matrix(((ke.ravel()[None]*em[:, None]).ravel(), (np.repeat(d, 8, 1).ravel(), np.tile(d, (1, 8)).ravel())), (2*N, 2*N)).tocsc(); c = np.where((rr < rin+1.3*h) & (z*sgn > 0), z*sgn/rr, 0.); w = (c*abs(z)/rr).sum(); fy, fz = c*y/rr/w, c*z/rr/w      # 합 = sgn (N/mm 1)
     zc = z.mean(); a = np.maximum(1-((z-zc)/(np.ptp(z)/2))**2, 0); fz = fz-a/a.sum()*fz.sum(); m0 = (y*fz-z*fy).sum(); r2 = (y-y.mean())**2+(z-zc)**2; fy += m0*(z-zc)/r2.sum(); fz -= m0*(y-y.mean())/r2.sum()
-    f = np.zeros(2*N); [np.add.at(f, 2*q[:, k], fy/4) or np.add.at(f, 2*q[:, k]+1, fz/4) for k in range(4)]; L_ = np.argmin(us); M_ = np.argmax(us); fx = np.array([2*L_, 2*L_+1, 2*M_+1]); fr = np.setdiff1d(np.arange(2*N), fx); u = np.zeros(2*N); u[fr] = sl.spsolve(A[fr][:, fr], f[fr]); s = (D@B(0, 0)@u[d].T).T*em[:, None]; mm, dd = (s[:, 0]+s[:, 1])/2, np.hypot((s[:, 0]-s[:, 1])/2, s[:, 2]); v = np.maximum(abs(mm+dd), abs(mm-dd)); k = (rr > r0_+1.5*h) & (rr < rmax); i = np.argmax(v*k); return float(v[i]), [round(float(y[i]+c0[0]), 1), round(float(z[i]+c0[1]), 1)], round(float(np.percentile(v[k], 99.5)), 2)
+    f = np.zeros(2*N); [np.add.at(f, 2*q[:, k], fy/4) or np.add.at(f, 2*q[:, k]+1, fz/4) for k in range(4)]; L_ = np.argmin(us); M_ = np.argmax(us); fx = np.array([2*L_, 2*L_+1, 2*M_+1]); fr = np.setdiff1d(np.arange(2*N), fx); u = np.zeros(2*N); u[fr] = sl.spsolve(A[fr][:, fr], f[fr]); s = (D@B(0, 0)@u[d].T).T*em[:, None]; mm, dd = (s[:, 0]+s[:, 1])/2, np.hypot((s[:, 0]-s[:, 1])/2, s[:, 2]); v = np.maximum(abs(mm+dd), abs(mm-dd)); k = (rr > r0_+1.5*h) & (rr < rmax); i = np.argmax(v*k); fe.comp = float(f@u); return float(v[i]), [round(float(y[i]+c0[0]), 1), round(float(z[i]+c0[1]), 1)], round(float(np.percentile(v[k], 99.5)), 2)
 if __name__ == '__main__' and sys.argv[-1] != 'c6':
     A, B_ = load('C3I_R'), load('C3O_R'); o = []; opt = [(None, None)] if len(sys.argv) < 2 else [(None, 35.), (31., 35.), (31., 37.), (30.6, 38.)]; from shapely.geometry import box as sb
     for nm, (a, b) in (('앞', r0), ('뒤', r1)):
@@ -36,9 +36,9 @@ if __name__ == '__main__' and sys.argv[-1] != 'c6':
 
 def c6():      # V 판 봉 소켓: 봉 축에 수직인 단면. (봉 방향, 앞뒤, 판 두께 쪽) 으로 돌려서 봄. 손 50 N 을 판 면에 수직으로, 팔 140
     m = load('C6_R'); q = (m.vertices-C6[:, 3])@C6[:, :3]; m = trimesh.Trimesh(q[:, [2, 0, 1]], m.faces, process=False); o = []; M0, Ls = 50*140., 42.
-    for w_ in (39., 41., 43., 45., 47.):
+    for w_ in (30., 33., 36., 39., 41., 43., 45., 47.):
         S = cut(m, w_); S = S if S.geom_type == 'Polygon' else max(S.geoms, key=lambda q: q.area); t = abs(w_-27)/(Ls/2); p = 6*M0/Ls**2*min(t, 1)+50/Ls
-        for D_, lim, nm in [(32., 20., '꽉 채움 32')]:
+        for D_, lim, nm in [(d_, 20., f'꽉 채움 {d_:g}') for d_ in ((18., 20., 22., 24., 26.) if 'try' in sys.argv else (C['pod']['mouth_D'],))]:
             q = max((fe(S, s, D_, h=.125, c0=(910., 0.), r0_=5.2, sh=.45, rmax=12.) for s in (1, -1)), key=lambda q: q[0]); o.append(dict(w=w_, how=nm, N_mm=round(p, 1), peak=round(q[0]*p, 1), p995=round(q[2]*p, 1), at=q[1], lim=lim, sf=round(lim/(q[0]*p), 2))); print(*o[-1].values(), round(S.intersection(shapely.Point(910, 0).buffer(D_/2)).area), flush=True)
-    (HERE/'out/c6_socket.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=o), ensure_ascii=False, indent=1), encoding='utf8')
+    'try' in sys.argv or (HERE/'out/c6_socket.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=o), ensure_ascii=False, indent=1), encoding='utf8')
 if __name__ == '__main__' and sys.argv[-1] == 'c6': c6()

@@ -1,5 +1,5 @@
 """저장된 STL 과 비행기 자리 그물을 다시 읽어 검사 -> check.json. python check.py [stl shape over face fold driver iface] (나눠 돌려도 결과는 합쳐짐)"""
-import sys; from jcom import *; from make_hub import tubes_real, ellip, H, BY, BZ; f = HERE/'check.json'; OUT = json.load(open(f, encoding='utf8')) if f.exists() else {}; ld = lambda n: pickle.load(open(HERE/f'out/{n}.pkl', 'rb')); R = []
+import sys; from jcom import *; from make_hub import tubes_real, ellip, H, BY, BZ; from make_pod import bump; f = HERE/'check.json'; OUT = json.load(open(f, encoding='utf8')) if f.exists() else {}; ld = lambda n: pickle.load(open(HERE/f'out/{n}.pkl', 'rb')); R = []
 PARTS = ['C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R', 'C4', 'C5', 'C6_R', 'C6_L']; A = lambda n: man(ld(n)['air']); ov = lambda a, b: float((a^b).volume())
 def rec(n, v, ok, lim=''): R.append(dict(name=n, value=v, limit=lim, ok=None if ok is None else bool(ok))); print('  ' if ok is None else 'ok' if ok else '!!', n, '|', v, '|', lim, flush=True)
 def stl():
@@ -7,7 +7,7 @@ def stl():
         t = trimesh.load(p); m = man(t); n = len(m.decompose()); fc, nz = t.triangles_center[:, 2], t.face_normals[:, 2]; fl = trimesh.Trimesh(t.vertices, t.faces[(nz < -.985) & (fc > .3)], process=True); big = max([round(float(q.area)) for q in fl.split(only_watertight=False)] or [0]) if len(fl.faces) else 0
         rec(p.stem, dict(size=t.extents.round(1).tolist(), cm3=round(t.volume/1e3, 1), bodies=n, closed=bool(t.is_watertight), winding=bool(t.is_winding_consistent), bed_mm2=round(float(t.area_faces[(fc < .02) & (nz < -.99)].sum())), flat_ceiling_mm2=big), t.is_watertight and t.is_winding_consistent and n == 1 and t.extents.max() <= 240, '닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장')
 def shape():
-    for n, fn, w in (('C3I_R', G.f_hub, 1.), ('C3O_R', G.f_hub, 1.), ('C6_R', lambda p: J.f_pod(p, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')}), 1.)):      # C6 는 geom.f_pod 보다 짧고 가늘게 다시 그린 것 (jgeom.f_pod) 과 비교
+    for n, fn, w in (('C3I_R', G.f_hub, 1.), ('C3O_R', G.f_hub, 1.), ('C6_R', lambda p: J.f_pod(p, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')})-bump(p), 1.)):      # C6 는 geom.f_pod 보다 짧고 가늘게 다시 그린 것 (jgeom.f_pod) 과 비교
         v, t = ld(n)['air']; k = trimesh.Trimesh(v, t, process=False); p, i = trimesh.sample.sample_surface(k, 60000, seed=0)
         try: d = np.asarray(fn(p), float)
         except Exception as e: rec(n+' 겉모양', f'못 잼: {e}', None); continue
@@ -25,7 +25,7 @@ def carbon():
         if t['k'] in ('SPAR', 'OSPAR', 'PIN', 'TAIL', 'VROD') : o[t['k']] = cyl(t['a'], t['b'], t['OD'])
     o['붐+덧관'] = tubes_real(); o['ESC'] = add(*[box((x-34, BY-12.5, H['esc_z']-4.35), (x+34, BY+12.5, H['esc_z']+4.35)) for x in H['esc_x']]); return o
 def inside():      # 새 C6 겉이 배치표 겉모양보다 밖으로 나가지 않나
-    v, t = ld('C6_R')['air']; v = np.asarray(v, float); g = np.radians(IF['vtail']['G']); v = v[np.abs(v[:, 1])*np.cos(g)+(v[:, 2]-IF['vtail']['z'])*np.sin(g) < 46]; d = G.f_pod(v, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')}); rec('C6 겉이 geom.f_pod 밖으로 나간 양 mm', round(float(d.max()), 2), d.max() < .3, '0.3 이하 (짧고 가늘기만 해야 함). V 판과 맞닿는 면 2 mm 는 뺌, 거기는 face 검사')
+    v, t = ld('C6_R')['air']; v = np.asarray(v, float); g = np.radians(IF['vtail']['G']); v = v[np.abs(v[:, 1])*np.cos(g)+(v[:, 2]-IF['vtail']['z'])*np.sin(g) < 46]; d = G.f_pod(v, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')})-bump(v); rec('C6 겉이 geom.f_pod 밖으로 나간 양 mm (봉 입구를 일부러 키운 mouth_up 것은 뺌)', round(float(d.max()), 2), d.max() < .3, '0.3 이하 (짧고 가늘기만 해야 함). V 판과 맞닿는 면 2 mm 는 뺌, 거기는 face 검사')
 def over():
     M = {n: A(n) for n in PARTS}; T = carbon(); T['VROD_L'] = mir(T['VROD']); N = list(M); b = {}
     for i, n in enumerate(N):

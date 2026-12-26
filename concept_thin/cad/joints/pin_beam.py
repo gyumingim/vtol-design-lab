@@ -4,16 +4,16 @@
 import os; os.environ.update(OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1'); import json, pathlib, datetime, numpy as np
 H = pathlib.Path(__file__).resolve().parent; T = 33.0; F = T*1e3/79; E = 53700.; CAL = 1.56
 I = lambda D, d=0.: np.pi/64*(D**4-d**4)
-def solve(Fb, EI, far, gapf, kB=1500., gB=.2, gR=.2, C=None, yb=(34., 54.), dy=2., scaleC=1., nogap=False, coneB=0.):
+def solve(Fb, EI, far, gapf, kB=1500., gB=.2, gR=.2, C=None, yb=(34., 55.), dy=1., scaleC=1., nogap=False, coneB=0.):
     """far = (띠 가운데 y 들), gapf = 띠마다 반지름 틈 (mm). 돌려줌: B8R 압력, 리브 힘, 먼 받침 띠 힘"""
     y = np.arange(26, 238+dy/2, dy); n = len(y); K = np.zeros((2*n, 2*n))      # 보 요소 (w, th)
     for i in range(n-1):
         a = 12*EI(y[i]+dy/2)/dy**3; k = a*np.array([[1, dy/2, -1, dy/2], [dy/2, dy*dy/3, -dy/2, dy*dy/6], [-1, -dy/2, 1, -dy/2], [dy/2, dy*dy/6, -dy/2, dy*dy/3]]); q = [2*i, 2*i+1, 2*i+2, 2*i+3]; K[np.ix_(q, q)] += k
     ib = np.where((y >= yb[0]) & (y <= yb[1]))[0]; ir = int(np.argmin(abs(y-115))); kr = 2e4; W = np.zeros((len(far), 2*n))      # 띠 평균 w
-    for j, c in enumerate(far): q = np.where(abs(y-c) <= 2.01)[0]; W[j, 2*q] = 1/len(q)
+    for j, c in enumerate(far): q = np.where(abs(y-c) <= (far[1]-far[0])/2+.01)[0]; W[j, 2*q] = 1/len(q)
     kb = kB*dy*(yb[1]-yb[0])/(len(ib)*dy); Cf = C*scaleC; ff = np.zeros(2*n)
     # 몸통 쪽: 핀이 아래로 눌림 (-F). 리브는 위 (+) 로 받침, 먼 받침은 핀이 위로 밀어 (-) 로 받음. 접촉 목록을 되풀이해 찾음
-    gc = -coneB*(y[ib]-y[ib][0])/(y[ib][-1]-y[ib][0]); lo, hi = -40., 0.
+    gc = -coneB*(y[ib]-33.6)/21.9; lo, hi = -40., 0.
     def eq(zb):
         cb = np.ones(len(ib), bool); cf = np.ones(len(far), bool)
         for _ in range(25):
@@ -33,9 +33,9 @@ def solve(Fb, EI, far, gapf, kB=1500., gB=.2, gR=.2, C=None, yb=(34., 54.), dy=2
         zb = (lo+hi)/2; u, pb, rf, rr = eq(zb)
         if pb.sum() < Fb: hi = zb
         else: lo = zb
-    return u, y, pb/dy*1., rf, rr, y[ib]
+    solve.zb, solve.dB = zb, u[2*ib]-zb+gc; solve.wf = W@u; return u, y, pb/dy*1., rf, rr, y[ib]      # dB: 누르는 면에서 떨어진 양 (- 면 떨어짐)
 def stress(rf, Z):      # 띠 힘 -> 입체 해를 겹쳐 가장 큰 주응력 (받침 구멍 둘레, cal 곱함)
-    SG, P, Yc = Z['SG'], Z['P'], Z['Yc']; s = np.tensordot(rf, SG, 1); M = np.zeros((len(s), 3, 3)); M[:, 0, 0], M[:, 1, 1], M[:, 2, 2] = s[:, :3].T; M[:, 0, 1] = M[:, 1, 0] = s[:, 3]; M[:, 1, 2] = M[:, 2, 1] = s[:, 4]; M[:, 0, 2] = M[:, 2, 0] = s[:, 5]; v = np.abs(np.linalg.eigvalsh(M)).max(1); rr, yy = P[:, 3], P[:, 1]; k = (rr > 7.75) & (rr < 12) & (yy > 183); return float((v*k).max())*CAL
+    SG, P, Yc = Z['SG'], Z['P'], Z['Yc']; s = np.tensordot(rf, SG, 1); M = np.zeros((len(s), 3, 3)); M[:, 0, 0], M[:, 1, 1], M[:, 2, 2] = s[:, :3].T; M[:, 0, 1] = M[:, 1, 0] = s[:, 3]; M[:, 1, 2] = M[:, 2, 1] = s[:, 4]; M[:, 0, 2] = M[:, 2, 0] = s[:, 5]; v = np.abs(np.linalg.eigvalsh(M)).max(1); rr, yy = P[:, 3], P[:, 1]; k = (rr > 7.75) & (rr < 12) & (yy > Yc[0]-(Yc[1]-Yc[0])/2); return float((v*k).max())*CAL
 def report(nm, u, y, pb, rf, rr, yb, Z, W0): a = stress(rf, Z); yc = float((pb*yb).sum()/pb.sum()); d = dict(name=nm, far=[round(float(q)) for q in rf], far_N=round(float(rf.sum())), rib_N=round(float(rr)), far_MPa=round(a, 1), far_SF=round(20/a, 2), B8R_center=round(yc, 1), B8R_peak_over_mean=round(float(pb.max()/(pb.sum()/len(pb))), 2), B8R_contact_mm=int((pb > .02*pb.max()).sum())); print(d, flush=True); return d
 if __name__ == '__main__':
     Z = {k: v for k, v in np.load(H/'out/pin_unit_u.npz').items()}; Yc, C = Z['Yc'], Z['C']; o = []; tube = lambda y: E*(I(14) if 70 < y < 150 else I(14, 10)); solid = lambda y: E*I(14); G0 = np.full(len(Yc), .15)
