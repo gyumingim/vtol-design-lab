@@ -1,0 +1,39 @@
+runjob: waiting, commit free 16.4 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 14.3 GB
+runjob: waiting, commit free 12.0 GB
+runjob: waiting, commit free 14.3 GB
+runjob: waiting, commit free 13.8 GB
+runjob: waiting, commit free 13.4 GB
+runjob: waiting, commit free 14.3 GB
+affine check [ 3.22898052 -3.13774153] [ 3.22898052 -3.13774153]
+u [0.375, 0.375, 0.411, 0.411] (np.float64(0.052356781927666914), np.float64(5.137421367485863), array([-0.4, -0.3]))
+u [1, 0, 0, 1] (np.float64(68.93205466463002), np.float64(878.5923485434832), array([ 19., -19.]))
+u [0, 1, 1, 0] (np.float64(69.06745584712405), np.float64(880.3172043714327), array([-19. ,  19.1]))
+CAP 0.4 level hover [0.58 0.18 0.21 0.61] (np.float64(27.547545320423154), np.float64(355.39460020182327), array([ 7.2, -7.9]))
+  max twist (np.float64(29.9), np.float64(0.5), np.float64(0.6), np.float64(0.0), -0.4, [0.0, 1.0, 0.4, 0.6], [-8.2, 8.3])
+  max plate N (np.float64(442.9), np.float64(0.4), np.float64(0.2), np.float64(0.6), -0.4, [0.4, 1.0, 0.2, 0.0], [-1.4, 14.2])
+  one motor stuck 0 twist 56.0 plate 740
+  one motor stuck 1 twist 62.5 plate 810
+CAP 0.5 level hover [0.62 0.12 0.16 0.66] (np.float64(34.447520846010846), np.float64(443.29237759784485), array([ 9.1, -9.8]))
+  max twist (np.float64(36.4), np.float64(0.4), np.float64(0.5), np.float64(0.2), -0.5, [0.0, 1.0, 0.3, 0.3], [-7.9, 12.2])
+  max plate N (np.float64(520.2), np.float64(0.2), np.float64(0.4), np.float64(0.5), -0.5, [0.1, 0.99, 0.09, 0.0], [-4.4, 15.1])
+  one motor stuck 0 twist 59.3 plate 775
+  one motor stuck 1 twist 65.8 plate 845
+CAP 0.68 level hover [0.72 0.03 0.07 0.75] (np.float64(46.867476792068736), np.float64(601.5083769106841), array([ 12.6, -13.3]))
+  max twist (np.float64(48.1), np.float64(0.3), np.float64(0.3), np.float64(0.3), -0.68, [0.0, 0.98, 0.38, 0.0], [-10.0, 16.5])
+  max plate N (np.float64(653.0), np.float64(0.3), np.float64(0.3), np.float64(0.3), -0.68, [0.0, 0.98, 0.38, 0.0], [-10.0, 16.5])
+  one motor stuck 0 twist 62.5 plate 810
+  one motor stuck 1 twist 68.8 plate 878
+CAP 0.81 level hover [0.75 0.   0.04 0.79] (np.float64(51.69745965998012), np.float64(663.0368210878993), array([ 13.9, -14.6]))
+  max twist (np.float64(56.3), np.float64(1.0), np.float64(0.1), np.float64(0.0), -0.81, [0.09, 1.0, 0.9, 0.19], [-15.5, 15.6])
+  max plate N (np.float64(740.5), np.float64(0.4), np.float64(0.2), np.float64(0.2), -0.81, [0.0, 1.0, 0.6, 0.0], [-13.3, 17.6])
+  one motor stuck 0 twist 62.9 plate 813
+  one motor stuck 1 twist 69.1 plate 880
+CAP 1.0 level hover [0.75 0.   0.04 0.79] (np.float64(51.69745965998012), np.float64(663.0368210878993), array([ 13.9, -14.6]))
+  max twist (np.float64(69.1), np.float64(0.5), np.float64(0.0), np.float64(0.0), -1.0, [0.0, 1.0, 1.0, 0.0], [-19.0, 19.1])
+  max plate N (np.float64(880.3), np.float64(1.0), np.float64(0.0), np.float64(0.0), -1.0, [0.0, 1.0, 1.0, 0.0], [-19.0, 19.1])
+  one motor stuck 0 twist 69.1 plate 880
+  one motor stuck 1 twist 69.1 plate 880
+any motor 0..1 corners (np.float64(69.06745584712405), (0, 1, 1, 0)) (np.float64(880.3172043714327), (0, 1, 1, 0))
+runjob: exit 0, peak 1.06 of 1.6 GB
