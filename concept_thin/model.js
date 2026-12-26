@@ -43,6 +43,6 @@ const H=P.hoop;R.foot_z=H.foot[0][2];for(const i of[0,1]){const x=H.bar_x[i],z=H
   for(const e of[0,n]){const c=C.getPointAt(e/n),t=C.getTangentAt(e/n),m=new T.Mesh(new T.RingGeometry((e?rl:rb)-.2,re-2.55,36),mW);m.position.copy(c);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),t);R.legs.add(m)}
   const e1=L-H.tube_h;R.legs.add(tube([x,(Y-6)*s,z],[x,(H.bar_end+3)*s,z],re-1.2,mW));R.legs.add(tube(q(b),q(e1),rl,mB),tube(q(e1-9),q(e1),rl+1.6,mE),tube(q(e1),q(e1+4),rl+1.6,mE,H.rod[0]/2+.6),tube(q(e1-30),q(L-10),H.rod[0]/2,mM));
   const f=[[8,18],[10.5,16.6],[12.8,12.5],[13.3,7],[13.4,2],[12.4,-4],[8,-9],[.01,-10]].map(p=>new T.Vector2(p[0],p[1])),m=new T.Mesh(new T.LatheGeometry(new T.SplineCurve(f).getPoints(28).map(p=>new T.Vector2(Math.max(.01,p.x),p.y)),36),mR);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().negate());m.position.copy(V(q(L-10)));R.legs.add(m)}}
-// 꼬리 스키드: 블록 밑에서 비스듬히 내려온 카본 봉 둘
-for(const s of[1,-1])R.legs.add(tube([919.8,12*s,47.8],[984,12*s,.7],3,mB),tube([977,12*s,5.9],[985,12*s,0],4,mR));
+// 꼬리 스키드: 블록 밑에서 비스듬히 내려온 카본관 하나
+R.legs.add(tube([947.4,0,57.7],[984,0,1.5],5,mB),tube([979,0,9.2],[985,0,0],6,mR));
 return R}

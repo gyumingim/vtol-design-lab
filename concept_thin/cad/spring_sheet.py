@@ -1,0 +1,18 @@
+"""다리 스프링 주문서 한 장 (spring_order.html). 값은 hoop.spring 에서 읽음. python cad/spring_sheet.py"""
+import sys, pathlib, datetime, numpy as np
+H = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(H.parent)); import layout as X, hoop
+q = X.P['hoop']; s = hoop.spring(q); k = q['k']; W, x0, sc, cy = 900, 110, 6., 150; R = s['D']/2*sc; w = s['d']*sc; Lf = s['free']*sc; N = s['n_total']; n = s['n']
+def z(t):      # 감은 수 t 에서 선 가운데 자리: 양 끝 한 감은 붙음
+    a = s['d']*.75; b = a+s['d']; c = s['free']-b; return a+(b-a)*min(t, 1)+(c-b)*np.clip((t-1)/n, 0, 1)+(b-a)*max(t-1-n, 0)
+T = np.arange(0, N+1e-9, .5); P = [(x0+z(t)*sc, cy+(R if i % 2 else -R)) for i, t in enumerate(T)]; g = ''
+for a, b, i in zip(P[:-1], P[1:], range(99)):
+    if i % 2: g += f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="#c3cbd6" stroke-width="{w}" stroke-linecap="round"/>'
+for a, b, i in zip(P[:-1], P[1:], range(99)):
+    if not i % 2: g += f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="#5d6b7c" stroke-width="{w}" stroke-linecap="round"/>'
+L = lambda *a: '<path d="'+' '.join(a)+'" fill="none" stroke="#111" stroke-width="1"/>'; t = lambda x, y, v, an='middle', r='': f'<text x="{x}" y="{y}" text-anchor="{an}" {r}>{v}</text>'
+top, bot = cy-R-w/2, cy+R+w/2; x1 = x0+Lf; pz = s['pitch']*sc; m = x0+z(6)*sc
+dim = L(f'M{x0},{top-4}V{top-42}', f'M{x1},{top-4}V{top-42}', f'M{x0},{top-34}H{x1}')+t((x0+x1)/2, top-40, f"자유 길이 {s['free']:.0f} ±1.5")+L(f'M{x0-4},{top}H{x0-46}', f'M{x0-4},{bot}H{x0-46}', f'M{x0-38},{top}V{bot}')+t(x0-44, cy, f"바깥지름 {s['OD']:.0f} +0/-0.3", 'middle', f'transform="rotate(-90 {x0-44} {cy})"')+L(f'M{m-pz/2:.1f},{bot+4}V{bot+34}', f'M{m+pz/2:.1f},{bot+4}V{bot+34}', f'M{m-pz/2:.1f},{bot+26}H{m+pz/2:.1f}')+t(m, bot+50, f"감 사이 {s['pitch']:.1f} (참고)")+L(f'M{x1-60},{bot+4}L{x1-40},{bot+34}H{x1-10}')+t(x1-5, bot+38, f"선 Ø{s['d']:g}", 'start')
+rows = [('재료', '피아노선 SWP-B (KS·JIS 피아노선 B종, ASTM A228 도 됨)'), ('선 지름', f"{s['d']:g} mm"), ('바깥지름', f"{s['OD']:.0f} mm, 공차 +0 / -0.3 (속지름 18 mm 관 속에서 움직임)"), ('자유 길이', f"{s['free']:.0f} ±1.5 mm (<b>프리세팅한 뒤</b>의 길이)"), ('감은 수', f"모두 {N:g}감, 일하는 감 {n:g}감"), ('감는 방향', '오른쪽'), ('양 끝', '한 감씩 붙이고 평평하게 갈아 냄 (직각도 2도 안)'), ('세기', f"{k:g} N/mm ±10 %"), ('끼운 길이', f"{s['fitted']:.0f} mm 에서 {k*(s['free']-s['fitted']):.0f} N"), ('가장 많이 눌렀을 때', f"{s['fitted']-q['stroke']:.0f} mm 에서 {s['N']} N ±10 %"), ('다 붙은 길이', f"{s['solid']:.0f} mm 이하 (28 을 넘으면 못 씀)"), ('<b>프리세팅 (꼭)</b>', f"열처리한 뒤 다 붙을 때까지 3번 눌러 길이를 잡음. 쓰는 응력이 {s['MPa']} MPa 라, 안 하면 쓰다가 짧아짐 (프리세팅 안 한 한계 약 {s['limit_noset_MPa']}, 한 한계 약 {s['limit_MPa']})"), ('녹 막기', '방청유 또는 흑색 산화. 두꺼운 도금은 안 됨'), ('쓰임', '충격을 받는 다리. 수백 번 눌림'), ('<b>수량</b>', '<b>6개</b> (쓰는 것 4 + 예비 2)')]
+(H.parent/'spring_order.html').write_text(f'''<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>압축 스프링 주문서</title><style>body{{font:15px/1.5 "Malgun Gothic",sans-serif;max-width:940px;margin:24px auto;padding:0 16px;color:#111;background:#fff}}h1{{font-size:22px;margin:0 0 8px}}svg{{width:100%;height:auto}}svg text{{font-size:15px;fill:#111}}table{{border-collapse:collapse;width:100%}}td{{border:1px solid #9aa5b3;padding:6px 10px;vertical-align:top}}td:first-child{{width:170px;background:#f1f4f8}}@page{{size:A4;margin:14mm}}</style>
+<h1>압축 스프링 주문서</h1><svg viewBox="0 0 {W} 270" role="img" aria-label="스프링 치수 그림">{g}{dim}</svg><table>{''.join(f'<tr><td>{a}</td><td>{b}</td></tr>' for a, b in rows)}</table>
+<p>확인 부탁: 이 감은 수로 세기와 다 붙은 길이가 나오는지 봐 주십시오. 다르면 바깥지름과 다 붙은 길이를 지키고 감은 수를 바꿔 주십시오.</p><p style="color:#5b6675">단위 mm. 계산값이고 아직 만들어 본 적이 없습니다. {datetime.date.today():%Y-%m-%d}</p></html>''', encoding='utf8', newline='\n'); print(s)

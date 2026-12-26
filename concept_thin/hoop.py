@@ -10,7 +10,7 @@ def spring(q):      # 다리관 (속 Ø18) 안, 꺾쇠 바닥과 봉 위 끝 사
     return dict(d=d, OD=OD, D=round(D, 1), n=round(n, 1), n_total=round(n+2, 1), solid=round(sol, 1), free=round(fit+q['pre']/q['k'], 1), fitted=round(fit, 1), pitch=round((fit+q['pre']/q['k']-1.5*d)/n, 2), pre_N=q['pre'], N=round(F), MPa=round(8*F*D*K/(np.pi*d**3)), solid_MPa=round(8*(F+q['k']*q['spring_gap'])*D*K/(np.pi*d**3)), limit_MPa=round(.6*2211/d**.145), limit_noset_MPa=round(.45*2211/d**.145), g=round((n+2)*np.pi*D*np.pi/4*d*d*7.85e-3, 1))
 def dims(q, i):      # 다리 축을 따라 (s = 꺾인 점에서, h = 땅에서) 자리
     L = leg_len(q, i); sp = spring(q); e = L-q['tube_h']; rt = q['leg0']+sp['fitted']; rb = L-q['foot_h']
-    return dict(L=round(L, 1), leg_tube=[q['leg0'], round(e, 1)], leg_L=round(e-q['leg0'], 1), rod=[round(rt, 1), round(rb, 1)], rod_L=round(rb-rt, 1), overlap=round(e-rt, 1), lap_eff=round(e-rt-5, 1), tube_end_h=q['tube_h'], lip_h=q['tube_h']-2)
+    return dict(L=round(L, 1), leg_tube=[q['leg0'], round(e, 1)], leg_L=round(e-q['leg0'], 1), ring=[round(rt, 1), round(rt+11.5, 1)], rod=[round(rt+1.5, 1), round(rb, 1)], rod_L=round(rb-rt-1.5, 1), stop=[round(e-12-9.6, 1), round(e-12-1.6, 1)], overlap=round(e-rt, 1), lap_eff=round(e-rt-5, 1), tube_end_h=q['tube_h'], lip_h=q['tube_h']-2)
 def leg_items(q):
     I = []; a = lambda n, m, x, z, src, k='est': I.append(dict(n=n, m=round(float(m), 1), x=round(float(x), 1), z=round(float(z), 1), src=src, kind=k, grp='다리')); (B, b), (D, d), (R, r_), (V, v, v0, v1) = q['bar'], q['leg'], q['rod'], q['bar_in']
     for i, s in enumerate('앞뒤'):
@@ -59,8 +59,8 @@ def slide(p, q, pt, v=1., T=1.2):
                 if b: lim[ax+nm+'_next'] = dict(ms=u, n=len(b), of=12, where=sorted({glass.CN[o['hw'][j]] for j in b})); break
                 L = u
             lim[ax+nm] = L
-        if ax == 'vx':      # 뒤로 미끄러질 때 꼬리 스키드가 땅에 닿는 빠르기와 힘: 닿는 자리의 몫 질량, 봉 (Ø6 둘) 과 꼬리관 휨을 이은 스프링
-            I_, M_, c_ = o['I'][1,1], o['M'], o['c']; me = 1/(1/M_+(.985-c_[0])**2/I_); k_ = 1/(1/(2*3*70e3*63.6/56**3)+1/(3*70e3*7740/640**3))*1e3; T_ = {}
+        if ax == 'vx':      # 뒤로 미끄러질 때 꼬리 스키드가 땅에 닿는 빠르기와 힘: 닿는 자리의 몫 질량, 스키드 관 (Ø10/8 하나) 과 꼬리관 휨을 이은 스프링
+            I_, M_, c_ = o['I'][1,1], o['M'], o['c']; me = 1/(1/M_+(.985-c_[0])**2/I_); k_ = 1/(1/(3*70e3*290/46**3)+1/(3*70e3*7740/640**3))*1e3; T_ = {}
             for u in (.5, 1.):
                 vt = [float((o['zt'][j0-2,j]-o['zt'][j0,j])/2/o['dt']) for j, c in enumerate(cs) if abs(c['vx']) == u and hit[j] and o['hw'][j] == 1 for j0 in [int(o['hit'][j]/o['dt'])]]; T_[str(u)] = dict(n=len(vt), of=24, ms=round(max(vt), 2) if vt else 0., N=round(max(vt)*np.sqrt(k_*me)) if vt else 0)
             lim['skid'] = dict(T_, m_eff=round(me, 2), k_N_mm=round(k_/1e3, 1))
