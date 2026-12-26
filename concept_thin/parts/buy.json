@@ -15,14 +15,14 @@
   "BUY_CARBON_HW.md",
   "PARTS.md",
   "spring_order.html",
-  "배치 담당의 임시 카본관 안 (2026-12-27, 확정 전)"
+  "배치 담당의 최종 카본관 (2026-12-27)"
  ],
  "shipping_included": false,
  "totals": {
   "1": {
-   "total_krw": 523790,
-   "carbon_krw": 216033,
-   "rows": 34,
+   "total_krw": 563089,
+   "carbon_krw": 255332,
+   "rows": 35,
    "unpriced": 8
   },
   "2": {
@@ -32,7 +32,7 @@
    "unpriced": 5
   }
  },
- "grand_total_krw": 3124886,
+ "grand_total_krw": 3164185,
  "items": [
   {
    "id": "g1-01",
@@ -54,8 +54,8 @@
    "weight": "",
    "delivery": "3~4주",
    "status": "확인됨",
-   "design_pending": true,
-   "note": "바깥은 천, 가운데는 한 방향 섬유. 한국 배송은 안 적혀 있음 (배송 대행이 필요할 수 있음). 국내 대신: 아트콥터 20/16 36,200원 (속 층은 안 적힘)"
+   "carbon_group": true,
+   "note": "바깥은 천, 가운데는 한 방향 섬유. 한국 배송은 안 적혀 있음 (배송 대행이 필요할 수 있음). 날개에 넣기 전에 1.5배 휨 시험을 통과해야 함. 국내 20/16 은 세기 값이 안 적혀 있어 대신 쓸 수 없음"
   },
   {
    "id": "g1-02",
@@ -77,8 +77,8 @@
    "weight": "",
    "delivery": "3~4주",
    "status": "가격 미확인",
-   "design_pending": true,
-   "note": "이 굵기 값은 옆 굵기에서 어림. 위와 같이 주문"
+   "carbon_group": true,
+   "note": "이 굵기 값은 옆 굵기에서 어림. 211 mm 두 개를 자르고 남는 것은 시험 조각. 스파와 같이 주문"
   },
   {
    "id": "g1-03",
@@ -100,8 +100,8 @@
    "weight": "98 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
-   "note": "겉은 3K 천. 속 층 방향은 안 적힘. 아트콥터 25,600원"
+   "carbon_group": true,
+   "note": "가로관 410 두 개와 앞 다리관 하나를 자름. 보통 관이면 됨. 아트콥터 25,600원"
   },
   {
    "id": "g1-04",
@@ -123,7 +123,7 @@
    "weight": "87 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": "남는 길이로 바깥 스파 하나를 자름"
   },
   {
@@ -146,7 +146,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": "고리 8 mm 4개만 쓰므로 가장 짧은 것"
   },
   {
@@ -169,7 +169,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": "접착 시험 조각과 예비. 짧은 것은 못 찾음"
   },
   {
@@ -192,7 +192,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": "본 붐은 2번 묶음"
   },
   {
@@ -200,7 +200,7 @@
    "group": 1,
    "category": "카본",
    "name": "가로관 속 알루미늄관",
-   "dim": "Ø18 × 벽 1.5 × 1000, 6061-T6",
+   "dim": "Ø18 × 벽 2 × 1000, 6061-T6 또는 6063-T6",
    "need": "1개",
    "seller": "제일알미늄",
    "url": "http://www.korea6061.kr/mobile/sub8.php",
@@ -215,8 +215,8 @@
    "weight": "",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": true,
-   "note": "18 mm 에 벽 1.5 와 2 가 목록에 있음. 합금, 열처리, 값은 전화로 물어야 함. 다음 후보는 벽 2"
+   "carbon_group": true,
+   "note": "410 mm 두 개를 자름. 합금과 열처리, 값을 전화로 물어야 함. 6063-T5 는 약해서 안 됨. 벽 1.5 는 6061-T6 일 때만 됨"
   },
   {
    "id": "g1-09",
@@ -238,7 +238,7 @@
    "weight": "약 82 g",
    "delivery": "2~7일 (특송)",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "세금 뺀 값 (유럽 안에서는 24.80유로). 배송비는 안 적힘. 배송비를 두 번 내지 않게 4개를 한 번에"
   },
   {
@@ -261,7 +261,7 @@
    "weight": "",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "주문서: vtol-design-lab-thin/concept_thin/spring_order.html. 국내 값은 못 찾음. 프리세팅을 꼭 할 것"
   },
   {
@@ -284,7 +284,7 @@
    "weight": "",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "국내 판매 페이지는 못 봄. 일렉파츠에는 길이 10 과 20 만 보임. RS 번호 269-2827 (검색 글에서만 봄)"
   },
   {
@@ -307,7 +307,7 @@
    "weight": "",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "가공 견적이 필요함. 디바이스마트 CNC 의뢰, 미스미 meviy 가 후보 (직접 못 봄)"
   },
   {
@@ -330,7 +330,7 @@
    "weight": "",
    "delivery": "",
    "status": "못 찾음",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "흔한 P16 은 15.8 × 2.4 라 너무 굵음"
   },
   {
@@ -353,7 +353,7 @@
    "weight": "",
    "delivery": "",
    "status": "못 찾음",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "해외 것만 검색 글에서 보임"
   },
   {
@@ -376,7 +376,7 @@
    "weight": "",
    "delivery": "4일 뒤 출하",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -399,7 +399,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -422,7 +422,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -445,7 +445,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -468,7 +468,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "십자 홈이고 강도 표시 없음. 원하는 것은 육각 홈 (DIN 7991) 인데 40 mm 를 못 찾음. 모터 클램프에 M3 × 40 나사와 너트가 들어 있으니 먼저 써 볼 것"
   },
   {
@@ -491,7 +491,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -514,7 +514,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -537,7 +537,7 @@
    "weight": "",
    "delivery": "1/5 출하",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "509개 묶음"
   },
   {
@@ -560,7 +560,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "세게 부딪히면 먼저 끊기는 나사. 20 mm 나일론은 못 찾음"
   },
   {
@@ -583,7 +583,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -606,7 +606,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -629,7 +629,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -652,7 +652,7 @@
    "weight": "",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "RS 204-0616 이 치수가 꼭 맞음 (100개 묶음, 한국 값은 못 봄). 일렉파츠 Ø5 × 5 는 개당 80원이지만 구멍을 다시 그려야 함"
   },
   {
@@ -675,7 +675,7 @@
    "weight": "",
    "delivery": "다음 날 출하",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "페이지에 굳는 시간이 안 적혀 있어 이름으로 짐작. 접착 시험을 먼저. 힘 받는 곳 대신 후보: 3M DP-460 50 ml 49,489원"
   },
   {
@@ -698,7 +698,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "값은 검색 결과 화면에서 봄 (상품 페이지는 자동 조회를 막음). 필요량 50 g 보다 적음. 모자라면 더 삼"
   },
   {
@@ -721,7 +721,7 @@
    "weight": "",
    "delivery": "다음 날 출하",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -744,7 +744,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "220번: goodsno=13162. 120, 240번은 이 가게에 없음"
   },
   {
@@ -767,7 +767,7 @@
    "weight": "",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "약국이나 철물점"
   },
   {
@@ -790,7 +790,7 @@
    "weight": "1 kg",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -813,8 +813,31 @@
    "weight": "617 g (판매처 값)",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "받으면 바로 저울로 잼. 685 g 이하면 통과"
+  },
+  {
+   "id": "g1-35",
+   "group": 1,
+   "category": "카본",
+   "name": "뿌리 핀 속 봉",
+   "dim": "Ø10 속 찬 봉, 200 이상 (80 두 개를 자름)",
+   "need": "1개",
+   "seller": "Carbon Lab Japan (주문 제작)",
+   "url": "https://cfrp-japan.com/round-shaft/",
+   "price": 4760,
+   "currency": "JPY",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": 39299,
+   "total_krw": 39299,
+   "converted": true,
+   "estimated": true,
+   "weight": "",
+   "delivery": "",
+   "status": "확인됨",
+   "carbon_group": true,
+   "note": "1000 mm 값으로 셈. 짧게 잘라 달라고 하면 값이 다를 수 있어 견적이 필요함. 스파와 같이 주문. 국내에서는 못 찾음"
   },
   {
    "id": "g2-01",
@@ -836,8 +859,8 @@
    "weight": "98 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
-   "note": ""
+   "carbon_group": true,
+   "note": "나머지 다리관 3개를 자름"
   },
   {
    "id": "g2-02",
@@ -859,7 +882,7 @@
    "weight": "87 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": ""
   },
   {
@@ -882,7 +905,7 @@
    "weight": "119 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": "관절을 재기 전에는 자르지 않음"
   },
   {
@@ -905,7 +928,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": ""
   },
   {
@@ -928,7 +951,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": "300 mm 만 필요하지만 1000 만 있음"
   },
   {
@@ -951,7 +974,7 @@
    "weight": "49 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": ""
   },
   {
@@ -974,7 +997,7 @@
    "weight": "34 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": ""
   },
   {
@@ -997,7 +1020,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": ""
   },
   {
@@ -1020,7 +1043,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": ""
   },
   {
@@ -1043,7 +1066,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": "싼 400 × 500 (99,000원) 은 품절"
   },
   {
@@ -1066,8 +1089,8 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
-   "note": "3 mm 판으로 바꾸면 이 줄을 안 사도 됨. 무게는 약 6 g 늘음 (계산). 설계 담당 확인 필요"
+   "carbon_group": true,
+   "note": "지금 설계는 2.5 mm 그대로. 3 mm 로 바꾸면 이 판을 안 사도 되지만 설계 두께가 바뀜"
   },
   {
    "id": "g2-12",
@@ -1089,7 +1112,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": true,
+   "carbon_group": true,
    "note": ""
   },
   {
@@ -1112,7 +1135,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1135,7 +1158,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1158,7 +1181,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1181,7 +1204,7 @@
    "weight": "11.1 g",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "12 mm 값 3.59달러만 보였고 25 mm 값은 못 봄. M3 × 40 나사와 너트가 들어 있음"
   },
   {
@@ -1204,7 +1227,7 @@
    "weight": "",
    "delivery": "",
    "status": "못 찾음",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1227,7 +1250,7 @@
    "weight": "26 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1250,7 +1273,7 @@
    "weight": "68 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1273,7 +1296,7 @@
    "weight": "42.4 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1296,7 +1319,7 @@
    "weight": "12 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "콘덴서가 들어 있음"
   },
   {
@@ -1319,7 +1342,7 @@
    "weight": "5 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1342,7 +1365,7 @@
    "weight": "8 g",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "가게마다 20~33달러. 비싼 쪽으로 셈. 국내 대신: Holybro M10 90,100원, 32 g"
   },
   {
@@ -1365,7 +1388,7 @@
    "weight": "판 3.5 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1388,7 +1411,7 @@
    "weight": "4.6 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1411,7 +1434,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1434,7 +1457,7 @@
    "weight": "8 g",
    "delivery": "",
    "status": "가격 미확인",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "45달러로 셈. 판매 페이지가 자동 조회를 막아 오늘 다시 못 봄. 국내 대신: JX PDI-HV0903MG 29,400원 (알씨뱅크). 크기가 달라 자리를 다시 그려야 함"
   },
   {
@@ -1457,7 +1480,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1480,7 +1503,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "값은 검색 결과 화면에서 봄 (상품 페이지는 자동 조회를 막음)."
   },
   {
@@ -1503,7 +1526,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1526,7 +1549,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1549,7 +1572,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1572,7 +1595,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1595,7 +1618,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1618,7 +1641,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1641,7 +1664,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1664,7 +1687,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1687,7 +1710,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "값은 검색 결과 화면에서 봄 (상품 페이지는 자동 조회를 막음). 짧게 파는 것은 못 찾음"
   },
   {
@@ -1710,7 +1733,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1733,7 +1756,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "VEGA 의 XT90S 를 이걸로 바꿈"
   },
   {
@@ -1756,7 +1779,7 @@
    "weight": "7.7 g",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1779,7 +1802,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1802,7 +1825,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "4 mm 는 앞 모터와 ESC 를 받아 보고 없으면 4쌍 삼"
   },
   {
@@ -1825,7 +1848,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1848,7 +1871,7 @@
    "weight": "",
    "delivery": "",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "값은 검색 결과 화면에서 봄 (상품 페이지는 자동 조회를 막음)."
   },
   {
@@ -1871,7 +1894,7 @@
    "weight": "",
    "delivery": "9일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "값은 검색 결과 화면에서 봄 (상품 페이지는 자동 조회를 막음)."
   },
   {
@@ -1894,7 +1917,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1917,7 +1940,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -1940,7 +1963,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "Ø10 자리"
   },
   {
@@ -1963,7 +1986,7 @@
    "weight": "",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "Ø16 자리. AS150U 에 들어가는지 볼 것"
   },
   {
@@ -1986,7 +2009,7 @@
    "weight": "",
    "delivery": "다음 날 출하",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": ""
   },
   {
@@ -2009,7 +2032,7 @@
    "weight": "",
    "delivery": "",
    "status": "못 찾음",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "큰 두루마리만 찾음 (나비엠알오 315979). 대신 알씨뱅크 M2 푸시로드 강선 (86683, 값 미확인)"
   },
   {
@@ -2032,7 +2055,7 @@
    "weight": "",
    "delivery": "",
    "status": "못 찾음",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "서보에 들어 있으면 안 사도 됨"
   },
   {
@@ -2055,7 +2078,7 @@
    "weight": "",
    "delivery": "",
    "status": "못 찾음",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "동네 철물점"
   },
   {
@@ -2078,7 +2101,7 @@
    "weight": "1 kg",
    "delivery": "1~3일",
    "status": "확인됨",
-   "design_pending": false,
+   "carbon_group": false,
    "note": "출력물 2,788 g + 여유 15 % = 약 3,206 g, 그래서 모두 4통"
   }
  ]
