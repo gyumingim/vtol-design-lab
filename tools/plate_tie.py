@@ -55,6 +55,8 @@ class Plate:
         cn, L = s.cn, s.L; FL = np.zeros((len(names), L.nn, 3)); bot = np.where(L.N[:, 2] < -.9)[0]; tr = C.cKDTree(L.P[bot][:, :2])
         for c, k in enumerate(names):
             for p, f in PLF.get(k, ()): d, i = tr.query(p[:, :2]); assert np.percentile(d, 95) < 4, np.percentile(d, 95); FL[c] += L.fpoint(L.P[bot[i]], f)
+            if PLF.get(k):      # 가까운 판 밑면 점으로 옮기며 생긴 모멘트를 채움 (12-26)
+                p, f = [np.concatenate([np.atleast_2d(v_[j]) for v_ in PLF[k]]) for j in (0, 1)]; o_ = L.P[bot].mean(0); Fw, Mw = f.sum(0), np.cross(p-o_, f).sum(0); e_ = Mw-np.cross(L.X-o_, FL[c]).sum(0); m_ = np.zeros(len(L.P), bool); m_[bot] = True; FL[c] += L.patch(m_, Fw-FL[c].sum(0), e_, o_); e1, e2 = np.linalg.norm(FL[c].sum(0)-Fw), np.linalg.norm(np.cross(L.X-o_, FL[c]).sum(0)-Mw); print('  판에 넣은 힘 점검', k, '채운 모멘트 N m', (e_/1e3).round(2).tolist(), '남은 오차 N, N mm', round(e1, 3), round(e2, 2)); assert e1 < .01*np.linalg.norm(Fw)+1e-3 and e2 < .01*(np.linalg.norm(Mw)+50*np.linalg.norm(Fw))
         s.plate(FL); s.body(); T = s.Tb.reshape(len(cn), -1); A = s.Ab+s.Ap; A = (A+A.T)/2; OUT = {}
         for c, k in enumerate(names):
             u, tf, um = got[k]; f, q, it = solve_small(cn, A, s.H, s.aL[:, c], s.RL[c], T@np.asarray(u, float).reshape(-1), [v for m_, v in MARKS.items() if v and m_ in k], [v for m_, v in GAPS.items() if m_ in k]); got[k] = (u+np.tensordot(f, s.Ub, 1), None if tf is None else tf+np.tensordot(f, s.tf, 1), None if um is None else um+np.tensordot(f, s.Um, 1))

@@ -64,7 +64,11 @@ import plate_tie as PLT      # 타공판을 별도 부품으로 (FEA_PLATE=1)
 SNAP = {}      # 순간 하중 (snap_land.bodycases)
 def selfw(g, acc):
     vv = g.body(1., (1, 0, 0))[:, 0]; return sum((vv*((g.X[:, 0] >= lo) & (g.X[:, 0] < hi))*r_)[:, None]*np.asarray(a_, float)[None] for lo, hi, r_, a_ in acc)
+def put(g, nm, f, F, M, o_, tolf=.01):      # 넣으려던 힘·모멘트 (점 o_ 둘레) 와 마디에 실제 들어간 것을 견줌: 1 % 넘으면 멈춤 (12-26: 구멍 누름이 바라던 방향과 다르게 들어가던 것이 안 드러났음)
+    F = np.asarray(F, float); M = np.asarray(M, float); o_ = np.asarray(o_, float); Fg = f.sum(0); Mg = np.cross(g.X-o_, f).sum(0); a, b = np.linalg.norm(Fg-F), np.linalg.norm(Mg-M); sF, sM = np.linalg.norm(F), np.linalg.norm(M)+50*np.linalg.norm(F); q = PUT.setdefault('기록', {}); e = (a/max(sF, 1.), b/max(sM, 50.)); q[nm] = max(q.get(nm, (0, 0)), e); assert e[0] < tolf and e[1] < tolf, ('넣은 힘이 다름', nm, Fg, F, Mg, M); PUT['F'] = PUT['F']+Fg; PUT['M'] = PUT['M']+np.cross(o_, Fg)+Mg; return f
+PUT = {'F': np.zeros(3), 'M': np.zeros(3)}
 def loads(g, case, wt=None):
+    PUT.update(F=np.zeros(3), M=np.zeros(3), 기록={})
     PLT.PLF.pop(case, None)
     c = D['cases'][case]; F = np.zeros((g.nn, 3)); key = D['key']; inv = {v: k for k, v in key.items()}; a0 = c['fn'] if 'fn' in c else lambda r: -(c['a']+np.cross(c['al'], np.asarray(r)-c['c'])); q, N = g.P, g.N; tail_F, tail_M = np.zeros(3), np.zeros(3); T0 = np.array([700., 0, ZT]); bat = [np.zeros(3), np.zeros(3)]; o_b = np.array([66., 0, 34.]); nose = [np.zeros(3), np.zeros(3)]; o_n = np.array([-21.25, 0, H]); un = 0
     if not hasattr(g, '_fl'): g._fl = np.where((N[:, 2] > .5) & (np.abs(q[:, 1]) < 40) & (q[:, 2] < 45))[0]; g._fq = q[g._fl]      # 바닥 점은 한 번만 고름 (경우 x 부품마다 온 겉면을 훑어 느렸음)
@@ -80,7 +84,7 @@ def loads(g, case, wt=None):
             if nm.startswith('출력 몸통 ') : continue      # 자기 무게는 위에서
             if '배터리 6S' in nm: bat[0] += f; bat[1] += np.cross(r-o_b, f)
             elif r[0] < -20 and '배터리' not in nm: nose[0] += f; nose[1] += np.cross(r-o_n, f)
-            else: F += g.patch(floor(np.clip(r[0], -5, 600)), f, (0, 0, 0), r)
+            else: F += put(g, '장비', g.patch(floor(np.clip(r[0], -5, 600)), f, (0, 0, 0), r), f, (0, 0, 0), r)
     for n, r, f, m in c['L']:
         k = inv[n]
         if k[0] in 'tv': tail_F += f; tail_M += np.cross(r-T0, f)+m
@@ -92,17 +96,18 @@ def loads(g, case, wt=None):
         for q_ in SNAP[case]['부분']:
             if max(map(abs, q_['Fz'])) > 1: SNAP[case].update(q_); F += legs(g, case); [sc_.setdefault(n_, {}).update({b_: sc_.get(n_, {}).get(b_, 0)+o[n_][b_] for b_ in o[n_]}) for n_ in list(o) if n_.startswith('다리 나사')]; [o.pop(n_) for n_ in list(o) if n_.startswith('다리 나사')]
         o.update(sc_)
-        x0, x1 = 202.5, 0; p_ = (N[:, 2] < -.9) & (np.min([np.abs(q[:, 0]-np.mean(P['LEG'][fr_]['pad']))-np.diff(P['LEG'][fr_]['pad'])/2 for fr_ in ('front', 'rear')], 0) < 0) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); R_ = SNAP[case]['나머지']; F += g.patch(p_, R_[0], R_[1], (202.5, 0, 0)); o['나머지'] = [np.round(R_[0], 1).tolist(), np.round(np.array(R_[1])/1e3, 1).tolist()]      # 발마다 다른 힘 (좌우 차, 옆 끌림의 앞뒤 차) 을 틀 풀이로 못 나눈 나머지: 두 받침 자리에 넣어 온 기체 평형을 맞춤
+        x0, x1 = 202.5, 0; p_ = (N[:, 2] < -.9) & (np.min([np.abs(q[:, 0]-np.mean(P['LEG'][fr_]['pad']))-np.diff(P['LEG'][fr_]['pad'])/2 for fr_ in ('front', 'rear')], 0) < 0) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); R_ = SNAP[case]['나머지']; F += put(g, '나머지', g.patch(p_, R_[0], R_[1], (202.5, 0, 0)), R_[0], R_[1], (202.5, 0, 0)); o['나머지'] = [np.round(R_[0], 1).tolist(), np.round(np.array(R_[1])/1e3, 1).tolist()]      # 발마다 다른 힘 (좌우 차, 옆 끌림의 앞뒤 차) 을 틀 풀이로 못 나눈 나머지: 두 받침 자리에 넣어 온 기체 평형을 맞춤
     for k, r, m in c['extra']: f = m*a0(r); F += g.patch((N[:, 2] < -.9) & (np.abs(q[:, 0]-202) < 47) & (np.abs(q[:, 1]) < 33) & (q[:, 2] < 14), f, (0, 0, 0), r)      # 짐
     if 'side' in c:      # 날개 옆힘: 뿌리 판이 옆벽을 안으로, 클램프 받침이 바깥으로 (root_contact)
         for p_, n_ in zip(PT, c['side']):
-            if n_ > .5: F += RC.pforce(g, p_, n_)
+            if n_ > .5: F += put(g, '뿌리·클램프 옆힘', RC.pforce(g, p_, n_), (0, p_[2]*n_, 0), (0, 0, 0), p_[4])
         o['뿌리 옆힘 N'] = {f'{p_[0]} {p_[1]:+d}': round(float(n_)) for p_, n_ in zip(PT, c['side']) if n_ > .5}
-    e = (q[:, 0] > 672) & (N[:, 0] < .5); F += g.patch(e, tail_F, tail_M, T0)
-    for s_ in (BATF, 86.): w = (86-66)/(86-BATF) if s_ == BATF else (66-BATF)/(86-BATF); m_ = (N[:, 2] > .5) & (np.any([(q[:, 0] > a) & (q[:, 0] < b) for a, b in BATLEG[s_]], 0) & (np.abs(q[:, 1]) < 23) if BATLEG else (np.abs(q[:, 0]-s_) < 10) & (np.abs(q[:, 1]) < 26)) & (q[:, 2] < 14); F += g.patch(m_, bat[0]*w, bat[1]*0, (s_, 0, 34.)); BATLEG and o.setdefault('배터리 발 mm2', []).append([round(float(g.W[m_ & (q[:, 0] > a) & (q[:, 0] < b)].sum())) for a, b in BATLEG[s_]])
-    screws = (np.abs(q[:, 0]+21.25) < 5) & (np.minimum(np.hypot(q[:, 0]+21.25, q[:, 1]), np.hypot(q[:, 0]+21.25, q[:, 2]-H)) < 5); F += g.patch(screws, nose[0], nose[1], o_n)
+    e = (q[:, 0] > 672) & (N[:, 0] < .5); F += put(g, '꼬리관 끝', g.patch(e, tail_F, tail_M, T0), tail_F, tail_M, T0)
+    for s_ in (BATF, 86.): w = (86-66)/(86-BATF) if s_ == BATF else (66-BATF)/(86-BATF); m_ = (N[:, 2] > .5) & (np.any([(q[:, 0] > a) & (q[:, 0] < b) for a, b in BATLEG[s_]], 0) & (np.abs(q[:, 1]) < 23) if BATLEG else (np.abs(q[:, 0]-s_) < 10) & (np.abs(q[:, 1]) < 26)) & (q[:, 2] < 14); F += put(g, '배터리', g.patch(m_, bat[0]*w, bat[1]*0, (s_, 0, 34.)), bat[0]*w, bat[1]*0, (s_, 0, 34.)); BATLEG and o.setdefault('배터리 발 mm2', []).append([round(float(g.W[m_ & (q[:, 0] > a) & (q[:, 0] < b)].sum())) for a, b in BATLEG[s_]])
+    screws = (np.abs(q[:, 0]+21.25) < 5) & (np.minimum(np.hypot(q[:, 0]+21.25, q[:, 1]), np.hypot(q[:, 0]+21.25, q[:, 2]-H)) < 5); f_ = g.patch(screws, nose[0], nose[1], o_n); F += f_ if getattr(g, 'nonose', False) else put(g, '코', f_, nose[0], nose[1], o_n)
     for s in (1, -1):
-        fp, mp = c['link'][('f', 266), ('pin', s)]; pin = np.array([P['CP']['x'], s*49, P['CP']['z']]); r = np.hypot(q[:, 0]-P['CP']['x'], q[:, 2]-P['CP']['z']); k = (np.abs(r-5.15) < .4) & (s*q[:, 1] > 36); f, got = g.bore(1, (P['CP']['x'], P['CP']['z']), 5.15, *sorted((s*46.5, s*52.6)), (fp[0], 0, fp[2]), (0, 0, 0), tol=.4); F += f; o['핀힘N'] = max(o.get('핀힘N', 0), round(float(np.hypot(fp[0], fp[2])), 1)); assert abs(np.linalg.norm(got)-np.hypot(fp[0], fp[2])) < .1*np.hypot(fp[0], fp[2])+.5, (got, fp)
+        fp, mp = c['link'][('f', 266), ('pin', s)]; pin = np.array([P['CP']['x'], s*49, P['CP']['z']]); r = np.hypot(q[:, 0]-P['CP']['x'], q[:, 2]-P['CP']['z']); f, got = g.tubefit((0, 1., 0), pin, 5.15, *sorted((s*-2.6, s*3.6)), (fp[0], 0, fp[2]), (0, 0, 0), tol=.4); F += put(g, '클램프 핀', f, (fp[0], 0, fp[2]), (0, 0, 0), pin); o['핀힘N'] = max(o.get('핀힘N', 0), round(float(np.hypot(fp[0], fp[2])), 1))      # 12-26: bore → tubefit. 구멍 위쪽이 원이 아니라 bore 는 방향이 최대 3도 (6 %) 틀어졌음
+    o['넣은 힘 오차 % (힘, 모멘트)'] = {a: (round(100*b[0], 2), round(100*b[1], 2)) for a, b in PUT['기록'].items()}
     o['꼬리관끝'] = [tail_F.round(1).tolist(), (tail_M/1e3).round(2).tolist()]; o['합힘N'] = F.sum(0).round(1).tolist(); o['코'] = [nose[0].round(1).tolist(), (nose[1]/1e3).round(2).tolist()]; return F
 o = {}
 REG = {'코 나사 자리': lambda x: x[..., 0] < 0, '배터리 뚜껑 구멍 둘레': lambda x: (x[..., 0] > 0) & (x[..., 0] < J12-14) | (x[..., 0] > J12+10) & (x[..., 0] < 160) & (x[..., 2] > 30), '몸통 1-2 이음 (고리)': lambda x: (x[..., 0] > J12-14) & (x[..., 0] < J12+10), '앞 다리 자리': lambda x: (x[..., 0] > 90) & (x[..., 0] < 160) & (x[..., 2] < 30), '뒤 다리 자리': lambda x: (x[..., 0] > 255) & (x[..., 0] < J23-9) & (x[..., 2] < 30), '스파 통': lambda x: (x[..., 0] > 160) & (x[..., 0] < 205), '클램프·핀 자리': lambda x: (x[..., 0] > 205) & (x[..., 0] < J23-9) & (x[..., 2] > 30), '몸통 2-3 이음': lambda x: (x[..., 0] > J23-9) & (x[..., 0] < J23+9), '몸통 3': lambda x: (x[..., 0] > J23+9) & (x[..., 0] < 461), '몸통 4 (꼬리관)': lambda x: x[..., 0] > 461}
@@ -164,7 +169,7 @@ def legs(g, case):
         if case in SNAP: Fz = SNAP[case]['Fz'][i]
         ss = [s for j, s in ff if j == i]
         if not ss or abs(Fz) < 1: continue
-        m_ = C.landmx(c, i); J = LG[fr, (m_, abs(my) if fl else my, len(ss), sl)]; J = dict(J, cp=J['cp']*[1, -1, 1], T={(a_[:-2]+a_[-1] if a_.endswith('-1') else a_[:-1]+'-1'): b_ for a_, b_ in J['T'].items()}) if fl else J; sc = Fz/W0; Lg = P['LEG'][fr]; x0, x1 = Lg['pad']; k = J['cf'] > 0; cf = J['cf'][k]*sc; q_u = under(g, J['cp'][k]); fv = np.stack([0*cf, 0*cf, cf], 1); on_ = (q_u[:, 2] >= 2) if PLT.ON else np.zeros(len(q_u), bool); fz = cf.sum()
+        m0 = mom; m_ = C.landmx(c, i); J = LG[fr, (m_, abs(my) if fl else my, len(ss), sl)]; J = dict(J, cp=J['cp']*[1, -1, 1], T={(a_[:-2]+a_[-1] if a_.endswith('-1') else a_[:-1]+'-1'): b_ for a_, b_ in J['T'].items()}) if fl else J; sc = Fz/W0; Lg = P['LEG'][fr]; x0, x1 = Lg['pad']; k = J['cf'] > 0; cf = J['cf'][k]*sc; q_u = under(g, J['cp'][k]); fv = np.stack([0*cf, 0*cf, cf], 1); on_ = (q_u[:, 2] >= 2) if PLT.ON else np.zeros(len(q_u), bool); fz = cf.sum()
         if (~on_).any(): F += add(q_u[~on_], fv[~on_])
         if on_.any(): PLT.PLF.setdefault(case, []).append((J['cp'][k][on_], fv[on_])); tot = tot+fv[on_].sum(0); mom = mom+np.cross(J['cp'][k][on_], fv[on_]).sum(0)      # 판 밑에 닿는 몫은 판으로
         for s in (1, -1):
@@ -172,8 +177,12 @@ def legs(g, case):
                 t = max(J['T'][bn], 0)*sc; fz -= t; k_ = (np.hypot(q[:, 0]-bx, q[:, 1]-by) < 2.4) & (q[:, 2] > z0-.1) & (q[:, 2] < z0+4.1) & (np.abs(N[:, 2]) < .5); assert k_.sum() > 6, bn
                 if t: F += add(q[k_], np.array([[0, 0, -t]])*g.W[k_][:, None]/g.W[k_].sum())
         f = np.array([m_*Fz, my*Fz, Fz])*len(ss); m_ = (N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); res = np.array([f[0], f[1], f[2]-fz]); assert abs(res[2]) < .1*abs(f[2]), (case, fr, res, f); Pm, w_ = q[m_], g.W[m_]/g.W[m_].sum(); r_ = Pm-(Pm*w_[:, None]).sum(0); Mz = sum(np.cross([Lg['foot'], s*P['FY'], 0], [C.landmx(c, i)*Fz, my*Fz, 0])[2] for s in ss)-np.cross((Pm*w_[:, None]).sum(0), res)[2]; tw = Mz*w_[:, None]*np.stack([-r_[:, 1], r_[:, 0], 0*w_], 1)/(w_*(r_[:, 0]**2+r_[:, 1]**2)).sum(); F += add(Pm, res[None]*w_[:, None]+tw); o['다리 나사 '+fr] = {a: round(max(b, 0)*sc) for a, b in J['T'].items()}
+        t0 = tm.copy()
         for s in ss: v = np.array([C.landmx(c, i)*Fz, my*Fz, Fz]); tf += v; tm += np.cross([Lg['foot'], s*P['FY'], (SNAP[case].get('ZG', -125.75) if case in SNAP else -125.75)+sl], v)
-    dm = np.linalg.norm(tm-mom); o['다리 힘 점검'] = dict(발힘=tf.round(1).tolist(), 넣은힘=tot.round(1).tolist(), 발모멘트Nm=(tm/1e3).round(1).tolist(), 넣은모멘트Nm=(mom/1e3).round(1).tolist()); assert np.linalg.norm(tot-tf) < .01*np.linalg.norm(tf) and dm < .06*np.linalg.norm(tm)+2e3, o['다리 힘 점검']; return F
+        dM = (tm-t0)-(mom-m0); cn_ = (Pm*w_[:, None]).sum(0); F += put(g, '다리 모멘트 채움', g.patch((N[:, 2] < -.9) & (q[:, 0] > x0) & (q[:, 0] < x1) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1), (0, 0, 0), dM, cn_), (0, 0, 0), dM, cn_); mom = mom+dM; o.setdefault('다리 모멘트 채움 Nm', []).append((dM/1e3).round(2).tolist())      # 12-26 (ad7b 6e2b112): 옆힘은 틀의 나사 높이에서 받는데 바닥면에 넣어 끌림 경우 발 모멘트의 4~5 % 가 빠졌음 -> 그 틀의 받침면에 짝힘으로
+    m_ = (N[:, 2] < -.9) & (np.min([np.abs(q[:, 0]-np.mean(P['LEG'][fr_]['pad']))-np.diff(P['LEG'][fr_]['pad'])/2 for fr_ in ('front', 'rear')], 0) < 0) & (np.abs(q[:, 1]) < P['HB']) & (q[:, 2] < 1); dm0 = np.linalg.norm(tm-mom); assert np.linalg.norm(tot-tf) < .01*np.linalg.norm(tf) and dm0 < .01*np.linalg.norm(tm)+50, (tm, mom)
+    if np.linalg.norm(tf) > 1: F += put(g, '다리 나머지 채움', g.patch(m_, tf-tot, tm-mom-np.cross([202.5, 0, 0], tf-tot), (202.5, 0, 0)), tf-tot, tm-mom-np.cross([202.5, 0, 0], tf-tot), (202.5, 0, 0)); tot, mom = tf.copy(), tm.copy()      # 12-26: 다리 틀 → 배 밑 자리 옮김에서 남은 모멘트 (최대 6 %) 를 두 받침 자리에 짝힘으로 채워 발 힘과 딱 맞춤
+    o['다리 힘 점검'] = dict(발힘=tf.round(1).tolist(), 발모멘트Nm=(tm/1e3).round(1).tolist(), 채운모멘트Nm=round(dm0/1e3, 2)); return F
 SUB = {'꼬리 쪽 윗면·꼬리관 받침': ((405, 480), (-60, 60), (38, 75)), '뒤 뚜껑 구멍 뒤 모서리': ((340, 405), (-60, 60), (25, 95)), '뒤 뚜껑 구멍 앞 모서리': ((186, 240), (-60, 60), (55, 95)), '몸통 2-3 이음·뒤 다리 자리': ((262, 335), (-2, 60), (-2, 30)), '배터리 구멍 앞 모서리·코 나사': ((-40, 20), (-60, 60), (40, 95)), '핀 구멍·클램프 벽': ((250, 283), (30, 60), (50, 95)), '옆벽 (뿌리 판·클램프 받침)': ((206, 306), (12, 60), (28, 95)), '앞 다리 자리': ((62, 150), (-2, 60), (-2, 30)), '이음 2-3 위쪽 (뚜껑 테두리)': ((288, 336), (-60, 60), (42, 95)), '클램프 앞 뚜껑 테두리': ((230, 264), (-60, 60), (60, 95)), '이음 1-2 위쪽': ((58, 102), (-60, 60), (50, 95)), '스파 통 바닥': ((180, 225), (-60, 60), (-3, 25)), '배터리 칸 옆·바닥': ((-5, 62), (-2, 60), (-3, 45)), '스파 앞 옆벽': ((96, 190), (20, 60), (28, 82))}      # 12-25 밤: 거친 칸 겉면 읽기에서 낮았는데 잔 칸 상자가 없던 두 곳
 if '--맞은편' in sys.argv: SUB.update({k+' 맞은편': (x, (-b, -a), z) for k, (x, (a, b), z) in list(SUB.items()) if '다리 자리' in k})      # 옆 끌림은 한쪽으로만 끌므로 다리 자리는 -y 쪽도
 EDGE = {}      # 자른 면에서 이만큼 안쪽부터만 읽음 (기본 5 mm)
