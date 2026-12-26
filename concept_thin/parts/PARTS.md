@@ -2,25 +2,28 @@
 
 **결론: 배터리는 국내 재고인 VEGA 6S 5200 (617 g, 두께 43 mm) 을 쓴다. 지금 표보다 전장품이 158 g 가벼워져 기체는 약 7.05 kg (한계 7.28). 두께 38 mm 이하이면서 5000 mAh 이고 전류도 넉넉한 6S 한 팩은 못 찾았다.** 그래서 배터리만 바꿔서는 몸통이 약 2 mm 만 얇아진다.
 
-아무것도 사지 않았다. 값과 재고는 2026-12-26 판매 페이지 기준. 자세한 치수와 플러그 자리는 `parts.json`.
+**6판에서 바뀜 (2026-12-26 저녁)**: 전원 플러그 XT90S → **AS150U**, 앞 ESC → **Skywalker 60A V2**, GPS → **GEP-M10-DQ (8 g)**, 예비 BEC 와 다이오드 추가, 다리용 유리섬유 판 추가. 아래 '무게' 와 '전류' 표는 처음 고를 때 값이고, 지금 값은 `README.md` 와 `layout.json` 이 맞다.
+
+아무것도 사지 않았다 (리프트 모터만 삼). 값과 재고는 2026-12-26 판매 페이지 기준. 자세한 치수와 플러그 자리는 `parts.json`.
 
 ## 고른 부품
 | 항목 | 고른 것 | 크기 mm (길이×폭×높이) | 무게 | 값 (원) | 예비 |
 |---|---|---|---:|---:|---|
 | 배터리 | [VEGA 6S 5200 35C, XT90S](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=66125) | 135×52×43 | 617 g | 105,000 | EX-C40 6S 5000: 136×56×45, 711 g, 178,000 |
 | 리프트 ESC ×4 | [T-Motor AIR 40A](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=23405) | 68×25×8.7 | 26 g | 59,400 | XRotor Pro 40A: 45 g, 39,800 |
-| 앞 모터 ESC | 같은 AIR 40A | 68×25×8.7 | 26 g | 59,400 | [Skywalker 60A V2](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=93400): 73×30×12, 68 g, 49,800 |
+| 앞 모터 ESC | [Skywalker 60A V2](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=93400) | 73×30×12 | 68 g | 49,800 | AIR 40A 는 13×8 프롭 (37 A) 에 빠듯해서 뺌 |
 | 비행 컨트롤러 | [Pixhawk 6C Mini A](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=89241) | 54.3×39×17.5 | 42.4 g | 399,300 | [MicoAir H743 V2](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=98658): 36×36×8, 10 g, 135,000 |
 | 전원 모듈 + 나눔판 + FC 전원 | [Matek PDB-HEX 12S](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=98476) | 49×40×6 | 12 g + 콘덴서 약 10 g (추정) | 31,000 | [PM06 V2](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=86684): 35×35×10, 24 g, 44,300 |
-| 서보 BEC (8 V) | [Matek BEC12S-PRO](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=86196) | 35×24×5.5 | 5 g | 31,000 | SVPDB-8S, 14,000 (크기 [확인 필요]) |
-| GPS + 나침반 + 스위치 + 부저 | [Holybro M10](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=93894) | Ø50×14.4 | 32 g | 90,100 | Matek M10Q-5883: 20×20×12.4, 8 g, 67,000 (품절, 스위치·부저 없음) |
+| 서보 BEC (8 V) ×2 | [Matek BEC12S-PRO](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=86196). 둘째는 7.4 V 로 두고 쇼트키 다이오드로 합침, 앞에 7.5 A 퓨즈 하나씩 | 35×24×5.5 | 5 g 씩 + 6 g | 62,000 + 부품 | 지상에서 첫째를 뽑아 보는 시험 필요 |
+| GPS + 나침반 | [GEPRC GEP-M10-DQ](https://www.getfpv.com/geprc-m10-dq-gps-module.html) | 22×22×8.2 | 8 g | 약 $20~33 (재고가 가게마다 다름) | **국내 [Holybro M10](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=93894)**: Ø50×14.4, 32 g, 90,100. 올려도 균형이 맞음. 덮개는 커져야 함 |
 | 수신기 | [RadioMaster RP3 V2](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=89392) | 22×13×4 | 4.6 g | 36,000 | RP4TD-M: 18×16, 3.3 g, 38,000 |
 | 텔레메트리 | 수신기로 같이 보냄 ([ELRS MAVLink](https://www.expresslrs.org/software/mavlink/)) | 없음 | 0 | 0 | SiK 915 MHz: 23.5 g, 138,000 (KC [확인 필요]) |
 | 조종기 | [RadioMaster Pocket ELRS (KC)](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=96612) | 기체 밖 | – | 129,000 | Boxer ELRS (KC), 295,000 |
 | 대기속도 | [Matek ASPD-4525 + 피토관](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=34211) | 판 20×20 | 판 3.5 g | 86,000 | Holybro MS4525DO + PT40: 114,300 |
 | 서보 ×4 (에일러론 2, 꼬리 2) | [KST X08 V6](https://buddyrc.com/products/kst-x08-v6-0-hv-servo) | 23.5×16.8, **두께 8** | 8 g | 약 65,000 (추정, $45) | [JX PDI-HV0903MG](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=103575): 27×30, 두께 8, 9.4 g, 29,400 |
 | 날개 뿌리 커넥터 | [XT60H](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=14042) + [MPX 6핀](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=4841), 날개마다 하나씩 | [확인 필요] | XT60H 7.7 g | 6,600 (양쪽) | MPX 6+2핀 일체, 8,400 |
-| 배터리 커넥터 | [XT90S](https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=4896) | [확인 필요] | [확인 필요] | 9,000 (2쌍) | AS150U (연속 75 A, 1분 150 A) |
+| 배터리 커넥터 | [Amass AS150U](https://lcsc.com/product-detail/plug_Changzhou-Amass-Elec-AS150U-F-035_C3040696.html) (연속 70~75 A) | 약 50×24×14 (어림) | 약 17 g 한 쌍 (한 판매처) | [확인 필요] | XT90S 는 파는 곳 표기로 연속 약 40 A 라 호버 45 A 에 모자람 |
+| 다리 유리섬유 판 | [Gordon Bo-Tuff](https://www.3riversarchery.com/gordons-bo-tuff-fiberglass-black.html) 1.27 mm 3장 + 1.02 mm 1장, 폭 38, 길이 1829 (잘라서 다리 4개) | 붙인 뒤 17.5×6.4 | 다리 4개 410 g | 한 장 $28~30, 배송 따로 [확인 필요] | [3×30×500 판](https://www.ebay.com/itm/182951746929) 2겹: 싸지만 세기 자료 없음 |
 | 전선 | 배터리 10AWG, 날개 12AWG, ESC·모터 연장 14AWG | Ø5 / 4 / 3.5 | 옛 표 값 그대로 | 37,600 | |
 | SD 카드 | microSD 32 GB 고내구 | 15×11×1 | – | 약 15,000 (추정) | |
 
@@ -50,7 +53,7 @@
 | 리프트 80 % + 앞 모터 100 % | 137 A | XT90 넘음, PDB 는 됨 |
 | 전부 100 % | 210 A | **안 됨. 막아야 함** |
 
-- 리프트 전류를 먼저 약 65 A 로 묶고 (`Q_M_BAT_CURR_MAX`, ArduPilot 은 호버의 1.5배에서 시작하라고 함), 전환 때 앞 모터는 70 % 안쪽으로 둔다. 이 값이 전체 전류인지 모터 하나 값인지 [확인 필요] 라 지상에서 재 본다.
+- 전류 제한은 `README.md` 6판의 '전류' 를 따른다.
 - ESC 40 A: 호버 때 하나에 10~12 A, 80 % 에서 25 A 라 여유가 있다.
 - 앞 모터는 13×6.5 에서 34.9 A 라 40 A ESC 가 된다. **13×8 프롭이면 (계산 36.7 A) 60 A 로 바꾼다.**
 - 날개 한쪽: 호버 22 A, 상승 32 A, 80 % 51 A. XT60 (연속 30, 1분 60) 안이다.
@@ -74,7 +77,7 @@
 - **직렬 단자**: 수신기 = TELEM1, GPS = GPS1. TELEM2 가 남는다. ELRS 는 RC 입력 단자가 아니라 TELEM 에 꽂는다.
 - **I2C**: 대기속도 센서 (0x28). 나침반은 GPS 단자를 쓴다.
 - **전압**: 6S 는 25.2 V. FC 5 V (PDB-HEX) 와 서보 8 V (BEC) 는 따로. **8 V 줄에는 서보만** 꽂는다. JX 서보는 전압 범위를 먼저 본다.
-- PDB-HEX 의 전압·전류 선을 Pixhawk POWER 단자에 잇는 선은 직접 만든다. 전류 배율 [확인 필요].
+- PDB-HEX 의 전압·전류 선을 Pixhawk POWER 단자에 잇는 선은 직접 만든다. 전류 배율은 BATT_AMP_PERVLT 80, BATT_VOLT_MULT 21 로 시작해 전류계로 맞춘다. 전원선에는 5 V, GND, 전류, 전압 (1/21) 만 잇는다.
 - 앞 ESC 를 60 A 로 바꾸면 거기 든 5 V BEC 의 빨간 선은 뽑는다.
 - 서보: 에일러론 자리 날개 두께는 시위 55~65 % 에서 15~20 mm (y 560~620) 라 8 mm 를 눕히면 들어간다. 경첩 자리 (75 %) 는 11 mm 라 껍질까지 빼면 빠듯하다.
 - FC 대안: Matek H743-WING V3 (54×36×13, 30 g) 는 전원까지 한 판이라 좋지만, 국내 품절이고 영국 한 가게는 단종이라고 적어 뺐다.
@@ -86,13 +89,13 @@
 - **PDB-HEX**: 배터리와 스파 사이 바닥. 길이 49 mm 라 x 147~196 이면 스파 (앞면 197) 와 거의 닿으니 40 mm 쪽을 앞뒤로 놓고, 옆판 폭을 57 로 넓힌다. 뒷면이 카본에 닿지 않게 띄운다.
 - **ESC**: 리프트 ESC 는 날개 밑 바람이 닿는 곳에 두고 감싸지 않는다. 앞 ESC 에는 들어오고 나가는 바람 구멍을 낸다.
 - **배터리**: 위로 빼고, 뒤쪽 플러그 자리 40 mm (추정). 부풀 수 있어 위아래·옆 2 mm 를 남긴다.
-- **안전**: 이륙 직전에만 XT90S 를 꽂는다. 주 전선에 퓨즈는 안 둔다 (공중에서 끊기면 추락).
+- **안전**: 이륙 직전에만 AS150U 를 꽂는다. 주 전선에 퓨즈는 안 둔다 (공중에서 끊기면 추락).
 
 ## 아직 모르는 것
 1. VEGA 35C 가 진짜인지. 받아서 무게를 재고 45 A, 80 A 에서 전압이 얼마나 떨어지는지 볼 것.
 2. AIR 40A 크기와 무게는 판매처 (RobotShop) 값이고 제조사 페이지에는 없다.
 3. Pocket 의 KC 펌웨어와 글로벌 펌웨어 수신기가 맞는지, 내장 모듈이 MAVLink 와 WiFi 를 되는지. 안 되면 CRSF 로 조종만 한다.
-4. MPX·XT60H·XT90S 의 끼운 길이와 선 휨. 뿌리 자리 26×24×11 에 둘이 함께 드는지.
+4. MPX·XT60H·AS150U 의 끼운 길이와 선 휨. 뿌리 자리 26×24×11 에 둘이 함께 드는지.
 5. PDB-HEX 의 전류 배율, 콘덴서 크기.
 6. KST X08 의 국내 판매처와 멈춤 전류.
 7. 플러그·선 휨 자리는 대부분 추정이다.
