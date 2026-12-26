@@ -3,15 +3,15 @@
 합격선: PLA 평벽 1.5 / 뿌리 1.7 / 구멍 둘레 1.8 / 접착 2.0 / 카본 2.0."""
 import numpy as np, geom as G
 PLA, SH, EP, TC = 20., 11.4, 5.*.5/2, 50.      # TC: 카본관 비틀림 전단 (가정)
-def checks(p, D, skin):
+def checks(p, D, skin_in, skin_out):
     R = []; T, Fp = D['T']*1e3, D['T']*1e3/(p['pin']['x']-p['spar'][0]); Mx, My, N = D['leg_twist']*1e3, D['leg_pitch']*1e3, D['foot_N']; Mt = D['tail']*1e3*1.03; Mo = D['outer']*1e3; dp = p['pin']['D']
     def a(part, what, load, s, lim, need): R.append(dict(part=part, check=what, load=load, MPa=round(float(s), 2), sf=round(float(lim/s), 1), need=need, ok=bool(lim/s >= need)))
     ring = lambda F, d, t, L: .16*F*(d+t)/2/(L*t*t/6)
-    xs = np.arange(160, 331, 5.); h = np.array([G.zlim(x, 352)[1]-G.zlim(x, 352)[0] for x in xs]); A = np.trapezoid(h, xs); q = T/2/A; Lh = 170.
+    xs = np.arange(160, 331, 5.); h = np.array([G.zlim(x, p['boom_y'])[1]-G.zlim(x, p['boom_y'])[0] for x in xs]); A = np.trapezoid(h, xs); q = T/2/A; Lh = 170.
     a('붐 허브', '붐관 Ø25 접착 (170 mm 물림), 비틀림', f'{T/1e3:.0f} N·m', 6*T/25/Lh**2, EP, 2.); a('붐 허브', '붐관 접착, 다리 옆힘이 붐 축으로 도는 몫 (다리 2개)', f'{2*Mx/1e3:.0f} N·m', 2*Mx*2/(np.pi*25*25*Lh), EP, 2.)
     a('붐 허브', '스파 Ø20 두르는 고리, 벽 3.2 폭 36', f'{2*N:.0f} N', ring(2*N, 20, 3.2, 36), PLA, 1.8); a('붐 허브', '날개 모양 옆벽 2장 (각 2 mm) 전단', f'{T/1e3:.0f} N·m', q/2/2, SH, 1.7); a('붐 허브', '옆벽 플랜지 12 mm → 날개 껍질 접착', f'{T/1e3:.0f} N·m', q/2/12, EP, 2.)
-    le, c, tc = G.at(230); u, v = G.foil(230, tc); Am = np.trapezoid(u-v, G.U)*c*c*.92; ts = T/(2*Am*skin); a('날개 뿌리 껍질', f'두 줄 {skin:.1f} mm, 비틀림 전단 (y 110~370)', f'{T/1e3:.0f} N·m', ts, SH, 1.5)
-    tcr = lambda b: 5.35*np.pi**2*2700/12/(1-.36**2)*(skin/b)**2; a('날개 뿌리 껍질', '전단 접힘, 받침 간격 35 mm 이하일 때', f'{T/1e3:.0f} N·m', ts, tcr(35), 1.5)
+    for ys_, skin, nm in ((230, skin_in, 'y 110~230'), (p['boom_y'], skin_out, 'y 230~411')):      # 넓이가 가장 작은 바깥 끝에서 셈
+        le, c, tc = G.at(ys_); u, v = G.foil(ys_, tc); Am = np.trapezoid(u-v, G.U)*c*c*.92; ts = T/(2*Am*skin); a('날개 뿌리 껍질 '+nm, f'두 줄 {skin:.1f} mm, 비틀림 전단', f'{T/1e3:.0f} N·m', ts, SH, 1.5); a('날개 뿌리 껍질 '+nm, '전단 접힘, 받침 간격 35 mm 이하일 때', f'{T/1e3:.0f} N·m', ts, 5.35*np.pi**2*2700/12/(1-.36**2)*(skin/35)**2, 1.5)
     lv = 18.5; Fb, Fw = Fp*(1+lv/65), Fp*(1+lv/89)      # 핀: 몸통 (y 92, 27) 과 날개 (y 129, 218) 가 함께 물어 가운데 (y 110) 에서 휨이 0 이라고 봄 (어림)
     a('뿌리 뒤 핀', f"핀 Ø{dp:.0f}/{p['pin']['d']:.0f} 휨", f'{Fp*lv/1e3:.0f} N·m', Fp*lv/(np.pi/32*(dp**4-p['pin']['d']**4)/dp), 200., 2.); a('뿌리 카본 리브 2 mm', '핀 구멍 눌림', f'{Fb:.0f} N', Fb/(dp*2), 200., 2.); a('뿌리 카본 리브 2 mm', '스파와 핀 사이 휨 (높이 22, 구멍 뺌)', f'{T/4e3:.0f} N·m', T/4/(2*(22**3-0)/6/22), 200., 2.)
     a('뿌리 카본 리브 2 mm', '리브 → 위아래 껍질 접착 (양쪽 턱 14 mm, 길이 60)', f'{Fb:.0f} N', Fb/(2*2*14*60)*2, EP, 2.); a('뿌리 뒤 핀', '카본 옆판 구멍 눌림', f'{Fp*lv/65:.0f} N', Fp*lv/65/(dp*2), 200., 2.)
