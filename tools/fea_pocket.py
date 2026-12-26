@@ -66,7 +66,7 @@ FH, LD, TG = [], {}, []
 for c, (H, Ty, (ux, uz), Fa, Ma) in JB.items():
     f = 0; o = np.array([X, Y, Z]); Fs, Ms = 0, 0
     if NL: H = []
-    for (F, M), x0, x1 in zip(H, (B['x0'], B['xb']), (B['xa'], B['x1'])): cm = np.array([(x0+x1)/2, Y, BZ]); a, _ = g.bore(0, (Y, BZ), 12.65, x0, x1, F, M, tol=.5); f = f+a+g.fpoint(P[hb], np.tile([F[0]/hb.sum(), 0, 0], (hb.sum(), 1))*0); Fs = Fs+F; Ms = Ms+M+np.cross(cm-o, F)
+    for (F, M), x0, x1 in zip(H, (B['x0'], B['xb']), (B['xa'], B['x1'])): cm = np.array([(x0+x1)/2, Y, BZ]); a, _ = g.tube(0, (Y, BZ), 12.65, x0, x1, F, M); f = f+a+g.fpoint(P[hb], np.tile([F[0]/hb.sum(), 0, 0], (hb.sum(), 1))*0); Fs = Fs+F; Ms = Ms+M+np.cross(cm-o, F)
     hx = (np.abs(np.hypot(P[:, 1]-Y, P[:, 2]-BZ)-12.65) < .5) & (P[:, 0] > B['x0']) & (P[:, 0] < B['x1']) & ((P[:, 1]-Y)*N[:, 1]+(P[:, 2]-BZ)*N[:, 2] < 0); Fx = Fs[0] if H else 0; Mx = sum(M[0] for _, M in H); f = f if NL else f+g.patch(hx, (Fx, 0, 0), (Mx, 0, 0), (0, Y, BZ))
     if NL: Fs, Ms = (Fa, Ma) if Fa is not None else (sum(F for F, _ in JB[c][0]), sum(M+np.cross(np.array([(x0+x1)/2, Y, BZ])-o, F) for (F, M), x0, x1 in zip(JB[c][0], (B['x0'], B['xb']), (B['xa'], B['x1'])))); Ty = Ty+Ms[1]
     elif Fa is not None: f = f+g.patch(hx, Fa-Fs, Ma-Ms, o); Fs, Ms = Fa, Ma      # 허브 속 무게 몫
