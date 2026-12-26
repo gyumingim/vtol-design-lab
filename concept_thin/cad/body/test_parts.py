@@ -1,4 +1,4 @@
-"""1호기 뽑기 전에 하는 시험 조각 두 판 -> test/*.3mf + out/test.json.  python ../runjob.py 13 test_parts.py
+"""1호기 뽑기 전에 하는 시험 조각 두 판 -> test/*.3mf + out/test.json.  python ../runjob.py 13 test_parts.py [시험1 | 시험2]
 1_고리_이음_발: 관 구멍 고리, 관 속 마개, 몸통 이음 (x 150) 조각, 발 5/7/9 %, 붐 덧관 가운데 맞추개.  2_다리하나: 앞 꺾쇠, 마개, 발 7 %, 작업대 받침"""
 from slicer import *; import slice_all as SA, legparts as LG
 SEG = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'}; w, hh, t = 3.2, 6., .9
@@ -34,7 +34,7 @@ if __name__ == '__main__':
     for i in (1, 2): P1.append(item(f'sleeve_center_{i}', spacer(), dict(H4, brim_width='0')))
     n, V, T, S, M = SA.one('B9F'); P2.append(('B9F', V, T, S, M)); n, V, T, S, M = SA.one('B11'); P2.append(('B11', V, T, S, M)); n, V, T, S, M = SA.one('B10'); P2.append(('B10', V, T, S, M)); P2.append(item('holder', holder(), dict(wall_loops='5', brim_width='4', sparse_infill_density='40%', sparse_infill_pattern='gyroid')))
     for n, m in sm.items(): print(n, m.num_tri(), np.round(m.bounding_box(), 1), len(m.decompose()))
-    J = {t: slice_plate(t, P, HERE/f'test/{t}.3mf') for t, P in (('시험1_고리_이음_발', P1), ('시험2_다리하나', P2))}; json.dump(J, open(OUT/'test.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=float)
+    A_ = sys.argv[1:]; f_ = OUT/'test.json'; J = json.load(open(f_, encoding='utf8')) if A_ and f_.exists() else {}; D_ = [(t, P) for t, P in (('시험1_고리_이음_발', P1), ('시험2_다리하나', P2)) if not A_ or any(a in t for a in A_)]; J.update({t: slice_plate(t, P, HERE/f'test/{t}.3mf') for t, P in D_}); json.dump(J, open(OUT/'test.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=float)
     for t, r in J.items(): print(t, r)
     (HERE/'test/stl').mkdir(exist_ok=True)
-    for n, V, T, *_ in P1+P2: trimesh.Trimesh(V, T, process=False).export(HERE/f'test/stl/{n}.stl')
+    for n, V, T, *_ in sum([P for t, P in D_], []): trimesh.Trimesh(V, T, process=False).export(HERE/f'test/stl/{n}.stl')

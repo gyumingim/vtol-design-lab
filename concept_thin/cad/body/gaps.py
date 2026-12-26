@@ -37,7 +37,10 @@ def fold():
         O[f'붐 접기 {side}: 붐·모터 (10..90도)'] = min(r); O[f'붐 접기 {side}: 붐·모터 (다 접음)'] = r[-1]; O[f'붐 접기 {side}: 프롭 (다 접음, 가로로)'] = best({k: pos(k, 90) for k in pr}, fx, 60.)
         n6 = {k: m for k, m in fx.items() if k.startswith(('B8', 'B9', 'B7', '다리관', '봉', 'HBAR', 'HBIN', 'B10', 'B11'))}; O[f'붐 접기 {side}: 다리·B7·B8·B9 까지 (10..90도)'] = min((*best({k: pos(k, a) for k in K if a == 90 or k in body}, n6, 200.), a) for a in range(10, 91, 10))
     al = {k: pos(k, 90) for k in mov}; gr = lambda s, q: {k: m for k, m in al.items() if f'_{s}' in k and k.endswith('_L') == q}; O['접은 붐끼리 (앞뒤 / 좌우)'] = [best(gr('앞', False), gr('뒤', False), 100.), best(gr('앞', False), gr('앞', True), 100.), best(gr('뒤', False), gr('뒤', True), 100.), best(gr('앞', False), gr('뒤', True), 100.)]
+def fill():      # 뒤 볼트 (x 344) 머리 위를 채운 살이 다른 것과 떨어진 거리
+    f = LG.Q['fill']; m = load('B7R')^both(box((f['x'][0], 25, f['z'][0]-2), (f['x'][2]+1, 70, f['z'][2]+1))); T_ = {k: both(v) for k, v in LG.tubes(1).items()}; u = LG.axis(1)[2]; hs = LG.H['stroke']+LG.H['crush']; q = {n: mg(m, load(n)) for n in ('B1', 'B2', 'B3', 'CF', 'CR')}
+    q.update({'다리 (다 펴짐)': min((mg(m, v, 150.), k) for k, v in T_.items()), '다리 (끝까지 75 눌림)': min((mg(m, both(LG.tubes(1)[k].translate(tuple(-u*hs))), 150.), k) for k in ('봉', '글라이드', '발핀')), '꺾쇠': mg(m, both(load('B9R')), 150.), '안장 볼트 자리 z': f['z']}); O['B7R 채운 살 (x 322~351)'] = q
 if __name__ == '__main__':
-    for f in (legs, battery, fold): f()
+    for f in (legs, fill, battery, fold): f()
     for k, v in O.items(): print(k, v)
     json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), iface=IF['made'], gaps=O), open(OUT/'gaps.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1, default=float)

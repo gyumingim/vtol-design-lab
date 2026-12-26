@@ -14,6 +14,7 @@ HERE = pathlib.Path(__file__).resolve().parent; CT = HERE.parents[1]; sys.path.i
 import geom as G, manifold3d as m3
 from manifold3d import Manifold, CrossSection, Mesh
 IF = json.load(open(CT/'cad/iface.json', encoding='utf8')); LAY = json.load(open(CT/'layout.json', encoding='utf8')); HOOP = LAY['inputs']['hoop']
+_MV = json.load(open(HERE/'params.json', encoding='utf8'))['keel_move']; [h.update(z=q['z']) for h in IF['keel']['holes'] for q in _MV if h['x'] == q['x'] and h['k'] == q['k']]      # 배치 담당이 iface 에 넣기 전까지 옮긴 옆판 구멍
 m3.set_circular_segments(96)
 def F(p, hoop=None): return G.f_center(p, hoop=hoop)
 def evalf(f, P, n=400000): return np.concatenate([f(P[i:i+n]) for i in range(0, len(P), n)]) if len(P) else np.zeros(0)

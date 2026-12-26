@@ -15,8 +15,10 @@ def B7(i):
     x, z = H['bar_x'][i], H['bar_z'][i]; q = lev_h(i)^box((-200, -Q['saddle']['y'], 0), (600, Q['saddle']['y'], 90)); q = q-cyl((x, -120, z), (x, 120, z), H['bar'][0]+GL); R, r, e = Q['saddle']['mouth_R'], (H['bar'][0]+GL)/2, Q['saddle']['y']
     a = np.linspace(0, np.pi/4, 9); pr = [(r+R*(1-np.cos(t)), e-R*np.sin(np.pi/4)+R*np.sin(t)) for t in a]      # 관이 나가는 입구를 R 로 둥글림 (45도까지만: 받침 없이 인쇄)
     q = q-both(union([cyl((x, y0-.001, z), (x, y1+.001, z), 2*r0, 2*r1) for (r0, y0), (r1, y1) in zip(pr[:-1], pr[1:])]+[cyl((x, pr[-1][1], z), (x, pr[-1][1]+3, z), 2*pr[-1][0])]))
+    if i:      # x 344 볼트: 겉모양이 잘록한 곳이라 머리 위 살이 비어 있었음. 볼트 둘레만 채움 (y 를 세워 인쇄: 허공에서 시작하지 않게 45도로 좁아짐)
+        k = Q['fill']; (x0, xm, x1), (z0, zb, z1), w, d = k['x'], k['z'], k['half'], k['x'][2]-k['x'][1]; g = Manifold.batch_hull([box((x0, YB-w, z0), (x1, YB+w, z1)), box((x0, YB-w-d, z0), (xm, YB, z1)), box((x0, YB, z0), (x1-1.5, YB+w+k['ramp'], zb))]); q = q+both(g-cached(f'sad{i}_{H["bar_z"][i]:g}_b', None, None, None, None))
     for xb in bolts(i): s = BO['seat'][f'{xb:g}']; q = q-both(cyl((xb, YB, 0), (xb, YB, 90), BO['d'])+cyl((xb, YB, 0), (xb, YB, s), BO['head_D']))
-    return max(q.decompose(), key=lambda d: d.volume())
+    q = max(q.decompose(), key=lambda d: d.volume()); return q
 def B8(i):
     """앞뒤 블록. 판 쪽 면 (y 32.6) 을 바닥에 놓고 인쇄, 너트 홈은 위로 열림. 밑은 배 속면을 따름"""
     y0, y1 = YP+.1, 49.5; bx = lambda x0, x1, z0, z1, y=y1: box((x0, y0, z0), (x1, y, z1)); K = IF['keel']['holes']
@@ -25,6 +27,7 @@ def B8(i):
     q = q^lev(1.4)
     if i:      # 뿌리 핀 받침: 핀 둘레 살, 지붕에 잠금 나사 자리
         k = P['pin']; a, b = k['y']; q = q+((bx(k['x']-k['hw'], k['x']+k['hw'], 55, k['top'], b))^lev(1.4)^(TOPF()+box((-300, -300, 0), (700, 300, 75)))); c = lambda y0_, y1_, d, d2=None: cyl((k['x'], y0_, k['z']), (k['x'], y1_, k['z']), d, d2)
+        q = q+(bx(k['x']-k['hw'], k['x']+k['hw'], 55, 72, b)^lev(k['skin']))      # 핀 밑 살은 껍질 속면 가까이까지
         q = q-c(0, a-.5, k['loose'])-c(a-.5, a, k['loose'], k['bore'])-c(a-.1, 90, k['bore'])-cyl((k['x'], k['lock_y'], k['z']), (k['x'], k['lock_y'], 99), k['lock_d'])-cyl((k['x'], k['lock_y'], k['seat']), (k['x'], k['lock_y'], 99), 6.8)
     for x, z, ys in S: q = q-cyl((x, 0, z), (x, 90, z), 3.4)-cyl((x, ys, z), (x, 90, z), 6.6)
     for xb in bolts(i): t = BO['seat'][f'{xb:g}']+BO['len']; w = BO['nut_w']/2; q = q-cyl((xb, YB, 0), (xb, YB, t+.6), BO['d'])-box((xb-w, YB-w/np.cos(np.pi/6), t-BO['nut_h']), (xb+w, 90, t))
@@ -36,14 +39,17 @@ def B9(i):
     M, u = frame(i); E = Q['elbow']; T, d = H['bar'][0]+GL, H['leg'][0]+GL; y0, y1, s1 = E['sleeve_y0'], E['sleeve_y1'], E['socket_s']; Y = lambda v: (0, v-H['bar_y'], 0); S = lambda v: tuple(u*v)
     def tear(d, a, b):      # 위가 45도 지붕인 구멍. 축은 a -> b
         a, b = np.array(a, float), np.array(b, float); r = d/2; t = r+1.; L = np.linalg.norm(b-a); z = (b-a)/L; c = CrossSection.circle(r, 96)+CrossSection([np.array([(r/np.sqrt(2), r/np.sqrt(2)), (np.sqrt(2)*r-t, t), (-np.sqrt(2)*r+t, t), (-r/np.sqrt(2), r/np.sqrt(2))])]); up = np.array([0, 0, 1.]); return Manifold.extrude(c, float(L)).transform(np.c_[np.cross(up, z), up, z, a])
-    D, Ds = E['sleeve_D'], E['socket_D']; q = cyl(Y(y0+2), Y(y1), D)+cyl(Y(y0), Y(y0+2), D-4, D)+cyl(S(0), S(s1-1.5), Ds)+cyl(S(s1-1.5), S(s1), Ds, Ds-3)
+    D, Ds, De = E['sleeve_D'], E['socket_D'], E['mouth_D']; q = cyl(Y(y0+2), Y(y1), D)+cyl(Y(y0), Y(y0+2), D-4, D)+cyl(S(0), S(E['taper_s']), Ds)+cyl(S(E['taper_s']), S(s1-1.5), Ds, De)+cyl(S(s1-1.5), S(s1), De, De-3)
+    def pad(a, b, ra, rb):      # 바닥 (인쇄 면) 까지 45도로 내려온 살: 밑벽을 두껍게
+        a, b = np.array(a, float), np.array(b, float); n = np.cross([0, 0, 1.], U(b-a)); f = E['flat']; return Manifold.hull_points(np.array([p+n*s*w+[0, 0, z] for p, r in ((a, ra), (b, rb)) for s in (1, -1) for w, z in ((r/np.sqrt(2), -r/np.sqrt(2)), (r*np.sqrt(2)-f, -f))]))
+    q = q+pad(Y(y0+2), Y(y1), D/2, D/2)+pad(S(0), S(E['taper_s']), Ds/2, Ds/2)+pad(S(E['taper_s']), S(s1-1.5), Ds/2, De/2)
     q = q+Manifold.batch_hull([cyl(Y(E['hull_y0']), Y(y1), D), cyl(S(E['hull_s']-1), S(E['hull_s']+1), Ds)]); q = q^box((-80, -200, -E['flat']), (80, y1-H['bar_y'], 80)); q = q-tear(T, Y(y0-1), Y(y1+1))-tear(d, S(TU['leg_s0']), S(s1+1)); return q.transform(M)
 def B10():
     """발. 밑에 산 글라이드 (Ø25, 볼록한 것) 를 나사로 붙임. 찌그러지면 핀은 받침에 붙은 채 기둥 속으로 올라감"""
-    f = FT; c = lambda h0, h1, d, d2=None: cyl((0, 0, h0), (0, 0, h1), d, d2); hb, ht = f['base_h'], TU['rod_h']; hc = ht-f['cap_h']; bore = f['pin_D']+GL; v = (f['boss_D']-bore)/2; bt = hc-H['crush']; top = ht+f['post_L']
+    f = FT; c = lambda h0, h1, d, d2=None: cyl((0, 0, h0), (0, 0, h1), d, d2); hb, ht = f['base_h'], TU['rod_h']; hc = ht-f['cap_h']+f['roof_up']; bore = f['pin_D']+GL; v = (f['boss_D']-bore)/2; bt = hc-H['crush']; top = ht+f['post_L']
     q = c(f['glide_h'], ht, f['can_D'])+c(ht-.1, top-1, f['post_D'])+c(top-1, top, f['post_D'], f['post_D']-1.4); q = q-(c(bt-v, hc-v, f['boss_D'])+c(hc-v, hc, f['boss_D'], bore)); q = q+c(bt-v-1, bt-v, f['boss_D'])+c(bt-v, bt, f['boss_D'], bore); return q-c(0, 60, bore)
 def foam(): return cyl((0, 0, FT['base_h']), (0, 0, TU['rod_h']-FT['cap_h']), FT['can_D']+4)      # 찌그러지는 자리 (보강 자리로 씀)
-def boss(): return cyl((0, 0, 0), (0, 0, TU['rod_h']-FT['cap_h']-H['crush']+.1), FT['boss_D']+.2)
+def boss(): return cyl((0, 0, 0), (0, 0, TU['rod_h']-FT['cap_h']+FT['roof_up']-H['crush']+.1), FT['boss_D']+.2)
 def B11():
     """다리관 끝 마개: 관 겉에 붙고 턱이 부싱을 막음. 턱을 바닥에 놓고 인쇄"""
     c = Q['cap']; Z = lambda a, b, d, d2=None: cyl((0, 0, a), (0, 0, b), d, d2); L, D, b = c['L'], c['OD'], H['leg'][0]+GL
