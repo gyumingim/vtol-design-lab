@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>진짜 출력물 조립</title>
+<style>body{margin:0;font:16px/1.5 "Malgun Gothic",sans-serif;background:#eef1f5;color:#1b2430;overflow:hidden}#v{position:relative;height:100vh}canvas{display:block}
+.b{position:absolute;left:16px;right:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}.b>*{pointer-events:auto}#b{top:12px}#t{bottom:16px}button{font:inherit;padding:6px 14px;border:1px solid #9aa7b6;background:#fff;border-radius:6px;cursor:pointer;color:inherit}button:hover{background:#e3e9f1}button.on{background:#1b2430;color:#fff}
+.b b{margin-left:12px}label,#p{background:#ffffffee;border:1px solid #9aa7b6;border-radius:6px;padding:6px 14px}label{display:flex;gap:10px;align-items:center}input{width:min(260px,40vw)}#p{position:absolute;right:16px;top:64px;max-width:min(340px,80vw);display:none}#p strong{display:block;font-size:18px}#p span{color:#4a5665;overflow-wrap:anywhere}#m{position:absolute;left:50%;top:45%;transform:translateX(-50%)}a{color:#0b57a4;font-weight:700}</style>
+<div id="v"><div class="b" id="b"><button data-c="iso">비스듬히</button><button data-c="top">위</button><button data-c="front">앞</button><button data-c="side">옆</button><button data-c="back">뒤</button><b>가까이</b><button data-c="nose">코</button><button data-c="root">날개 뿌리</button><button data-c="hub">붐 허브</button><button data-c="vt">꼬리</button><button data-c="leg">다리</button></div>
+<div class="b" id="t"><button data-t="glass">껍질 투명</button><button data-t="open">덮개 빼기</button><button data-t="carbon">카본만</button><button data-t="fold">붐 접기</button><label for="x">펼쳐 보기<input id="x" type="range" min="0" max="100" value="0"></label><a href="index.html">← 배치 계산</a></div><div id="p" aria-live="polite"></div><div id="m">불러오는 중</div></div>
+<script src="real_data.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=i=>document.getElementById(i),el=$('v'),S=new T.Scene();S.background=new T.Color('#dfe6ee');const R=new T.WebGLRenderer({antialias:true});el.prepend(R.domElement);
+const C=new T.PerspectiveCamera(30,1,40,14000),O=new OrbitControls(C,R.domElement);S.add(new T.HemisphereLight('#fff','#8894a3',1.7));const L=new T.DirectionalLight('#fff',2.2);L.position.set(-800,1800,900);S.add(L);
+const G=new T.Group();G.rotation.x=-Math.PI/2;S.add(G);
+const CO={skin:'#66758a',cover:'#8596ad',inner:'#d9a441',ctrl:'#e0b32e',carbon:'#24282e',buy:'#9aa3ad',prop:'#24282e',wire:'#c62828'},st={glass:0,open:0,carbon:0,fold:0},M=[];let ex=0,fo=0,sel=null;
+const shell=g=>g=='skin'||g=='cover'||g=='ctrl';
+const buf=await fetch('real.bin').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).catch(e=>{$('m').textContent='자료를 못 불러옴 ('+e+')';throw e});
+for(const p of REAL.parts){const g=new T.BufferGeometry(),q=new Uint16Array(buf,p.off,p.nv*3),v=new Float32Array(p.nv*3);for(let i=0;i<v.length;i++)v[i]=q[i]*p.q+p.lo[i%3];let o=p.off+Math.ceil(p.nv*6/4)*4;
+ g.setAttribute('position',new T.BufferAttribute(v,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(buf,o,p.nv*4),4,true));o+=p.nv*4;g.setIndex(new T.BufferAttribute(p.big?new Uint32Array(buf,o,p.nt*3):new Uint16Array(buf,o,p.nt*3),1));
+ const m=new T.Mesh(g,new T.MeshStandardMaterial({color:p.col||CO[p.grp],roughness:.6}));m.matrixAutoUpdate=false;m.userData=p;G.add(m);M.push(m)}
+$('m').remove();
+const A=new T.Matrix4(),B=new T.Matrix4();
+function place(){for(const m of M){const p=m.userData,k=ex,f=p.fold;m.matrix.makeTranslation(p.ex[0]*k,p.ex[1]*k,p.ex[2]*k);if(f){A.makeTranslation(f[0],f[1],0);B.makeRotationZ(f[2]*fo*Math.PI/2);m.matrix.multiply(A).multiply(B).multiply(A.makeTranslation(-f[0],-f[1],0))}m.matrixWorldNeedsUpdate=true}look()}
+function look(){for(const m of M){const p=m.userData,g=p.grp,t=m.material,q=st.glass&&shell(g);m.visible=!(g=='wire'&&(ex>.01||fo>.01&&/^선_m/.test(p.k)))&&!(st.open&&g=='cover')&&!(st.carbon&&g!='carbon');if(t.transparent!=!!q){t.transparent=!!q;t.opacity=q?.2:1;t.depthWrite=!q;t.needsUpdate=true}t.emissive.set(m==sel?'#c2560a':'#000')}}
+const cam={iso:[-1700,1200,1700,220,20,0],top:[250,4000,1,250,0,0],front:[-3700,60,0,250,0,0],side:[250,60,-3100,250,-20,0],back:[2200,800,1350,420,40,0],nose:[-560,300,430,-10,60,0],root:[-120,420,620,215,65,150],hub:[-130,-150,1000,215,45,391],vt:[1420,360,520,930,110,0],leg:[-520,-20,760,180,-80,90],low:[-620,-560,900,190,20,0],gap:[250,330,520,240,75,130],boom:[-120,520,900,-60,60,410],tail2:[620,330,-520,920,110,0]};
+const V=q=>{C.position.set(q[0],q[1],q[2]);O.target.set(q[3],q[4],q[5]);O.update()},go=k=>V(cam[k]);
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go(b.dataset.c));
+const tog=k=>{st[k]^=1;const b=document.querySelector(`[data-t=${k}]`);b.classList.toggle('on',!!st[k]);b.setAttribute('aria-pressed',!!st[k]);look()};document.querySelectorAll('[data-t]').forEach(b=>{b.setAttribute('aria-pressed',false);b.onclick=()=>tog(b.dataset.t)});
+$('x').oninput=e=>{ex=e.target.value/100;place()};
+const rc=new T.Raycaster(),pt=new T.Vector2();let d=null;R.domElement.addEventListener('pointerdown',e=>d=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{if(!d||Math.hypot(e.clientX-d[0],e.clientY-d[1])>5)return;pick(e.clientX,e.clientY)});
+function pick(x,y){const r=R.domElement.getBoundingClientRect();pt.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);rc.setFromCamera(pt,C);const h=rc.intersectObjects(M.filter(m=>m.visible&&!(st.glass&&shell(m.userData.grp))))[0]||rc.intersectObjects(M.filter(m=>m.visible))[0];show(h&&h.object)}
+function show(m){sel=m||null;look();const b=$('p');b.style.display=m?'block':'none';if(!m)return;const p=m.userData,pr=/3mf/.test(p.src||'');b.replaceChildren();const s=document.createElement('strong');s.textContent=p.n;b.append(s);
+ const w=(t,c)=>{const q=document.createElement(c||'div');q.textContent=t;b.append(q)};w(p.g?`${p.g} g`:'무게 따로 안 셈');w(pr?p.src.replace('cad/','').replace('/3mf/',' / '):p.grp=='carbon'?'카본 (출력 안 함)':'산 부품 (출력 안 함)','span');if(p.note)w(p.note)}
+const rs=()=>{const w=el.clientWidth,h=el.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()};addEventListener('resize',rs);rs();
+{const h=location.hash.slice(1).split('+');for(const k of h.slice(1)){if(k in st)tog(k);else if(k[0]=='x')ex=($('x').value=+k.slice(1))/100;else if(k[0]=='p')show(M.find(m=>m.userData.k==decodeURIComponent(k.slice(1))))}if(st.fold)fo=1;if(h[0].includes(';'))V(h[0].split(';').map(Number));else go(cam[h[0]]?h[0]:'iso')}
+place();{const q=/\+c(\d+)_(\d+)/.exec(location.hash);if(q){R.render(S,C);pick(+q[1],+q[2])}}R.setAnimationLoop(()=>{if(fo!=st.fold){fo=Math.abs(st.fold-fo)<.03?st.fold:fo+Math.sign(st.fold-fo)*.025;place()}R.render(S,C)});
+</script></html>
