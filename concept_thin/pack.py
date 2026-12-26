@@ -28,13 +28,13 @@ def vclear(pts): return float(min(min(z-zl(x, y)[0], zl(x, y)[1]-z) if not np.is
 def plate_h(x, y=31.5): a, b = zl(x, y); return max(a+4, 46), min(b-4, 98)      # 옆판 아래·위 (껍질 2 + 틈 2)
 WIN = [(152, 192, 51, 67), (20, 120, 60, 84)]      # 옆판 창 (x0, x1, z0, z1): 전원선 (아랫변 홈) / 가볍게 하는 창
 NOTCH = (150, 192)      # 옆판 윗변 홈 (깊이 5, 모서리 R5): 배터리 선과 신호선이 넘어감
-DBL = [(135, 200, 67, 97), (200, 232, 58, 95)]      # 옆판 안쪽 덧판 2 mm (x0, x1, z0, z1)
+DBL = [(135, 200, 67, 97), (200, 232, 58, 95), (184, 200, 57, 67)]      # 옆판 안쪽 덧판 2 mm (x0, x1, z0, z1)
 def keel(p):      # 카본 옆판 한 장의 바깥선과 구멍 (x, z). 좌우 같음. 그림과 CAD 가 같이 씀
-    pl = p['plate']; y = pl['y']; xs = np.unique(np.r_[np.arange(pl['x0'], pl['x1'], 4.), pl['x1']]); lo = [[float(x), round(float(plate_h(x, y)[0]), 2)] for x in xs]; hi = [[float(x), round(float(plate_h(x, y)[1]), 2)] for x in xs]; a, b = NOTCH; z = [q for q in hi if a <= q[0] <= b]; top = [q for q in hi if q[0] < a]+[[a, float(np.interp(a, xs, [q[1] for q in hi]))]]; d = 5.
+    pl = p['plate']; y = pl['y']; xs = np.unique(np.r_[np.arange(pl['x0'], pl['x1'], 4.), pl['x1']]); lo = [q for q in ([float(x), round(float(plate_h(x, y)[0]), 2)] for x in xs) if not 271.5 <= q[0] <= 302.5]; i_ = next(i for i, q in enumerate(lo) if q[0] > 300); lo[i_:i_] = [[271.5, 62.5], [273.5, 60.5], [298.5, 60.5], [302.5, 64.6]]; hi = [[float(x), round(float(plate_h(x, y)[1]), 2)] for x in xs]; a, b = NOTCH; z = [q for q in hi if a <= q[0] <= b]; top = [q for q in hi if q[0] < a]+[[a, float(np.interp(a, xs, [q[1] for q in hi]))]]; d = 5.
     top += [[a+d*np.sin(t), top[-1][1]-d*(1-np.cos(t))] for t in np.linspace(.4, np.pi/2, 4)]+[[b-d*np.sin(t), float(np.interp(b, xs, [q[1] for q in hi]))-d*(1-np.cos(t))] for t in np.linspace(np.pi/2, .4, 4)]+[[b, float(np.interp(b, xs, [q[1] for q in hi]))]]+[q for q in hi if q[0] > b]
     N = [(x, z) for x in (-32., -10.) for z in (57., 77.)]; S1 = [(x, z) for x in (229., 253.) for z in (66., 86.)]; S2 = [(300., 73.), (320., 71.6)]; hb = p['hoop']['bar_x']; LB = [(hb[0]-36, 54.), (hb[0]+36, 56.3)]+[(hb[0], 54.)]; LR = [(hb[1]-36, 69.)]      # 뒤 받침은 자리마다 하나씩 (끝에서 6 mm = M3 의 2배), x 272 는 뒷다리 앞 볼트 기둥
-    H = [dict(k='앞 스파', x=p['spar'][0], z=p['spar'][1], d=20.4), dict(k='뿌리 핀', x=p['pin']['x'], z=p['pin']['z'], d=15.)]+[dict(k=k, x=x, z=z, d=3.4) for k, L in (('코 받침 M3', N), ('꼬리관 앞 받침 M3', S1), ('꼬리관 뒤 받침 M3', S2), ('앞다리 블록 M3', LB), ('뒷다리 앞 기둥 M3', LR)) for x, z in L]
-    return dict(y=y, t=pl['t'], outline=[[round(float(a), 2), round(float(b), 2)] for a, b in top+lo[::-1]], holes=H, windows=[dict(x=w[:2], z=w[2:], r=5.) for w in WIN], doubler=[dict(x=w[:2], z=w[2:]) for w in DBL], doubler_t=p['keel']['dbl'], doubler_split='안쪽 2.0 + 바깥쪽 2.5', tail_doubler=dict(x=[293, 334], z=[66.6, 76], t=2., where='안쪽', why='뒤 받침 나사 구멍 둘레'))
+    H = [dict(k='앞 스파', x=p['spar'][0], z=p['spar'][1], d=20.4), dict(k='뿌리 핀', x=p['pin']['x'], z=p['pin']['z'], d=14.4)]+[dict(k=k, x=x, z=z, d=3.4) for k, L in (('코 받침 M3', N), ('꼬리관 앞 받침 M3', S1), ('꼬리관 뒤 받침 M3', S2), ('앞다리 블록 M3', LB), ('뒷다리 앞 기둥 M3', LR)) for x, z in L]
+    return dict(y=y, t=pl['t'], outline=[[round(float(a), 2), round(float(b), 2)] for a, b in top+lo[::-1]], holes=H, windows=[dict(x=w[:2], z=w[2:], r=5.) for w in WIN], doubler=[dict(x=w[:2], z=w[2:]) for w in DBL], doubler_t=p['keel']['dbl'], doubler_split='안쪽 2.0 + 바깥쪽 2.5', tail_doubler=dict(x=[274, 334], z=[60.5, 84], t=2., where='안쪽', why='뿌리 핀 구멍과 뒤 받침 나사 구멍 둘레. 판 바깥선에서 자름'), pin_doubler=dict(x=[274, 298], z=[60.5, 84], t=2., where='바깥쪽', why='뿌리 핀 구멍 둘레. 구멍은 덧판까지 붙인 뒤 Ø14.4 로 한 번에'))
 def parts(p):
     """kind: elec 전장 / str 뼈대·받침 / plug 플러그·선 휨 자리. touch = 닿아도 되는 짝, need = 겉면까지 있어야 할 거리. 크기는 parts/parts.json"""
     tb, pn, ou, pl = p['tube'], p['pin'], p['outer'], p['plate']; sx, sz = p['spar']; bx = p['bat_x']; bd = p['bat']; Q = []; zb = p.get('bat_z', 74); tt = 2.5; py = pl['y']; iw = 2*(py-pl['t']/2)
@@ -51,13 +51,13 @@ def parts(p):
     gz = tb['z0']+(p['tail']['z']-tb['z0'])*(p['gps_x']-tb['x0'])/(tb['x1']-tb['x0'])+tb['D']/2; A('gps', 'GPS·나침반', 'elec', (p['gps_x'], 0, gz+2+4.1), (22, 22, 8.2), 0, None)
     for s, n in ((-1, '왼쪽'), (1, '오른쪽')):
         A(f'xt60{s}', f'날개 전원 플러그 XT60 {n}', 'plug', (178, s*132, 68), (17, 40, 10), 0, 3, []); A(f'mpx{s}', f'날개 신호 플러그 6핀 {n}', 'plug', (150, s*132, 68), (22, 34, 11), 0, 3, []);
-        A(f'clamp{s}', f'뿌리 핀 받침 B8R {n}', 'str', (pn['x'], s*44.25, 72.8), (22, 15.5, 23.6), 0, 0, [f'pin{s}', f'hbr{s}', f'hbq{s}']); A(f'rib{s}', f'뿌리 카본 리브 (위아래는 껍질 모양대로) {n}', 'str', (250, s*106, 71), (110, 2, 14), 0, 0, [f'pin{s}', 'spar']); A(f'servo{s}', f'에일러론 서보 {n}', 'elec', (297, s*620, 72), (23.5, 16.8, 8), 0, 3)
-        W(f'outer{s}', f"바깥 스파 Ø{ou['D']:.0f} {n}", 'str', (ou['a'][0], s*ou['a'][1], ou['a'][2]), (ou['b'][0], s*ou['b'][1], ou['b'][2]), ou['D']/2); W(f'pin{s}', f'뿌리 뒤 핀 {n}', 'str', (pn['x'], s*pn['y0'], pn['z']), (pn['x'], s*pn['y1'], pn['z']), pn['D']/2, 1, ['plate', 'sad2'])
+        A(f'clamp{s}', f'뿌리 핀 받침 B8R {n}', 'str', (pn['x'], s*44.25, 72.8), (22, 15.5, 23.6), 0, 0, ['pin', f'hbr{s}', f'hbq{s}']); A(f'rib{s}', f'뿌리 카본 리브 (위아래는 껍질 모양대로) {n}', 'str', (250, s*106, 71), (110, 2, 14), 0, 0, ['pin', 'spar']); A(f'servo{s}', f'에일러론 서보 {n}', 'elec', (297, s*620, 72), (23.5, 16.8, 8), 0, 3)
+        W(f'outer{s}', f"바깥 스파 Ø{ou['D']:.0f} {n}", 'str', (ou['a'][0], s*ou['a'][1], ou['a'][2]), (ou['b'][0], s*ou['b'][1], ou['b'][2]), ou['D']/2)
         A('plate', f'카본 옆판 {n}', 'str', (148, s*py, 72), (372, 2, 44), 0, 0, ['battery'])
-    A('sad1', '꼬리관 받침 앞', 'str', (241, 0, 76), (38, iw, 32), 0, 0, ['tail', 'plate']); A('sad2', '꼬리관 받침 뒤', 'str', (307, 0, 77.7), (46, iw-4, 26.4), 0, None, ['tail', 'plate', 'pin1', 'pin-1']); A('nosem', '코 모터 받침', 'str', (-28.5, 0, 68), (45, iw, 36), 0, None, ['plate'])
+    W('pin', '뿌리 뒤 핀 (한 토막)', 'str', (pn['x'], pn['y0'], pn['z']), (pn['x'], pn['y1'], pn['z']), pn['D']/2, 1, ['plate', 'sad2', 'tail']); A('sad1', '꼬리관 받침 블록 앞쪽', 'str', (247, 0, 76), (50, iw-4, 32), 0, None, ['tail', 'plate', 'sad2', 'spar']); A('sad2', '꼬리관 받침 블록 뒤쪽', 'str', (303, 0, 77.7), (62, iw-4, 26.4), 0, None, ['tail', 'plate', 'pin', 'sad1']); A('nosem', '코 모터 받침', 'str', (-28.5, 0, 68), (45, iw, 36), 0, None, ['plate'])
     hb, hz = p['hoop']['bar_x'], p['hoop']['bar_z']
     for s, n in ((-1, '왼쪽'), (1, '오른쪽')):
-        A(f'hbf{s}', f'앞다리 블록 {n}', 'str', (hb[0], s*41, 55), (90, 17, 12), 0, .5, ['plate']); A(f'hbr{s}', f'뒷다리 블록 {n}', 'str', (hb[1]+15, s*41, 69.5), (54, 17, 9), 0, .5, ['plate', f'pin{s}', f'hbq{s}']); A(f'hbq{s}', f'뒷다리 앞 볼트 기둥 {n}', 'str', (hb[1]-36, s*41, 67), (12, 17, 14), 0, .5, ['plate', f'hbr{s}', f'pin{s}'])
+        A(f'hbf{s}', f'앞다리 블록 {n}', 'str', (hb[0], s*41, 55), (90, 17, 12), 0, .5, ['plate']); A(f'hbr{s}', f'뒷다리 블록 {n}', 'str', (hb[1]+15, s*41, 69.5), (54, 17, 9), 0, .5, ['plate', 'pin', f'hbq{s}']); A(f'hbq{s}', f'뒷다리 앞 볼트 기둥 {n}', 'str', (hb[1]-36, s*41, 67), (12, 17, 14), 0, .5, ['plate', f'hbr{s}', 'pin'])
     W('barf', 'ㄷ자 가로관 앞', 'str', (hb[0], -106, hz[0]), (hb[0], 106, hz[0]), p['hoop']['bar'][0]/2, 2); Q[-1]['need'] = None; W('barr', 'ㄷ자 가로관 뒤', 'str', (hb[1], -106, hz[1]), (hb[1], 106, hz[1]), p['hoop']['bar'][0]/2, 2, ['plate']); Q[-1]['need'] = None
     W('spar', '안쪽 스파 Ø20', 'str', (sx,-450,sz), (sx,450,sz), 10, 2, ['plate'])
     tz = lambda x: tb['z0']+(p['tail']['z']-tb['z0'])*(x-tb['x0'])/(tb['x1']-tb['x0']); W('tail', f"꼬리관 Ø{tb['D']:.0f} (껍질 속, x 222~275)", 'str', (tb['x0'], 0, tb['z0']), (275, 0, tz(275)), tb['D']/2, 2, ['plate']); return Q
@@ -95,7 +95,7 @@ def routes(p):
     return R
 def wing_check(p, st=1.5):
     """날개·허브 속 선 (y 112 바깥, 오른쪽) 을 1.5 mm 마다 겉면, 카본 관, ESC, 서로와 견줌. 돌려줌: 선마다 가장 좁은 곳 (mm). 전원 두 가닥은 앞뒤로 나란한 저마다의 선으로 셈"""
-    by, bz = p['boom_y'], p['boom_z']; sx, sz = p['spar']; o = p['outer']; pn = p['pin']; T = [('안쪽 스파', (sx, 112, sz), (sx, 450, sz), 10.), ('바깥 스파', o['a'], o['b'], o['D']/2), ('뿌리 핀', (pn['x'], 112, pn['z']), (pn['x'], pn['y1'], pn['z']), pn['D']/2), ('붐관', (p['xf'], by, bz), (p['xr'], by, bz), 12.5), ('붐 앞 덧관', (69, by, bz), (147, by, bz), 14.), ('붐 뒤 덧관', (266, by, bz), (344, by, bz), 14.)]; W = []; out = []
+    by, bz = p['boom_y'], p['boom_z']; sx, sz = p['spar']; o = p['outer']; pn = p['pin']; T = [('안쪽 스파', (sx, 112, sz), (sx, 450, sz), 10.), ('바깥 스파', o['a'], o['b'], o['D']/2), ('뿌리 핀', (pn['x'], 112., pn['z']), (pn['x'], pn['y1'], pn['z']), pn['D']/2), ('붐관', (p['xf'], by, bz), (p['xr'], by, bz), 12.5), ('붐 앞 덧관', (69, by, bz), (147, by, bz), 14.), ('붐 뒤 덧관', (266, by, bz), (344, by, bz), 14.)]; W = []; out = []
     def dist(S, a, b): a, b = np.array(a, float), np.array(b, float); d = b-a; t = np.clip(((S-a)@d)/(d@d), 0, 1); return np.linalg.norm(S-a-t[:,None]*d, axis=1)
     for r in routes(p):
         b = r['k']
