@@ -87,7 +87,7 @@ x_, c_ = K.tle(100); h_ = K.thalf(K.UT, c_); n_ = K.yt(K.UT, T['tc'])*c_; rec('�
 # ---- 4. 살 두께 (안쪽으로 쏜 선)
 rng = np.random.default_rng(0)
 for n in RR:
-    t = tm(D['air'][n]); p, fi = trimesh.sample.sample_surface(t, 6000, seed=1); nn = t.face_normals[fi]; o = p-nn*1e-3; loc, ri, ti = t.ray.intersects_location(o, -nn, multiple_hits=False); dd = np.linalg.norm(loc-o[ri], axis=1); k = (t.face_normals[ti]*(-nn[ri])).sum(1) > .8; dd = dd[k]; q = p[ri][k]
+    t = tm(D['air'][n]); p, fi = trimesh.sample.sample_surface(t, 6000, seed=1); nn = t.face_normals[fi]; o = p-nn*1e-3; H_ = [t.ray.intersects_location(o[i:i+400], -nn[i:i+400], multiple_hits=False) for i in range(0, len(o), 400)]; loc, ri, ti = np.vstack([h[0] for h in H_]), np.concatenate([h[1]+400*i for i, h in enumerate(H_)]), np.concatenate([h[2] for h in H_]); dd = np.linalg.norm(loc-o[ri], axis=1); k = (t.face_normals[ti]*(-nn[ri])).sum(1) > .8; dd = dd[k]; q = p[ri][k]
     lo = np.sort(dd); j = int(np.argmin(dd)); rec('살 두께', n, dict(min=round(float(lo[0]), 2), p01=round(float(np.percentile(dd, .1)), 2), under08_pct=round(100*float((dd < .8).mean()), 2), at=q[j].round(1).tolist()), np.percentile(dd, .1) > (.45 if 'HATCH' in n else .75), '0.1 % 분위 > 0.75 (서보 뚜껑은 제조사 귀 구멍 옆이라 0.45 = 벽 한 줄)')
 # ---- 5. 움직임
 def rot(m, p, ax, a):
@@ -129,6 +129,13 @@ for k, f_, h_, s_ in (('날개', 'W1_R', 'SERVO_HATCH_R', 'servo_w'), ('꼬리',
 q = add(A['PITOT_TOP'], A['PITOT_BOT']); z = [ov(q.translate([-d, 0, 0]), A['W2_R']) for d in range(0, 25, 3)]; rec('조립', '피토 꽂이를 앞에서 끼움', z, max(z) < .3, '0')
 # 전선·튜브 길
 def pathchk(n, pts, d, P): q = add(*[(lambda m: man((m.vertices, m.faces)))(K.mesh(s, .03, .15)) for s in K.path([np.array(p, float) for p in pts], d)]); v = ov(q, P); return v
+# 서보 고정 나사 둘레 살 (기둥): 구멍 축에서 바깥으로 쏨
+import walls as WL
+for k, h_ in (('wing', 'SERVO_HATCH'), ('tail', 'TAIL_HATCH')):
+    M = D['move'][k]; an = np.arange(-180, 180, 5)+.3; v = []
+    for x, sg in ((-1.5, 1), (25., -1)):      # sg: 몸통이 있는 쪽
+        q = np.array([WL.wall(h_+'_R', np.asarray(M['shaft'])+np.asarray(M['aft'])*(x-6.14)+np.asarray(M['down'])*2.5+np.asarray(M['shaft_axis'])*(z-2.6), M['shaft_axis'], np.asarray(M['aft'])*sg, np.radians(an)) for z in np.arange(-6.6, -11, -.4)]); f = np.abs(an) < 60; v.append((round(float(q[:, f].min()), 2), round(float(q[:, ~f].min()), 2)))
+    rec('살 두께', f'{h_} 서보 나사 둘레 (몸통 쪽, 나머지) 앞·뒤 기둥', v, all(a > .68 and b >= 1.6 for a, b in v), '나머지 1.6 이상, 몸통 쪽 0.7 (귀 구멍이 몸통에서 1.5 mm)')
 plug = math.hypot(7.8, 2.8); a, b = map(np.array, W['ch_servo']); rec('전선', f'날개 서보 플러그 (7.8×2.8, 대각 {plug:.1f}) 길 Ø{W["ch_d"]} 뿌리 → 서보 칸', pathchk('s', [a, b], plug+.2, A['W1_R']), pathchk('s', [a, b], plug+.2, A['W1_R']) < .3, '0'); al_ = add(A['W1_R'], A['W2_R'])
 rec('전선', '피토 튜브 Ø4 두 줄 (8 mm 다발) 뿌리 → 피토', (z := pathchk('p', W['ch_pitot'], 8., al_)), z < .3, '0'); rec('전선', '꼬리 서보 플러그 길', (z := pathchk('t', [K.t2a(p)[0] for p in T['ch']], plug+.2, A['V1_R'])), z < .3, '0')
 for n, a, b in (('바깥 스파 구멍 ↔ 서보선 길', K.cyl(K.spar(411), K.spar(645), 16.4), K.path([np.array(p) for p in W['ch_servo']], W['ch_d'])[0]), ('안쪽 스파 구멍 ↔ 피토 길', K.cyl(K.V(207, 411, 73.5), K.V(207, 451.2, 73.5), 20.4), K.path([np.array(p) for p in W['ch_pitot']], W['ch_p_d'])[0]), ('안쪽 ↔ 바깥 스파 구멍', K.cyl(K.V(207, 411, 73.5), K.V(207, 451.2, 73.5), 20.4), K.cyl(K.spar(411), K.spar(645), 16.4))): u, v = (man((q.vertices, q.faces)) for q in (K.mesh(a, .02, .1), K.mesh(b, .02, .1))); rec('살', n, round(gapd(u, v), 2), gapd(u, v) > 1., '> 1.0')

@@ -65,8 +65,9 @@ class Bay:
     def bevel(s, x0, x1, z, t, out): return prism([s.F.p(x0, -t, z-1), s.F.p(x0, -t, z), s.F.p(x0, out, z+t+out), s.F.p(x0, out, z-1)], s.F.X*(x1-x0))
     def hatch(s):
         t = SV['hatch_t']; h = fuse(s.b(-8.4, 31.9, 0, t, SV['zs0']-4.5, SV['zs1']+4.0), s.bevel(-8.4, 31.9, SV['zs1']+4.0, t, 0)); zl = -6.35; c = t+.3+4
-        h = fuse(h, s.b(-4.7, -.3, t-.5, t+8.3, zl-6.5, zl), s.b(23.8, 28.2, t-.5, t+8.3, zl-6.5, zl), s.poly_gus(-4.7, -.3, zl), s.poly_gus(23.8, 28.2, zl))
-        k = [s.F.cyl((x, -(c+q), zl+1), (x, -(c+q), zl-6), 1.2) for x in (-1.5, 25.) for q in (-2.5, 2.5)]
+        g = .2; po = ((-4.7, -g), (23.5+g, 28.2))      # 기둥과 서보 몸통 틈 0.2. 귀 구멍이 몸통에서 1.5 mm 라 몸통 쪽 살은 0.7 이 끝 (몸통이 바로 뒤를 받침)
+        h = fuse(h, *[s.b(a, b, t-.5, t+8.3, zl-6.5, zl) for a, b in po], *[s.poly_gus(a, b, zl) for a, b in po])
+        k = [s.F.cyl((x, -(c-2.5), zl+1), (x, -(c-2.5), zl-4.8), 1.2) for x in (-1.5, 25.)]      # 귀마다 뚜껑 쪽 구멍 하나 (안쪽 구멍은 층 방향 살이 0.9 뿐이라 안 씀)
         k += [s.F.cyl((x, 2, z), (x, -t-1, z), 2.4) for x, z in s.scr()]+[s.F.cyl((x, .3, z), (x, -1.15, z), 4.9, 2.) for x, z in s.scr()]
         k += [s.b(6.14-9.5, 6.14+9.5, -3, t+1, .6, 6.0)]      # 서보 팔 틈
         return one(cut(h, *k))

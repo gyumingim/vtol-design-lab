@@ -3,7 +3,9 @@ python slice_all.py [판 이름 일부]. 설정 함수는 tools/make_3mf.py 와 
 import sys, os, json, zipfile, pathlib, subprocess, re, pickle, datetime, ctypes, numpy as np, trimesh, manifold3d as m3
 ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), ctypes.c_size_t(0x8000)); ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)      # 자식 (슬라이서) 도 코어 15, 가장 낮은 우선순위 (사용자 컴퓨터가 끊기지 않게)
 HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parents[2]/'tools')); import gcode_net
-BBL = pathlib.Path('C:/Program Files/Bambu Studio/resources/profiles/BBL'); EXE = 'C:/Program Files/Bambu Studio/bambu-studio.exe'; USER = pathlib.Path(os.environ['APPDATA'])/'BambuStudio/user/3291177364'; WK = HERE/'out/slice'; BED, STRIDE = 256., 256*1.2
+BBL = pathlib.Path('C:/Program Files/Bambu Studio/resources/profiles/BBL'); EXE = 'C:/Program Files/Bambu Studio/bambu-studio.exe'; USER = pathlib.Path(os.environ['APPDATA'])/'BambuStudio/user/3291177364'; WK = HERE/'out/slice'; BED, STRIDE = 256., 256*1.2; TEST = os.environ.get('INF')      # INF=4: 속 4 % 로 시험만 (out/slice4, 3mf 와 slice.json 은 안 건드림)
+if TEST: WK = HERE/f'out/slice{TEST}'
+LOW = {}      # 판 이름 -> 속 채움 % (없으면 프리셋 5 %)
 def merge(base, top):
     out = dict(base)
     for k, v in top.items():
@@ -56,13 +58,13 @@ def build(names, D, proj, out, title):
         z.writestr('3D/3dmodel.model', '<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"><metadata name="Application">BambuStudio-02.05.00.66</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><resources>'+''.join(res)+'</resources><build>'+''.join(items)+'</build></model>')
         z.writestr('Metadata/project_settings.config', json.dumps(proj, ensure_ascii=False, indent=1)); z.writestr('Metadata/model_settings.config', '<?xml version="1.0" encoding="UTF-8"?><config>'+''.join(cfg)+f'<plate><metadata key="plater_id" value="1"/><metadata key="plater_name" value="{title}"/><metadata key="locked" value="false"/>'+''.join(inst)+'</plate></config>')
 def main():
-    WK.mkdir(parents=True, exist_ok=True); (HERE/'3mf').mkdir(exist_ok=True); D = pickle.load(open(HERE/'out/air.pkl', 'rb')); proj = project(); pat = sys.argv[1] if len(sys.argv) > 1 else ''; f = HERE/'out/slice.json'; J = json.load(open(f, encoding='utf8')) if f.exists() else {}
+    WK.mkdir(parents=True, exist_ok=True); (HERE/'3mf').mkdir(exist_ok=True); D = pickle.load(open(HERE/'out/air.pkl', 'rb')); proj0 = project(); pat = sys.argv[1] if len(sys.argv) > 1 else ''; f = WK/'slice.json' if TEST else HERE/'out/slice.json'; J = json.load(open(f, encoding='utf8')) if f.exists() else {}
     for t, names in PLATES.items():
         if pat not in t: continue
-        build(names, D, proj, WK/f'{t}.in.3mf', t); o = WK/f'{t}.3mf'; o.unlink(missing_ok=True); r = cli(['--slice', '0', '--arrange', '0', '--orient', '0', '--export-3mf', o.name, f'{t}.in.3mf']); log = (r.stdout+r.stderr).decode('utf8', 'replace')
+        proj = dict(proj0); q = TEST or LOW.get(t); proj.update({'sparse_infill_density': f'{q}%'} if q else {}); build(names, D, proj, WK/f'{t}.in.3mf', t); o = WK/f'{t}.3mf'; o.unlink(missing_ok=True); r = cli(['--slice', '0', '--arrange', '0', '--orient', '0', '--export-3mf', o.name, f'{t}.in.3mf']); log = (r.stdout+r.stderr).decode('utf8', 'replace')
         if not o.exists(): print(t, '실패', r.returncode, log[-700:]); J[t] = dict(ok=False, log=log[-700:]); continue
         s = zipfile.ZipFile(o).read('Metadata/slice_info.config').decode(); g = gcode_net.run(o)[0]; sec = int(re.search(r'key="prediction" value="(\d+)"', s).group(1)); w = re.findall(r'<warning [^>]*msg="([^"]*)"', s); feat = features(o)
-        J[t] = dict(ok=True, made=datetime.datetime.now().isoformat(timespec='seconds'), plate_g=g['weight'], net_g=g['net'], h=round(sec/3600, 2), warn=w, parts={k: v['g'] for k, v in g['parts'].items()}, feature_g=feat); print(t, {k: v for k, v in J[t].items() if k != 'made'}, flush=True); (HERE/f'3mf/{t}.3mf').write_bytes(o.read_bytes()); f.write_text(json.dumps(J, ensure_ascii=False, indent=1), encoding='utf8')
+        J[t] = dict(ok=True, made=datetime.datetime.now().isoformat(timespec='seconds'), plate_g=g['weight'], net_g=g['net'], h=round(sec/3600, 2), warn=w, parts={k: v['g'] for k, v in g['parts'].items()}, feature_g=feat); print(t, {k: v for k, v in J[t].items() if k != 'made'}, flush=True); None if TEST else (HERE/f'3mf/{t}.3mf').write_bytes(o.read_bytes()); f.write_text(json.dumps(J, ensure_ascii=False, indent=1), encoding='utf8')
 def features(o):
     F = {}; k = ''; 
     for L in zipfile.ZipFile(o).read('Metadata/plate_1.gcode').decode('utf8', 'replace').splitlines():
