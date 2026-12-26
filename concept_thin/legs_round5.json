@@ -1,0 +1,271 @@
+{
+ "source": "61eea52 layout.json",
+ "made": "2026-12-26T16:14:54",
+ "foot": [
+  60.0,
+  376.0
+ ],
+ "foot_y": 419.0,
+ "foot_z": -242.0,
+ "leg": {
+  "F0": 50.0,
+  "k": 0.9025,
+  "stroke": 128.0,
+  "soft_from": 118.0,
+  "soft_k": 20.0,
+  "ring": 16.0,
+  "mu": 0.1
+ },
+ "legs_g": 620,
+ "result": {
+  "mass": 7150,
+  "est_pct": 43,
+  "cg": [
+   228.7,
+   63.4
+  ],
+  "motor_mid": 207.5,
+  "mid_offset": -21.2,
+  "hover_front_pct": 47.5,
+  "hover_front_g": 1697,
+  "hover_rear_g": 1878,
+  "np": 254.0,
+  "np_detail": {
+   "np_avl": 263.2012,
+   "np_wing": 199.9816,
+   "np_eta09": 257.4361,
+   "CLa": 5.1804,
+   "CLa_w": 4.6783,
+   "Cma": -0.7337,
+   "Cma_w": 0.5511,
+   "Cnb": 0.0701,
+   "Clb": -0.0587
+  },
+  "sm": 10.4,
+  "margin": {
+   "eta08": 8.0,
+   "eta09": 10.4,
+   "eta10": 12.8,
+   "flex_loss_pct": {
+    "69": 2.0,
+    "100": 4.2
+   },
+   "eta09_flex100": 9.5,
+   "eta08_flex100": 7.2
+  },
+  "errors10": [
+   {
+    "battery": -0.1,
+    "skin": -0.1,
+    "mass": 6905,
+    "cg": 230.1,
+    "sm": 9.8
+   },
+   {
+    "battery": -0.1,
+    "skin": 0,
+    "mass": 7089,
+    "cg": 230.1,
+    "sm": 9.8
+   },
+   {
+    "battery": -0.1,
+    "skin": 0.1,
+    "mass": 7272,
+    "cg": 230.1,
+    "sm": 9.8
+   },
+   {
+    "battery": 0,
+    "skin": -0.1,
+    "mass": 6967,
+    "cg": 228.7,
+    "sm": 10.4
+   },
+   {
+    "battery": 0,
+    "skin": 0,
+    "mass": 7150,
+    "cg": 228.7,
+    "sm": 10.4
+   },
+   {
+    "battery": 0,
+    "skin": 0.1,
+    "mass": 7334,
+    "cg": 228.7,
+    "sm": 10.4
+   },
+   {
+    "battery": 0.1,
+    "skin": -0.1,
+    "mass": 7028,
+    "cg": 227.2,
+    "sm": 11.0
+   },
+   {
+    "battery": 0.1,
+    "skin": 0,
+    "mass": 7212,
+    "cg": 227.3,
+    "sm": 11.0
+   },
+   {
+    "battery": 0.1,
+    "skin": 0.1,
+    "mass": 7396,
+    "cg": 227.3,
+    "sm": 11.0
+   }
+  ],
+  "mc_cg": [
+   225.7,
+   228.7,
+   231.8
+  ],
+  "mc_sm": [
+   9.1,
+   10.4,
+   11.6
+  ],
+  "mc_mass": [
+   6945,
+   7356
+  ],
+  "reserve_to_max_g": 130,
+  "wing_loading_g_dm2": 165.1,
+  "stall_kmh": 53.4,
+  "cruise_kmh": 69.5,
+  "trim": [
+   {
+    "kmh": 69,
+    "CL": 0.71,
+    "alpha": 5.9,
+    "elevon": -1.4
+   },
+   {
+    "kmh": 80,
+    "CL": 0.54,
+    "alpha": 3.8,
+    "elevon": -0.4
+   },
+   {
+    "kmh": 95,
+    "CL": 0.38,
+    "alpha": 2.0,
+    "elevon": 0.5
+   }
+  ]
+ },
+ "by": [
+  {
+   "case": "착지 7.2 km/h, 수평",
+   "g": 7.2,
+   "stroke": 83.6,
+   "sf": 2.0,
+   "prop_mm": 92,
+   "prop_slide_mm": 28,
+   "tail_mm": -246,
+   "sf_weak": 2.9
+  },
+  {
+   "case": "착지 7.2 km/h, 3도",
+   "g": 7.4,
+   "stroke": 114.4,
+   "sf": 2.0,
+   "prop_mm": 77,
+   "prop_slide_mm": 12,
+   "tail_mm": -245,
+   "sf_weak": 2.4
+  },
+  {
+   "case": "착지 7.2 km/h, 4도",
+   "g": 7.2,
+   "stroke": 121.9,
+   "sf": 2.1,
+   "prop_mm": 73,
+   "prop_slide_mm": 6,
+   "tail_mm": -244,
+   "sf_weak": 2.2
+  },
+  {
+   "case": "착지 7.2 km/h, 5도",
+   "g": 6.7,
+   "stroke": 126.8,
+   "sf": 1.4,
+   "prop_mm": 69,
+   "prop_slide_mm": 0,
+   "tail_mm": -250,
+   "sf_weak": 1.4
+  },
+  {
+   "case": "처음 힘까지 10 % 약하면, 3도",
+   "g": 5.9,
+   "stroke": 118.7,
+   "sf": 2.7,
+   "prop_mm": 73,
+   "prop_slide_mm": 6,
+   "tail_mm": -244,
+   "sf_weak": 2.7
+  },
+  {
+   "case": "처음 힘까지 10 % 약하면, 5도",
+   "g": 11.8,
+   "stroke": 129.0,
+   "sf": 1.0,
+   "prop_mm": 65,
+   "prop_slide_mm": -6,
+   "tail_mm": -256,
+   "sf_weak": 1.0
+  }
+ ],
+ "perf": {
+  "vmax_13x65E_fair": 93,
+  "vmax_13x65E_bare": 80,
+  "vmax_13x8E_fair": 104,
+  "vmax_13x8E_bare": 88,
+  "vmax_12x6E_fair": 84,
+  "vmax_12x6E_bare": 71
+ },
+ "rows": [
+  {
+   "prop": "13x65E",
+   "kmh": 70,
+   "rpm": 9535,
+   "thrust_N": 18.3,
+   "amp_full": 27.8,
+   "drag_fair": 8.0,
+   "climb_fair": 2.9,
+   "amp_level_fair": 12.2,
+   "drag_bare": 12.9,
+   "climb_bare": 1.5,
+   "amp_level_bare": 19.9
+  },
+  {
+   "prop": "13x8E",
+   "kmh": 70,
+   "rpm": 9178,
+   "thrust_N": 23.3,
+   "amp_full": 36.7,
+   "drag_fair": 8.0,
+   "climb_fair": 4.2,
+   "amp_level_fair": 11.6,
+   "drag_bare": 12.9,
+   "climb_bare": 2.9,
+   "amp_level_bare": 19.4
+  },
+  {
+   "prop": "12x6E",
+   "kmh": 70,
+   "rpm": 9843,
+   "thrust_N": 13.5,
+   "amp_full": 20.1,
+   "drag_fair": 8.0,
+   "climb_fair": 1.5,
+   "amp_level_fair": 12.4,
+   "drag_bare": 12.9,
+   "climb_bare": 0.1,
+   "amp_level_bare": 20.2
+  }
+ ]
+}
