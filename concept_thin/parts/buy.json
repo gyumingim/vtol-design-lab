@@ -35,8 +35,8 @@
    "unpriced": 3
   },
   "2": {
-   "total_krw": 2628959,
-   "rows": 60,
+   "total_krw": 2628759,
+   "rows": 61,
    "unpriced": 5
   }
  },
@@ -48,13 +48,13 @@
    "unpriced": 9
   },
   "2": {
-   "total_krw": 2628959,
+   "total_krw": 2628759,
    "carbon_krw": 629900,
-   "rows": 60,
+   "rows": 61,
    "unpriced": 5
   }
  },
- "grand_total_krw": 3482467,
+ "grand_total_krw": 3482267,
  "items": [
   {
    "id": "g1-01",
@@ -2135,17 +2135,17 @@
    "id": "g2-36",
    "group": 2,
    "category": "전선·플러그",
-   "name": "실리콘 전선 24AWG",
+   "name": "실리콘 전선 26AWG (꼬리·에일러론 서보)",
    "dim": "빨강 1 m + 검정 1 m",
    "need": "11 m (6묶음)",
    "seller": "알씨뱅크",
-   "url": "https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=23272",
-   "price": 1800,
+   "url": "https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=23271",
+   "price": 1600,
    "currency": "KRW",
    "vat_excluded": false,
    "packs": 6,
-   "unit_krw": 1800,
-   "total_krw": 10800,
+   "unit_krw": 1600,
+   "total_krw": 9600,
    "converted": false,
    "estimated": false,
    "weight": "",
@@ -2160,7 +2160,7 @@
    "id": "g2-37",
    "group": 2,
    "category": "전선·플러그",
-   "name": "실리콘 전선 26AWG",
+   "name": "실리콘 전선 26AWG (나머지 신호선)",
    "dim": "빨강 1 m + 검정 1 m",
    "need": "8 m (4묶음)",
    "seller": "알씨뱅크",
@@ -2753,6 +2753,31 @@
    "status": "확인됨",
    "carbon_group": false,
    "note": "사포를 감는 봉. 짧으니 드릴에 물려 관 양쪽 벽까지 닿는지 먼저 볼 것. 더 긴 Ø12 봉이 집이나 철물점에 있으면 그것이 나음. 반품 안 됨",
+   "block": "2",
+   "clear": ""
+  },
+  {
+   "id": "g2-61",
+   "group": 2,
+   "category": "작은 것",
+   "name": "코 무게추 (골라서)",
+   "dim": "5 g 조각 12개 한 줄 = 60 g",
+   "need": "지금은 0 g",
+   "seller": "알씨뱅크",
+   "url": "https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=63027",
+   "price": 1000,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": 1000,
+   "total_krw": 1000,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "확인됨",
+   "carbon_group": false,
+   "note": "지금은 안 사도 됨. 다 만든 비행기의 무게중심을 재고 정함. 재질이 안 적혀 있음: 쇠면 코 자리에 한쪽 약 26 g 만 들어감 (추정). 진짜 납은 20줄 묶음 21,989원 (나비엠알오 103822)",
    "block": "2",
    "clear": ""
   }
