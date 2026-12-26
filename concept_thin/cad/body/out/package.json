@@ -1,6 +1,6 @@
 {
- "made": "2026-12-27T02:16:59",
- "head": "279408d",
+ "made": "2026-12-27T03:18:11",
+ "head": "266c6db",
  "files": [
   {
    "src": "concept_thin/cad/body/test/시험1_고리_이음_발.3mf",
@@ -29,14 +29,14 @@
   {
    "src": "concept_thin/cad/wingtail/3mf/4_에일러론.3mf",
    "dst": "2_본출력/05_날개꼬리_4_에일러론.3mf",
-   "sha256": "eb694494b7e7e53779294a6bb8e02f275bf9fc2e2f083a8c5fa89341ff9db9e1",
-   "commit": "b0645ed 2026-12-26"
+   "sha256": "5474830bfadadf110ae4c86d8e8f798e3bcca7f6b5ce52b4b0cf28de3370b1a7",
+   "commit": "266c6db 2026-12-27"
   },
   {
    "src": "concept_thin/cad/wingtail/3mf/6_러더베이터.3mf",
    "dst": "2_본출력/06_날개꼬리_6_러더베이터.3mf",
-   "sha256": "25c1d5d41701e2dc201d5b38b5cb0c6f6be2e957a4c5184e2bd93aa0a7deb8ed",
-   "commit": "b0645ed 2026-12-26"
+   "sha256": "64c5b40babee66b69844b899055fcdc804a2d9c9099d1c121c57ca63e82d72c5",
+   "commit": "266c6db 2026-12-27"
   },
   {
    "src": "concept_thin/cad/body/3mf/2_몸통앞.3mf",
@@ -63,6 +63,12 @@
    "commit": "7fcbebf 2026-12-26"
   },
   {
+   "src": "concept_thin/cad/joints/3mf/C6_V블록.3mf",
+   "dst": "2_본출력/11_이음_C6_V블록.3mf",
+   "sha256": "3b3967b08a3735bc42a57e6a467a3ce1df7f860ad58d70af61100252a6da75d2",
+   "commit": "5d4c385 2026-12-27"
+  },
+  {
    "src": "concept_thin/cad/joints/3mf/틀_붐구멍.3mf",
    "dst": "2_본출력/12_이음_틀_붐구멍.3mf",
    "sha256": "ca7cd4c640e1145c8f28f427dc346036c85ccc4d5ea3ed184fb3de101368ec3a",
@@ -71,26 +77,38 @@
   {
    "src": "concept_thin/cad/wingtail/3mf/2_날개가운데.3mf",
    "dst": "2_본출력/13_날개꼬리_2_날개가운데.3mf",
-   "sha256": "e3e2c79c920b955890711f7b9b20578c0207b032ef13da822e8597633f1dd394",
-   "commit": "6e3fdaa 2026-12-26"
+   "sha256": "3d06ff95d26af87d5e2d03ebc158413c45c3a1f8cb0b4019e54b01641ae21437",
+   "commit": "266c6db 2026-12-27"
   },
   {
    "src": "concept_thin/cad/wingtail/3mf/3_날개끝.3mf",
    "dst": "2_본출력/14_날개꼬리_3_날개끝.3mf",
-   "sha256": "c00d27d15d44d4dfeed8e7cb87eb911dcab9d14affb1cbfea0f141fa7b09cdf6",
-   "commit": "b0645ed 2026-12-26"
+   "sha256": "be1137c3f5d6b51cf3e678a221ad2c8dda32a9ed78d66f284105b79d5bffdf27",
+   "commit": "266c6db 2026-12-27"
   },
   {
    "src": "concept_thin/cad/wingtail/3mf/5_V판.3mf",
    "dst": "2_본출력/15_날개꼬리_5_V판.3mf",
-   "sha256": "481604396511ea35d27e3edd1d116838b6c7dba62f12f3e7cdceab94c7e44e89",
-   "commit": "b0645ed 2026-12-26"
+   "sha256": "9e7b9b615f2070a9be124bce6479c039fdb81b34945a66db62adf13874c1aed4",
+   "commit": "266c6db 2026-12-27"
+  },
+  {
+   "src": "concept_thin/cad/joints/3mf/C3_뚜껑.3mf",
+   "dst": "2_본출력/관부러뜨리기_통과뒤/27_이음_C3_뚜껑.3mf",
+   "sha256": "7c56712e95c941764d39793c8f056fa3d8a383b547a7cfe0f8469c292cf4818f",
+   "commit": "5d4c385 2026-12-27"
   },
   {
    "src": "concept_thin/cad/wingtail/3mf/1_날개안쪽.3mf",
    "dst": "2_본출력/관부러뜨리기_통과뒤/28_날개꼬리_1_날개안쪽.3mf",
    "sha256": "7563a99954c3ea1f98e4818436afbb646e8e4a4d7ffa997ce25a1d213955287b",
    "commit": "6e3fdaa 2026-12-26"
+  },
+  {
+   "src": "concept_thin/cad/joints/3mf/C5_C7_받침.3mf",
+   "dst": "2_본출력/나중에(치수 확인 뒤)/29_이음_C5_C7_받침.3mf",
+   "sha256": "b8d3c50ad276984a8e80ca98cd20a44746f2183f5a73c481f0699f93d5b96bfd",
+   "commit": "5d4c385 2026-12-27"
   },
   {
    "src": "concept_thin/cad/wingtail/3mf/7_작은것.3mf",
