@@ -15,14 +15,14 @@ def spring(q):      # 다리관 (속 Ø18) 안, 꺾쇠 바닥과 봉 위 끝 사
     return dict(d=d, OD=OD, D=round(D, 1), n=round(n, 1), n_total=round(n+2, 1), solid=round(sol, 1), free=round(fit+q['pre']/q['k'], 1), fitted=round(fit, 1), pitch=round((fit+q['pre']/q['k']-1.5*d)/n, 2), pre_N=q['pre'], N=round(F), MPa=round(8*F*D*K/(np.pi*d**3)), solid_MPa=round(8*(F+q['k']*q['spring_gap'])*D*K/(np.pi*d**3)), limit_MPa=round(.6*2211/d**.145), limit_noset_MPa=round(.45*2211/d**.145), g=round((n+2)*np.pi*D*np.pi/4*d*d*7.85e-3, 1))
 def dims(q, i):      # 다리 축을 따라 (s = 꺾인 점에서, h = 땅에서) 자리
     L = leg_len(q, i); sp = spring(q); e = L-q['tube_h']; rt = q['leg0']+sp['fitted']; rb = L-q['foot_h']
-    return dict(L=round(L, 1), leg_tube=[q['leg0'], round(e, 1)], leg_L=round(e-q['leg0'], 1), ring=[round(rt, 1), round(rt+11.5, 1)], rod=[round(rt+1.5, 1), round(rb, 1)], rod_L=round(rb-rt-1.5, 1), stop=[round(e-12-9.6, 1), round(e-12-1.6, 1)], overlap=round(e-rt, 1), lap_eff=round(e-rt-5, 1), tube_end_h=q['tube_h'], lip_h=q['tube_h']-2)
+    return dict(L=round(L, 1), leg_tube=[q['leg0'], round(e, 1)], leg_L=round(e-q['leg0'], 1), ring=[round(rt, 1), round(rt+11.5, 1)], rod=[round(rt+1.5, 1), round(rb, 1)], rod_L=round(rb-rt-1.5, 1), stop=[round(e-12-27.6, 1), round(e-12-1.6, 1)], overlap=round(e-rt, 1), lap_eff=round(e-rt-5, 1), tube_end_h=q['tube_h'], lip_h=q['tube_h']-2)
 def leg_items(q):
     I = []; a = lambda n, m, x, z, src, k='est': I.append(dict(n=n, m=round(float(m), 1), x=round(float(x), 1), z=round(float(z), 1), src=src, kind=k, grp='다리')); (B, b), (D, d), (R, r_), (V, v, v0, v1) = q['bar'], q['leg'], q['rod'], q['bar_in']
     for i, s in enumerate('앞뒤'):
         bx, bz, (fx, fy, fz) = q['bar_x'][i], q['bar_z'][i], q['foot'][i]; A = dims(q, i); u = (np.array([fx, fz])-[bx, bz])/A['L']; P = lambda s_: (bx+u[0]*s_, bz+u[1]*s_); sp = spring(q); Lb = 2*q['bar_end']
         a(f'ㄷ자 가로관 Ø{B:.0f}/{b:.0f} × {Lb:.0f} ({s})', tube(B, b, Lb), bx, bz, '계산', 'calc'); a(f'ㄷ자 가로관 속 알루미늄관 Ø18×2 (겉을 {V:g} 로) × {2*v1:.0f} ({s})', np.pi/4*(V*V-v*v)*2*v1*RHO_AL+3, bx, bz, '계산 + 접착 3', 'calc'); a(f'ㄷ자 꺾쇠 ×2 ({s})', 2*q['elbow_g'], bx, bz-5, 'cad/body 슬라이서', 'slice')
         m = sum(A['leg_tube'])/2; a(f"ㄷ자 다리관 Ø{D:.0f}/{d:.0f} × {A['leg_L']:.0f} ×2 ({s})", 2*tube(D, d, A['leg_L']), *P(m), '계산', 'calc'); a(f"ㄷ자 미끄럼 봉 Ø{R:.0f}/{r_:.0f} × {A['rod_L']:.0f} ×2 ({s})", 2*tube(R, r_, A['rod_L']), *P(sum(A['rod'])/2), '계산', 'calc')
-        a(f'ㄷ자 스프링 ×2 ({s})', 2*sp['g'], *P(q['leg0']+sp['fitted']/2), '계산 (피아노선)', 'calc'); a(f'ㄷ자 부싱 JSM-1618-12, POM 고리, 멈춤 고리, 끝 덮개 ×2 ({s})', 2*6.3, *P(A['leg_tube'][1]-20), '계산 (작은 부품을 더함)', 'calc'); a(f'ㄷ자 발 (찌그러지는 PLA 통 + 단단한 둥근 끝) ×2 ({s})', 2*(5.2+1.3+4.), fx, fz+14, 'PLA 5.2 (cad/body 슬라이서), 속 봉 1.3, PTFE 나사 글라이드 4 (추정)')
+        a(f'ㄷ자 스프링 ×2 ({s})', 2*sp['g'], *P(q['leg0']+sp['fitted']/2), '계산 (피아노선)', 'calc'); a(f'ㄷ자 부싱 JSM-1618-12, POM 고리, 멈춤 고리, 끝 덮개 ×2 ({s})', 2*7.8, *P(A['leg_tube'][1]-20), '계산 (작은 부품을 더함)', 'calc'); a(f'ㄷ자 발 (찌그러지는 PLA 통 + 단단한 둥근 끝) ×2 ({s})', 2*(5.2+1.3+4.), fx, fz+14, 'PLA 5.2 (cad/body 슬라이서), 속 봉 1.3, PTFE 나사 글라이드 4 (추정)')
         a(f'ㄷ자 안장 (받침 2, 옆판 블록 2, 나일론 볼트 4) ({s})', (71.2+2*11.4 if i == 0 else 78.2+2*17.7)+10, bx, bz+8, 'cad/body 슬라이서 (안장, 블록) + 볼트 10', 'slice')
     return I
 def solve(p, q, pt, tg, name, cs, T=.16, fpk=1., snag=None, mub=.15):
