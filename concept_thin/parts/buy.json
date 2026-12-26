@@ -35,9 +35,9 @@
    "unpriced": 3
   },
   "2": {
-   "total_krw": 2601096,
-   "rows": 55,
-   "unpriced": 5
+   "total_krw": 2601316,
+   "rows": 57,
+   "unpriced": 6
   }
  },
  "totals": {
@@ -48,13 +48,13 @@
    "unpriced": 9
   },
   "2": {
-   "total_krw": 2601096,
+   "total_krw": 2601316,
    "carbon_krw": 629900,
-   "rows": 55,
-   "unpriced": 5
+   "rows": 57,
+   "unpriced": 6
   }
  },
- "grand_total_krw": 3454604,
+ "grand_total_krw": 3454824,
  "items": [
   {
    "id": "g1-01",
@@ -102,7 +102,7 @@
    "delivery": "3~4주",
    "status": "임시: 시험 전에는 날개 출력 안 함",
    "carbon_group": true,
-   "note": "Ø14 는 가게 값 표에 없음. 값은 옆 굵기에서 어림. 211 두 개를 자르고 남는 약 570 은 부러뜨리기 시험에 씀",
+   "note": "Ø14 는 가게 값 표에 없음. 값은 옆 굵기에서 어림. 270 하나를 자르고 남는 약 730 은 부러뜨리기 시험에 씀",
    "block": "1B",
    "clear": "견적에서 Ø14 벽 2 를 만들 수 있는지와 값을 받으면 됨"
   },
@@ -911,7 +911,7 @@
    "group": 1,
    "category": "카본",
    "name": "뿌리 핀 속 봉",
-   "dim": "Ø10 속 찬 봉, 200 이상 (80 두 개를 자름)",
+   "dim": "Ø10 속 찬 봉, 200 이상 (100 하나, 30 둘을 자름, 모두 160)",
    "need": "1개",
    "seller": "Carbon Lab Japan (주문 제작)",
    "url": "https://cfrp-japan.com/round-shaft/",
@@ -952,7 +952,7 @@
    "delivery": "1/4 출하",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "집에 있으면 안 사도 됨 (130 kg 이상, 같은 것 2개, 유리판이 아닌 것). 시험 때 하나에 100 kg 을 넘기지 않음. 전자식은 물통 20 kg 을 얹은 채 껐다 켜서 20 이 나오는 것만 됨. 스파 시험에는 두 개가 꼭 필요함: 하나로 하면 눈금이 약 101 kg 까지 가서 한도를 넘음. 뿌리 핀 시험은 하나로도 됨. 판 재질은 안 적혀 있음. 반품 안 됨",
+   "note": "집에 있으면 안 사도 됨 (130 kg 이상, 같은 것 2개, 유리판이 아닌 것). 시험 때 하나에 100 kg 을 넘기지 않음. 전자식은 물통 20 kg 을 얹은 채 껐다 켜서 20 이 나오는 것만 됨. 스파 시험에는 시험 설명서대로 두 개를 씀 (하나에 약 87 kg). 뿌리 핀 시험은 하나로도 됨. 판 재질은 안 적혀 있음. 반품 안 됨",
    "block": "1C",
    "clear": ""
   },
@@ -1377,7 +1377,7 @@
    "delivery": "",
    "status": "확인됨",
    "carbon_group": true,
-   "note": "300 mm 만 필요하지만 1000 만 있음",
+   "note": "230 과 80 만 쓰지만 1000 만 있음. 하나로 됨",
    "block": "2",
    "clear": ""
   },
@@ -2628,6 +2628,56 @@
    "status": "확인됨",
    "carbon_group": false,
    "note": "출력물 2,788 g + 여유 15 % = 약 3,206 g, 그래서 모두 4통",
+   "block": "2",
+   "clear": ""
+  },
+  {
+   "id": "g2-56",
+   "group": 2,
+   "category": "나사",
+   "name": "머리 없는 M3×12 멈춤 나사",
+   "dim": "스테인리스, 육각 구멍",
+   "need": "2개 (예비까지 4)",
+   "seller": "디바이스마트",
+   "url": "https://www.devicemart.co.kr/goods/view?no=10913565",
+   "price": 44,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 5,
+   "unit_krw": 44,
+   "total_krw": 220,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "1~3일",
+   "status": "확인됨",
+   "carbon_group": false,
+   "note": "날개 잠금용. 5개부터 팖",
+   "block": "2",
+   "clear": ""
+  },
+  {
+   "id": "g2-57",
+   "group": 2,
+   "category": "풀·출력 재료",
+   "name": "계단 드릴 (15 mm 단이 있는 것)",
+   "dim": "Ø15 구멍 하나를 뚫음",
+   "need": "1개",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "못 찾음",
+   "carbon_group": false,
+   "note": "파는 것은 단이 거의 14, 16 처럼 짝수라 15 가 없음. 대신 쓸 만한 것: 현진정밀 하이스 홀쏘 15 mm, 4,719원 (나비엠알오 10585). 이걸로 바꿔도 되는지 배치 담당 확인을 기다림",
    "block": "2",
    "clear": ""
   }
