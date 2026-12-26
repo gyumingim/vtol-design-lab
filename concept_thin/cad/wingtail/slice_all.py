@@ -5,7 +5,7 @@ ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), ctypes.c_size
 HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parents[2]/'tools')); import gcode_net
 BBL = pathlib.Path('C:/Program Files/Bambu Studio/resources/profiles/BBL'); EXE = 'C:/Program Files/Bambu Studio/bambu-studio.exe'; USER = pathlib.Path(os.environ['APPDATA'])/'BambuStudio/user/3291177364'; WK = HERE/'out/slice'; BED, STRIDE = 256., 256*1.2; TEST = os.environ.get('INF')      # INF=4: 속 4 % 로 시험만 (out/slice4, 3mf 와 slice.json 은 안 건드림)
 if TEST: WK = HERE/f'out/slice{TEST}'
-LOW = dict.fromkeys(('2_날개가운데', '3_날개끝', '4_에일러론', '5_V판', '6_러더베이터'), 4)      # 속 채움 % (없으면 프리셋 5 %). 날개 1 은 뿌리 쪽 껍질 접힘 여유가 1.5 아래라 5 % 그대로 (infill_check.py)
+LOW = dict.fromkeys(('2_날개가운데', '3_날개끝', '4_에일러론', '5_V판', '6_러더베이터'), 4)      # 속 채움 % (없으면 프리셋 5 %). 날개 1 은 스파와 이음이 몰린 자리라 5 % 그대로
 def merge(base, top):
     out = dict(base)
     for k, v in top.items():
@@ -25,7 +25,7 @@ def project():
     fl = flat(preset('filament', 'PLA 비행기 213'), 'PLA 비행기 213', 'filament'); fl['filament_settings_id'] = [fl['name']]; (WK/'f.json').write_text(json.dumps(fl, ensure_ascii=False), encoding='utf-8'); trimesh.creation.box((20, 20, 2)).export(WK/'b.stl')
     r = cli(['--slice', '0', '--arrange', '1', '--curr-bed-type', 'Textured PEI Plate', '--load-settings', 'm.json;p.json', '--load-filaments', 'f.json', '--export-3mf', 'b.3mf', 'b.stl']); assert (WK/'b.3mf').exists(), (r.stdout+r.stderr)[-600:]
     c = json.loads(zipfile.ZipFile(WK/'b.3mf').read('Metadata/project_settings.config')); c.update(print_settings_id='비행기 위아래2', filament_settings_id=['PLA 비행기 213'], printer_settings_id=n, curr_bed_type='Textured PEI Plate'); return c
-SOL = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag'); MC = dict(ring=dict(sparse_infill_density='100%', sparse_infill_pattern='concentric'), solid=SOL, rim=dict(wall_loops='4'), dense=dict(sparse_infill_density='30%'), root=dict(sparse_infill_density='15%'), root15=dict(sparse_infill_density='15%'))
+SOL = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag'); MC = dict(ring=dict(sparse_infill_density='100%', sparse_infill_pattern='concentric'), solid=SOL, rim=dict(wall_loops='4'), pad=dict(wall_loops='2'), dense=dict(sparse_infill_density='30%'), root=dict(sparse_infill_density='15%'), root15=dict(sparse_infill_density='15%'))
 FULL = dict(wall_loops='4', brim_width='4', **SOL); FLAT = dict(wall_loops='3', brim_width='0', **SOL)
 PLATES = {'1_날개안쪽': [('W1_R', {}), ('W1_L', {})], '2_날개가운데': [('W2_R', {}), ('W2_L', {})], '3_날개끝': [('W3_R', {}), ('W3_L', {})], '4_에일러론': [(n, dict(brim_width='6')) for n in ('A1_R', 'A1_L', 'A2_R', 'A2_L')], '5_V판': [(n, dict(brim_width='6')) for n in ('V1_R', 'V1_L', 'V2_R', 'V2_L')], '6_러더베이터': [(n, dict(brim_width='6')) for n in ('D1_R', 'D1_L', 'D2_R', 'D2_L')],
           '7_작은것': [(n, FLAT) for n in ('SERVO_HATCH_R', 'SERVO_HATCH_L', 'TAIL_HATCH_R', 'TAIL_HATCH_L')]+[(n, dict(FULL, brim_width='0')) for n in ('HORN_A_R', 'HORN_A_L', 'HORN_T_R', 'HORN_T_L', 'PITOT_TOP', 'PITOT_BOT')]}

@@ -1,27 +1,27 @@
 {
  "1_날개안쪽": {
   "ok": true,
-  "made": "2026-12-26T21:28:26",
-  "plate_g": 267.44,
-  "net_g": 265.64,
-  "h": 8.73,
+  "made": "2026-12-27T04:55:17",
+  "plate_g": 279.57,
+  "net_g": 277.77,
+  "h": 9.16,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "W1_L": 129.68,
-   "W1_R": 135.96
+   "W1_L": 135.78,
+   "W1_R": 141.99
   },
   "feature_g": {
    "Custom": 0.3,
    "Brim": 1.8,
-   "Inner wall": 10.1,
-   "Outer wall": 143.8,
+   "Inner wall": 15.6,
+   "Outer wall": 147.8,
    "Bottom surface": 0.9,
-   "Internal solid infill": 1.5,
-   "Sparse infill": 153.3,
+   "Internal solid infill": 1.4,
+   "Sparse infill": 159.5,
    "Floating vertical shell": 7.7,
-   "Bridge": 3.4,
+   "Bridge": 3.5,
    "Top surface": 1.5,
    "Gap infill": 0.3
   }

@@ -441,29 +441,49 @@
     "part": "W1_L",
     "mod": "pin4",
     "kind": "ring",
-    "fill": 0.988,
+    "fill": 0.986,
     "worst": [
      0.96,
-     1.8
+     0.8
     ]
    },
    {
     "part": "W1_L",
     "mod": "web4",
     "kind": "solid",
-    "fill": 0.974,
+    "fill": 0.971,
     "worst": [
      0.95,
      8.8
     ]
    },
    {
+    "part": "W1_L",
+    "mod": "band411",
+    "kind": "solid",
+    "fill": 0.997,
+    "worst": [
+     1.0,
+     1.8
+    ]
+   },
+   {
+    "part": "W1_L",
+    "mod": "pad411",
+    "kind": "solid",
+    "fill": 0.997,
+    "worst": [
+     1.0,
+     0.8
+    ]
+   },
+   {
     "part": "W1_R",
     "mod": "pin4",
     "kind": "ring",
-    "fill": 0.989,
+    "fill": 0.987,
     "worst": [
-     0.96,
+     0.95,
      1.8
     ]
    },
@@ -471,47 +491,67 @@
     "part": "W1_R",
     "mod": "web4",
     "kind": "solid",
-    "fill": 0.98,
+    "fill": 0.978,
     "worst": [
      0.96,
      8.8
     ]
    },
    {
+    "part": "W1_R",
+    "mod": "band411",
+    "kind": "solid",
+    "fill": 0.998,
+    "worst": [
+     1.0,
+     0.8
+    ]
+   },
+   {
+    "part": "W1_R",
+    "mod": "pad411",
+    "kind": "solid",
+    "fill": 0.997,
+    "worst": [
+     1.0,
+     0.8
+    ]
+   },
+   {
     "part": "W1_L",
     "mod": "recv_out",
     "kind": "solid",
-    "fill": 0.983,
+    "fill": 0.988,
     "worst": [
      0.98,
-     22.8
+     18.8
     ]
    },
    {
     "part": "W1_R",
     "mod": "recv_out",
     "kind": "solid",
-    "fill": 0.983,
+    "fill": 0.986,
     "worst": [
      0.98,
-     21.8
+     40.8
     ]
    },
    {
     "part": "W1_L",
     "mod": "recv_in",
     "kind": "solid",
-    "fill": 0.986,
+    "fill": 0.984,
     "worst": [
-     0.98,
-     25.8
+     0.97,
+     32.8
     ]
    },
    {
     "part": "W1_L",
     "mod": "recv_web",
     "kind": "solid",
-    "fill": 0.998,
+    "fill": 0.997,
     "worst": [
      0.99,
      20.8
@@ -521,20 +561,20 @@
     "part": "W1_R",
     "mod": "recv_in",
     "kind": "solid",
-    "fill": 0.987,
+    "fill": 0.982,
     "worst": [
      0.98,
-     26.8
+     30.8
     ]
    },
    {
     "part": "W1_R",
     "mod": "recv_web",
     "kind": "solid",
-    "fill": 0.999,
+    "fill": 0.997,
     "worst": [
      0.99,
-     28.8
+     29.8
     ]
    },
    {
@@ -601,9 +641,9 @@
     "part": "W1_L",
     "mod": "pin0",
     "kind": "ring",
-    "fill": 0.993,
+    "fill": 0.99,
     "worst": [
-     0.96,
+     0.94,
      230.8
     ]
    },
@@ -611,9 +651,9 @@
     "part": "W1_L",
     "mod": "pin1",
     "kind": "ring",
-    "fill": 0.992,
+    "fill": 0.989,
     "worst": [
-     0.98,
+     0.96,
      231.8
     ]
    },
@@ -621,10 +661,10 @@
     "part": "W1_L",
     "mod": "web0",
     "kind": "solid",
-    "fill": 0.99,
+    "fill": 0.985,
     "worst": [
-     0.98,
-     224.8
+     0.96,
+     229.8
     ]
    },
    {
@@ -641,9 +681,9 @@
     "part": "W1_R",
     "mod": "pin0",
     "kind": "ring",
-    "fill": 0.991,
+    "fill": 0.986,
     "worst": [
-     0.96,
+     0.94,
      232.8
     ]
    },
@@ -651,20 +691,20 @@
     "part": "W1_R",
     "mod": "pin1",
     "kind": "ring",
-    "fill": 0.991,
+    "fill": 0.988,
     "worst": [
-     0.98,
-     232.8
+     0.96,
+     230.8
     ]
    },
    {
     "part": "W1_R",
     "mod": "web0",
     "kind": "solid",
-    "fill": 0.988,
+    "fill": 0.985,
     "worst": [
-     0.96,
-     224.8
+     0.95,
+     229.8
     ]
    },
    {
@@ -720,22 +760,46 @@
   ],
   "midair": [
    {
+    "part": "W1_L",
+    "z": 16.2,
+    "mm": 75.0,
+    "gap": 4.0
+   },
+   {
     "part": "W1_R",
-    "z": 230.0,
-    "mm": 496.0,
-    "gap": 0.9
+    "z": 16.2,
+    "mm": 56.0,
+    "gap": 3.4
+   },
+   {
+    "part": "W1_R",
+    "z": 16.0,
+    "mm": 50.0,
+    "gap": 1.4
+   },
+   {
+    "part": "W1_L",
+    "z": 16.0,
+    "mm": 45.0,
+    "gap": 1.4
    },
    {
     "part": "W1_L",
     "z": 230.0,
-    "mm": 412.8,
-    "gap": 0.9
+    "mm": 32.0,
+    "gap": 0.8
    },
    {
     "part": "W1_L",
     "z": 220.4,
     "mm": 29.0,
     "gap": 8.8
+   },
+   {
+    "part": "W1_R",
+    "z": 230.0,
+    "mm": 29.0,
+    "gap": 1.0
    },
    {
     "part": "W1_R",

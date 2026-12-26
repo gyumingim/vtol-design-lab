@@ -1,5 +1,5 @@
-"""속 채움 5 % 와 4 % 를 층 파일에서 재서 비교 -> out/infill.json. python infill_check.py [판 이름 일부]
-판마다: 껍질에 속이 닿는 자리 사이 빈 곳, 위 덮개 바로 아래 층의 빈 곳. 4 % 는 out/slice4 (INF=4 python slice_all.py) 에서 읽는다."""
+"""지금 층 파일에서 껍질 받침 간격을 재고 (판 이름 일부) 껍질 접힘을 판정 (judge) -> out/infill.json. python infill_check.py [판 이름 일부 | judge]
+판마다: 껍질에 속이 닿는 자리 사이 빈 곳, 위 덮개 바로 아래 층의 빈 곳. 다른 채움을 시험하려면 INF=4 python slice_all.py -> out/slice4."""
 import sys, io, json, re, zipfile, collections, numpy as np
 import ctypes; ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
 import pathlib; from scipy.spatial import cKDTree
@@ -35,7 +35,7 @@ def scan(path):
             if br and ob in prev and len(prev[ob]) and z > .7:
                 d = cKDTree(prev[ob]).query(np.vstack(br))[0]; top[ob].append((float(d.max()), z))
             if n % 3 or 'Outer wall' not in g: continue
-            w = g['Outer wall'][::2]; c = [v for f, v in g.items() if 'infill' in f or f in ('Inner wall', 'Bridge')]; h = cKDTree(np.vstack(c)).query(w)[0] < .9 if c else np.zeros(len(w), bool); ax = int(np.argmax(np.ptp(w, axis=0))); b = np.floor(w[:, ax]-w[:, ax].min()).astype(int); lo, hi = np.full(b.max()+1, 1e9), np.full(b.max()+1, -1e9); np.minimum.at(lo, b, w[:, 1-ax]); np.maximum.at(hi, b, w[:, 1-ax]); sd = w[:, 1-ax] > (lo+hi)[b]/2      # 윗면·아랫면 따로 (맞은편 껍질에 닿은 자리를 세지 않게)
+            w = g['Outer wall'][::2]; c = [v for f, v in g.items() if 'infill' in f or f in ('Inner wall', 'Bridge', 'Floating vertical shell')]; h = cKDTree(np.vstack(c)).query(w)[0] < .9 if c else np.zeros(len(w), bool); ax = int(np.argmax(np.ptp(w, axis=0))); b = np.floor(w[:, ax]-w[:, ax].min()).astype(int); lo, hi = np.full(b.max()+1, 1e9), np.full(b.max()+1, -1e9); np.minimum.at(lo, b, w[:, 1-ax]); np.maximum.at(hi, b, w[:, 1-ax]); sd = w[:, 1-ax] > (lo+hi)[b]/2      # 윗면·아랫면 따로 (맞은편 껍질에 닿은 자리를 세지 않게)
             u = (w[:, ax]-w[:, ax].min())/np.ptp(w[:, ax]); H_ = hi-lo; n_ = len(H_); u = 1-u if H_[int(n_*.1)] < H_[int(n_*.9)] else u; P[ob][0].append(np.c_[w, np.full(len(w), z, np.float32), 1e4*sd, u, (H_[b] < 6) | (b < 3) | (b > n_-5)])      # u: 두꺼운 끝 (앞전) 에서 0
             P[ob][1].append(h)
         prev = now
@@ -59,12 +59,12 @@ def judge():      # 껍질 접힘. 칸마다: 잰 빈 곳 폭의 네모 판 (둘
     # V1 은 서보 칸 천장 (z 63) 이 있는 것
     F_ = {'1_날개안쪽': lambda i, r: (min(411+10*i+5, 644), .75 if 560 < 411+10*i < 960 else 1, sect), '2_날개가운데': lambda i, r: (min(645+10*i+5, 819), .75, sect), '3_날개끝': lambda i, r: (min(1000-10*i-5, 990), .75 if 1000-10*i < 960 else 1, sect), '4_에일러론': lambda i, r: (0, 1, a_), '5_V판': lambda i, r: (min((48 if r['top_at_z'] > 50 else 204)+10*i+5, 350), .7, vsect), '6_러더베이터': lambda i, r: (0, 1, r_)}
     for p, f in F_.items():
-        for k in '54':
+        for k in ('지금',):
             b = []; mem = {}
             for r in J[p][k]:
                 for i, j, g in ((i, j, max(g, 1.)) for i, j, g in r['cells']):
                     y, us, fn = f(i, r); s_, v, R, pr = mem.setdefault(y, None) or mem.__setitem__(y, fn(y)) or mem[y]; s_ *= pr((j+.5)/20*us); c_ = max((E*.18*t/max(R((j+.5)/20*us), 1)), 4*D*E*(t/g)**2); tc = max(E*.18*t/max(R((j+.5)/20*us), 1), 5.34*D*E*(t/g)**2); b.append((s_/c_+(v/tc)**2, y, round((j+.5)/20*us, 2), g, round(float(s_), 2), round(float(v), 2), round(float(c_), 2)))
-            b.sort(reverse=True); w = b[0]; O[f'{p} {k}%'] = dict(sf=round(1/w[0], 2), at_y=w[1], x_c=w[2], gap=w[3], s=w[4], t=w[5], s_cr=w[6], below=sum(1/q[0] < need for q in b), cells=len(b))
+            b.sort(reverse=True); w = b[0]; O[p] = dict(sf=round(1/w[0], 2), at_y=w[1], x_c=w[2], gap=w[3], s=w[4], t=w[5], s_cr=w[6], below=sum(1/q[0] < need for q in b), cells=len(b))
     st = {}      # 비틀림 강성: 껍질 통 + 속. 속의 G = 0.95 GPa x 밀도^2 (휨만) ~ E x 밀도/6 (당김만, 위쪽 끝)
     for y in (450, 700, 900):
         A, c, _ = S.shell(y); u, l = G.foil(y, G.at(y)[2]); x = G.U*c; H_ = (u-l)*c; per = 2.05*c; tube = 950*4*A*A*t/per; Jc = np.trapezoid(H_**3, x)/3; g_ = lambda r: (950*r*r, 2700*r/6); st[y] = {f'{a}': round(float(100*((tube+Jc*g_(.04)[i])/(tube+Jc*g_(.05)[i])-1)), 2) for i, a in enumerate(('적게', '많게'))}
@@ -73,4 +73,4 @@ if __name__ == '__main__' and pat == 'judge': judge()
 elif __name__ == '__main__':
     for p in PL:
         if pat not in p: continue
-        J[p] = {k: list(scan(HERE/f'out/{d}/{p}.3mf').values()) for k, d in (('5', 'slice'), ('4', 'slice4'))}; F.write_text(json.dumps(J, ensure_ascii=False, indent=1), encoding='utf8'); [print(p, k, [(r['gap_max'], r['gap_p99'], r['gap_mean'], r['touch'], r['top_span_max'], r['top_at_z']) for r in v], flush=True) for k, v in J[p].items()]
+        J[p] = {k: list(scan(HERE/f'out/{d}/{p}.3mf').values()) for k, d in (('지금', 'slice'),)}; F.write_text(json.dumps(J, ensure_ascii=False, indent=1), encoding='utf8'); [print(p, k, [(r['gap_max'], r['gap_p99'], r['gap_mean'], r['touch'], r['top_span_max'], r['top_at_z']) for r in v], flush=True) for k, v in J[p].items()]
