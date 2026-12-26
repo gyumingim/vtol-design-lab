@@ -23,7 +23,7 @@ def leg_items(q):
         a(f'ㄷ자 가로관 Ø{B:.0f}/{b:.0f} × {Lb:.0f} ({s})', tube(B, b, Lb), bx, bz, '계산', 'calc'); a(f'ㄷ자 가로관 속 알루미늄관 Ø18×2 (겉을 {V:g} 로) × {2*v1:.0f} ({s})', np.pi/4*(V*V-v*v)*2*v1*RHO_AL+3, bx, bz, '계산 + 접착 3', 'calc'); a(f'ㄷ자 꺾쇠 ×2 ({s})', 2*q['elbow_g'], bx, bz-5, 'cad/body 슬라이서', 'slice')
         m = sum(A['leg_tube'])/2; a(f"ㄷ자 다리관 Ø{D:.0f}/{d:.0f} × {A['leg_L']:.0f} ×2 ({s})", 2*tube(D, d, A['leg_L']), *P(m), '계산', 'calc'); a(f"ㄷ자 미끄럼 봉 Ø{R:.0f}/{r_:.0f} × {A['rod_L']:.0f} ×2 ({s})", 2*tube(R, r_, A['rod_L']), *P(sum(A['rod'])/2), '계산', 'calc')
         a(f'ㄷ자 스프링 ×2 ({s})', 2*sp['g'], *P(q['leg0']+sp['fitted']/2), '계산 (피아노선)', 'calc'); a(f'ㄷ자 부싱 JSM-1618-12, POM 고리, 멈춤 고리, 끝 덮개 ×2 ({s})', 2*10.1, *P(A['leg_tube'][1]-20), '계산 (작은 부품을 더함)', 'calc'); a(f'ㄷ자 발 (찌그러지는 PLA 통 + 단단한 둥근 끝) ×2 ({s})', 2*(5.2+1.3+4.), fx, fz+14, 'PLA 5.2 (cad/body 슬라이서), 속 봉 1.3, PTFE 나사 글라이드 4 (추정)')
-        a(f'ㄷ자 안장 (받침 2, 옆판 블록 2, 나일론 볼트 4) ({s})', (71.4+2*11.8 if i == 0 else 81.0+2*18.3)+10, bx, bz+8, 'cad/body 슬라이서 (안장, 블록) + 볼트 10', 'slice')
+        a(f'ㄷ자 안장 (받침 2, 옆판 블록 2, 나일론 볼트 4) ({s})', (71.4+22.2 if i == 0 else 81.0+21.8)+10, bx, bz+8, 'cad/body 슬라이서 (안장, 블록) + 볼트 10', 'slice')
     return I
 def solve(p, q, pt, tg, name, cs, T=.16, fpk=1., snag=None, mub=.15):
     import layout as X, legs
