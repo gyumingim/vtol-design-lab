@@ -1,9 +1,10 @@
 """꺾쇠 B9 의 3차원 풀이 (정육면체 8점 요소, 관은 붙은 것으로 봄) -> out/elbow_fe.json.  GB=2.6 python ../runjob.py 13 elbow_fe.py 이름표 F|R 칸크기
-하중 = 다리관에 휨 (앞뒤 / 옆 두 방향), 가로관 안쪽 끝을 잡음. 응력은 2 mm 평균. 세기 PLA 20, 층 사이 11.4 (가정)"""
+하중 = 다리관에 발의 옆힘과 휨 (앞뒤 / 옆 두 방향), 가로관 안쪽 끝을 잡음. 다리관 끝면은 안 붙음 (두 칸 띄움). 응력은 2 mm 평균. 세기 PLA 20, 층 사이 11.4 (가정)"""
 import legparts as LG; from body_lib import *; import scipy.sparse.linalg as sl, time, datetime; from scipy.ndimage import uniform_filter as uf; from matplotlib.path import Path as MP
+HN = LG.Q['load']['foot_h']      # 발의 옆힘 N: 꺾인 점에서 휨 Mt 가 되도록 관 끝에 힘과 휨을 같이 줌
 def solve(m, i, h, Mt):
     C, F_, u, L = LG.axis(i); M, _ = LG.frame(i); R = M[:, :3]; m = m.transform(np.c_[R.T, -R.T@C]); ul = R.T@u; T0 = LG.TU['leg_s0']; b = np.array(m.bounding_box())
-    leg = cyl(ul*T0, ul*52, 20.3)-cyl(ul*(T0-1), ul*53, 18.); bar = cyl((0, -60, 0), (0, 16, 0), 20.3)-cyl((0, -61, 0), (0, 17, 0), 14.); lo = np.minimum(b[:3], [-52, -60, -13])-h; lo[1] = -58; hi = np.maximum(b[3:], [12, 17, 16])+h; n = np.ceil((hi-lo)/h).astype(int); xs = [lo[k]+h*(np.arange(n[k])+.5) for k in range(3)]
+    leg = cyl(ul*(T0+2.3*h), ul*52, 20.3)-cyl(ul*(T0-1), ul*53, 18.); bar = cyl((0, -60, 0), (0, 16, 0), 20.3)-cyl((0, -61, 0), (0, 17, 0), 14.); lo = np.minimum(b[:3], [-52, -60, -13])-h; lo[1] = -58; hi = np.maximum(b[3:], [12, 17, 16])+h; n = np.ceil((hi-lo)/h).astype(int); xs = [lo[k]+h*(np.arange(n[k])+.5) for k in range(3)]
     def vox(q):
         o = np.zeros(n, bool); G = np.stack(np.meshgrid(xs[0], xs[1], indexing='ij'), -1).reshape(-1, 2)
         for k, z in enumerate(xs[2]): o[:, :, k] = (sum((MP(p).contains_points(G).astype(int) for p in q.slice(float(z)).to_polygons()), np.zeros(len(G), int)) % 2 == 1).reshape(n[0], n[1])
@@ -19,7 +20,7 @@ def solve(m, i, h, Mt):
     def Kf(x): y = np.zeros(3*nn); y[fr] = x.ravel(); return mul(y)[fr]
     A = sl.LinearOperator((len(fr),)*2, Kf); Pc = sl.LinearOperator(A.shape, lambda x: dg*x.ravel()); c = g[tuple(el.T)]; en = np.unique(con[(V[tuple(el.T)] == 2) & (c@ul > 50-1.2*h)]); r = q[en]-np.outer(q[en]@ul, ul); e1 = np.array([0, 0, 1.]); O = {}
     for nm, e in (('앞뒤', e1), ('옆', np.cross(ul, e1))):
-        w = r@e; f = np.zeros((nn, 3)); f[en] = np.outer(w/(w@w)*Mt*1e3, ul); t0 = time.time(); x, info = sl.cg(A, f.ravel()[fr], rtol=1e-5, maxiter=8000, M=Pc); assert info == 0; U = np.zeros(3*nn); U[fr] = x; k = Ee == 2700.; S = ((U[ed]@(D@Bm(np.zeros(3))).T)*Ee[:, None])[k]; idx = tuple(el[k].T); w3 = max(3, int(round(2.1/h)) | 1); wt = np.zeros(tuple(n)); wt[idx] = 1; wm = np.maximum(uf(wt, w3), 1e-9); av = []
+        w = r@e; f = np.zeros((nn, 3)); se = float((q[en]@ul).mean()); f[en] = np.outer(w/(w@w)*(Mt*1e3-HN*se), ul)-np.outer(np.full(len(en), HN/len(en)), e); t0 = time.time(); x, info = sl.cg(A, f.ravel()[fr], rtol=1e-5, maxiter=8000, M=Pc); assert info == 0; U = np.zeros(3*nn); U[fr] = x; k = Ee == 2700.; S = ((U[ed]@(D@Bm(np.zeros(3))).T)*Ee[:, None])[k]; idx = tuple(el[k].T); w3 = max(3, int(round(2.1/h)) | 1); wt = np.zeros(tuple(n)); wt[idx] = 1; wm = np.maximum(uf(wt, w3), 1e-9); av = []
         for j in range(6): z = np.zeros(tuple(n)); z[idx] = S[:, j]; av.append((uf(z, w3)/wm)[idx])
         T = np.zeros((k.sum(), 3, 3))
         for (a, b_), v in zip(((0, 0), (1, 1), (2, 2), (0, 1), (1, 2), (0, 2)), av): T[:, a, b_] = T[:, b_, a] = v
@@ -32,5 +33,5 @@ def solve(m, i, h, Mt):
     return O
 if __name__ == '__main__':
     tag, c, h = sys.argv[1], sys.argv[2], float(sys.argv[3]); i = 'FR'.index(c); Mt = LG.Q['load']['elbow']; f = OUT/'elbow_fe.json'; ov = {k: float(v) for k, v in (a.split('=') for a in sys.argv[4:])}; m = load('B9'+c)      # 뒤에 socket_D=33 처럼 적으면 그 모양으로 새로 만들어 풂
-    if ov: LG.Q['elbow'].update(ov); m = LG.B9(i)
+    if ov: LG.TU.update({k: v for k, v in ov.items() if k in LG.TU}); LG.Q['elbow'].update({k: v for k, v in ov.items() if k not in LG.TU}); m = LG.B9(i)
     r = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), M_Nm=Mt, cad_g=round(m.volume()*RHO, 1), shape=ov or '저장된 부품', res=solve(m, i, h, Mt)); print(tag, r['cad_g'], 'g'); J = json.load(open(f, encoding='utf8')) if f.exists() else {}; J[f'{tag} {c} {h:g}'] = r; json.dump(J, open(f, 'w', encoding='utf8'), ensure_ascii=False, indent=1)

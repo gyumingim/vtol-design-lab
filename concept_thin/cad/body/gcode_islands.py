@@ -2,7 +2,7 @@
 import zipfile, re, json, pathlib, sys, numpy as np; from scipy.ndimage import label, binary_dilation, find_objects
 H = pathlib.Path(__file__).resolve().parent; q = .25; N = 1056; f = H/'out/gcode_islands.json'; J = json.load(open(f, encoding='utf8')) if f.exists() else {}
 D = np.hypot(*np.mgrid[-3:4, -3:4])*q <= .75      # 줄 반폭 0.25 + 떨어진 거리 0.5
-for p in sorted((H/'3mf').glob('*.3mf')):
+for p in sorted((H/'3mf').glob('*.3mf'))+sorted((H/'test').glob('*.3mf')):
     if not any(s in p.name for s in (sys.argv[1] if len(sys.argv) > 1 else '').split('|')): continue
     z = zipfile.ZipFile(p); g = z.read(next(n for n in z.namelist() if n.endswith('.gcode'))).decode('utf8', 'ignore'); prev = None; cur = np.zeros((N, N), bool); X = Y = Z = 0.; o = []; feat = ''
     def close():

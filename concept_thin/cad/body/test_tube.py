@@ -10,7 +10,7 @@ SP, PN = dict(D=20, W=32, R=26), dict(D=14, W=24, R=20)
 if __name__ == '__main__':
     FU = dict(wall_loops='4', brim_width='3', **SA.SOL); P3 = []; add = lambda n, m, k: P3.extend(item(n if k == 1 else f'{n}_{i}', m, FU) for i in range(1, k+1))
     add('spar_plug_15.7x20', rod(15.7, 20), 2); add('test_plug_15.7x60', rod(15.7, 60), 4); add('test_plug_9.7x60', rod(9.7, 60), 2); add('test_plug_9.7x50', rod(9.7, 50), 2)      # 핀은 누름 자리가 ±25 라 가운데 둘은 50 (60 이면 서로 부딪힘)
-    add('saddle_20x60', saddle(SP['D'], 60, SP['W'], SP['R']), 4); add('saddle_20x30', saddle(SP['D'], 30, SP['W'], SP['R']), 2); add('saddle_14x40', saddle(PN['D'], 40, PN['W'], PN['R']), 4); add('saddle_14x30', saddle(PN['D'], 30, PN['W'], PN['R']), 1)
+    add('saddle_20x60', saddle(SP['D'], 60, SP['W'], SP['R']), 4); add('saddle_20x30', saddle(SP['D'], 30, SP['W'], SP['R']), 2); add('saddle_14x40', saddle(PN['D'], 40, PN['W'], PN['R']), 4); add('saddle_14x30', saddle(PN['D'], 30, PN['W'], PN['R']), 2)
     for n, V, T, *_ in P3: m = Manifold(Mesh(V.astype(np.float32), T.astype(np.uint32))); assert m.status() == m3.Error.NoError and len(m.decompose()) == 1, n; n[-2:] in ('_2', '_3', '_4') or trimesh.Trimesh(V, T, process=False).export(HERE/f'test/stl/{n}.stl')
     R_ = []
     def row(what, s, lim, need): R_.append(dict(what=what, MPa=round(s, 2), limit=lim, SF=round(lim/s, 1), need=need, ok=lim/s >= need)); print(R_[-1])

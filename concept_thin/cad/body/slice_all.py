@@ -5,7 +5,7 @@ SOL = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag')
 ZU = np.eye(4)[:3]; ZD = np.array([[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0]], float); _t = np.radians(LAY['packing'][2]['tilt']); TR = np.array([[np.cos(_t), 0, np.sin(_t), 0], [0, 1, 0, 0], [-np.sin(_t), 0, np.cos(_t), 0]]); assert LAY['packing'][2]['k'] == 'tray'
 POSE = dict(B0=XD, B4=XU, B5=TR, B1=XU, B2=XU, B3=XU, CF=XU, CR=XU, HB=XU, HA=XU, E1=ZD, E2=ZD, E3=ZD, E4=ZD, E5=ZD, E6=XU, E7=ZD)
 SH = dict(wall_loops='2', brim_width='5', xy_hole_compensation='0', **SOL)      # 껍질: CAD 두께가 곧 줄 수. 구멍 보정을 끄지 않으면 벽이 0.1 얇아짐
-SET = dict(B0=dict(SH, wall_loops='3'), B4=dict(wall_loops='4', brim_width='4', **SOL), B5=dict(wall_loops='3', brim_width='0', **SOL), B1=SH, B2=SH, B3=dict(SH, wall_loops='3'), CF=SH, CR=SH, HB=SH, HA=SH, **{f'E{i}': dict(wall_loops='3', brim_width='3', **SOL) for i in range(1, 8)})
+SET = dict(B0=dict(SH, wall_loops='3'), B4=dict(wall_loops='4', brim_width='4', top_shell_layers='8', bottom_shell_layers='8', sparse_infill_density='40%', sparse_infill_pattern='gyroid'), B5=dict(wall_loops='3', brim_width='0', **SOL), B1=SH, B2=SH, B3=dict(SH, wall_loops='3'), CF=SH, CR=SH, HB=SH, HA=SH, **{f'E{i}': dict(wall_loops='3', brim_width='3', **SOL) for i in range(1, 8)})
 PLATES = {'1_코': ['B0', 'B4'], '2_몸통앞': ['B1'], '3_몸통뒤': ['B2'], '4_등줄기끝_뚜껑': ['B3', 'HB', 'HA'], '5_앞덮개': ['CF'], '6_뒤덮개': ['CR'], '7_속받침': ['B5', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7']}
 _y = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0]], float)      # y 를 위로
 POSE.update(B7F=_y, B7R=_y, B8F=_y, B8R=_y, B10=ZU, B11=ZU); H4 = dict(wall_loops='4', brim_width='3'); FOAM = dict(wall_loops='0', sparse_infill_density=f"{P_['legs']['foot']['foam_pct']}%", sparse_infill_pattern='gyroid', top_shell_layers='0', bottom_shell_layers='0')
@@ -22,7 +22,6 @@ def mods(n):
     if b[:2] == 'B7':
         import legparts as LG; i = 0 if b[2] == 'F' else 1; x = LG.H['bar_x'][i]; y = LG.YB; z = LG.H['bar_z'][i]
         o = [('볼트 자리 살', both(box((x-43, y-4, z-25), (x+43, y+4, z+30))), SOL), ('볼트 둘레', both(union([cyl((v, y, z-25), (v, y, z+30), 12.5) for v in LG.bolts(i)])), SOL), ('관 둘레 양끝', both(box((x-14, 90, z-25), (x+14, 99, z+30))), SOL)]
-    if b == 'B8R': k = P_['pin']; o = [('핀 둘레 살', box((k['x']-k['hw']-1, 32, 50), (k['x']+k['hw']+1, 60, 95)), SOL)]
     if b[:3] == 'B10': import legparts as LG; o = [('찌그러지는 자리', LG.foam(), FOAM), ('핀 자리', LG.boss(), dict(wall_loops='4', **SOL))]
     r = []
     for a, m, c in o: q = posed(n, m).to_mesh(); r.append((a, q.vert_properties[:, :3].astype(float), q.tri_verts, c))

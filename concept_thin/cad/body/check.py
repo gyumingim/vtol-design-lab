@@ -16,12 +16,12 @@ def carbon():
     for t in IF['tubes']:
         if t['k'] in ('SPAR', 'PIN', 'TAIL', 'HBAR_F', 'HBAR_R'): m = cyl(t['a'], t['b'], t['OD']); o[t['k']] = both(m) if t['mirror'] else m
     for k, m in keel.solids().items(): o[k] = both(m)
-    r = IF['root_rib']; c = keel.cs(r['outline']); y = min(r['y']); o['뿌리 리브'] = both(c.extrude(2).transform(np.array([[1, 0, 0, 0], [0, 0, -1, y+1], [0, 1, 0, 0]], float))); return o
+    r = IF['root_rib']; c = keel.cs(r['outline']); y = min(r['y']); c = c^CrossSection.square((78, 200)).translate((196, 0)); o['뿌리 리브'] = both(c.extrude(2).transform(np.array([[1, 0, 0, 0], [0, 0, -1, y+1], [0, 1, 0, 0]], float))); return o
 def comps(): return {q['k']: pbox(q) for q in LAY['packing'] if 'c' in q and q['kind'] in ('elec', 'plug') and not q['k'].startswith(('servo', 'xt60', 'mpx'))}
 LEG = [n for n in ('B7F', 'B7R', 'B8F', 'B8R', 'B9F', 'B9R') if (OUT/f'{n}.npz').exists()]
 def leg(n): m = load(n); return m if n[:2] == 'B7' else both(m)
 def blocks(): return {} if 'B8F' in LEG else {q['k']: pbox(q) for q in LAY['packing'] if q['k'].startswith('hb') and 'c' in q}      # B8 은 내가 껍질 속면에 맞춰 깎을 것이라 껍질 두께 안은 뺌
-def cparts(): return {n: load('ref_'+n) for n in ('C4', 'C5')}
+def cparts(): return {n: load('ref_'+n) for n in ('C45',)}
 WD = {r['k']: 2*r['r'] for r in LAY['packing_info']['routes']}
 def wires(): return {w['k']: pipe([p for p in w['P']], WD.get(w['k'], w['channel_d'])) for w in IF['wires'] if w['k'][:2] not in ('wq', 'eb', 'mf', 'mr', 'es', 'as')}
 def static():
@@ -69,7 +69,7 @@ def motion():
             v = ov(m.transform(M), b1)
             if v > 1.: bad.append((np.round(q, 1).tolist(), k, round(v, 1), where(m.transform(M), b1)[0]))
     ck('뼈대를 B1 에 넣기 (dx, dz, 기울임) '+str(S), bad[:8], '겹침 없음', not bad); bad = []
-    b2 = load('B2'); T = carbon()['TAIL']; C_ = cparts(); still = dict(Fr, B1=b1, TAIL=T, C4=C_['C4'], C5=C_['C5'])
+    b2 = load('B2'); T = carbon()['TAIL']; C_ = cparts(); still = dict(Fr, B1=b1, TAIL=T, C45=C_['C45'])
     for dx in (0, 2, 5, 10, 15, 25, 40, 60, 80, 110, 140, 170, 200, 240): bad += [(dx, k, round(v, 1), where(b2.translate((dx, 0, -.0371*max(dx-13, 0))), m)[0]) for k, m in still.items() if (v := ov(b2.translate((dx, 0, -.0371*max(dx-13, 0))), m)) > 1.]
     ck('B2 를 꼬리관을 따라 앞으로 끼우기', bad[:8], '겹침 없음', not bad); bad = []
     b3 = load('B3'); g_ = comps()['gps']

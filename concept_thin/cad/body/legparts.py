@@ -23,19 +23,17 @@ def B8(i):
     """앞뒤 블록. 판 쪽 면 (y 32.6) 을 바닥에 놓고 인쇄, 너트 홈은 위로 열림. 밑은 배 속면을 따름"""
     y0, y1 = YP+.1, 49.5; bx = lambda x0, x1, z0, z1, y=y1: box((x0, y0, z0), (x1, y, z1)); K = IF['keel']['holes']
     if i == 0: q = union([bx(26, 42, 40, 61), bx(98, 114, 40, 61), bx(63.5, 76.5, 48, 60.5), bx(30, 110, 49.3, 59.5, y0+5)]); S = [(h['x'], h['z'], 46.9) for h in K if h['k'].startswith('앞다리')]
-    else: q = union([bx(265.8, 279, 55, 74), bx(270, 300, 55, 64.6, y0+9), bx(294, 326, 60, 77.5, y0+11.5), bx(320, 349, 60, 76, y0+5), bx(336, 349, 60, 76)]); S = [(h['x'], h['z'], 46.9 if h['x'] < 290 else 41.4) for h in K if h['k'].startswith(('뒷다리', '꼬리관 뒤'))]
+    else: q = union([bx(265.8, 279, 55, 74), bx(270, 300, 55, 64.6, y0+13), bx(294, 326, 60, 77.5, y0+13.5), bx(320, 349, 60, 76, y0+5), bx(336, 349, 60, 76)]); S = [(h['x'], h['z'], BO['rear_seat'][0 if h['x'] < 290 else 1]) for h in K if h['k'].startswith(('뒷다리', '꼬리관 뒤'))]
     q = q^lev(1.4)
-    if i:      # 뿌리 핀 받침: 핀 둘레 살, 지붕에 잠금 나사 자리
-        k = P['pin']; a, b = k['y']; q = q+((bx(k['x']-k['hw'], k['x']+k['hw'], 55, k['top'], b))^lev(1.4)^(TOPF()+box((-300, -300, 0), (700, 300, 75)))); c = lambda y0_, y1_, d, d2=None: cyl((k['x'], y0_, k['z']), (k['x'], y1_, k['z']), d, d2)
-        q = q+(bx(k['x']-k['hw'], k['x']+k['hw'], 55, 72, b)^lev(k['skin']))      # 핀 밑 살은 껍질 속면 가까이까지
-        q = q-c(0, a-.5, k['loose'])-c(a-.5, a, k['loose'], k['bore'])-c(a-.1, 90, k['bore'])-cyl((k['x'], k['lock_y'], k['z']), (k['x'], k['lock_y'], 99), k['lock_d'])-cyl((k['x'], k['lock_y'], k['seat']), (k['x'], k['lock_y'], 99), 6.8)
+    if i:      # 뿌리 핀 (옆판에 붙은 관) 이 지나갈 구멍, 옆판 바깥 덧판 자리
+        k = P['pin']; d = IF['keel']['pin_doubler']; q = q-cyl((k['x'], 0, k['z']), (k['x'], 90, k['z']), k['clear'])-box((d['x'][0]-.3, 0, 40), (d['x'][1]+.3, YP+k['relief'], d['z'][1]+.5))
     for x, z, ys in S: q = q-cyl((x, 0, z), (x, 90, z), 3.4)-cyl((x, ys, z), (x, 90, z), 6.6)
     for xb in bolts(i): t = BO['seat'][f'{xb:g}']+BO['len']; w = BO['nut_w']/2; q = q-cyl((xb, YB, 0), (xb, YB, t+.6), BO['d'])-box((xb-w, YB-w/np.cos(np.pi/6), t-BO['nut_h']), (xb+w, 90, t))
     return q
 def frame(i):      # 꺾쇠 제 자리: x = 다리 반대쪽, y = 가로관, z = 두 관 면에 수직 (인쇄 위). 원점 = C
     C, F_, u, L = axis(i); t = np.array([0, 1., 0]); X = -U(u-(u@t)*t); return np.c_[X, t, np.cross(X, t), C], np.r_[-np.sqrt(1-(u@t)**2), u@t, 0]
 def B9(i):
-    """꺾쇠. 가로관이 끝까지 지나가고 다리관은 1 mm 떨어져 s 11 바닥에 닿음. 그 바닥이 스프링도 받음. 두 관 축을 바닥과 나란히 눕혀 인쇄"""
+    """꺾쇠. 가로관이 끝까지 지나가고 다리관은 3 mm 떨어져 s 13 바닥에 닿음 (끝면은 안 붙이고, 끝 둘레 2.5 mm 는 벽에서 띄움). 그 바닥이 스프링도 받음. 두 관 축을 바닥과 나란히 눕혀 인쇄"""
     M, u = frame(i); E = Q['elbow']; T, d = H['bar'][0]+GL, H['leg'][0]+GL; y0, y1, s1 = E['sleeve_y0'], E['sleeve_y1'], E['socket_s']; Y = lambda v: (0, v-H['bar_y'], 0); S = lambda v: tuple(u*v)
     def tear(d, a, b):      # 위가 45도 지붕인 구멍. 축은 a -> b
         a, b = np.array(a, float), np.array(b, float); r = d/2; t = r+1.; L = np.linalg.norm(b-a); z = (b-a)/L; c = CrossSection.circle(r, 96)+CrossSection([np.array([(r/np.sqrt(2), r/np.sqrt(2)), (np.sqrt(2)*r-t, t), (-np.sqrt(2)*r+t, t), (-r/np.sqrt(2), r/np.sqrt(2))])]); up = np.array([0, 0, 1.]); return Manifold.extrude(c, float(L)).transform(np.c_[np.cross(up, z), up, z, a])
@@ -43,7 +41,8 @@ def B9(i):
     def pad(a, b, ra, rb):      # 바닥 (인쇄 면) 까지 45도로 내려온 살: 밑벽을 두껍게
         a, b = np.array(a, float), np.array(b, float); n = np.cross([0, 0, 1.], U(b-a)); f = E['flat']; return Manifold.hull_points(np.array([p+n*s*w+[0, 0, z] for p, r in ((a, ra), (b, rb)) for s in (1, -1) for w, z in ((r/np.sqrt(2), -r/np.sqrt(2)), (r*np.sqrt(2)-f, -f))]))
     q = q+pad(Y(y0+2), Y(y1), D/2, D/2)+pad(S(0), S(E['taper_s']), Ds/2, Ds/2)+pad(S(E['taper_s']), S(s1-1.5), Ds/2, De/2)
-    q = q+Manifold.batch_hull([cyl(Y(E['hull_y0']), Y(y1), D), cyl(S(E['hull_s']-1), S(E['hull_s']+1), Ds)]); q = q^box((-80, -200, -E['flat']), (80, y1-H['bar_y'], 80)); q = q-tear(T, Y(y0-1), Y(y1+1))-tear(d, S(TU['leg_s0']), S(s1+1)); return q.transform(M)
+    q = q+Manifold.batch_hull([cyl(Y(E['hull_y0']), Y(y1), D), cyl(S(E['hull_s']-1), S(E['hull_s']+1), Ds)]); q = q^box((-80, -200, -E['flat']), (80, y1-H['bar_y'], 80)); q = q-tear(T, Y(y0-1), Y(y1+1))-tear(d, S(TU['leg_s0']), S(s1+1)); q = q-tear(E['relief_D'], S(TU['leg_s0']), S(TU['leg_s0']+E['relief_L'])) if E['relief_L'] else q      # 관 끝 둘레를 띄움: 바닥 모서리에 힘이 몰리지 않게
+    return q.transform(M)
 def B10():
     """발. 밑에 산 글라이드 (Ø25, 볼록한 것) 를 나사로 붙임. 찌그러지면 핀은 받침에 붙은 채 기둥 속으로 올라감"""
     f = FT; c = lambda h0, h1, d, d2=None: cyl((0, 0, h0), (0, 0, h1), d, d2); hb, ht = f['base_h'], TU['rod_h']; hc = ht-f['cap_h']+f['roof_up']; bore = f['pin_D']+GL; v = (f['boss_D']-bore)/2; bt = hc-H['crush']; top = ht+f['post_L']

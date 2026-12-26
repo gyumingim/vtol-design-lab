@@ -1,12 +1,12 @@
 {
- "made": "2026-12-27T02:00:04",
+ "made": "2026-12-27T08:05:20",
  "rows": [
   {
    "part": "B4",
-   "check": "모터 판 8.5 mm 휨: 나사 하나 190 N, 옆 살까지 5.1 mm, 폭 12 만 셈",
-   "load": 6.69,
+   "check": "모터 판 8.5 mm 휨 (속 40 %): 나사 하나 190 N, 옆 살까지 5.1 mm, 폭 12 만 셈",
+   "load": 7.86,
    "limit": 20.0,
-   "sf": 2.99,
+   "sf": 2.55,
    "need": 1.8,
    "ok": true,
    "note": "프롭 자리를 손으로 118 N"
@@ -14,9 +14,9 @@
   {
    "part": "B4",
    "check": "판과 옆볼 사이, 층 사이로 당겨짐: 레일 4개, 위아래 간격 20",
-   "load": 1.95,
+   "load": 2.56,
    "limit": 11.4,
-   "sf": 5.86,
+   "sf": 4.45,
    "need": 1.7,
    "ok": true,
    "note": "같은 하중"
@@ -30,6 +30,16 @@
    "need": 1.8,
    "ok": true,
    "note": "눌림 40 MPa 가정"
+  },
+  {
+   "part": "B4",
+   "check": "두 옆판이 서로 1도 비틀릴 때 앞판 비틀림: 받침이 무르므로 1.7 N.m 만 걸림 (98 N.m/rad)",
+   "load": 2.43,
+   "limit": 20.0,
+   "sf": 8.22,
+   "need": 1.7,
+   "ok": true,
+   "note": "손 계산. 배치 담당과 합의: 받침은 옆판 비틀림을 안 나눠 받는 것으로 셈 (모터 받침 일만 함)"
   },
   {
    "part": "B5",
@@ -92,34 +102,184 @@
    "note": "옆판이 없다고 본 값 (실제로는 옆판이 대부분 받음)"
   },
   {
-   "part": "HB",
-   "check": "100 km/h 에서 빨려 올라감 (Cp -1.0 가정), 앞 나사와 뒤 혀로만 잡힘. 가운데 1.3 mm 뜸",
-   "load": 5.75,
+   "part": "껍질",
+   "check": "두 옆판이 0.2 도 비틀림 (설계, 각을 그대로 줌): 층 사이 미끄럼",
+   "load": 2.56,
+   "limit": 11.4,
+   "sf": 4.45,
+   "need": 1.5,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "껍질",
+   "check": "같음, 껍질의 작은 구멍 둘레 (4배)",
+   "load": 10.26,
    "limit": 20.0,
-   "sf": 3.48,
+   "sf": 1.95,
+   "need": 1.5,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "B1-B2",
+   "check": "같음, x 150 이음 접착 (겹침 길이)",
+   "load": 0.26,
+   "limit": 1.25,
+   "sf": 4.87,
+   "need": 2.0,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "껍질",
+   "check": "두 옆판이 0.2 도 비틀림 (설계, 비틀림 36 N.m 를 C45 와 나눔): 층 사이 미끄럼",
+   "load": 0.96,
+   "limit": 11.4,
+   "sf": 11.81,
+   "need": 1.5,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "껍질",
+   "check": "같음, 껍질의 작은 구멍 둘레 (4배)",
+   "load": 3.86,
+   "limit": 20.0,
+   "sf": 5.18,
+   "need": 1.5,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "B1-B2",
+   "check": "같음, x 150 이음 접착 (겹침 길이)",
+   "load": 0.1,
+   "limit": 1.25,
+   "sf": 12.95,
+   "need": 2.0,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "껍질",
+   "check": "두 옆판이 0.38 도 비틀림 (극한, 각을 그대로 줌): 층 사이 미끄럼",
+   "load": 4.87,
+   "limit": 11.4,
+   "sf": 2.34,
+   "need": 1.2,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "껍질",
+   "check": "같음, 껍질의 작은 구멍 둘레 (4배)",
+   "load": 19.49,
+   "limit": 20.0,
+   "sf": 1.03,
+   "need": 0.0,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽). 참고: 껍질이 이렇게 단단하면 각이 이만큼 안 남"
+  },
+  {
+   "part": "B1-B2",
+   "check": "같음, x 150 이음 접착 (겹침 길이)",
+   "load": 0.49,
+   "limit": 1.25,
+   "sf": 2.57,
+   "need": 1.2,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "껍질",
+   "check": "두 옆판이 0.38 도 비틀림 (극한, 비틀림 69 N.m 를 C45 와 나눔): 층 사이 미끄럼",
+   "load": 1.85,
+   "limit": 11.4,
+   "sf": 6.16,
+   "need": 1.2,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "껍질",
+   "check": "같음, 껍질의 작은 구멍 둘레 (4배)",
+   "load": 7.4,
+   "limit": 20.0,
+   "sf": 2.7,
+   "need": 1.2,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "B1-B2",
+   "check": "같음, x 150 이음 접착 (겹침 길이)",
+   "load": 0.18,
+   "limit": 1.25,
+   "sf": 6.76,
+   "need": 1.2,
+   "ok": true,
+   "note": "배치 담당이 준 각. 손 계산: 껍질을 구멍 없는 막힌 통으로 봄 (가장 센 쪽)"
+  },
+  {
+   "part": "HB",
+   "check": "100 km/h 에서 빨려 올라감 (Cp -1.0 가정), 앞 나사와 뒤 혀로만 잡힘. 가운데 1.2 mm 뜸",
+   "load": 5.52,
+   "limit": 20.0,
+   "sf": 3.62,
    "need": 1.5,
    "ok": true,
    "note": "굽은 모양의 도움은 안 셈"
   },
   {
    "part": "CF",
-   "check": "참고: 옆 나사가 하나도 없고 살대 하나만으로 170 mm 를 건넌다고 보면 (살대는 가장 낮은 끝 자리). 가운데 14.4 mm",
-   "load": 22.18,
+   "check": "참고: 옆 나사가 하나도 없고 살대 하나만으로 170 mm 를 건넌다고 보면 (살대는 가장 낮은 끝 자리). 가운데 7.6 mm",
+   "load": 17.18,
    "limit": 20.0,
-   "sf": 0.9,
+   "sf": 1.16,
    "need": 0.0,
    "ok": true,
    "note": "실제와 다름: 옆 나사가 46 mm 마다 있음. 예전에는 살대를 3 mm 로 가정해 이 줄로 합격시켰음"
   },
   {
    "part": "CF",
-   "check": "같음, 옆 나사 줄이 잡고 안쪽 끝은 떠 있음: 폭 65 이 1 mm 판만으로 버팀 (살대 안 셈), 나사 둘레에 두 배 몰림",
-   "load": 11.98,
+   "check": "얇은 판 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.0,
+   "limit": 0.1,
+   "sf": 74.76,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "CF",
+   "check": "얇은 판 풀이 (cover_fe.py) 빨림: 빨림 Cp 1.5, 가장 센 곳 [-10.0, -7.0, 105.0] 판, 0.2 mm 움직임",
+   "load": 2.8,
+   "limit": 20.0,
+   "sf": 7.14,
+   "need": 1.5,
+   "ok": true,
+   "note": "나사 자리 4.8 mm 안은 뺌. 구멍 턱의 도움은 안 셈"
+  },
+  {
+   "part": "CF",
+   "check": "얇은 판 풀이 (cover_fe.py) 손가락, x 120 까지: 손가락 1 kg (120, 35), 가장 센 곳 [129.0, 84.0, 97.0] 살대, 1.2 mm 움직임",
+   "load": 12.0,
    "limit": 20.0,
    "sf": 1.67,
    "need": 1.5,
    "ok": true,
-   "note": "두 배 몰림은 가정"
+   "note": "나사 자리 4.8 mm 안은 뺌. 구멍 턱의 도움은 안 셈"
+  },
+  {
+   "part": "CF",
+   "check": "얇은 판 풀이 (cover_fe.py) 참고: 뚜껑을 연 채 뒤 안쪽 모서리를 1 kg 으로 누름 (누르지 말 것): 손가락 1 kg (145, 35), 가장 센 곳 [129.0, 84.0, 97.0] 살대, 2.8 mm 움직임",
+   "load": 20.1,
+   "limit": 20.0,
+   "sf": 1.0,
+   "need": 0.0,
+   "ok": true,
+   "note": "나사 자리 4.8 mm 안은 뺌. 구멍 턱의 도움은 안 셈"
   },
   {
    "part": "CF",
@@ -136,7 +296,7 @@
    "check": "나사 머리 밑 뜯김 (나사 8개, 하나에 두 배 몰림)",
    "load": 0.16,
    "limit": 11.4,
-   "sf": 70.83,
+   "sf": 70.29,
    "need": 1.8,
    "ok": true,
    "note": "덮개 전체 17 N"
@@ -184,7 +344,7 @@
   {
    "part": "E7",
    "check": "플러그 받침: 위에서 60 N 으로 누름. 다리와 벽에 걸친 판과 살대, 가장 약한 단면",
-   "load": 8.85,
+   "load": 8.86,
    "limit": 20.0,
    "sf": 2.26,
    "need": 1.7,
@@ -194,9 +354,9 @@
   {
    "part": "B7",
    "check": "안장 x 34: 볼트에서 관까지 휨. 볼트 줄마다 속 찬 폭 8 만 셈, 높이 22.4, 팔 25.5, 볼트 266 N",
-   "load": 10.16,
+   "load": 10.18,
    "limit": 20.0,
-   "sf": 1.97,
+   "sf": 1.96,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
@@ -206,27 +366,27 @@
    "check": "안장 x 34: 볼트 머리 위 살 뜯김",
    "load": 1.08,
    "limit": 11.4,
-   "sf": 10.57,
+   "sf": 10.56,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
   },
   {
    "part": "B8",
-   "check": "블록 x 34: 너트 밑 살 3.07 mm 뜯김",
-   "load": 3.94,
+   "check": "블록 x 34: 너트 밑 살 3.05 mm 뜯김",
+   "load": 3.97,
    "limit": 11.4,
-   "sf": 2.89,
+   "sf": 2.87,
    "need": 1.8,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
   },
   {
    "part": "B7",
-   "check": "안장 x 106: 볼트에서 관까지 휨. 볼트 줄마다 속 찬 폭 8 만 셈, 높이 23.5, 팔 25.5, 볼트 266 N",
-   "load": 9.24,
+   "check": "안장 x 106: 볼트에서 관까지 휨. 볼트 줄마다 속 찬 폭 8 만 셈, 높이 23.4, 팔 25.5, 볼트 266 N",
+   "load": 9.25,
    "limit": 20.0,
-   "sf": 2.17,
+   "sf": 2.16,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
@@ -236,17 +396,17 @@
    "check": "안장 x 106: 볼트 머리 위 살 뜯김",
    "load": 0.97,
    "limit": 11.4,
-   "sf": 11.76,
+   "sf": 11.73,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
   },
   {
    "part": "B8",
-   "check": "블록 x 106: 너트 밑 살 2.11 mm 뜯김",
-   "load": 5.73,
+   "check": "블록 x 106: 너트 밑 살 2.10 mm 뜯김",
+   "load": 5.76,
    "limit": 11.4,
-   "sf": 1.99,
+   "sf": 1.98,
    "need": 1.8,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
@@ -254,9 +414,9 @@
   {
    "part": "B7",
    "check": "안장 x 272: 볼트에서 관까지 휨. 볼트 줄마다 속 찬 폭 8 만 셈, 높이 26.8, 팔 25.5, 볼트 266 N",
-   "load": 7.07,
+   "load": 7.08,
    "limit": 20.0,
-   "sf": 2.83,
+   "sf": 2.82,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
@@ -266,7 +426,7 @@
    "check": "안장 x 272: 볼트 머리 위 살 뜯김",
    "load": 1.0,
    "limit": 11.4,
-   "sf": 11.38,
+   "sf": 11.36,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
@@ -284,9 +444,9 @@
   {
    "part": "B7",
    "check": "안장 x 344: 볼트에서 관까지 휨. 볼트 줄마다 속 찬 폭 8 만 셈, 높이 28.0, 팔 25.5, 볼트 266 N",
-   "load": 6.48,
+   "load": 6.49,
    "limit": 20.0,
-   "sf": 3.09,
+   "sf": 3.08,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
@@ -303,40 +463,40 @@
   },
   {
    "part": "B8",
-   "check": "블록 x 344: 너트 밑 살 2.63 mm 뜯김",
-   "load": 4.6,
+   "check": "블록 x 344: 너트 밑 살 2.60 mm 뜯김",
+   "load": 4.65,
    "limit": 11.4,
-   "sf": 2.48,
+   "sf": 2.45,
    "need": 1.8,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
   },
   {
    "part": "B9F",
-   "check": "꺾쇠 다리 물림 뿌리 (s 12) 휨 25.4 N.m",
-   "load": 5.29,
+   "check": "꺾쇠 다리 물림 뿌리 (s 14) 휨 25.4 N.m",
+   "load": 6.37,
    "limit": 20.0,
-   "sf": 3.78,
+   "sf": 3.14,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값), CAD 단면"
   },
   {
    "part": "B9R",
-   "check": "꺾쇠 다리 물림 뿌리 (s 12) 휨 25.4 N.m",
-   "load": 5.26,
+   "check": "꺾쇠 다리 물림 뿌리 (s 14) 휨 25.4 N.m",
+   "load": 6.34,
    "limit": 20.0,
-   "sf": 3.8,
+   "sf": 3.15,
    "need": 1.7,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값), CAD 단면"
   },
   {
    "part": "B9",
-   "check": "다리관이 물림 26 mm 벽을 누름 23.3 N.m",
-   "load": 10.34,
+   "check": "다리관이 물림 28 mm 벽을 누름 23.3 N.m",
+   "load": 9.14,
    "limit": 20.0,
-   "sf": 1.93,
+   "sf": 2.19,
    "need": 1.8,
    "ok": true,
    "note": "착지 3.6 km/h (제안 값)"
@@ -353,23 +513,283 @@
   },
   {
    "part": "B9F",
-   "check": "꺾쇠 3차원 풀이 25.4 N.m (앞뒤): 가장 센 당김, 2 mm 평균",
-   "load": 8.9,
+   "check": "입체 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.01,
+   "limit": 0.1,
+   "sf": 16.05,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "B9F",
+   "check": "입체 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.01,
+   "limit": 0.1,
+   "sf": 16.05,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "B9F",
+   "check": "꺾쇠 3차원 풀이 25.4 N.m (옆, 칸 0.5): 가장 센 당김, 2 mm 평균",
+   "load": 11.04,
    "limit": 20.0,
-   "sf": 2.25,
+   "sf": 1.81,
    "need": 1.7,
    "ok": true,
-   "note": "착지 3.6 km/h (제안 값). 벽: 가로관 둘레 3.75, 다리관 둘레 3.257 mm"
+   "note": "착지 3.6 km/h (제안 값). 벽: 가로관 둘레 3.75, 다리관 둘레 2.765 mm"
   },
   {
    "part": "B9R",
-   "check": "꺾쇠 3차원 풀이 25.4 N.m (앞뒤): 가장 센 당김, 2 mm 평균",
-   "load": 9.19,
+   "check": "입체 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.01,
+   "limit": 0.1,
+   "sf": 11.86,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "B9R",
+   "check": "입체 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.01,
+   "limit": 0.1,
+   "sf": 11.86,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "B9R",
+   "check": "꺾쇠 3차원 풀이 25.4 N.m (옆, 칸 0.7): 가장 센 당김, 2 mm 평균",
+   "load": 10.31,
    "limit": 20.0,
-   "sf": 2.18,
+   "sf": 1.94,
    "need": 1.7,
    "ok": true,
-   "note": "착지 3.6 km/h (제안 값). 벽: 가로관 둘레 3.75, 다리관 둘레 3.257 mm"
+   "note": "착지 3.6 km/h (제안 값). 벽: 가로관 둘레 3.75, 다리관 둘레 2.765 mm"
+  },
+  {
+   "part": "B9",
+   "check": "다리관 물림 27.6 mm, 눌림 최댓값",
+   "load": 10.06,
+   "limit": 20.0,
+   "sf": 1.99,
+   "need": 1.8,
+   "ok": true,
+   "note": "최댓값: 관을 스프링 바닥 위의 보로 풂 (바닥 1500~6000 N/mm/mm 가정, 가장 나쁜 것)"
+  },
+  {
+   "part": "B9",
+   "check": "가로관 물림 69 mm, 눌림 최댓값",
+   "load": 3.79,
+   "limit": 20.0,
+   "sf": 5.27,
+   "need": 1.8,
+   "ok": true,
+   "note": "최댓값: 관을 스프링 바닥 위의 보로 풂 (바닥 1500~6000 N/mm/mm 가정, 가장 나쁜 것)"
+  },
+  {
+   "part": "B9F",
+   "check": "다리관과 가로관 사이 살 2.25 mm: 다리 축 힘 134 N 이 관 접착 없이 뚫음",
+   "load": 0.95,
+   "limit": 11.4,
+   "sf": 12.03,
+   "need": 1.7,
+   "ok": true,
+   "note": "착지 3.6 km/h (제안 값), 풀은 안 셈"
+  },
+  {
+   "part": "B7F",
+   "check": "가로관이 안장을 누름, 최댓값 (한쪽 닿는 길이 33 mm, 틈 0.15)",
+   "load": 7.04,
+   "limit": 20.0,
+   "sf": 2.84,
+   "need": 1.8,
+   "ok": true,
+   "note": "최댓값: 관을 스프링 바닥 위의 보로 풂 (바닥 1500~6000 N/mm/mm 가정, 가장 나쁜 것). 두 다리와 한 다리 가운데 나쁜 것"
+  },
+  {
+   "part": "B7F",
+   "check": "입체 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.05,
+   "limit": 0.15,
+   "sf": 3.15,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "B7F",
+   "check": "안장 3차원 풀이, 관이 위로 (지붕) 누름 (한 다리, 이쪽 안장에 302 N, 칸 1): 가장 센 당김, 2 mm 평균",
+   "load": 6.53,
+   "limit": 20.0,
+   "sf": 3.06,
+   "need": 1.7,
+   "ok": true,
+   "note": "볼트 두 개와 블록 자리만 잡음, 배 껍질 도움 없음"
+  },
+  {
+   "part": "B7F",
+   "check": "안장 3차원 풀이, 관이 아래로 (관 밑 살) 누름 (한 다리, 이쪽 안장에 166 N, 칸 1): 층 사이 당김, 2 mm 평균",
+   "load": 1.37,
+   "limit": 11.4,
+   "sf": 8.32,
+   "need": 1.7,
+   "ok": true,
+   "note": "볼트 두 개와 블록 자리만 잡음, 배 껍질 도움 없음"
+  },
+  {
+   "part": "B7F",
+   "check": "입체 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.05,
+   "limit": 0.15,
+   "sf": 3.15,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "B7F",
+   "check": "안장 3차원 풀이, 관이 위로 (지붕) 누름 (한 다리, 이쪽 안장에 302 N, 칸 0.7): 가장 센 당김, 2 mm 평균",
+   "load": 6.8,
+   "limit": 20.0,
+   "sf": 2.94,
+   "need": 1.7,
+   "ok": true,
+   "note": "볼트 두 개와 블록 자리만 잡음, 배 껍질 도움 없음"
+  },
+  {
+   "part": "B7F",
+   "check": "안장 3차원 풀이, 관이 아래로 (관 밑 살) 누름 (한 다리, 이쪽 안장에 166 N, 칸 0.7): 가장 센 당김, 2 mm 평균",
+   "load": 3.27,
+   "limit": 20.0,
+   "sf": 6.12,
+   "need": 1.7,
+   "ok": true,
+   "note": "볼트 두 개와 블록 자리만 잡음, 배 껍질 도움 없음"
+  },
+  {
+   "part": "B9R",
+   "check": "다리관과 가로관 사이 살 2.30 mm: 다리 축 힘 134 N 이 관 접착 없이 뚫음",
+   "load": 0.93,
+   "limit": 11.4,
+   "sf": 12.29,
+   "need": 1.7,
+   "ok": true,
+   "note": "착지 3.6 km/h (제안 값), 풀은 안 셈"
+  },
+  {
+   "part": "B7R",
+   "check": "가로관이 안장을 누름, 최댓값 (한쪽 닿는 길이 33 mm, 틈 0.15)",
+   "load": 7.04,
+   "limit": 20.0,
+   "sf": 2.84,
+   "need": 1.8,
+   "ok": true,
+   "note": "최댓값: 관을 스프링 바닥 위의 보로 풂 (바닥 1500~6000 N/mm/mm 가정, 가장 나쁜 것). 두 다리와 한 다리 가운데 나쁜 것"
+  },
+  {
+   "part": "B7R",
+   "check": "입체 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.05,
+   "limit": 0.15,
+   "sf": 3.1,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "B7R",
+   "check": "안장 3차원 풀이, 관이 위로 (지붕) 누름 (한 다리, 이쪽 안장에 302 N, 칸 1): 가장 센 당김, 2 mm 평균",
+   "load": 6.25,
+   "limit": 20.0,
+   "sf": 3.2,
+   "need": 1.7,
+   "ok": true,
+   "note": "볼트 두 개와 블록 자리만 잡음, 배 껍질 도움 없음"
+  },
+  {
+   "part": "B7R",
+   "check": "안장 3차원 풀이, 관이 아래로 (관 밑 살) 누름 (한 다리, 이쪽 안장에 166 N, 칸 1): 가장 센 당김, 2 mm 평균",
+   "load": 2.54,
+   "limit": 20.0,
+   "sf": 7.87,
+   "need": 1.7,
+   "ok": true,
+   "note": "볼트 두 개와 블록 자리만 잡음, 배 껍질 도움 없음"
+  },
+  {
+   "part": "B7R",
+   "check": "입체 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것",
+   "load": 0.05,
+   "limit": 0.15,
+   "sf": 3.1,
+   "need": 1.0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "part": "B7R",
+   "check": "안장 3차원 풀이, 관이 위로 (지붕) 누름 (한 다리, 이쪽 안장에 302 N, 칸 0.7): 가장 센 당김, 2 mm 평균",
+   "load": 7.66,
+   "limit": 20.0,
+   "sf": 2.61,
+   "need": 1.7,
+   "ok": true,
+   "note": "볼트 두 개와 블록 자리만 잡음, 배 껍질 도움 없음"
+  },
+  {
+   "part": "B7R",
+   "check": "안장 3차원 풀이, 관이 아래로 (관 밑 살) 누름 (한 다리, 이쪽 안장에 166 N, 칸 0.7): 가장 센 당김, 2 mm 평균",
+   "load": 3.62,
+   "limit": 20.0,
+   "sf": 5.52,
+   "need": 1.7,
+   "ok": true,
+   "note": "볼트 두 개와 블록 자리만 잡음, 배 껍질 도움 없음"
+  },
+  {
+   "part": "B8F",
+   "check": "옆판 M3 x 34: 온전히 물린 길이 14.2 mm 눌림 (안장 볼트 두 개를 나사 세 개로, 하나에 1.5배)",
+   "load": 6.22,
+   "limit": 20.0,
+   "sf": 3.21,
+   "need": 1.8,
+   "ok": true,
+   "note": "착지 3.6 km/h (제안 값)"
+  },
+  {
+   "part": "B8F",
+   "check": "옆판 M3 x 70: 온전히 물린 길이 14.2 mm 눌림 (안장 볼트 두 개를 나사 세 개로, 하나에 1.5배)",
+   "load": 6.22,
+   "limit": 20.0,
+   "sf": 3.21,
+   "need": 1.8,
+   "ok": true,
+   "note": "착지 3.6 km/h (제안 값)"
+  },
+  {
+   "part": "B8F",
+   "check": "옆판 M3 x 106: 온전히 물린 길이 14.2 mm 눌림 (안장 볼트 두 개를 나사 세 개로, 하나에 1.5배)",
+   "load": 6.22,
+   "limit": 20.0,
+   "sf": 3.21,
+   "need": 1.8,
+   "ok": true,
+   "note": "착지 3.6 km/h (제안 값)"
+  },
+  {
+   "part": "B8F",
+   "check": "블록 두께 16.9: 볼트 (y 40) 와 판 사이 치우침을 나사 세 개가 받음",
+   "load": 8.03,
+   "limit": 40.0,
+   "sf": 4.98,
+   "need": 1.8,
+   "ok": true,
+   "note": "착지 3.6 km/h (제안 값), 눌림 40 MPa 가정, 두께가 줄면 제곱으로 나쁘게"
   },
   {
    "part": "B10",
@@ -412,6 +832,36 @@
    "note": "착지 3.6 km/h (제안 값)"
   },
   {
+   "part": "B10",
+   "check": "핀 위아래 물림, 눌림 최댓값",
+   "load": 3.42,
+   "limit": 20.0,
+   "sf": 5.84,
+   "need": 1.8,
+   "ok": true,
+   "note": "최댓값: 관을 스프링 바닥 위의 보로 풂 (바닥 1500~6000 N/mm/mm 가정, 가장 나쁜 것)"
+  },
+  {
+   "part": "B10",
+   "check": "같음, 아래 물림이 없다고 볼 때 (발이 찌그러짐)",
+   "load": 10.85,
+   "limit": 20.0,
+   "sf": 1.84,
+   "need": 1.8,
+   "ok": true,
+   "note": "최댓값: 관을 스프링 바닥 위의 보로 풂 (바닥 1500~6000 N/mm/mm 가정, 가장 나쁜 것)"
+  },
+  {
+   "part": "B10",
+   "check": "기둥이 봉 안을 누름, 최댓값",
+   "load": 6.14,
+   "limit": 20.0,
+   "sf": 3.26,
+   "need": 1.8,
+   "ok": true,
+   "note": "최댓값: 관을 스프링 바닥 위의 보로 풂 (바닥 1500~6000 N/mm/mm 가정, 가장 나쁜 것)"
+  },
+  {
    "part": "멈춤 고리",
    "check": "봉에 붙은 접착 26 mm, 800 N",
    "load": 0.61,
@@ -443,458 +893,671 @@
   },
   {
    "part": "B8R",
-   "check": "핀 구멍 눌림 (길이 21.9, 가운데 y 44.5)",
-   "load": 1.36,
+   "check": "옆판 M3, 가장 짧게 물린 8.8 mm 눌림 (볼트 두 개의 힘을 나사 세 개가 나눔, 가장 센 것 288 N)",
+   "load": 10.91,
    "limit": 20.0,
-   "sf": 14.67,
+   "sf": 1.83,
    "need": 1.8,
    "ok": true,
-   "note": "뿌리 핀 418 N 위아래, 날개 비틀림 33 N.m (배치 담당 2026-12-27)"
+   "note": "착지 3.6 km/h (제안 값)"
   },
   {
    "part": "B8R",
-   "check": "핀 위 지붕 (잠금 나사 구멍 뺌) 평균 4.44 mm 휨, 폭 14.4 단순 보, 고르게 눌림",
-   "load": 10.46,
-   "limit": 20.0,
-   "sf": 1.91,
-   "need": 1.8,
-   "ok": true,
-   "note": "뿌리 핀 418 N 위아래, 날개 비틀림 33 N.m (배치 담당 2026-12-27). 양끝이 옆살에 이어진 도움은 안 셈"
-  },
-  {
-   "part": "B8R",
-   "check": "핀 밑 바닥 평균 4.47 mm 휨, 폭 14.4 단순 보, 고르게 눌림",
-   "load": 10.32,
-   "limit": 20.0,
-   "sf": 1.94,
-   "need": 1.8,
-   "ok": true,
-   "note": "뿌리 핀 418 N 위아래, 날개 비틀림 33 N.m (배치 담당 2026-12-27). 양끝이 옆살에 이어진 도움은 안 셈"
-  },
-  {
-   "part": "B8R",
-   "check": "핀 옆살 두 줄 당김",
-   "load": 2.61,
-   "limit": 20.0,
-   "sf": 7.65,
-   "need": 1.8,
-   "ok": true,
-   "note": "뿌리 핀 418 N 위아래, 날개 비틀림 33 N.m (배치 담당 2026-12-27)"
-  },
-  {
-   "part": "B8R",
-   "check": "옆판 M3 나사 두 개만 셈: 당김 합 454 N (팔 11 mm), 머리·너트 밑 눌림",
-   "load": 15.47,
+   "check": "블록 두께 16.9: 볼트 (y 40) 와 판 사이 치우침을 나사 세 개가 받음",
+   "load": 8.03,
    "limit": 40.0,
-   "sf": 2.59,
+   "sf": 4.98,
    "need": 1.8,
    "ok": true,
-   "note": "뿌리 핀 418 N 위아래, 날개 비틀림 33 N.m (배치 담당 2026-12-27). 눌림 40 MPa 가정"
+   "note": "착지 3.6 km/h (제안 값), 눌림 40 MPa 가정"
   },
   {
    "part": "B8R",
-   "check": "같은 나사, 전단 (구멍 눌림, 물린 길이 8.8)",
-   "load": 7.92,
-   "limit": 20.0,
-   "sf": 2.53,
-   "need": 1.8,
+   "check": "뿌리 핀이 안 닿음: 빈틈 1.3 mm (핀이 움직이는 몫 1 미만)",
+   "load": 1.0,
+   "limit": 1.3,
+   "sf": 1.3,
+   "need": 1.0,
    "ok": true,
-   "note": "뿌리 핀 418 N 위아래, 날개 비틀림 33 N.m (배치 담당 2026-12-27)"
-  },
-  {
-   "part": "B8R",
-   "check": "잠금 나사 구멍 눌림, 날개를 100 N 으로 뺌",
-   "load": 9.8,
-   "limit": 20.0,
-   "sf": 2.04,
-   "need": 1.8,
-   "ok": true,
-   "note": "C 담당 값"
+   "note": "옆판 가까이라 핀 움직임이 작음"
   }
  ],
  "walls": [
   {
    "wall": "B4.팔",
-   "used": 5.08,
+   "used": 5.1,
    "measured": 5.071,
+   "design": 5.1,
    "ok": true
   },
   {
    "wall": "B4.판",
    "used": 8.5,
    "measured": 8.5,
+   "design": 8.5,
    "ok": true
   },
   {
    "wall": "B4.레일 넓이",
    "used": 86.45,
    "measured": 86.45,
+   "design": 86.45,
    "ok": true
   },
   {
    "wall": "B5.폭",
    "used": 67.5,
    "measured": 67.5,
+   "design": 67.5,
    "ok": true
   },
   {
    "wall": "B5.바닥",
    "used": 2.0,
    "measured": 2.0,
+   "design": 2.0,
    "ok": true
   },
   {
    "wall": "B5.귀",
    "used": 0.85,
    "measured": 0.85,
+   "design": 0.85,
    "ok": true
   },
   {
    "wall": "B5.귀",
    "used": 0.85,
    "measured": 0.85,
+   "design": 0.85,
    "ok": true
   },
   {
    "wall": "B5.폭",
    "used": 67.5,
    "measured": 67.5,
+   "design": 67.5,
    "ok": true
   },
   {
    "wall": "B5.바닥",
    "used": 2.0,
    "measured": 2.0,
+   "design": 2.0,
    "ok": true
   },
   {
    "wall": "B5.귀",
    "used": 0.85,
    "measured": 0.85,
+   "design": 0.85,
    "ok": true
   },
   {
    "wall": "B5.귀",
    "used": 0.85,
    "measured": 0.85,
+   "design": 0.85,
    "ok": true
   },
   {
    "wall": "B5.턱 높이",
    "used": 7.0,
    "measured": 7.0,
+   "design": 7.0,
    "ok": true
   },
   {
    "wall": "B5.턱 폭",
    "used": 11.0,
    "measured": 11.0,
+   "design": 11.0,
    "ok": true
   },
   {
    "wall": "B5.턱",
    "used": 2.5,
    "measured": 2.5,
+   "design": 2.5,
    "ok": true
   },
   {
    "wall": "이음.둘레",
-   "used": 233.27,
+   "used": 233.25,
    "measured": 233.272,
+   "design": 233.25,
    "ok": true
   },
   {
    "wall": "이음.길이",
    "used": 12.0,
    "measured": 12.0,
+   "design": 12.0,
+   "ok": true
+  },
+  {
+   "wall": "이음.길이",
+   "used": 12.0,
+   "measured": 12.0,
+   "design": 12.0,
+   "ok": true
+  },
+  {
+   "wall": "이음.길이",
+   "used": 12.0,
+   "measured": 12.0,
+   "design": 12.0,
+   "ok": true
+  },
+  {
+   "wall": "이음.길이",
+   "used": 12.0,
+   "measured": 12.0,
+   "design": 12.0,
+   "ok": true
+  },
+  {
+   "wall": "이음.길이",
+   "used": 12.0,
+   "measured": 12.0,
+   "design": 12.0,
    "ok": true
   },
   {
    "wall": "HB.판",
-   "used": 1.0,
+   "used": 0.95,
    "measured": 0.996,
+   "design": 0.95,
    "ok": true
   },
   {
    "wall": "HB.살대",
-   "used": 4.87,
+   "used": 4.85,
    "measured": 4.879,
+   "design": 4.85,
    "ok": true
   },
   {
    "wall": "HB.살대 폭",
    "used": 1.0,
    "measured": 1.0,
+   "design": 1.0,
    "ok": true
   },
   {
    "wall": "CF.판",
-   "used": 1.0,
+   "used": 0.95,
    "measured": 0.996,
+   "design": 0.95,
    "ok": true
   },
   {
    "wall": "CF.살대",
-   "used": 1.26,
-   "measured": 1.266,
+   "used": 2.1,
+   "measured": 2.126,
+   "design": 2.1,
    "ok": true
   },
   {
-   "wall": "CF.폭",
-   "used": 65.0,
-   "measured": 65.0,
+   "wall": "CF.단면 x",
+   "used": 53.85,
+   "measured": 53.86,
+   "design": 53.85,
    "ok": true
   },
   {
-   "wall": "CF.판",
-   "used": 1.0,
-   "measured": 0.996,
+   "wall": "CF.단면 y",
+   "used": 142.65,
+   "measured": 142.684,
+   "design": 142.65,
    "ok": true
   },
   {
    "wall": "CF.머리 밑",
    "used": 1.5,
    "measured": 1.5,
+   "design": 1.5,
    "ok": true
   },
   {
    "wall": "CR.머리 밑",
-   "used": 1.31,
+   "used": 1.3,
    "measured": 1.312,
+   "design": 1.3,
    "ok": true
   },
   {
    "wall": "HB.머리 밑",
    "used": 1.5,
    "measured": 1.5,
+   "design": 1.5,
    "ok": true
   },
   {
    "wall": "HA.머리 밑",
    "used": 1.5,
    "measured": 1.5,
+   "design": 1.5,
    "ok": true
   },
   {
    "wall": "B0.머리 밑",
    "used": 1.6,
    "measured": 1.6,
+   "design": 1.6,
    "ok": true
   },
   {
    "wall": "B3.머리 밑",
    "used": 2.1,
    "measured": 2.1,
+   "design": 2.1,
    "ok": true
   },
   {
    "wall": "E7.팔",
    "used": 4.4,
    "measured": 4.4,
+   "design": 4.4,
    "ok": true
   },
   {
    "wall": "E7.단면",
-   "used": 29.83,
+   "used": 29.8,
    "measured": 29.832,
+   "design": 29.8,
    "ok": true
   },
   {
    "wall": "B7.휨 자리 34",
-   "used": 22.38,
+   "used": 22.35,
    "measured": 22.382,
+   "design": 22.35,
    "ok": true
   },
   {
    "wall": "B7.휨 팔 34",
    "used": 25.5,
    "measured": 25.5,
+   "design": 25.5,
    "ok": true
   },
   {
    "wall": "B7.머리 위 34",
-   "used": 11.21,
+   "used": 11.2,
    "measured": 11.217,
+   "design": 11.2,
    "ok": true
   },
   {
    "wall": "B8.너트 밑 34",
-   "used": 3.07,
+   "used": 3.05,
    "measured": 3.071,
+   "design": 3.05,
    "ok": true
   },
   {
    "wall": "B7.휨 자리 106",
-   "used": 23.47,
+   "used": 23.45,
    "measured": 23.476,
+   "design": 23.45,
    "ok": true
   },
   {
    "wall": "B7.휨 팔 106",
    "used": 25.5,
    "measured": 25.5,
+   "design": 25.5,
    "ok": true
   },
   {
    "wall": "B7.머리 위 106",
-   "used": 12.48,
+   "used": 12.45,
    "measured": 12.485,
+   "design": 12.45,
    "ok": true
   },
   {
    "wall": "B8.너트 밑 106",
-   "used": 2.11,
+   "used": 2.1,
    "measured": 2.113,
+   "design": 2.1,
    "ok": true
   },
   {
    "wall": "B7.휨 자리 272",
-   "used": 26.83,
+   "used": 26.8,
    "measured": 26.839,
+   "design": 26.8,
    "ok": true
   },
   {
    "wall": "B7.휨 팔 272",
    "used": 25.5,
    "measured": 25.5,
+   "design": 25.5,
    "ok": true
   },
   {
    "wall": "B7.머리 위 272",
-   "used": 12.07,
+   "used": 12.05,
    "measured": 12.07,
+   "design": 12.05,
    "ok": true
   },
   {
    "wall": "B8.너트 밑 272",
    "used": 2.35,
    "measured": 2.358,
+   "design": 2.35,
    "ok": true
   },
   {
    "wall": "B7.휨 자리 344",
-   "used": 28.02,
+   "used": 28.0,
    "measured": 28.021,
+   "design": 28.0,
    "ok": true
   },
   {
    "wall": "B7.휨 팔 344",
    "used": 25.5,
    "measured": 25.5,
+   "design": 25.5,
    "ok": true
   },
   {
    "wall": "B7.머리 위 344",
    "used": 11.15,
    "measured": 11.154,
+   "design": 11.15,
    "ok": true
   },
   {
    "wall": "B8.너트 밑 344",
-   "used": 2.63,
+   "used": 2.6,
    "measured": 2.637,
+   "design": 2.6,
    "ok": true
   },
   {
    "wall": "B9F.물림",
-   "used": 26.0,
-   "measured": 26.25,
+   "used": 27.65,
+   "measured": 27.65,
+   "design": 27.65,
    "ok": true
   },
   {
    "wall": "B9R.물림",
-   "used": 26.0,
-   "measured": 26.25,
+   "used": 27.65,
+   "measured": 27.65,
+   "design": 27.65,
    "ok": true
   },
   {
    "wall": "B9F.가로관 접착",
    "used": 69.0,
    "measured": 69.0,
+   "design": 69.0,
    "ok": true
   },
   {
    "wall": "B9R.가로관 접착",
    "used": 69.0,
    "measured": 69.0,
+   "design": 69.0,
+   "ok": true
+  },
+  {
+   "wall": "B9F.가로관 벽",
+   "used": 3.75,
+   "measured": 3.75,
+   "design": 3.75,
+   "ok": true
+  },
+  {
+   "wall": "B9F.다리관 벽",
+   "used": 2.75,
+   "measured": 2.765,
+   "design": 2.75,
+   "ok": true
+  },
+  {
+   "wall": "B9F.가로관 온 둘레",
+   "used": 2.2,
+   "measured": 2.213,
+   "design": 2.2,
+   "ok": true
+  },
+  {
+   "wall": "B9F.관 사이 살",
+   "used": 2.25,
+   "measured": 2.291,
+   "design": 2.25,
+   "ok": true
+  },
+  {
+   "wall": "B9R.가로관 벽",
+   "used": 3.75,
+   "measured": 3.75,
+   "design": 3.75,
+   "ok": true
+  },
+  {
+   "wall": "B9R.다리관 벽",
+   "used": 2.75,
+   "measured": 2.765,
+   "design": 2.75,
+   "ok": true
+  },
+  {
+   "wall": "B9R.가로관 온 둘레",
+   "used": 2.2,
+   "measured": 2.248,
+   "design": 2.2,
+   "ok": true
+  },
+  {
+   "wall": "B9R.관 사이 살",
+   "used": 2.3,
+   "measured": 2.325,
+   "design": 2.3,
+   "ok": true
+  },
+  {
+   "wall": "B9F.물림 시작",
+   "used": 15.6,
+   "measured": 15.6,
+   "design": 15.6,
+   "ok": true
+  },
+  {
+   "wall": "B9R.물림 시작",
+   "used": 15.6,
+   "measured": 15.6,
+   "design": 15.6,
+   "ok": true
+  },
+  {
+   "wall": "B9F.관 사이 살",
+   "used": 2.25,
+   "measured": 2.291,
+   "design": 2.25,
+   "ok": true
+  },
+  {
+   "wall": "B7F.관 자리 길이",
+   "used": 33.0,
+   "measured": 33.0,
+   "design": 33.0,
+   "ok": true
+  },
+  {
+   "wall": "B7F.입구 밑 살",
+   "used": 1.85,
+   "measured": 1.88,
+   "design": 1.85,
+   "ok": true
+  },
+  {
+   "wall": "B7F.입구 옆 살",
+   "used": 2.1,
+   "measured": 2.111,
+   "design": 2.1,
+   "ok": true
+  },
+  {
+   "wall": "B7F.관 위 살",
+   "used": 3.15,
+   "measured": 3.162,
+   "design": 3.15,
+   "ok": true
+  },
+  {
+   "wall": "B7F.관 자리 길이",
+   "used": 33.0,
+   "measured": 33.0,
+   "design": 33.0,
+   "ok": true
+  },
+  {
+   "wall": "B9R.관 사이 살",
+   "used": 2.3,
+   "measured": 2.325,
+   "design": 2.3,
+   "ok": true
+  },
+  {
+   "wall": "B7R.관 자리 길이",
+   "used": 33.0,
+   "measured": 33.0,
+   "design": 33.0,
+   "ok": true
+  },
+  {
+   "wall": "B7R.입구 밑 살",
+   "used": 1.85,
+   "measured": 1.88,
+   "design": 1.85,
+   "ok": true
+  },
+  {
+   "wall": "B7R.입구 옆 살",
+   "used": 2.1,
+   "measured": 2.109,
+   "design": 2.1,
+   "ok": true
+  },
+  {
+   "wall": "B7R.관 위 살",
+   "used": 6.05,
+   "measured": 6.091,
+   "design": 6.05,
+   "ok": true
+  },
+  {
+   "wall": "B7R.관 자리 길이",
+   "used": 33.0,
+   "measured": 33.0,
+   "design": 33.0,
+   "ok": true
+  },
+  {
+   "wall": "B8F.M3 34",
+   "used": 14.25,
+   "measured": 14.25,
+   "design": 14.25,
+   "ok": true
+  },
+  {
+   "wall": "B8F.M3 70",
+   "used": 14.25,
+   "measured": 14.25,
+   "design": 14.25,
+   "ok": true
+  },
+  {
+   "wall": "B8F.M3 106",
+   "used": 14.25,
+   "measured": 14.25,
+   "design": 14.25,
+   "ok": true
+  },
+  {
+   "wall": "B8F.두께",
+   "used": 16.9,
+   "measured": 16.9,
+   "design": 16.9,
    "ok": true
   },
   {
    "wall": "B10.핀 팔",
    "used": 26.45,
    "measured": 26.45,
+   "design": 26.45,
    "ok": true
   },
   {
    "wall": "B10.핀 밑",
    "used": 7.5,
    "measured": 7.5,
+   "design": 7.5,
    "ok": true
   },
   {
    "wall": "B10.핀 위",
    "used": 15.1,
    "measured": 15.1,
+   "design": 15.1,
    "ok": true
   },
   {
    "wall": "B10.기둥 길이",
    "used": 14.95,
    "measured": 14.95,
+   "design": 14.95,
    "ok": true
   },
   {
    "wall": "B10.기둥",
    "used": 13.7,
    "measured": 13.7,
+   "design": 13.7,
    "ok": true
   },
   {
    "wall": "B11.접착",
    "used": 22.0,
    "measured": 22.0,
+   "design": 22.0,
    "ok": true
   },
   {
    "wall": "B11.턱",
    "used": 2.5,
    "measured": 2.5,
-   "ok": true
-  },
-  {
-   "wall": "B8R.핀 길이",
-   "used": 21.9,
-   "measured": 21.9,
-   "ok": true
-  },
-  {
-   "wall": "B8R.지붕",
-   "used": 4.44,
-   "measured": 4.445,
-   "ok": true
-  },
-  {
-   "wall": "B8R.바닥",
-   "used": 4.47,
-   "measured": 4.478,
-   "ok": true
-  },
-  {
-   "wall": "B8R.잠금 자리",
-   "used": 3.4,
-   "measured": 3.401,
+   "design": 2.5,
    "ok": true
   },
   {
    "wall": "B8R.M3",
    "used": 8.8,
    "measured": 8.8,
+   "design": 8.8,
    "ok": true
   },
   {
-   "wall": "B8R.옆살",
-   "used": 3.65,
-   "measured": 3.657,
+   "wall": "B8R.두께",
+   "used": 16.9,
+   "measured": 16.9,
+   "design": 16.9,
+   "ok": true
+  },
+  {
+   "wall": "B8R.핀 빈틈",
+   "used": 1.3,
+   "measured": 1.3,
+   "design": 1.3,
    "ok": true
   }
  ]
