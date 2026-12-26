@@ -18,8 +18,8 @@ def pod():
     draw(a+[tube]+rods, (-.6, .9, .5), (0, 0, 1), 'pod', 'C6 V 꼬리 가운데 블록 (좌우 두 쪽을 붙임), 꼬리관, V 판 봉'); draw(a+[tube]+rods, (.3, .6, -.9), (0, 0, 1), 'pod_below', 'C6 아래에서: 나사 머리 자리')
     draw([A('C6_R'), ref('C6_R', 'screw_R', SC), ref('C6_R', 'pin_R', CB)], (0, -1, .25), (0, 0, 1), 'pod_open', 'C6 오른쪽 쪽의 붙는 면: 꼬리관 홈, 선 길, 봉 구멍')
     draw(a+[X(man(r['rod_R']), CB), X(mir(man(r['rod_R'])), CB), ref('C6_R', 'screw_R', SC)], (-1, 0, 0), (0, 0, 1), 'pod_sec', 'C6 단면 x 910: 봉과 M3x20', clip=lambda p: p[:, 0] > 909.8, box=[(910, -52, 28), (910, 52, 92)])
-def c4():
-    q = ld('C4')['meta']['ref']; draw([A('C4')]+[(*v, SC) for v in q.values()], (-.7, .6, .5), (0, 0, 1), 'c4', 'C4 꼬리관 앞 받침과 나사 (옆판은 안 그림)')
+def c45():
+    q = ld('C45')['meta']['ref']; r = [(*v, SC) for v in q.values()]; draw([A('C45')]+r, (-.7, .6, .5), (0, 0, 1), 'c45', 'C45 꼬리관 받침과 나사 (옆판은 안 그림)'); draw([A('C45')]+r, (.7, .6, -.5), (0, 0, 1), 'c45_below', 'C45 뒤 아래에서')
 def motor():
     q = pickle.load(open(HERE/'out/motor_asm.pkl', 'rb')); t = X(cyl((-30, 0, 0), (90, 0, 0), 25)-cyl((-31, 0, 0), (91, 0, 0), 23), CB); K = [(*q['plate'], (100, 100, 110)), (*q['clamps'], AL), (*q['bolts'], SC), (*q['mscrews'], SC), (*q['spacers'], WI), t]; draw(K, (-.6, .7, .7), (0, 0, 1), 'motor_mount', '리프트 모터 받침 (모터 뺌): 산 클램프 2, 받침 고리 1.5, 카본 판 3 mm'); draw(K+[(*q['motor'], PL2)], (0, -1, 0), (0, 0, 1), 'motor_side', '리프트 모터 받침 옆 (가운데 단면)', clip=lambda p: p[:, 1] > 0)
 T_ = lambda k: next(t for t in IF['tubes'] if t['k'] == k)
@@ -33,9 +33,8 @@ def hub():
     a = [A('C3I_R'), A('C3O_R', PL2), A('C3H_R', WI)]; r = ld('C3I_R')['meta']['ref']; bm = near((*r['boom'], CB), (30, 300, 0), (420, 500, 200)); w = [near(A('C2_R'), (0, 315, 0), (500, 356, 200))]
     draw(w+a+[bm], (-.6, .6, .55), (0, 0, 1), 'hub', 'C3 붐 허브 (안쪽·바깥쪽 조각, ESC 뚜껑)'); draw(w+a+[bm], (-.5, -.75, -.55), (0, 0, 1), 'hub_below', 'C3 아래·안쪽에서'); draw([A('C3I_R'), bm, (*r['esc'], AL), (*r['screws'], SC)], (0, 1, .1), (0, 0, 1), 'hub_inI', 'C3 안쪽 조각의 붙임면 (y 391), 붐·ESC'); draw([A('C3O_R')], (0, -1, .1), (0, 0, 1), 'hub_inO', 'C3 바깥 조각의 붙임면'); draw([A('C3I_R')], (-.2, -1, .1), (0, 0, 1), 'hub_355', 'C3 안쪽 조각의 y 355 면'); draw([A('C3H_R', WI)], (.3, .5, .8), (0, 0, 1), 'hub_hatch', 'ESC 뚜껑 안쪽')
     draw(a+[bm, (*r['esc'], AL)], (-1, 0, 0), (0, 0, 1), 'hub_sec', 'C3 단면 x 164', clip=lambda p: p[:, 0] > 164, box=[(164, 353, 10), (164, 413, 92)])
-def c5(): q = ld('C5')['meta']['ref']; draw([A('C5')]+[(*v, SC) for v in q.values()], (-.7, .6, -.5), (0, 0, 1), 'c5', 'C5 꼬리관 뒤 받침 (아래에서), 나사 4')
 def allr():
-    a = [A(n, c) for n, c in (('C1F_R', PLA), ('C1A_R', PL2), ('C2_R', PLA), ('C3I_R', PL2), ('C3O_R', PLA), ('C3H_R', WI), ('C4', AL), ('C5', AL))]; draw(a+[near((*ld('C3I_R')['meta']['ref']['boom'], CB), (0, 300, 0), (450, 500, 200))]+[tb('SPAR'), tb('PIN'), near(tb('TAIL'), (0, -50, 0), (450, 50, 200))], (-.5, -.35, .8), (0, 0, 1), 'all', '모듈 C 오른쪽 날개 안쪽 전체')
+    a = [A(n, c) for n, c in (('C1F_R', PLA), ('C1A_R', PL2), ('C2_R', PLA), ('C3I_R', PL2), ('C3O_R', PLA), ('C3H_R', WI), ('C45', AL))]; draw(a+[near((*ld('C3I_R')['meta']['ref']['boom'], CB), (0, 300, 0), (450, 500, 200))]+[tb('SPAR'), tb('PIN'), near(tb('TAIL'), (0, -50, 0), (450, 50, 200))], (-.5, -.35, .8), (0, 0, 1), 'all', '모듈 C 오른쪽 날개 안쪽 전체')
 def layer(pl, z0, name, title):
     x = y = z = 0.; feat = ''; S = []
     for l in zipfile.ZipFile(HERE/f'3mf/{pl}.3mf').read('Metadata/plate_1.gcode').decode('utf8', 'replace').splitlines():
@@ -50,9 +49,9 @@ def layer(pl, z0, name, title):
     al = np.vstack([q for q, _ in S]); lo, hi = al.min(0), al.max(0); k = min(1500/(hi-lo)[0], 1100/(hi-lo)[1]); I = Image.new('RGB', (1560, int((hi-lo)[1]*k+100)), 'white'); dr = ImageDraw.Draw(I)
     for q, f in S: dr.line([((a-lo[0])*k+30, I.height-30-(b-lo[1])*k) for a, b in q], fill=(200, 60, 40) if 'Outer' in f else (50, 110, 200) if 'Sparse' in f else (30, 150, 70), width=max(1, int(.42*k)))
     dr.text((16, 8), title, fill=(20, 20, 20), font=FT); I.save(HERE/f'png/{name}.png')
-LY = [('C1_날개뿌리', .6, 'gcode_c1_face', 'C1 층 z 0.6 (y 155 막는 면)'), ('C1_날개뿌리', 38.4, 'gcode_c1_rib', 'C1 층 z 38.4 (리브 밑 바닥)'), ('C2_안쪽날개_오른', .6, 'gcode_c2_face', 'C2 층 z 0.6 (y 155 막는 면)'), ('C2_안쪽날개_오른', 70.2, 'gcode_c2_web', 'C2 층 z 70.2 (먼 핀 받침 세움판)'), ('C6_V블록', 8., 'gcode_pod_8', 'C6 층 z 8'), ('C6_V블록', 22., 'gcode_pod_22', 'C6 층 z 22 (봉 소켓)'), ('C4_작은것', 6., 'gcode_c4', 'C4 층 z 6'), ('C5_C7_받침', 6., 'gcode_c5', 'C5·C7 마개 층 z 6'), ('C1_날개뿌리', 20., 'gcode_c1', 'C1 층 z 20'), ('C1_날개뿌리', 36., 'gcode_c1b', 'C1 층 z 36 (리브 턱)'), ('C2_안쪽날개_오른', 60., 'gcode_c2', 'C2 층 z 60'), ('C2_안쪽날개_오른', 160., 'gcode_c2b', 'C2 층 z 160 (바깥 스파 받침)'), ('C3_허브안쪽_오른', 8., 'gcode_c3i', 'C3 안쪽 층 z 8'), ('C3_허브바깥_오른', 8., 'gcode_c3o', 'C3 바깥 층 z 8')]
+LY = [('C1_날개뿌리', .6, 'gcode_c1_face', 'C1 층 z 0.6 (y 155 막는 면)'), ('C1_날개뿌리', 38.4, 'gcode_c1_rib', 'C1 층 z 38.4 (리브 밑 바닥)'), ('C2_안쪽날개_오른', .6, 'gcode_c2_face', 'C2 층 z 0.6 (y 155 막는 면)'), ('C6_V블록', 8., 'gcode_pod_8', 'C6 층 z 8'), ('C6_V블록', 22., 'gcode_pod_22', 'C6 층 z 22 (봉 소켓)'), ('C45_C7_받침', 6., 'gcode_c45', 'C45·마개 층 z 6'), ('C45_C7_받침', 78., 'gcode_c45b', 'C45 층 z 78 (x 300 나사)'), ('C3_허브바깥_오른', 18., 'gcode_c3o_411', 'C3 바깥 층 z 18 (y 409, 꽉 찬 띠)'), ('C1_날개뿌리', 20., 'gcode_c1', 'C1 층 z 20'), ('C1_날개뿌리', 36., 'gcode_c1b', 'C1 층 z 36 (리브 턱)'), ('C2_안쪽날개_오른', 60., 'gcode_c2', 'C2 층 z 60'), ('C2_안쪽날개_오른', 160., 'gcode_c2b', 'C2 층 z 160 (바깥 스파 받침)'), ('C3_허브안쪽_오른', 8., 'gcode_c3i', 'C3 안쪽 층 z 8'), ('C3_허브바깥_오른', 8., 'gcode_c3o', 'C3 바깥 층 z 8')]
 def layers():
     for q in LY:
         if (HERE/f'3mf/{q[0]}.3mf').exists(): layer(*q)
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('pod', 'c4', 'motor', 'layers'): globals()[n](); print(n)
+    for n in sys.argv[1:] or ('pod', 'c45', 'motor', 'layers'): globals()[n](); print(n)

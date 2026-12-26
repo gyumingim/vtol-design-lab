@@ -1,6 +1,6 @@
-"""붐 고리와 C5 볼의 살 두께 지도 (줄 = 축 방향 자리, 칸 = 각도). python wall_map.py"""
+"""붐 고리와 C45 볼의 살 두께 지도 (줄 = 축 방향 자리, 칸 = 각도). python wall_map.py"""
 from wall_check import *
-for nm, p, a, b, D, w in (('C3O 앞 고리', 'C3O_R', (120.5, BY, BZ), (149.5, BY, BZ), 28.3, 1), ('C3I 앞 고리', 'C3I_R', (120.5, BY, BZ), (149.5, BY, BZ), 28.3, -1), ('C5', 'C5', tx(284.5), tx(329.5), 28.3, 1)):
+for nm, p, a, b, D, w in (('C3O 앞 고리', 'C3O_R', (120.5, BY, BZ), (149.5, BY, BZ), 28.3, 1), ('C3I 앞 고리', 'C3I_R', (120.5, BY, BZ), (149.5, BY, BZ), 28.3, -1), ('C45', 'C45', tx(284.5), tx(329.5), 28.3, 1)):
     m = load(p); a, b = np.array(a, float), np.array(b, float); print(nm); D_ = np.arange(-90, 91, 15.); print('각도(+위)', D_.astype(int))
     for f in np.linspace(0, 1, 8):
         o = a+(b-a)*f; r = []

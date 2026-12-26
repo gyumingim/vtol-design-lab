@@ -2,7 +2,7 @@
 날개: y 110~411, 굽힘 굳기 = PLA 겉껍질 1.0 (E 2700, 단면에서 셈). 하중: 허브 y 391 에 힘 P, y 411 에 바깥 날개 휨 12.7 N·m. P 는 뿌리 y 115 의 스파 휨이 layout.json 의 값이 되게 맞춤. 스파: 옆판 y ±31.5 두 곳에서 잡힘.
 접촉: 밀기만, 받침 굳기 k (N/mm 당 mm). k 는 모르므로 300 / 1000 두 값. 바깥 스파와 나눠 드는 몫은 안 셈 (안전한 쪽)."""
 import os; os.environ.update(OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1'); import sys; from jwing import *; import datetime; from shapely.geometry import Polygon; import shapely
-LC = json.load(open(HERE.parents[1]/'layout.json', encoding='utf8'))['loads']['cases']['착지 3.6 km/h, 3도까지']; M115 = LC['앞 스파 y 115 (핀 짝힘 더함)']['Nm']*1e3; MO = 12.7e3; P = (M115-MO)/(391-115); EIS = 53700*np.pi/64*(20**4-16**4)
+LC = json.load(open(HERE.parents[1]/'layout.json', encoding='utf8'))['loads']['cases']['착지 3.6 km/h, 3도까지']; M115 = LC['앞 스파 y 115']['Nm']*1e3; MO = 12.7e3; P = (M115-MO)/(391-115); EIS = 53700*np.pi/64*(20**4-16**4)
 def EIw(y):
     p, q = wsec(y); S = Polygon(np.vstack([p[:, [0, 2]], q[::-1][:, [0, 2]]])); K = S.difference(S.buffer(-1.)); x0, z0, x1, z1 = S.bounds; X, Z = np.meshgrid(np.arange(x0, x1, .5), np.arange(z0, z1, .25)); m = shapely.contains_xy(K, X, Z); z = Z[m]; return 2700*((z-z.mean())**2).sum()*.125
 def beam(n, dy, EI):

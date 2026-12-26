@@ -31,6 +31,9 @@ def parts(right):
    
     rg = lambda a, b, d: cyl((a, BY, BZ), (b, BY, BZ), d); mods = [('sp', My(207, 73.5, 382, 409, 26.8), 'solid'), ('os', cyl(osp(380.), e1, 22.6), 'solid'), ('neck', box((198, BY-9, 59), (216, BY+9, 66)), 'solid'), ('seam355', box((0, y0, 0), (500, y0+3, 200)), 'wall3'), ('face355', box((0, y0, 0), (500, y0+W['face'], 200)), 'solid'), ('face391', box((0, BY-.8, 0), (500, BY+.8, 200)), 'solid'), ('seam411', box((0, y1-4, 0), (500, y1, 200)), 'wall4')]+[(f'ring{k}', rg(a, b, H['ring_D'][k]), 'solid') for k, (a, b) in enumerate(H['rings'])]
     mods += [(f'b{k}', boss(q, .2), 'solid') for k, q in enumerate(H['screws'])]+[(f'd{k}', My(x, q, y0, y0+hl+1.5, 9.), 'ring') for k, (x, q) in enumerate(W['dow355'])]+[(f'e{k}', My(x, q, y1-hl-1.5, y1, 9.), 'ring') for k, (x, q) in enumerate(H['dow411'])]+[(f'h{k}', My(x, q, BY-10, BY+10, 9.), 'ring') for k, (x, q) in enumerate(H['half_dowel'])]
+    if H.get('band411'):      # y 411 이음 풀이 굽힘을 나눠 받음: 끝 3 mm 의 겉벽 띠를 꽉 채움 (W1 쪽도 같은 띠)
+        a, b = wsec(y1-1.5); p = np.vstack([a[:, [0, 2]], b[::-1][:, [0, 2]]]); q = m3.CrossSection([p]); q = q if q.area() > 0 else m3.CrossSection([p[::-1]])
+        mods.append(('band411', (q.offset(1.5, m3.JoinType.Miter)-q.offset(-H['band411'], m3.JoinType.Miter)).extrude(3.).rotate([90, 0, 0]).translate([0, y1, 0]), 'solid'))
     ref = dict(boom=tubes_real(), esc=add(*[box((x-34, BY-12.5, z-4.35), (x+34, BY+12.5, z+4.35)) for x in H['esc_x']]), screws=add(*[add(cyl((x, BY+y, H['seat_z']), (x, BY+y, H['seat_z']+8), 3), cyl((x, BY+y, H['seat_z']-2), (x, BY+y, H['seat_z']), 5.5)) for x, y in H['screws']]))
     return I, Q, hat, mods, ref
 def tubes_real():      # 붐 가운데 관 + 덧관, 안쪽 옆 타원 구멍

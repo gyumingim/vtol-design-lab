@@ -1,99 +1,58 @@
 {
- "made": "2026-12-27T00:45:45",
+ "made": "2026-12-27T07:26:00",
+ "sha": {
+  "C6_R": "412571306f91394c",
+  "C3I_R": "1e0a698b36f1ce40",
+  "C1A_R": "c87c43ae2aa52aef",
+  "C1F_R": "0d9c4ed08662b0b1",
+  "C45": "797f991fa385ab66",
+  "C3O_R": "c3d5e1fd31983d48",
+  "C2_R": "23e1ca9e61495214"
+ },
  "rows": [
   {
-   "seat": "핀 가까운 받침 (리브 뒤)",
+   "seat": "핀 둘레 (안 닿음)",
    "part": "C1A_R",
-   "D": 14.3,
+   "D": 16.0,
    "used": null,
    "use": "힘은 카본 리브가 받음",
    "ok": null,
-   "up_plus_down": 8.94,
-   "min": 4.19,
+   "up_plus_down": 6.79,
+   "min": 2.59,
    "at": [
-    287.2,
-    121.6,
-    79.0
+    287.4,
+    137.6,
+    79.9
    ],
-   "min_dir": 4.32,
+   "min_dir": 3.09,
    "dir": [
     0.17,
     0.0,
     0.98
    ],
-   "open_pct": 0.0
+   "open_pct": 1.0
   },
   {
-   "seat": "핀 y 155 앞",
+   "seat": "날개 잠금 나사",
    "part": "C1A_R",
-   "D": 15.0,
-   "used": [
-    "합",
-    6.2
-   ],
-   "use": "막는 면 전단: 위아래 살 합 6.2",
-   "ok": true,
-   "up_plus_down": 6.38,
-   "min": 2.42,
+   "D": 3.4,
+   "used": null,
+   "use": "위쪽 살 두께는 아래 up",
+   "ok": null,
+   "up_plus_down": 39.21,
+   "min": 2.43,
    "at": [
-    287.3,
-    154.6,
-    79.4
+    287.6,
+    129.4,
+    82.4
    ],
-   "min_dir": 2.48,
+   "min_dir": 6.25,
    "dir": [
-    0.17,
-    0.0,
-    0.98
+    0.97,
+    0.26,
+    0.0
    ],
-   "open_pct": 0.0
-  },
-  {
-   "seat": "핀 y 155 뒤",
-   "part": "C2_R",
-   "D": 15.0,
-   "used": [
-    "합",
-    6.2
-   ],
-   "use": "같음",
-   "ok": true,
-   "up_plus_down": 6.2,
-   "min": 2.28,
-   "at": [
-    287.3,
-    158.6,
-    79.4
-   ],
-   "min_dir": 2.34,
-   "dir": [
-    0.17,
-    0.0,
-    0.98
-   ],
-   "open_pct": 0.0
-  },
-  {
-   "seat": "핀 먼 받침",
-   "part": "C2_R",
-   "D": 14.3,
-   "used": 1.18,
-   "use": "평면 응력 풀이가 진짜 단면을 씀",
-   "ok": true,
-   "up_plus_down": 3.76,
-   "min": 1.19,
-   "at": [
-    287.2,
-    237.4,
-    79.0
-   ],
-   "min_dir": 1.3,
-   "dir": [
-    0.17,
-    0.0,
-    0.98
-   ],
-   "open_pct": 0.0
+   "open_pct": 33.3
   },
   {
    "seat": "안쪽 스파 y 116~120",
@@ -120,18 +79,18 @@
   {
    "seat": "안쪽 스파 y 151~155",
    "part": "C1F_R",
-   "D": 20.4,
-   "used": 2.5,
+   "D": 21.0,
+   "used": 2.2,
    "use": "막는 면 전단: 고리 5 x 3.2",
    "ok": true,
-   "up_plus_down": 15.65,
-   "min": 3.71,
+   "up_plus_down": 15.05,
+   "min": 3.41,
    "at": [
-    197.0,
+    196.7,
     154.6,
     75.3
    ],
-   "min_dir": 3.71,
+   "min_dir": 3.41,
    "dir": [
     -0.98,
     -0.0,
@@ -142,18 +101,18 @@
   {
    "seat": "안쪽 스파 y 155~160",
    "part": "C2_R",
-   "D": 20.4,
-   "used": 2.5,
+   "D": 21.0,
+   "used": 2.2,
    "use": "같음",
    "ok": true,
-   "up_plus_down": 15.3,
-   "min": 3.71,
+   "up_plus_down": 14.7,
+   "min": 3.41,
    "at": [
-    197.0,
+    196.7,
     155.4,
     75.3
    ],
-   "min_dir": 3.71,
+   "min_dir": 3.41,
    "dir": [
     -0.98,
     -0.0,
@@ -256,14 +215,14 @@
    "used": 3.2,
    "use": "고리 벽 3.2, 길이 26",
    "ok": true,
-   "up_plus_down": 8.29,
-   "min": 2.69,
+   "up_plus_down": 8.17,
+   "min": 2.62,
    "at": [
     207.0,
     390.6,
     63.3
    ],
-   "min_dir": 3.76,
+   "min_dir": 3.7,
    "dir": [
     -1.0,
     0.0,
@@ -278,14 +237,14 @@
    "used": 3.2,
    "use": "같음",
    "ok": true,
-   "up_plus_down": 17.98,
-   "min": 2.69,
+   "up_plus_down": 17.73,
+   "min": 2.62,
    "at": [
     207.0,
     391.4,
     63.3
    ],
-   "min_dir": 3.88,
+   "min_dir": 3.77,
    "dir": [
     -1.0,
     0.0,
@@ -341,53 +300,53 @@
    "seat": "붐 앞 고리",
    "part": "C3I_R",
    "D": 28.3,
-   "used": 3.35,
-   "use": "고리 벽 3.35",
-   "ok": true,
+   "used": null,
+   "use": "진짜 단면 풀이 (hub_ring_fe.py)",
+   "ok": null,
    "up_plus_down": null,
-   "min": 7.08,
+   "min": 7.28,
    "at": [
-    120.5,
+    124.5,
     378.2,
     54.0
    ],
-   "min_dir": 7.71,
+   "min_dir": 7.62,
    "dir": [
     0.0,
     -0.91,
     0.42
    ],
-   "open_pct": 10.0
+   "open_pct": 0.0
   },
   {
    "seat": "붐 앞 고리",
    "part": "C3O_R",
    "D": 28.3,
-   "used": 3.35,
-   "use": "고리 벽 3.35",
-   "ok": false,
+   "used": null,
+   "use": "진짜 단면 풀이 (hub_ring_fe.py)",
+   "ok": null,
    "up_plus_down": null,
-   "min": 1.64,
+   "min": 1.77,
    "at": [
-    120.5,
+    124.5,
     404.3,
     52.8
    ],
-   "min_dir": 2.03,
+   "min_dir": 1.99,
    "dir": [
     -0.0,
     0.94,
     0.34
    ],
-   "open_pct": 10.0
+   "open_pct": 0.0
   },
   {
    "seat": "붐 뒤 고리",
    "part": "C3I_R",
    "D": 28.3,
-   "used": 3.35,
-   "use": "고리 벽 3.35",
-   "ok": true,
+   "used": null,
+   "use": "진짜 단면 풀이 (hub_ring_fe.py)",
+   "ok": null,
    "up_plus_down": null,
    "min": 11.83,
    "at": [
@@ -395,21 +354,21 @@
     377.1,
     50.5
    ],
-   "min_dir": 11.93,
+   "min_dir": 11.87,
    "dir": [
     0.0,
     -0.98,
     0.17
    ],
-   "open_pct": 13.3
+   "open_pct": 0.0
   },
   {
    "seat": "붐 뒤 고리",
    "part": "C3O_R",
    "D": 28.3,
-   "used": 3.35,
-   "use": "고리 벽 3.35",
-   "ok": true,
+   "used": null,
+   "use": "진짜 단면 풀이 (hub_ring_fe.py)",
+   "ok": null,
    "up_plus_down": null,
    "min": 3.32,
    "at": [
@@ -417,13 +376,13 @@
     404.7,
     51.7
    ],
-   "min_dir": 3.34,
+   "min_dir": 3.33,
    "dir": [
     -0.0,
     0.97,
     0.26
    ],
-   "open_pct": 13.3
+   "open_pct": 0.0
   },
   {
    "seat": "ESC 뚜껑 인서트 0",
@@ -492,40 +451,84 @@
    "open_pct": 0.0
   },
   {
-   "seat": "C4 관",
-   "part": "C4",
+   "seat": "C45 관 앞",
+   "part": "C45",
    "D": 28.3,
-   "used": 2.55,
-   "use": "볼 살 전단, 고리 벽 2.55",
-   "ok": true,
-   "up_plus_down": 5.1,
-   "min": 0.19,
+   "used": null,
+   "use": "격자 풀이 (c45_fe.py)",
+   "ok": null,
+   "up_plus_down": 1.42,
+   "min": 0.01,
    "at": [
-    222.0,
-    4.8,
-    63.7
+    234.1,
+    -2.5,
+    90.5
    ],
-   "min_dir": 2.49,
+   "min_dir": 0.67,
    "dir": [
-    -0.03,
-    -0.34,
-    -0.94
+    -0.04,
+    -0.0,
+    -1.0
    ],
-   "open_pct": 0.5
+   "open_pct": 4.7
   },
   {
-   "seat": "C4 인서트 0",
-   "part": "C4",
+   "seat": "C45 관 옆",
+   "part": "C45",
+   "D": 28.3,
+   "used": null,
+   "use": "같음",
+   "ok": null,
+   "up_plus_down": null,
+   "min": 3.45,
+   "at": [
+    299.0,
+    14.2,
+    74.1
+   ],
+   "min_dir": 11.64,
+   "dir": [
+    0.02,
+    0.91,
+    0.42
+   ],
+   "open_pct": 0.0
+  },
+  {
+   "seat": "C45 관 위",
+   "part": "C45",
+   "D": 28.3,
+   "used": null,
+   "use": "같음",
+   "ok": null,
+   "up_plus_down": null,
+   "min": 0.19,
+   "at": [
+    334.0,
+    4.8,
+    86.1
+   ],
+   "min_dir": 2.87,
+   "dir": [
+    0.04,
+    0.0,
+    1.0
+   ],
+   "open_pct": 1.3
+  },
+  {
+   "seat": "C45 인서트 0",
+   "part": "C45",
    "D": 4.0,
    "used": null,
    "use": "눌림 4.6 x 5.7 만 셈",
    "ok": null,
-   "up_plus_down": 8.74,
-   "min": 2.35,
+   "up_plus_down": 18.5,
+   "min": 2.5,
    "at": [
     229.0,
-    24.3,
-    68.0
+    27.8,
+    64.0
    ],
    "min_dir": 2.5,
    "dir": [
@@ -533,21 +536,21 @@
     0.0,
     -1.0
    ],
-   "open_pct": 33.3
+   "open_pct": 0.0
   },
   {
-   "seat": "C4 인서트 1",
-   "part": "C4",
+   "seat": "C45 인서트 1",
+   "part": "C45",
    "D": 4.0,
    "used": null,
    "use": "눌림 4.6 x 5.7 만 셈",
    "ok": null,
-   "up_plus_down": 8.3,
-   "min": 1.76,
+   "up_plus_down": 18.5,
+   "min": 2.5,
    "at": [
     229.0,
-    24.3,
-    84.0
+    27.8,
+    88.0
    ],
    "min_dir": 2.5,
    "dir": [
@@ -555,23 +558,23 @@
     0.0,
     1.0
    ],
-   "open_pct": 33.3
+   "open_pct": 0.0
   },
   {
-   "seat": "C4 인서트 2",
-   "part": "C4",
+   "seat": "C45 인서트 2",
+   "part": "C45",
    "D": 4.0,
    "used": null,
    "use": "눌림 4.6 x 5.7 만 셈",
    "ok": null,
-   "up_plus_down": 11.68,
+   "up_plus_down": 18.25,
    "min": 1.0,
    "at": [
     253.0,
     29.8,
     64.0
    ],
-   "min_dir": 2.18,
+   "min_dir": 2.25,
    "dir": [
     -0.0,
     0.0,
@@ -580,20 +583,20 @@
    "open_pct": 0.0
   },
   {
-   "seat": "C4 인서트 3",
-   "part": "C4",
+   "seat": "C45 인서트 3",
+   "part": "C45",
    "D": 4.0,
    "used": null,
    "use": "눌림 4.6 x 5.7 만 셈",
    "ok": null,
-   "up_plus_down": 11.38,
+   "up_plus_down": 18.25,
    "min": 1.0,
    "at": [
     253.0,
     29.8,
     88.0
    ],
-   "min_dir": 2.18,
+   "min_dir": 2.25,
    "dir": [
     0.0,
     0.0,
@@ -602,64 +605,20 @@
    "open_pct": 0.0
   },
   {
-   "seat": "C5 관 위쪽",
-   "part": "C5",
-   "D": 28.3,
-   "used": null,
-   "use": "볼 살 13 은 옆",
-   "ok": null,
-   "up_plus_down": null,
-   "min": 0.19,
-   "at": [
-    330.0,
-    4.8,
-    86.3
-   ],
-   "min_dir": 2.8,
-   "dir": [
-    0.04,
-    0.0,
-    1.0
-   ],
-   "open_pct": 1.4
-  },
-  {
-   "seat": "C5 관 옆",
-   "part": "C5",
-   "D": 28.3,
-   "used": 13.0,
-   "use": "볼 살 전단 13 x 46",
-   "ok": false,
-   "up_plus_down": null,
-   "min": 3.45,
-   "at": [
-    298.5,
-    14.2,
-    74.2
-   ],
-   "min_dir": 7.48,
-   "dir": [
-    -0.02,
-    0.91,
-    -0.42
-   ],
-   "open_pct": 0.0
-  },
-  {
-   "seat": "C5 인서트 0",
-   "part": "C5",
+   "seat": "C45 인서트 4",
+   "part": "C45",
    "D": 4.0,
    "used": null,
    "use": "눌림 4.6 x 5.7 만 셈",
    "ok": null,
-   "up_plus_down": 14.26,
-   "min": 4.84,
+   "up_plus_down": 16.8,
+   "min": 4.04,
    "at": [
     298.0,
-    27.7,
+    23.6,
     72.8
    ],
-   "min_dir": 4.84,
+   "min_dir": 4.04,
    "dir": [
     -1.0,
     0.0,
@@ -668,26 +627,48 @@
    "open_pct": 0.0
   },
   {
-   "seat": "C5 인서트 1",
-   "part": "C5",
+   "seat": "C45 인서트 5",
+   "part": "C45",
    "D": 4.0,
    "used": null,
    "use": "눌림 4.6 x 5.7 만 셈",
    "ok": null,
-   "up_plus_down": 14.26,
-   "min": 4.9,
+   "up_plus_down": 16.8,
+   "min": 6.85,
    "at": [
     320.0,
-    27.7,
-    69.6
+    27.8,
+    73.6
    ],
-   "min_dir": 4.9,
+   "min_dir": 7.6,
    "dir": [
     -0.0,
     0.0,
     -1.0
    ],
    "open_pct": 0.0
+  },
+  {
+   "seat": "C45 인서트 6",
+   "part": "C45",
+   "D": 4.0,
+   "used": null,
+   "use": "눌림 4.6 x 5.7 만 셈",
+   "ok": null,
+   "up_plus_down": 25.0,
+   "min": 4.33,
+   "at": [
+    274.0,
+    26.8,
+    69.3
+   ],
+   "min_dir": 4.33,
+   "dir": [
+    0.98,
+    0.0,
+    0.17
+   ],
+   "open_pct": 33.3
   },
   {
    "seat": "C6 꼬리관",
@@ -718,18 +699,18 @@
    "used": null,
    "use": "눌림만 셈 (둘레 살 두께 안 봄)",
    "ok": null,
-   "up_plus_down": 8.68,
+   "up_plus_down": 9.22,
    "min": 1.48,
    "at": [
     909.0,
     8.7,
     65.0
    ],
-   "min_dir": 4.02,
+   "min_dir": 4.27,
    "dir": [
-    0.01,
-    -0.59,
-    0.81
+    -0.17,
+    -0.58,
+    0.8
    ],
    "open_pct": 1.3
   },
@@ -740,14 +721,14 @@
    "used": null,
    "use": "눌림만 셈",
    "ok": null,
-   "up_plus_down": 9.84,
-   "min": 4.73,
+   "up_plus_down": 9.86,
+   "min": 4.74,
    "at": [
     879.3,
     39.7,
     78.0
    ],
-   "min_dir": 4.89,
+   "min_dir": 4.91,
    "dir": [
     -0.09,
     0.58,
@@ -763,7 +744,7 @@
    "use": "눌림만 셈",
    "ok": null,
    "up_plus_down": null,
-   "min": 1.01,
+   "min": 0.96,
    "at": [
     957.0,
     4.7,
@@ -952,6 +933,20 @@
     0.98
    ],
    "open_pct": 0.0
+  },
+  {
+   "seat": "C6 미끄럼 관 판",
+   "part": "C6_R",
+   "D": 0,
+   "used": null,
+   "use": "판 1.2 가 실제로 남은 비율 (관 자리 뺌)",
+   "ok": null,
+   "min_dir": 0.97,
+   "min": 0.97,
+   "up_plus_down": null,
+   "open_pct": 0,
+   "at": null,
+   "dir": null
   }
  ]
 }

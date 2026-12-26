@@ -1,19 +1,14 @@
 """C45 꼬리관 받침 한 덩어리 (옆판 사이, x 222~334) 와 꼬리관 구멍 틀. python make_c45.py C45|JIG
-앞 (x 222~260): 고리 + 옆판에 닿는 볼. 가운데: 고리만. 뒤 (x 284~334): 밑이 트인 U. x 222 면을 바닥에 세워 뽑음 (뒤쪽 볼은 45도로 퍼짐). 뿌리 핀 관이 x 286 을 가로지름 (구멍 Ø16, 안 닿음)."""
+관을 감싸는 상자, x 284 부터는 밑이 트인 U. 볼 전체를 옆판에 접착: 옆판 두 장이 거꾸로 비틀리는 것 (대각 모터 100/0) 을 이 상자가 막음. x 222 면을 바닥에 세워 뽑음. 뿌리 핀 관이 x 286 을 가로지름 (구멍 Ø16, 안 닿음)."""
 import sys; from jcom import *; Q, F = C['c45'], C['fit']; ax = lambda x: np.array([x, 0., G.tube_z(x)]); PX, PZ = 286., 72.; TD = 28+F['glue']
-def flare(x0, x1, P, cz, s):      # 작은 팔각형 -> 큰 팔각형 (45도 받침)
-    from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections; from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon; o = BRepOffsetAPI_ThruSections(True, True)
-    for x, k in ((x0, s), (x1, 1.)):
-        p = BRepBuilderAPI_MakePolygon(); [p.Add(L.P3((x, y*k, cz+(z-cz)*k))) for y, z in P]; p.Close(); o.AddWire(p.Wire())
-    o.Build(); return L.solids(o.Shape())[0]
 def c45():
     a, b, Y0, Y1 = Q['front'], Q['rear'], Q['y_free'], Q['y_plate']; (z0, z1), (w0, w1) = Q['front_z'], Q['rear_z']; r = Q['ring']/2; k = 2.; n = Q['notch']; cr = [(Y1, w0), (Y1, 80), (18, w1-1.5), (13, w1), (-13, w1), (-18, w1-1.5), (-Y1, 80), (-Y1, w0)]
-    fr = [(Y0-k, z0), (Y0, z0+k), (Y0, z1-k), (Y0-k, z1), (k-Y0, z1), (-Y0, z1-k), (-Y0, z0+k), (k-Y0, z0)]; cz = G.tube_z(b[0]); s0 = Q['flare_s']
-    s = L.fuse(L.prism([(a[0], y, z) for y, z in fr], (a[1]-a[0], 0, 0)), L.common(L.cyl(ax(a[0]-5), ax(b[0]+3), 2*r), L.box((a[0], -99, 0), (b[0]+.5, 99, 200))), flare(b[0]-(1-s0)*Y1, b[0], cr, cz, s0), L.prism([(b[0], y, z) for y, z in cr], (b[1]-b[0], 0, 0)))
-    t = [L.cyl(ax(a[0]-9), ax(b[1]+9), TD), L.box((b[0]+.3, -Q['slot'], w0-20), (b[1]+1, Q['slot'], G.tube_z(309.))), L.cyl((PX, -40, PZ), (PX, 40, PZ), Q['pin_d'])]
-    for m in (1, -1): t += [L.prism([(a[0]-1, m*Y1, 0), (n, m*Y1, 0), (n+2.4, m*(Y0+.3), 0), (a[0]-1, m*(Y0+.3), 0)], (0, 0, 200))]+[L.cyl((x, m*(Y0+1), z), (x, m*(18.6 if x < 270 else 17.6), z), F['insert']) for x, z in Q['screws']]
+    fr = [(Y0-k, z0), (Y0, z0+k), (Y0, z1-k), (Y0-k, z1), (k-Y0, z1), (-Y0, z1-k), (-Y0, z0+k), (k-Y0, z0)];
+    s = L.fuse(L.prism([(a[0], y, z) for y, z in fr], (a[1]-a[0], 0, 0)), L.prism([(b[0], y, z) for y, z in cr], (b[1]-b[0], 0, 0)))
+    t = [L.cyl(ax(a[0]-9), ax(b[1]+9), TD), L.box((Q['slot_x'], -Q['slot'], 0), (b[1]+1, Q['slot'], G.tube_z(309.))), L.cyl((PX, -40, PZ), (PX, 40, PZ), Q['pin_d'])]
+    for m in (1, -1): t += [L.prism([(a[0]-1, m*Y1, 0), (n, m*Y1, 0), (n+2.4, m*(Y0+.3), 0), (a[0]-1, m*(Y0+.3), 0)], (0, 0, 200))]+[L.cyl((x, m*(Y0+1), z), (x, m*yt, z), F['insert']) for (x, z), yt in zip(Q['screws'], Q['tip'])]
     s = L.one(L.cut(s, *t)); assert L.valid(s); m = brep(s); v, _ = arr(m); d = -G.f_center(v); print('몸통 겉까지 mm (x 앞에서부터 14 씩)', [(x0, round(float(d[(v[:, 0] >= x0-.1) & (v[:, 0] < x0+14)].min()), 2)) for x0 in range(222, 334, 14) if ((v[:, 0] >= x0-.1) & (v[:, 0] < x0+14)).any()], flush=True)
-    mods = [('ring', cyl(ax(a[0]-1), ax(b[1]+1), TD+2*Q['ring_wall']), 'solid')]+[(f'boss{j}{"LR"[q > 0]}', cyl((x, q*32, z), (x, q*16.6, z), 9.5), 'solid') for j, (x, z) in enumerate(Q['screws']) for q in (1, -1)]
+    mods = [('ring', cyl(ax(a[0]-1), ax(b[1]+1), TD+2*Q['ring_wall']), 'solid')]+[(f'boss{j}{"LR"[q > 0]}', cyl((x, q*32, z), (x, q*(Q['tip'][j]-1.5), z), Q['boss'][j]), 'solid') for j, (x, z) in enumerate(Q['screws']) for q in (1, -1)]
     scr = {f's{j}{"LR"[q > 0]}': cyl((x, q*(Y1-9.5), z), (x, q*(Y1+3), z), 3) for j, (x, z) in enumerate(Q['screws']) for q in (1, -1)}; save('C45', m, np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]), mods, step=s, ref={k_: arr(q) for k_, q in scr.items()})
 def jig():      # 꼬리관 핀 구멍 틀 네 가지. 관 축 = x', 관 앞 끝 = 0, 구멍은 축에서 dz 만큼 (밑이 -). 구멍 틀: 밑이 트여 M3 두 개로 조임, 앞 끝 위의 2 mm 금 = 위, 속 덧관의 터진 쪽을 맞춤
     u = ax(PX)-ax(222.); u /= np.linalg.norm(u); w = np.array([PX, 0, PZ])-ax(222.); d, dz = float(w@u), float(w@np.array([-u[2], 0, u[0]])); J_ = Q['jig']; R = J_['D']/2; X1 = d+J_['tail']; xs = (10., X1-10.); Yp = R+4; print('구멍 틀: 관 앞 끝에서', round(d, 2), '축에서', round(dz, 2), flush=True)
