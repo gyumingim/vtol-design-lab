@@ -12,14 +12,3 @@ step/CF.step
 step/CR.step
 step/B7F.step
 step/B7R.step
-# 다리는 예비 (검토 중). 정해지면 이 묶음을 지우고 올림
-stl/B7*
-stl/B8*
-stl/B9*
-stl/B1[01]*
-step/B8*
-step/B9*
-step/B1[01]*
-3mf/8_*
-3mf/9_*
-3mf/10_*

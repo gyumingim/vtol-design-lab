@@ -8,9 +8,9 @@ SH = dict(wall_loops='2', brim_width='5', xy_hole_compensation='0', **SOL)      
 SET = dict(B0=dict(SH, wall_loops='3'), B4=dict(wall_loops='4', brim_width='4', **SOL), B5=dict(wall_loops='3', brim_width='0', **SOL), B1=SH, B2=SH, B3=dict(SH, wall_loops='3'), CF=SH, CR=SH, HB=SH, HA=SH, **{f'E{i}': dict(wall_loops='3', brim_width='3', **SOL) for i in range(1, 8)})
 PLATES = {'1_코': ['B0', 'B4'], '2_몸통앞': ['B1'], '3_몸통뒤': ['B2'], '4_등줄기끝_뚜껑': ['B3', 'HB', 'HA'], '5_앞덮개': ['CF'], '6_뒤덮개': ['CR'], '7_속받침': ['B5', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7']}
 _y = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0]], float)      # y 를 위로
-POSE.update(B7F=_y, B7R=_y, B8F=_y, B8R=_y, B10F=ZU, B10R=ZU, B11A=ZU, B11B=ZU, B11C=ZU, B11D=ZU); H4 = dict(wall_loops='4', brim_width='3'); FOAM = dict(wall_loops='0', sparse_infill_density=f"{P_['legs']['foot']['foam_pct']}%", sparse_infill_pattern='gyroid', top_shell_layers='0', bottom_shell_layers='0')
-SET.update(B7F=dict(wall_loops='1', brim_width='6', sparse_infill_density='5%', sparse_infill_pattern='gyroid'), B8F=dict(H4, sparse_infill_density='40%', sparse_infill_pattern='gyroid'), B9F=dict(wall_loops='6', brim_width='3', **SOL), B10F=dict(wall_loops='4', brim_width='4', **SOL)); [SET.update({k[:-1]+'R': SET[k]}) for k in ('B7F', 'B8F', 'B9F', 'B10F')]; SET.update({k: dict(wall_loops='4', brim_width='2', **SOL) for k in ('B11A', 'B11B', 'B11C', 'B11D')})
-PLATES.update({'8_안장': ['B7F', 'B7R'], '9_꺾쇠': ['B9F', 'B9F_L', 'B9R', 'B9R_L'], '10_블록_발_부싱': ['B8F', 'B8F_L', 'B8R', 'B8R_L', 'B10F', 'B10F_L', 'B10R', 'B10R_L']+[f'{k}{j}' for k in ('B11A', 'B11B', 'B11C', 'B11D') for j in ('', '_2', '_3', '_4')]})
+POSE.update(B7F=_y, B7R=_y, B8F=_y, B8R=_y, B10=ZU, B11=ZU); H4 = dict(wall_loops='4', brim_width='3'); FOAM = dict(wall_loops='0', sparse_infill_density=f"{P_['legs']['foot']['foam_pct']}%", sparse_infill_pattern='gyroid', top_shell_layers='0', bottom_shell_layers='0')
+SET.update(B7F=dict(wall_loops='1', brim_width='6', sparse_infill_density='5%', sparse_infill_pattern='gyroid'), B8F=dict(H4, sparse_infill_density='40%', sparse_infill_pattern='gyroid'), B9F=dict(wall_loops='6', brim_width='3', **SOL), B10=dict(wall_loops='4', brim_width='4', **SOL), B11=dict(wall_loops='4', brim_width='3', **SOL)); [SET.update({k[:-1]+'R': SET[k]}) for k in ('B7F', 'B8F', 'B9F')]
+PLATES.update({'8_안장': ['B7F', 'B7R'], '9_꺾쇠': ['B9F', 'B9F_L', 'B9R', 'B9R_L'], '10_블록': ['B8F', 'B8F_L', 'B8R', 'B8R_L'], '11_발_마개': [f'{k}{j}' for k in ('B10', 'B11') for j in ('', '_2', '_3', '_4')]})
 def T44(m): return np.vstack([m, [0, 0, 0, 1]])
 def posem(n):
     if n[:2] == 'B9': import legparts as LG; return np.linalg.inv(T44(LG.frame(0 if n[2] == 'F' else 1)[0]))[:3]
@@ -22,7 +22,8 @@ def mods(n):
     if b[:2] == 'B7':
         import legparts as LG; i = 0 if b[2] == 'F' else 1; x = LG.H['bar_x'][i]; y = LG.YB; z = LG.H['bar_z'][i]
         o = [('볼트 자리 살', both(box((x-43, y-4, z-25), (x+43, y+4, z+30))), SOL), ('볼트 둘레', both(union([cyl((v, y, z-25), (v, y, z+30), 12.5) for v in LG.bolts(i)])), SOL), ('관 둘레 양끝', both(box((x-14, 90, z-25), (x+14, 99, z+30))), SOL)]
-    if b[:3] == 'B10': import legparts as LG; i = 0 if b[3] == 'F' else 1; o = [('찌그러지는 자리', LG.foam(i), FOAM), ('핀 자리', LG.boss(i), dict(wall_loops='4', **SOL))]
+    if b == 'B8R': k = P_['pin']; o = [('핀 둘레 살', box((k['x']-k['hw']-1, 32, 50), (k['x']+k['hw']+1, 60, 95)), SOL)]
+    if b[:3] == 'B10': import legparts as LG; o = [('찌그러지는 자리', LG.foam(), FOAM), ('핀 자리', LG.boss(), dict(wall_loops='4', **SOL))]
     r = []
     for a, m, c in o: q = posed(n, m).to_mesh(); r.append((a, q.vert_properties[:, :3].astype(float), q.tri_verts, c))
     return r

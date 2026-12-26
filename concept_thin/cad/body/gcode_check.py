@@ -12,5 +12,5 @@ def layers(f, box=None):      # 층 높이 -> 나온 부피 mm3 (box = x0, x1, y
 S = json.load(open(H/'out/slice.json', encoding='utf8')); R = {}
 m = lambda o, a, b: round(sum(v for k, v in o.items() if a <= k < b)/max(1, sum(a <= k < b for k in o))/.2)      # 층 넓이 mm2
 o = layers(H/'3mf/8_안장.3mf'); R['안장 두 개, 층 넓이 mm2'] = {'빈 자리 (y -65~-55)': m(o, 32, 42), '볼트 줄 (y -44~-38)': m(o, 53, 59), '가운데 (y -5~5)': m(o, 92, 102), '볼트 줄 (y 38~44)': m(o, 135, 141)}
-c = S['10_블록_발_부싱']['z_c']['B10F']; o = layers(H/'3mf/10_블록_발_부싱.3mf', (c[0]-17, c[0]+17, c[1]-17, c[1]+17)); R['앞 발, 층 넓이 mm2'] = {'바닥 (z 0.5~3)': m(o, .5, 3), '핀 자리 (z 5~8)': m(o, 5, 8), '찌그러지는 자리 (z 13~20)': m(o, 13, 20), '윗판 (z 22.5~23.5)': m(o, 22.5, 23.5), '봉 속 (z 27~36)': m(o, 27, 36)}
+c = S['11_발_마개']['z_c']['B10']; o = layers(H/'3mf/11_발_마개.3mf', (c[0]-15, c[0]+15, c[1]-15, c[1]+15)); R['발, 층 넓이 mm2 (z 0 = 글라이드 위)'] = {'바닥 (z 0.4~1.8)': m(o, .4, 1.8), '핀 자리 (z 2.5~4)': m(o, 2.5, 4), '찌그러지는 자리 (z 9~16)': m(o, 9, 16), '윗판 (z 19.4~20.6)': m(o, 19.4, 20.6), '봉 속 (z 24~33)': m(o, 24, 33)}
 json.dump(R, open(H/'out/gcode.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1); print(json.dumps(R, ensure_ascii=False, indent=1))

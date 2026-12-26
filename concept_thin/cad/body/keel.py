@@ -1,6 +1,6 @@
 """카본 옆판과 덧판의 재단 도면 (DXF, mm, R12). 모양은 ../iface.json keel 그대로. python keel.py -> dxf/"""
 from body_lib import *; C_ = CrossSection
-K = IF['keel']; O_ = HERE/'dxf'; O_.mkdir(exist_ok=True)
+K = IF['keel']; [h.update(d=json.load(open(HERE/'params.json', encoding='utf8'))['pin']['plate_d']) for h in K['holes'] if h['k'] == '뿌리 핀']; O_ = HERE/'dxf'; O_.mkdir(exist_ok=True)
 def cs(p): p = np.array(p, float); s = np.sum(p[:,0]*np.roll(p[:,1], -1)-np.roll(p[:,0], -1)*p[:,1]); return C_([p if s > 0 else p[::-1]])
 def rect(x, z, r=0): c = cs([(x[0]+r, z[0]+r), (x[1]-r, z[0]+r), (x[1]-r, z[1]-r), (x[0]+r, z[1]-r)]); return c.offset(r, m3.JoinType.Round, 2., 64) if r else c
 def circ(h): return C_.circle(h['d']/2, 64).translate((h['x'], h['z']))

@@ -8,7 +8,7 @@ def faceted(m):
         if f.IsDone(): w.Add(f.Face())
     w.Perform(); e = TopExp_Explorer(w.SewedShape(), TopAbs_SHELL); return BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(e.Current())).Solid()
 def write(s, n): (HERE/'step').mkdir(exist_ok=True); w = STEPControl_Writer(); w.Transfer(s, STEPControl_AsIs); w.Write(str(HERE/f'step/{n}.step'))
-for n in sys.argv[1:] or ['B4', 'B5', 'B0', 'B1', 'B2', 'B3', 'CF', 'CR', 'HB', 'HA', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'B7F', 'B7R', 'B8F', 'B8R', 'B9F', 'B9R', 'B10F', 'B10R', 'B11A', 'B11B', 'B11C', 'B11D']:
+for n in sys.argv[1:] or ['B4', 'B5', 'B0', 'B1', 'B2', 'B3', 'CF', 'CR', 'HB', 'HA', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'B7F', 'B7R', 'B8F', 'B8R', 'B9F', 'B9R', 'B10', 'B11']:
     m = load(n)
     if n == 'B4': import nose; s = nose.mount()
     elif n == 'B5': import mounts; t = gp_Trsf(); t.SetValues(*[float(v) for v in mounts.tray_T().ravel()]); s = BRepBuilderAPI_Transform(mounts.B5(), t, True).Shape()

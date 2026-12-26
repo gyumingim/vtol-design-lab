@@ -1,6 +1,6 @@
 """인쇄 자세에서 허공에 떠서 시작하는 자리 찾기: 0.5 mm 마다 자른 면이 아래 면을 0.65 (52도) 넓힌 것 밖으로 나온 조각. python overhang.py [이름..] -> out/overhang.json"""
 from slice_all import *
-R = {}
+_f = OUT/'overhang.json'; R = json.load(open(_f, encoding='utf8')) if _f.exists() and len(sys.argv) > 1 else {}
 for n in sys.argv[1:] or [k for p in PLATES.values() for k in p if '_' not in k]:
     q = posed(n); b = q.bounding_box(); z0, z1 = b[2], b[5]; prev = q.slice(z0+.15); bad = []; R0 = np.linalg.inv(np.vstack([posem(n), [0, 0, 0, 1]]))
     for z in np.arange(z0+.65, z1, .5):
