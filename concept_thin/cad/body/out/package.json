@@ -1,6 +1,6 @@
 {
- "made": "2026-12-27T00:56:26",
- "head": "5954b5b",
+ "made": "2026-12-27T01:03:15",
+ "head": "9a3516c",
  "files": [
   {
    "src": "concept_thin/cad/body/test/시험1_고리_이음_발.3mf",
@@ -13,6 +13,12 @@
    "dst": "1_시험먼저/시험2_다리하나.3mf",
    "sha256": "20b8a17e19122d94b90cacef659f3912ed05635fdc692a920eadc443d1c7d3fa",
    "commit": "65d7cc7 2026-12-27"
+  },
+  {
+   "src": "concept_thin/cad/body/test/시험3_관시험_마개.3mf",
+   "dst": "1_시험먼저/시험3_관시험_마개.3mf",
+   "sha256": "700237d8f1c636fdd41e3d24d5d9f99480a6d98f4e813836da2adc9f27c71abf",
+   "commit": "9a3516c 2026-12-27"
   },
   {
    "src": "concept_thin/cad/body/3mf/7_속받침.3mf",
