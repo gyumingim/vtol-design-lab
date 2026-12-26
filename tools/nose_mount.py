@@ -9,7 +9,7 @@ import manifold3d as m3, numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import make_v3 as M
 MOT = dict(D=43.0, L=43.0, pcd=25.0, plate=4.0, shaft=5.0, sL=20.0, colD=11.0, colL=5.5, stub=2.0, flD=22.0, flT=6.0, base=(19.0, 21.5, 9.0), g=218)   # base = 붙는 면 반지름, 9 mm 앞에서 반지름
 PF, PB = -28.75, -13.75                       # 플러그 앞·뒤 면
-AD = dict(t=10.0, R=26.5, bore=14.0, d=3.3, cb=6.2, seatM=4.5, rS=23.5, seatS=5.5, lenM=8.0, lenS=12.0)   # 어댑터: 두께, 반지름 (입술 속 26.97), 나사 자리 두께 (모터 / 플러그), 나사 원
+AD = dict(t=10.0, R=26.5, bore=14.0, d=3.3, cb=6.2, seatM=4.5, rS=23.5, seatS=6.3, lenM=8.0, lenS=12.0)   # 어댑터: 두께, 반지름 (입술 속 26.97), 나사 자리 두께 (모터 / 플러그), 나사 원
 F = PF-AD['t']                                # 모터 붙는 면 x (-38.75)
 BORE = 12.0                                   # 플러그 축 구멍 깊이 (뒤 3 mm 막음)
 FLG = F-MOT['L']-MOT['flT']                   # 어댑터 (금속) 앞 면 = 스피너 뒤판이 닿는 면
@@ -33,7 +33,7 @@ def adapter(H):
     a = M.cyl((F, 0, H), (PF, 0, H), 2*AD['R'])
     return a-M.add(M.cyl((F-1, 0, H), (PF+1, 0, H), AD['bore']), *[rod(MOT['pcd']/2, q, F-1, PF+1, AD['d'], H)+rod(MOT['pcd']/2, q, F+AD['seatM'], PF+1, AD['cb'], H) for q in AX],
                    *[rod(AD['rS'], q, F-1, PF+1, AD['d'], H)+rod(AD['rS'], q, F-1, PF-AD['seatS'], AD['cb'], H) for q in DG],
-                   *[win(F-1, PF+1, 10.5, 18.5, 8.5, q, H) for q in DG], *[win(F-1, PF+1, 17.5, 40, 14, q, H) for q in AX])
+                   *[win(F-1, PF+1, 10.5, 18.5, 8.5, q, H) for q in DG], *[win(F-1, PF+1, 17.5, 40, 14, q, H) for q in (0, 180)])      # 12-26: 위아래 바깥 창은 메움 (플러그에 이어지는 창이 없던 자리), 플러그 나사 머리 밑 5.5 → 6.3 (M3x12 물림 5.7 = 인서트 길이)
 def ring(H, lip): x0, r = RING['x0'], RING['ro']; return M.cyl((x0, 0, H), (lip, 0, H), 2*r)-M.cyl((x0-1, 0, H), (lip+1, 0, H), 2*RING['ri'])
 def motor(H, x=0.0):
     """모터 겉모양 {이름: 도형}: 안 도는 바닥, 도는 통, 축, 축 고리, 앞 어댑터."""

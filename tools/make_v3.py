@@ -96,6 +96,7 @@ ROD_AL = 12.0       # 12-24 이음 Al 봉 (바깥 스파 Ø14/12 속. 예전 Ø1
 BUSH = (17.7, ROD_AL+.3, 100.0)       # 스파 부싱: Ø18 속 / Al 봉과 틈 0.15 씩
 RING_O = (16.4, 15.0)      # 12-20 바깥 관 안쪽 끝 둘레 고리 (12-24: Al 관 Ø16/14 x 15 또는 실 감기) 자리: 지름, 길이. 관 끝이 쪼개지는 것을 막음
 TAIL_D = 22.4      # 꼬리관 Ø22 길 (페이지 구멍과 같음)
+NOSEB = float(os.environ.get('VTOL_NOSEB', 2.0))      # 12-26 코 플러그 나사 네 자리에서 몸통 1 벽을 속으로 더 두껍게 (mm, 3 → 5). 나사는 M3x12 (물림은 전과 같은 6.85). 옆 착지에서 나사 하나에 약 100 N
 PAD_W = 14.0       # 코 플러그 나사 자리 받침 폭
 # ---- 날개 속 전선 길: (x, z, 지름). 자리 = 페이지 커넥터 (XT60, 6핀) 자리
 W_PWR = (213.0, 75.45, 12.0)     # 12 AWG 2가닥 (바깥 Ø4.5 가정, 합 9). 12-19 사용자 요청: Ø10 (14 AWG) -> Ø12
@@ -561,9 +562,12 @@ def fuselage(p, src):
     tail = m3.Manifold.batch_hull([cyl((c3-12, 0, tz), (700, 0, tz), TAIL_D), cyl((c3-14.6, 0, tz), (c3-14.5, 0, tz), TAIL_D-3)]) if Q4 else cyl((c3-14, 0, tz), (700, 0, tz), TAIL_D)           # 꼬리관 길을 한 번에 (칸막이·천장·고리 모두). 12-26: 관 앞끝 (454.2) 앞은 30도 원뿔 (전에는 천장을 0.6 직각으로 파서 모서리 1.31)
     body = body-add(neg, tail, *bores, both(RC.body_cut()))-cool
     # 플러그 나사 자리 4곳에 몸통 속면까지 (틈 0.15) 닿는 받침 -> 나사가 3 mm 벽을 안으로 당기지 않음
-    reach = loft(p, W+0.15, xm+D-7.5, xm+D+7.5).translate([-D, 0, 0]); rx = lambda y0, y1, z0, z1: reach ^ box(bb[0], bb[3], y0, y1, z0, z1)
+    reach = loft(p, W+NOSEB+0.15, xm+D-7.5, xm+D+7.5).translate([-D, 0, 0]); rx = lambda y0, y1, z0, z1: reach ^ box(bb[0], bb[3], y0, y1, z0, z1)
     h = PAD_W/2; cy, cz = (bb[1]+bb[4])/2, (bb[2]+bb[5])/2
     plug = add(plug, rx(bb[4]-3, 60, H-h, H+h), rx(-60, bb[1]+3, H-h, H+h), rx(-h, h, bb[5]-3, 120), rx(-h, h, -20, bb[2]+3))
+    if NOSEB:      # 몸통 쪽 덧살: 뒤 끝 2 mm 는 45도 (뽑을 때 뒤가 바닥이라 처마가 됨), 뚜껑 앞 혀 (x -13.2) 와 0.3 띄움
+        xb_, w4 = xm+D+7.25, lambda m: m ^ add(box(-99, 99, -60, 60, H-h, H+h), box(-99, 99, -h, h, -20, 120)); sh_ = lambda t, a, b: loft(p, W-.3, a, b)-loft(p, W+t, a-1, b+1)
+        body += w4(add(sh_(NOSEB, xm+D-7.5, xb_-NOSEB+.01), *[sh_(NOSEB*(5-i)/5, xb_-NOSEB+NOSEB*i/5, xb_-NOSEB+NOSEB*(i+1)/5+.01) for i in range(5)]))-add(*bores[-2:])
     at = (reach ^ box(xm-.1, xm+.1, -60, 60, H-2, H+2)).bounding_box(); up = (reach ^ box(xm-.1, xm+.1, -2, 2, -20, 120)).bounding_box()
     plug = plug-add(*[cyl((xm, s_*(at[4]-8), H), (xm, s_*(at[4]+3), H), D_INS) for s_ in (1, -1)], cyl((xm, 0, up[2]-3), (xm, 0, up[2]+8), D_INS), cyl((xm, 0, up[5]-8), (xm, 0, up[5]+3), D_INS))
     LC, LG = lid_body(p, plug.translate([p['plugDX'], 0, 0]), outer); HC, HG = hatch_body(p, outer); body = (body+LG+HG)-add(LC, HC); import nose_mount as NM; plug = NM.plug(plug, H, D)      # 12-24 모터 구멍은 실물 AT3520 (Ø25 원, 막힌 축 구멍, 바람·전선 창), 겉모양 그대로 -> 몸통 1 그대로. 12-23 배터리 윗뚜껑: 윗면 자름 + 테두리 턱 (코 플러그를 밀어 넣는 길은 비움)
