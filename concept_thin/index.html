@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>얇은 몸통 새 모양 (밑그림)</title>
+<style>body{margin:0;font:16px/1.5 "Malgun Gothic",sans-serif;background:#eef1f5;color:#1b2430}#v{position:relative;height:72vh}canvas{display:block}
+#b{position:absolute;left:16px;top:12px;display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;padding:6px 14px;border:1px solid #9aa7b6;background:#fff;border-radius:6px;cursor:pointer}button:hover{background:#e3e9f1}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}h1{font-size:24px;margin:0 0 6px}h2{font-size:19px;margin:28px 0 8px}table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #cfd7e1;padding:7px 10px;text-align:left}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}.g a{color:#0b57a4;font-weight:700}.g img{width:100%;height:190px;object-fit:cover;background:#d5dce5}.n{color:#4a5665}</style>
+<div id="v"><div id="b"><button data-c="iso">비스듬히</button><button data-c="top">위</button><button data-c="front">앞</button><button data-c="side">옆</button><button id="x">속 보기</button><button id="o">지금 몸통과 겹쳐 보기</button></div></div>
+<main><h1>얇은 몸통 새 모양 (밑그림)</h1><p>모양만 그린 것입니다. 강도, 무게중심, 비행 안정은 아직 계산하지 않았습니다. 드래그하면 돌아갑니다.</p>
+<table><tr><th></th><th>지금</th><th>새 모양</th></tr><tr><td>몸통 두께 (가운데)</td><td>92 mm</td><td>62 mm</td></tr><tr><td>몸통 옆 두께</td><td>갑자기 날개로 꺾임</td><td>서서히 얇아져 날개(약 29 mm)와 이어짐</td></tr><tr><td>몸통 앞뒤 길이 (꼬리관 빼고)</td><td>약 690 mm</td><td>480 mm</td></tr><tr><td>날개 길이, 리프트 모터 4개, V 꼬리</td><td colspan="2">그대로</td></tr><tr><td>다리</td><td>몸통 밑</td><td>붐 밑 (착지 힘이 얇은 몸통을 안 지나감)</td></tr></table>
+<h2>비슷한 군용기</h2><div class="g" id="g"></div></main>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const el=document.getElementById('v'),S=new T.Scene();S.background=new T.Color('#dfe6ee');const R=new T.WebGLRenderer({antialias:true});el.prepend(R.domElement);
+const C=new T.PerspectiveCamera(30,1,10,20000),O=new OrbitControls(C,R.domElement);S.add(new T.HemisphereLight('#fff','#8894a3',1.7));const L=new T.DirectionalLight('#fff',2.2);L.position.set(-800,1800,900);S.add(L);
+const G=new T.Group();G.rotation.x=-Math.PI/2;S.add(G);
+const M=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,side:T.DoubleSide,...o}),mW=M('#59677a'),mK=M('#20242a'),mM=M('#9aa3ad'),mP=M('#30363e',{transparent:true,opacity:.18}),mT=M('#46536a');
+// [y, 앞끝 x, 시위, 두께비]
+const ST=[[0,-90,480,.129],[45,-42,425,.132],[95,22,350,.138],[155,86,274,.14],[225,130,224,.14],[310,146,206,.14],[1000,178,150,.12]];
+const at=y=>{let i=0;while(i<ST.length-2&&y>ST[i+1][0])i++;const s=j=>{const a=ST[Math.max(0,j-1)],b=ST[Math.min(ST.length-1,j+1)];return k=>j==0?0:(b[k]-a[k])/(b[0]-a[0])},a=ST[i],b=ST[i+1],h=b[0]-a[0],t=(y-a[0])/h;return [1,2,3].map(k=>{const lin=(b[k]-a[k])/h,m0=i==ST.length-2?lin:(i==0?lin*.7:s(i)(k)),m1=i>=ST.length-3?(i==ST.length-2?lin:(ST[ST.length-1][k]-b[k])/(ST[ST.length-1][0]-b[0])):s(i+1)(k);return (2*t**3-3*t*t+1)*a[k]+(t**3-2*t*t+t)*h*m0+(-2*t**3+3*t*t)*b[k]+(t**3-t*t)*h*m1})};
+const N=48,sec=(x0,c,tc)=>{const p=[];for(let i=0;i<=2*N;i++){const a=Math.PI*(i/N-1),x=(1+Math.cos(a))/2,s=i<N?1:-1,q=1-x;const u=x;const th=5*tc*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u**3-.1036*u**4),cb=.025*4*u*(1-u);p.push([x0+c*u,c*(cb+s*th)])}return p};
+function loft(rows,m){const v=[],f=[],n=rows[0].length;rows.forEach(r=>r.forEach(p=>v.push(...p)));for(let i=0;i<rows.length-1;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+n;f.push(a,b,a+1,b,b+1,a+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(f);g.computeVertexNormals();return new T.Mesh(g,m)}
+const ys=[];for(let y=-1000;y<=1000;y+=y>-320&&y<320?8:20)ys.push(y);if(ys.at(-1)<1000)ys.push(1000);
+G.add(loft(ys.map(y=>{const [x,c,t]=at(Math.abs(y));return sec(x,c,t).map(p=>[p[0],y,p[1]+66])}),mW));
+const tube=(a,b,r,m,r2=r)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),h=new T.Mesh(new T.CylinderGeometry(r2,r,d.length(),28),m);h.position.copy(A).addScaledVector(d,.5);h.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());G.add(h);return h};
+for(const s of[1,-1]){const y=352*s;tube([-225,y,48],[645,y,48],12.5,mK);
+ for(const x of[-195,600]){tube([x,y,60],[x,y,96],28,mM);tube([x,y,100],[x,y,102],228.6,mP);const b=new T.Mesh(new T.BoxGeometry(457,24,4),mK);b.position.set(x,y,103);b.rotation.z=.5*s;G.add(b)}
+ for(const x of[60,350]){tube([x,y,40],[x+(x<200?-12:12),y+14*s,-126],7,mK);tube([x+(x<200?-12:12),y+14*s,-126],[x+(x<200?-12:12),y+14*s,-138],11,mM)}
+ const V=[0,1].map(k=>sec(850+k*50-20,130-k*40,.09).map(p=>[p[0],s*(k*205+12)-s*p[1]*.7,52+k*215+p[1]*.7]));G.add(loft(V,mT))}
+tube([330,0,64],[960,0,52],11,mK);tube([-92,0,66],[-52,0,66],23,mM);tube([-118,0,66],[-92,0,66],3,mM,22);tube([-104,0,66],[-102,0,66],127,mP);const pb=new T.Mesh(new T.BoxGeometry(4,16,254),mK);pb.position.set(-104,0,66);G.add(pb);
+const inn=new T.Group();inn.visible=false;G.add(inn);const box=(x,y,z,a,b,c,m)=>{const q=new T.Mesh(new T.BoxGeometry(a,b,c),m);q.position.set(x,y,z);inn.add(q)};box(80,0,70,157,44,43,M('#d08a1d'));box(205,0,71,58,40,20,M('#287a52'));const sp=new T.Mesh(new T.CylinderGeometry(10,10,810,24),mK);sp.position.set(207,0,72);box(207,0,72,1,1,1,mK);inn.add(sp);
+const old=new T.Group();old.visible=false;G.add(old);{const m=M('#d4551f',{transparent:true,opacity:.35});const q=new T.Mesh(new T.BoxGeometry(529,104,88),m);q.position.set(200,0,46);old.add(q);const r=new T.Mesh(new T.BoxGeometry(165,56,40),m);r.position.set(547,0,41);old.add(r)}
+const cam={iso:[-1500,1050,1500],top:[250,3300,1],front:[-2900,60,0],side:[250,120,-2700]},go=k=>{C.position.set(...cam[k]);O.target.set(250,40,0);O.update()};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go(b.dataset.c));document.getElementById('x').onclick=()=>{inn.visible=!inn.visible;mW.transparent=inn.visible;mW.opacity=inn.visible?.35:1;mW.depthWrite=!inn.visible;mW.needsUpdate=true};document.getElementById('o').onclick=()=>old.visible=!old.visible;
+const rs=()=>{const w=el.clientWidth,h=el.clientHeight;R.setPixelRatio(devicePixelRatio);R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()};addEventListener('resize',rs);rs();go(cam[location.hash.slice(1)]?location.hash.slice(1):'iso');R.setAnimationLoop(()=>R.render(S,C));
+const D=[['yf23.jpg','YF-23 (미국, 시제기)','Northrop_YF-23','몸통이 납작하게 날개로 이어지고 V 꼬리. 말씀하신 모양에 가장 가까움.'],['xq58.jpg','XQ-58 발키리 (미국, 무인기)','Kratos_XQ-58_Valkyrie','옆이 날카로운 얇은 몸통과 V 꼬리. 날개는 가늘고 긴 편.'],['mq28.jpg','MQ-28 고스트 배트 (호주, 무인기)','Boeing_MQ-28_Ghost_Bat','옆선이 날카로운 몸통과 V 꼬리.'],['bop.jpg','버드 오브 프레이 (미국, 실험기)','Boeing_Bird_of_Prey','얇고 날카로운 델타 느낌. 꼬리는 없음.']];
+document.getElementById('g').innerHTML=D.map(d=>`<div><img src="${d[0]}" alt="${d[1]}"><br><a href="https://en.wikipedia.org/wiki/${d[2]}" target="_blank">${d[1]}</a><div class="n">${d[3]}</div></div>`).join('')+'<p class="n">사진: 위키미디어 공용</p>';
+</script></html>
