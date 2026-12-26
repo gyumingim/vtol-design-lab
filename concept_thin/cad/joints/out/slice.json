@@ -183,15 +183,15 @@
  },
  "C3_허브안쪽_오른": {
   "ok": true,
-  "made": "2026-12-27T03:50:46",
-  "plate_g": 85.5,
-  "net_g": 83.99,
+  "made": "2026-12-27T04:14:52",
+  "plate_g": 85.49,
+  "net_g": 83.98,
   "h": 3.08,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "C3I_R": 83.99
+   "C3I_R": 83.98
   },
   "feature_g": {
    "Custom": 0.3,
@@ -210,15 +210,15 @@
  },
  "C3_허브바깥_오른": {
   "ok": true,
-  "made": "2026-12-27T03:51:26",
-  "plate_g": 66.04,
-  "net_g": 64.54,
+  "made": "2026-12-27T04:15:26",
+  "plate_g": 66.01,
+  "net_g": 64.51,
   "h": 2.55,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "C3O_R": 64.54
+   "C3O_R": 64.51
   },
   "feature_g": {
    "Custom": 0.3,
@@ -227,17 +227,17 @@
    "Outer wall": 17.2,
    "Bottom surface": 0.8,
    "Internal solid infill": 2.6,
-   "Sparse infill": 28.4,
+   "Sparse infill": 28.3,
    "Floating vertical shell": 3.5,
    "Overhang wall": 0.6,
    "Bridge": 4.8,
    "Top surface": 2.7,
-   "Gap infill": 1.5
+   "Gap infill": 1.6
   }
  },
  "C3_허브안쪽_왼": {
   "ok": true,
-  "made": "2026-12-27T03:52:22",
+  "made": "2026-12-27T04:16:19",
   "plate_g": 84.3,
   "net_g": 82.79,
   "h": 3.05,
@@ -264,15 +264,15 @@
  },
  "C3_허브바깥_왼": {
   "ok": true,
-  "made": "2026-12-27T03:53:00",
-  "plate_g": 66.07,
-  "net_g": 64.56,
+  "made": "2026-12-27T04:16:44",
+  "plate_g": 66.05,
+  "net_g": 64.54,
   "h": 2.52,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "C3O_L": 64.56
+   "C3O_L": 64.54
   },
   "feature_g": {
    "Custom": 0.3,
@@ -281,7 +281,7 @@
    "Outer wall": 16.7,
    "Bottom surface": 0.8,
    "Internal solid infill": 2.5,
-   "Sparse infill": 28.6,
+   "Sparse infill": 28.5,
    "Floating vertical shell": 3.5,
    "Overhang wall": 0.6,
    "Bridge": 5.2,
@@ -291,7 +291,7 @@
  },
  "C3_뚜껑": {
   "ok": true,
-  "made": "2026-12-27T03:53:13",
+  "made": "2026-12-27T04:16:52",
   "plate_g": 21.22,
   "net_g": 20.37,
   "h": 0.96,

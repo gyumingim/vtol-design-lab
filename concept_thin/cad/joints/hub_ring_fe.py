@@ -36,9 +36,9 @@ if __name__ == '__main__' and sys.argv[-1] != 'c6':
 
 def c6():      # V 판 봉 소켓: 봉 축에 수직인 단면. (봉 방향, 앞뒤, 판 두께 쪽) 으로 돌려서 봄. 손 50 N 을 판 면에 수직으로, 팔 140
     m = load('C6_R'); q = (m.vertices-C6[:, 3])@C6[:, :3]; m = trimesh.Trimesh(q[:, [2, 0, 1]], m.faces, process=False); o = []; M0, Ls = 50*140., 42.
-    for w_ in (30., 33., 36., 39., 41., 43., 45., 47.):
+    for w_ in (33., 36., 39., 43., 47.):
         S = cut(m, w_); S = S if S.geom_type == 'Polygon' else max(S.geoms, key=lambda q: q.area); t = abs(w_-27)/(Ls/2); p = 6*M0/Ls**2*min(t, 1)+50/Ls
-        for D_, lim, nm in [(d_, 20., f'꽉 채움 {d_:g}') for d_ in ((18., 20., 22., 24., 26.) if 'try' in sys.argv else (C['pod']['mouth_D'],))]:
-            q = max((fe(S, s, D_, h=.125, c0=(910., 0.), r0_=5.2, sh=.45, rmax=12.) for s in (1, -1)), key=lambda q: q[0]); o.append(dict(w=w_, how=nm, N_mm=round(p, 1), peak=round(q[0]*p, 1), p995=round(q[2]*p, 1), at=q[1], lim=lim, sf=round(lim/(q[0]*p), 2))); print(*o[-1].values(), round(S.intersection(shapely.Point(910, 0).buffer(D_/2)).area), flush=True)
+        for D_, lim, nm, sh_ in [(d_, 20., f'고리 {d_:g} + 겉벽 {h_:g}', h_) for d_, h_ in (((17.4, 1.35), (17.4, 1.7), (20., 1.35), (20., 1.7), (32., .45)) if 'try' in sys.argv else ((C['pod']['mouth_D'], C['pod']['mouth_sh']),))]:
+            q = max((fe(S, s, D_, h=.125, c0=(910., 0.), r0_=5.2, sh=sh_, rmax=16.) for s in (1, -1)), key=lambda q: q[0]); o.append(dict(w=w_, how=nm, N_mm=round(p, 1), peak=round(q[0]*p, 1), p995=round(q[2]*p, 1), at=q[1], lim=lim, sf=round(lim/(q[0]*p), 2))); print(*o[-1].values(), round(S.intersection(shapely.Point(910, 0).buffer(D_/2)).area), flush=True)
     'try' in sys.argv or (HERE/'out/c6_socket.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=o), ensure_ascii=False, indent=1), encoding='utf8')
 if __name__ == '__main__' and sys.argv[-1] == 'c6': c6()

@@ -13,6 +13,7 @@
   "mouth_up": 0.75,
   "mouth_x": 26.0,
   "mouth_D": 32.0,
+  "mouth_sh": 0.45,
   "mouth_w": 38.0,
   "h": 0.7,
   "rod_w": [
@@ -426,7 +427,7 @@
   "face": 1.0
  },
  "hub": {
-  "spar_flare": 0.15,
+  "spar_flare": 0.18,
   "h": 0.85,
   "y": [
    355.0,
