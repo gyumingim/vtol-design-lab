@@ -74,12 +74,6 @@ LEGBOX = ((90.0, 150.0, -5.0, 17.5), (255.0, 311.5, -5.0, 17.5))      # 12-24 �
 def body_walls(x):      # 몸통 벽 줄 수 (make_3mf 의 띠와 같은 자리, WALL3 상자 빼고). 구조 해석 (fea_body, fea_global) 이 같이 씀
     c1, c2, c3 = BCUT[1:4]; return 3 if c1-18 <= x < c1+20 else 2 if c1-24 <= x < 200 or 252 <= x < 281 else 1 if x < c2 else 2 if x < c3 else 3
 def hub_x(): return HUB['xa'], HUB['xb'], HUB['xa']-HUB['eng'], HUB['xb']+HUB['eng']
-def nosepad(x0, y0, y1, ztop, h=3.5, gap=GAP):
-    """허브 윗면에서 날개 앞 코 밑면까지 채우는 받침 (접착 틈 GAP). 단면 = 코 겉선 아래, 앞은 45도"""
-    raw = trimesh.load(next(SRC.glob('02_*+Y*'))); from shapely.geometry import Polygon, box as sb; from shapely.affinity import translate
-    g = max((Polygon(l[:, [0, 2]]).buffer(0) for l in raw.section(plane_origin=[0, (y0+y1)/2, 0], plane_normal=[0, 1, 0]).discrete), key=lambda k: k.area); xn = g.intersection(sb(0, ztop, 600, ztop+.4)).bounds[0]
-    a = Polygon([(xn-9, ztop-1), (xn+4, ztop-1), (xn+4, ztop+h), (xn-4, ztop+h), (xn-9, ztop)]).difference(g.buffer(gap)); a = max(getattr(a, 'geoms', [a]), key=lambda k: k.area)
-    c = [(float(u), float(v)) for u, v in a.simplify(.02).exterior.coords[:-1]]; c = c[::1 if a.exterior.is_ccw else -1]; return m3.CrossSection([c]).extrude(y1-y0).rotate([90, 0, 0]).translate([0, y1, 0])
 D_CLR, D_INS = 3.4, 4.0     # M3 통과 / 인서트 구멍 (페이지 MOUNT.hole)
 CUTS = [193.5, None, 560.0, 780.0]   # 조각 경계. None = 블록 주머니 바깥 면. 12-20 날개폭 2000: 461.25·587.25 -> 560·780 (조각 5개 그대로, 가장 긴 것 220. 560 = 서보 주머니 573 안쪽·피토 칸 592 안쪽)
 ROD = (365*0.75, 3.2, 15.0)            # 조각끼리 맞추는 Ø3 핀: x (예전 365 x 0.75), 구멍 지름, 깊이
@@ -104,6 +98,7 @@ W_SIG = (235.5, 74.35, 9.0)      # 신호선 7가닥 (Ø1.7 이하 가정), 3핀
 W_OUT_D = (-35.5, -13.5)         # 붐 안쪽 옆, 날개 밑면으로 나오는 구멍 y = boomY + 이 값 (12-19: 손값 (287, 309) 을 붐 따라가게. boomY 352.5 -> 317, 339)
 W_PWR_END = -22.5                # 전원 길 끝 y = boomY + 이 값 (예전 손값 300)
 HUB_SLANT = 8.0                  # 허브·주머니 뒤 안쪽 모서리의 45도 빗면 (한 변)
+HUB_FREE = 160.5                 # 이보다 앞 (x) 은 허브-날개 접착 안 함
 HUB_R = 4.0                      # 허브 주머니 안쪽 앞뒤 세로 모서리 둥글림 (허브는 틈만큼 작게)
 NOSE = 1.5                       # 전선 창 앞 끝 반타원의 길이 / 창 폭
 SIG_END = (-1.88, 9.12)          # 신호 길 끝 (옆으로 트인 상자 y0~y1, 관 끝 = y1) = 서보 주머니 (04) 안쪽 끝 + 이 값 (예전 손값 413, 424)
@@ -237,9 +232,8 @@ def design(p, src=None):
     def slant(g, z): u = HUB_SLANT+g*(2-math.sqrt(2)); return m3.Manifold.hull_points([(x, y, h) for x, y in ((x1+g+1, yin-g-1), (x1+g-u-1, yin-g-1), (x1+g+1, yin-g+u+1)) for h in (z, 120)])      # 뒤 안쪽 모서리를 45도로 (접착 틈은 모든 면에서 g)
     d['pocket'] -= nook(GAP, HUB_R); d['block'] -= nook(0, HUB_R-GAP)      # 12-26 안쪽 앞뒤 세로 모서리 (x 131·315, y 335.6) 를 둥글림: 네모 주머니 모서리에서 날개 층이 벌어짐 (1 mm 칸 1.60, 문턱 1.7). 허브도 같은 중심으로 깎아 틈은 그대로
     d['pocket'] -= slant(GAP, -1); d['block'] -= slant(0, BZ+12.5)      # 12-26 날개 밑 껍질의 힘이 주머니 뒤 모서리에서 한 점으로 돌지 않게 비스듬한 접착면으로 넘김. 허브는 날개에 닿는 높이만 깎음
-    np_ = m3.Manifold.hull_points([(x, y, z) for x in (x0-30, x0+60) for y, z in ((yin-1, ztop-.02), (yin-1, ztop+9), (yin+8, ztop+9), (yin+8, ztop+4.5))])      # 코 받침의 안쪽 끝은 8 mm 에 걸쳐 낮아짐: 직각으로 끝나면 접착 모서리 한 곳에 벗김이 몰림 (반지름 1 mm 평균 1.07, 문턱 2.0)
-    d['block'] += nosepad(x0, yin, Y+hw, ztop)-np_      # 12-26 날개 앞 코 밑을 허브 살로 받침: 접착이 코 모서리 (x 150) 에서 갑자기 시작해 1 mm 칸 1.08
     d['block'] -= add(*[box(a_, b_, Y-8.85, Y+2.4, BZ-20, BZ-6.8) for a_, b_ in ((xa-.01, xa+1.2), (xb-1.2, xb+.01))])      # 12-26 관 구멍 끝과 전선 길의 둥근 모서리가 스쳐 남던 0~0.3 mm 날 (thin_check)
+    # 12-26 h9: 날개 앞 코 (x < HUB_FREE, x 160 세로 턱까지) 는 허브에 붙이지 않고 틈만 둠. 코를 붙이면 붐 휨이 짧은 코 끝 접착에 벗김으로 몰림. 조립: 이 자리에는 에폭시를 바르지 않음
     d['collars'] = d['collars_L'] = {}      # 12-26 없앰 (관을 허브에 붙임)
     d['hub'] = dict(xa=xa, xb=xb, x0=x0, x1=x1, screws=[], sy=Y+H['sy'], seat=BZ-H['seat'], boom=((p['boomX0'], xa), (xb, p['boomX1'])))
     d['groove'] = cyl((0, Y, BZ), (500, Y, BZ), p['boomD']+2*GROOVE)
