@@ -32,16 +32,16 @@ def vcut(h):
     for c in L.CASES:
         cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); mb = max(float(M_@nv), 0)*(1-MF); M_ = M_-mb*nv; fx = 0
         if abs(mb) > 1: x_ = g.P[:, 0]; pn = fc_ & ((x_ > VT['xB1']-10) if mb > 0 else (x_ < x_[fc_].min()+10)); HO = hol.sum() > 4; assert (HO or us < xc) and pn.sum() > 10, (hol.sum(), pn.sum(), us)      # 혀 나사가 자른 상자 밖이면 그 당김은 자른 면이 받는 것으로; xm = np.average(x_[pn], weights=g.W[pn]); C_ = abs(mb)/abs(xm-us); fx = g.fpoint(g.P[pn], -e[None]*C_*g.W[pn][:, None]/g.W[pn].sum())+(g.fpoint(g.P[hol], e[None]*C_*g.W[hol][:, None]/g.W[hol].sum()) if HO else 0); print('  짝힘 N', round(C_), '팔 mm', round(xm-us, 1), c, flush=True)
-        BO[c] = [(e, O, rh, 6, 40, F_, M_)]; a, _ = g.bore(e, O, rh, 6, 40, F_, M_, tol=.35 if rh > 5.15 else .25); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
-        if xp > xc: q_ = Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e); f = f+g.bore(e, op, 2.15, 26, 40, q_*n, np.zeros(3), tol=.35)[0]+g.bore(e, O, rh, 6, 40, -q_*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
-        else: BO[c].append((e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3))); f = f+g.bore(e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3), tol=.35 if rh > 5.15 else .25)[0]
+        BO[c] = [(e, O, rh, 6, 40, F_, M_)]; a, _ = g.tube(e, O, rh, 6, 40, F_, M_); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
+        if xp > xc: q_ = Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e); f = f+g.tube(e, op, 2.15, 26, 40, q_*n, np.zeros(3))[0]+g.tube(e, O, rh, 6, 40, -q_*n, np.zeros(3))[0]
+        else: BO[c].append((e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3))); f = f+g.tube(e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3))[0]
         FF.append(f+fx)
     U = g.solve(np.array(FF)); R = {}; ex = lambda x: (x[:, 1] > yc-8) | (x[:, 0] < xc+6)
     if 'sub' in o:      # sub = x0:x1:칸:잔칸 (앞뒤로만 더 자름, 구멍 길이는 다 들어감): 자른 면을 붙잡지 않고 위 풀이의 변위로 끎. 12-26: 구멍을 자른 상자 (yc -14) 는 bore 가 같은 모멘트를 짧은 길이에 몰아 틀렸음
         x0, x1, hf, nf = (float(v) for v in o['sub'].split(':')); q = (m ^ m3.Manifold.cube([x1-x0, 100, 200]).translate([x0, yc-100, 0])).to_mesh(); f = Q.Grid.__new__(Q.Grid); init(f, np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=hf, walls=3, rho=.15, name='V 블록 잔 칸', nn=int(nf))
         if SL: ks = near(f.pts()) & (f.cov > .3); f.Ee[ks] = f.E*f.cov[ks]; f.skin[ks] = True; f.tw = np.where(near(f.P-.3*f.N), 99., f.tw)
         on = (np.abs(f.P[:, 1]-yc) < .02) | (np.abs(f.P[:, 0]-x0) < .02) | (np.abs(f.P[:, 0]-x1) < .02); pt = f.P[on]; kw = 3e4*f.W[on]; ci, s_ = g.locate(pt); N_ = Q.shp(s_)[0]; f.spring(pt, kw); BL = []
-        for c, u in zip(L.CASES, U): BL.append(f.fpoint(pt, np.einsum('ma,max->mx', N_, u[g.con[ci]])*kw[:, None])+sum(f.bore(*b_, tol=.35)[0] for b_ in BO[c]))
+        for c, u in zip(L.CASES, U): BL.append(f.fpoint(pt, np.einsum('ma,max->mx', N_, u[g.con[ci]])*kw[:, None])+sum(f.tube(*b_)[0] for b_ in BO[c]))
         ex = lambda x: (x[:, 1] > yc-5) | (x[:, 0] < x0+3) | (x[:, 0] > x1-3); g.S.free() if hasattr(g.S, 'free') else None; f.solve_setup(); U = f.solve(np.array(BL)); g = f
     for c, u in zip(L.CASES, U):
         S = g.stress(u); R[c] = Q.hot(g, S, (1, 0, 0), ex); show(c, R[c]); k9, S9 = g.fs_; P9 = g.P[k9]
