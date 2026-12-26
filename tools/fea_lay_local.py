@@ -30,18 +30,19 @@ def vcut(h):
     k = (np.abs(g.P[:, 1]-yc) < .02) | (np.abs(g.P[:, 0]-xc) < .02); g.spring(g.P[k], 3e3*g.W[k]); g.solve_setup(); FF = []; BO = {}
     MF = float(o.get('mf', 1.)); nv = np.array([0, math.sin(gm), math.cos(gm)]); w_ = (g.P-O)@e; fc_ = (np.abs(w_-VT['sJ']) < .3) & (g.N@e > .7); us, ws = P['XL']+VT['scr'][0], VT['sJ']+VT['scr'][1]; d_ = g.P-O-e*ws; d_[:, 0] -= us-xr; hol = (np.abs(np.hypot(d_[:, 0], d_@e)-2.) < .35) & (np.abs(d_@nv) < 3.3) & (d_@e > .5)      # mf = 앞뒤 휨 가운데 관 구멍이 나르는 몫. 나머지 = 판 뿌리 면이 블록 면을 누르고 (끝 10 mm) 혀의 M3 가 당기는 짝힘 (관은 구멍에서 0.2 mm 놀아 이 길이 먼저 섬). 반대쪽 (앞 끝을 누르는 쪽) 은 나사가 바로 그 자리라 팔이 없어 구멍이 다 나름
     for c in L.CASES:
-        cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); mb = max(float(M_@nv), 0)*(1-MF); M_ = M_-mb*nv; fx = 0
+        g.rec = []; cm = O+e*23; F_, M_ = L.cut(c, lambda k, r: k[0] == 'v' and k[1] == s, cm); mb = max(float(M_@nv), 0)*(1-MF); M_ = M_-mb*nv; fx = 0
         if abs(mb) > 1: x_ = g.P[:, 0]; pn = fc_ & ((x_ > VT['xB1']-10) if mb > 0 else (x_ < x_[fc_].min()+10)); HO = hol.sum() > 4; assert (HO or us < xc) and pn.sum() > 10, (hol.sum(), pn.sum(), us)      # 혀 나사가 자른 상자 밖이면 그 당김은 자른 면이 받는 것으로; xm = np.average(x_[pn], weights=g.W[pn]); C_ = abs(mb)/abs(xm-us); fx = g.fpoint(g.P[pn], -e[None]*C_*g.W[pn][:, None]/g.W[pn].sum())+(g.fpoint(g.P[hol], e[None]*C_*g.W[hol][:, None]/g.W[hol].sum()) if HO else 0); print('  짝힘 N', round(C_), '팔 mm', round(xm-us, 1), c, flush=True)
-        BO[c] = [(e, O, rh, 6, 40, F_, M_)]; a, _ = g.tube(e, O, rh, 6, 40, F_, M_); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
+        a, _ = g.tube(e, O, rh, 6, 40, F_, M_); Tw = M_@e; xp = P['XL']+VT['pin'][2]; op = np.array([xp, 0, ZT]); n = np.cross(e, [1., 0, 0]); f = a
         if xp > xc: q_ = Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e); f = f+g.tube(e, op, 2.15, 26, 40, q_*n, np.zeros(3))[0]+g.tube(e, O, rh, 6, 40, -q_*n, np.zeros(3))[0]
-        else: BO[c].append((e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3))); f = f+g.tube(e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3))[0]
-        FF.append(f+fx)
+        else: f = f+g.tube(e, O, rh, 6, 40, -Tw/(xp-xr)/((np.cross([1., 0, 0], n))@e)*n, np.zeros(3))[0]
+        FF.append(f+fx); BO[c] = (np.concatenate([a_ for a_, _ in g.rec]), np.concatenate([b_ for _, b_ in g.rec])); g.rec = None; dF = np.abs(BO[c][1].sum(0)-FF[-1].sum(0)).max(); assert dF < 1e-3, dF
     U = g.solve(np.array(FF)); R = {}; ex = lambda x: (x[:, 1] > yc-8) | (x[:, 0] < xc+6)
     if 'sub' in o:      # sub = x0:x1:칸:잔칸 (앞뒤로만 더 자름, 구멍 길이는 다 들어감): 자른 면을 붙잡지 않고 위 풀이의 변위로 끎. 12-26: 구멍을 자른 상자 (yc -14) 는 bore 가 같은 모멘트를 짧은 길이에 몰아 틀렸음
         x0, x1, hf, nf = (float(v) for v in o['sub'].split(':')); q = (m ^ m3.Manifold.cube([x1-x0, 100, 200]).translate([x0, yc-100, 0])).to_mesh(); f = Q.Grid.__new__(Q.Grid); init(f, np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts), h=hf, walls=3, rho=.15, name='V 블록 잔 칸', nn=int(nf))
         if SL: ks = near(f.pts()) & (f.cov > .3); f.Ee[ks] = f.E*f.cov[ks]; f.skin[ks] = True; f.tw = np.where(near(f.P-.3*f.N), 99., f.tw)
         on = (np.abs(f.P[:, 1]-yc) < .02) | (np.abs(f.P[:, 0]-x0) < .02) | (np.abs(f.P[:, 0]-x1) < .02); pt = f.P[on]; kw = 3e4*f.W[on]; ci, s_ = g.locate(pt); N_ = Q.shp(s_)[0]; f.spring(pt, kw); BL = []
-        for c, u in zip(L.CASES, U): BL.append(f.fpoint(pt, np.einsum('ma,max->mx', N_, u[g.con[ci]])*kw[:, None])+sum(f.tube(*b_)[0] for b_ in BO[c]))
+        for c in L.CASES: p9, f9 = BO[c]; k9_ = (p9[:, 0] > x0) & (p9[:, 0] < x1); w9 = f.fpoint(p9[k9_], f9[k9_]); s9 = np.abs(f9[k9_]).sum()+1e-9; m9 = p9[k9_].mean(0) if k9_.any() else 0; X9 = np.zeros((f.nn, 3)); X9[f.con.ravel()] = (f.cx[:, None]+Q.ND[None]*f.h/2).reshape(-1, 3); e9 = np.abs(w9.sum(0)-f9[k9_].sum(0)).max()/s9, np.abs(np.cross(X9-m9, w9).sum(0)-np.cross(p9[k9_]-m9, f9[k9_]).sum(0)).max()/(s9*10); print('    상자 안 힘 넘김', c, '점', int(k9_.sum()), '/', len(p9), '합 N', f9[k9_].sum(0).round(1).tolist(), '오차', np.round(e9, 5).tolist()); assert max(e9) < .01, '상자에 넣은 힘이 큰 칸과 다름'
+        for c, u in zip(L.CASES, U): BL.append(f.fpoint(pt, np.einsum('ma,max->mx', N_, u[g.con[ci]])*kw[:, None])+f.fpoint(BO[c][0][(k_ := (BO[c][0][:, 0] > x0) & (BO[c][0][:, 0] < x1))], BO[c][1][k_]))      # 12-26: 큰 칸에 넣은 점마다의 힘 가운데 상자 안의 것만 (나머지는 자른 면 변위가 전함). 전에는 구멍이 잘린 상자에 관 힘을 통째로 다시 맞춰 넣어 틀렸음 (x0 904 가 구멍 x 899.8~910.2 를 자름)
         ex = lambda x: (x[:, 1] > yc-5) | (x[:, 0] < x0+3) | (x[:, 0] > x1-3); g.S.free() if hasattr(g.S, 'free') else None; f.solve_setup(); U = f.solve(np.array(BL)); g = f
     for c, u in zip(L.CASES, U):
         S = g.stress(u); R[c] = Q.hot(g, S, (1, 0, 0), ex); show(c, R[c]); k9, S9 = g.fs_; P9 = g.P[k9]

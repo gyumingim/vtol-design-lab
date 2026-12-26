@@ -30,7 +30,13 @@ def tw2(g, q, name):
     if SOL: w, y0, y1, dz = map(float, SOL.split(':')); xb = 121. if name == 'front' else 284.; t = np.where((np.abs(q.P[:, 0]-xb) < w) & (np.abs(q.P[:, 1]) > y0) & (np.abs(q.P[:, 1]) < y1) & (q.P[:, 2] > -.5) & (q.N[:, 2] > .9), dz, t)
     return t
 def refill(g, f, name, keep=None): g.rf = (f, name, keep); o = R0(g, f, name, keep); solidify(g, name); return o
-Q.Grid.__init__, Q.Grid.spring, Q.refill = init, spring, refill
+def solve9(g, F, *a, **k): g.F9 = np.asarray(F)[0]; return SV0(g, F, *a, **k)
+def loadcheck(g, bx, f, ff, on):      # 12-26: 확대 상자가 힘 넣는 자리를 자르는지. 스프링·닿음·나사 몫은 점마다 상자 안의 것만 넘기고, 그 밖의 바깥 힘 (다리 관) 이 상자 안에 있으면 안 넘어가므로 멈춤
+    if not hasattr(g, 'F9'): print('      힘 자리 확인 못 함 (저장 변위 읽기)'); return
+    G9 = g.fpoint(*g.gapf) if getattr(g, 'gapf', None) else 0; E9 = g.F9-G9; X9 = getattr(g, 'X', None)
+    if X9 is None: X9 = np.zeros((g.nn, 3)); X9[g.con.ravel()] = (g.cx[:, None]+Q.ND[None]*g.h/2).reshape(-1, 3)
+    i9 = np.all((X9 > bx[:, 0]) & (X9 < bx[:, 1]), 1); a, b = float(np.abs(E9[i9]).sum()), float(np.abs(E9).sum()); print('      상자 안 바깥 힘 N', round(a, 4), '/ 온 모델', round(b, 1)); assert a < .01*b, '힘 넣는 자리가 확대 상자 안에 있는데 안 넘어감'
+Q.Grid.__init__, Q.Grid.spring, Q.refill, Q.Grid.solve = init, spring, refill, solve9
 from fea_leg_tw import twall
 KC = os.environ.get('KC'); CASE = os.environ.get('CASE', '').split('|')      # KC = 몸통 바닥 누름 단단함 N/mm3: 주면 저장 변위 대신 다시 풂 (CASE 에 든 말이 있는 경우만, FR = front / rear)
 if KC:
@@ -62,6 +68,7 @@ def stress(g, u, cells=None):
             if q.any(): S0(f, p[q], k[q], None if d is None else np.asarray(d)[q])
         ff = f.fpoint(pt, ub*kw[:, None])
         if getattr(g, 'gapf', None): q = np.all((g.gapf[0] > bx[:, 0]) & (g.gapf[0] < bx[:, 1]), 1); ff = ff+f.fpoint(g.gapf[0][q], g.gapf[1][q])      # 몸통 바닥과의 처음 틈
+        loadcheck(g, bx, f, ff, on)
         with contextlib.redirect_stdout(io.StringIO()): P0(f); uf = SV0(f, ff[None])[0]; f.S.free()
         inn = lambda x: np.all((x > bx[:, 0]+(2.5*(bx[:, 0] > g.lo+3))) & (x < bx[:, 1]-(2.5*(bx[:, 1] < g.lo+g.D*g.h-3))), 1); nL = (0, 0, 1.) if abs(bx[1]).max() < 60 else (1., 0, 0); r = {}
         for p, k, d in g.sp:      # 나사 머리가 옆으로 받는 힘 (1 g)

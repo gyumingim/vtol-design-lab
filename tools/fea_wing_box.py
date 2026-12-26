@@ -77,6 +77,9 @@ for c, (H, Ty, (ux, uz), Fa, Ma) in JB.items():
     hx = (np.abs(np.hypot(P[:, 1]-Y, P[:, 2]-BZ)-12.65) < .5) & (P[:, 0] > B['x0']) & (P[:, 0] < B['x1']) & ((P[:, 1]-Y)*N[:, 1]+(P[:, 2]-BZ)*N[:, 2] < 0); Fx = Fs[0] if H else 0; Mx = sum(M[0] for _, M in H); f = f if NL else f+g.patch(hx, (Fx, 0, 0), (Mx, 0, 0), (0, Y, BZ))
     if NL: Fs, Ms = (Fa, Ma) if Fa is not None else (sum(F for F, _ in JB[c][0]), sum(M+np.cross(np.array([(x0+x1)/2, Y, BZ])-o, F) for (F, M), x0, x1 in zip(JB[c][0], (B['x0'], B['xb']), (B['xa'], B['x1'])))); Ty = Ty+Ms[1]
     elif Fa is not None: f = f+g.patch(hx, Fa-Fs, Ma-Ms, o); Fs, Ms = Fa, Ma      # 허브 속 무게 몫
+    # 12-26: 상자가 붐 구멍을 자른 채 관 힘을 통째로 맞춰 넣는 것 (V 블록에서 난 잘못) 을 막음
+    if not NL: xb_ = [float(v) for v in opt['xb'].split(':')] if 'xb' in opt else [-1e9, 1e9]; assert ya < Y-13 and yb > Y+15 and xb_[0] < B['x0'] and xb_[1] > B['x1'], '상자가 붐 구멍을 자름: noload=1 과 rec= (넓은 풀이의 점별 힘) 로 풀 것'
+    elif not NH and 'rec' not in opt: assert not hx.any(), '붐 구멍이 상자 안에 있는데 관 힘을 안 넣음: rec= 필요'
     # 붐 축 방향 힘과 비틀림: 조임 마찰 → 구멍 벽에 고르게
     t = np.zeros((len(P), 3)); y = P[:, 1]; t[bore, 0], t[bore, 2] = ux(y[bore]), uz(y[bore])
     for m, a in ((e0, ya), (e1, yb)): t[m, 1] = -uz.derivative()(a)*(P[m, 2]-Z)-ux.derivative()(a)*(P[m, 0]-X)
