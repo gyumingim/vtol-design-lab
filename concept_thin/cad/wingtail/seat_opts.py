@@ -1,6 +1,6 @@
 """안쪽 스파 길이를 고르려고 여러 채움의 단면 굳기를 미리 풂 (seat_ring.fe2) -> out/seat_opts.json. python seat_opts.py"""
 from seat_ring import *
-i_ = W['inner']; ci = (i_['x'], i_['z']); spx = lambda y: (a+(b-a)*(y-a[1])/(b[1]-a[1]))[[0, 2]]; o = {}
+i_ = W['inner']; ci = (i_['x'], i_['z']); spx = lambda y: (a+(b-a)*(y-a[1])/(b[1]-a[1]))[[0, 2]]; o = {'air': walls.air_hash()}
 def go(nm, cfg, y, sh=.5, RD=0., glued=False, **k):
     c0, r0 = (ci, 10.2) if nm == 'in' else (spx(y), 8.2); v, f = D['W1_L']; v = np.asarray(v, float)[:, [1, 0, 2]]; S = cut(trimesh.Trimesh(v, f, process=False), -y); S = S if S.geom_type == 'Polygon' else max(S.geoms, key=lambda q: q.area)
     if nm == 'in': S = S.difference(shapely.Point(*c0).buffer(r0, 64))

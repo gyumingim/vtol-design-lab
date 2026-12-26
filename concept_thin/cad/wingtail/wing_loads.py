@@ -14,6 +14,6 @@ def case(n, da=0., fast=True, y0=411.):
 def gust(U): mu = 2*M/S_/(1.225*mac/1e3*4.8); Kg = .88*mu/(5.3+mu); return 1+Kg*1.225*V*4.8*U*S_/(2*M*g0)
 if __name__ == '__main__':
     print('S', round(S_, 3), 'mac', round(mac), 'W/S', round(M*g0/S_), '실속으로 막히는 g (100 km/h)', round(nstall, 2), '돌풍 g', {U: round(gust(U), 2) for U in (7.6, 10, 15.2)}, '날개 g', mass[ys > 411].sum().round(1), '에일러론 N', DA.sum().round(1))
-    O = {'당김 3.8 g': case(3.8), '3 g + 에일러론 끝까지': case(3., 1), '2.5 g + 에일러론 끝까지': case(2.5, 1), '3.43 g (실속 한계) + 에일러론': case(nstall, 1), '3.8 g + 에일러론': case(3.8, 1), '1 g + 에일러론': case(1., 1)}
+    O = {'당김 3.8 g': case(3.8), '3 g + 에일러론 끝까지': case(3., 1), '2.53 g + 에일러론 끝까지': case(3.8*2/3, 1), '3.43 g (실속 한계) + 에일러론': case(nstall, 1), '3.8 g + 에일러론': case(3.8, 1), '1 g + 에일러론': case(1., 1)}
     for k_, v in O.items(): print(k_, v)
     (HERE/'out/wing_loads.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), mass=M, stall_g=round(nstall, 2), gust={str(U): round(gust(U), 2) for U in (7.6, 10, 15.2)}, cases=O), ensure_ascii=False, indent=1, default=float), encoding='utf8')

@@ -1,11 +1,10 @@
 """탄성 받침 위의 두 보 (관 + 날개 껍질), 틈 있음, 밀기만. spar_opts.py 가 불러 씀. V2 관 구멍은 v2().
 joints/pin_beam.py, spar_beam.py 와 같은 생각. 구멍 굳기와 응력은 진짜 단면에서 푼 값 (seat_ring.py, seat_opts.py). 관을 구멍에 붙인 경우 = 틈 0, 당기기도 함. 하중은 wing_loads.py."""
 import os; os.environ.update(OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1'); import json, math, datetime, pathlib, sys, itertools, numpy as np
-HERE = pathlib.Path(__file__).resolve().parent; from scipy.sparse import coo_matrix, diags; from scipy.sparse.linalg import spsolve; import walls; MW = json.load(open(HERE/'strength.json', encoding='utf8'))['walls_measured']; walls.measure = lambda: MW
-import strength as S; K, G, W, T = S.K, S.G, S.W, S.T; I = lambda D, d: math.pi/64*(D**4-d**4); EC, EP_ = 55e3, 2700.
+HERE = pathlib.Path(__file__).resolve().parent; from scipy.sparse import coo_matrix, diags; from scipy.sparse.linalg import spsolve
+import walls, strength as S; K, G, W, T = S.K, S.G, S.W, S.T; I = lambda D, d: math.pi/64*(D**4-d**4); EC, EP_ = 55e3, 2700.
 KH = 500.      # 허브 (남의 부품) 받침 굳기, N/mm 당 mm (가정)
 SR = json.load(open(HERE/'out/seat_ring.json', encoding='utf8'))['rows']      # 진짜 단면에서 푼 굳기 k 와 1 N/mm 때 응력 s1
-RIM = W['band411']      # y 411 맞댄 면 벽 폭
 def sec(i, y, bd=False):      # 관 번호, y -> (k, s1). 구역 (y 411~414 벽 여러 줄, 429~453 고리, 641~648 벽 4줄) 안에서만 이어서 읽음
     Q = SR['V2' if YH < 0 else ('바깥', '안쪽')[i]]; zone = lambda v: 0 if YH < 0 else 1 if v <= 414 else 2 if v < 429 else 3 if v <= 453 else 4 if v < 641 else 5 if v < 645 else 6 if v <= 648 else 7 if v < 820 else 8
     Q = [q for q in Q if zone(q['y']) == zone(y)]; return tuple(float(np.interp(y, [q['y'] for q in Q], [q[n] for q in Q])) for n in (('kg', 's1g') if bd else ('k', 's1')))

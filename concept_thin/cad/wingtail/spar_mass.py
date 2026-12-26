@@ -9,5 +9,5 @@ tip = lambda y, L: (poly(y).intersection(box(190, -99, 224, 99)).area-HOLE-RING)
 band = lambda t: 2*(skin(t)-skin(.5))+2*(skin(max(t, 1.85))-skin(1.85))          # 날개 벽 0.5, 허브 벽 1.85 에 더해지는 몫
 short = band(4.1)+2*tip(450, 6); tube = 90*np.pi/4*(20**2-16**2)*1.553e-3; bore = 2*45*R*(np.pi*20.9*.5-HOLE*FILL)
 o = {'짧은 스파: 띠 4.1 네 면 + 끝 패드 6 mm (g)': short, '긴 스파: 관': tube, '긴 스파: 구멍 벽': bore}
-for n, b, L in (('띠 없음, 패드 없음 (불합격)', 0, 0), ('띠 3, 패드 6 mm (불합격)', 3., 6), ('띠 3, 패드 24 mm (합격)', 3., 24)): o['긴 - 짧은, '+n] = tube+bore+(band(b) if b else 0)+2*tip(495, L)-short
+for n, b, L in (('띠 없음, 패드 24 mm', 0, 24), ('띠 3, 패드 6 mm', 3., 6), ('띠 3, 패드 24 mm', 3., 24)): o['긴 - 짧은, '+n] = tube+bore+(band(b) if b else 0)+2*tip(495, L)-short
 o = {k: round(float(v), 1) for k, v in o.items()}; print(o); (HERE/'out/spar_mass.json').write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding='utf8')

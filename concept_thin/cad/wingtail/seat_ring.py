@@ -1,6 +1,6 @@
 """스파·관 구멍의 진짜 단면을 평면 응력으로 풂: 1 N/mm 로 (위·아래, 반쪽에 cos 꼴) 누를 때 벽의 최대 응력 s1 (MPa) 과 굳기 k (s1g, kg = 관을 붙여서 한쪽은 밀고 반대쪽은 당길 때) -> out/seat_ring.json. python seat_ring.py
 joints/hub_ring_fe.py 의 fe 와 같은 사각 요소. 다른 점: 성긴 속을 약한 재료로 넣고 (E 비 5 % 0.004, 4 % 0.0028, 추정), 단면을 양옆에서 붙잡음. seat_beam.py 가 이 값을 씀."""
-import scipy.sparse as sp, scipy.sparse.linalg as sl
+import walls, scipy.sparse as sp, scipy.sparse.linalg as sl
 import json, pathlib, pickle, sys, datetime; HERE = pathlib.Path(__file__).resolve().parent; sys.argv = sys.argv[:1]; sys.path.insert(0, str(HERE.parent/'joints')); sys.path = [p for p in sys.path if pathlib.Path(p or '.').resolve() != HERE]
 from hub_ring_fe import cut, np, trimesh, shapely
 D = pickle.load(open(HERE/'out/air.pkl', 'rb'))['air']; C = json.load(open(HERE/'params.json', encoding='utf8')); W, T = C['wing'], C['tail']; TM = np.array(json.load(open(HERE/'out/meta.json', encoding='utf8'))['tail']['TM']); a, b = map(np.array, W['spar_axis']); NW = 4
@@ -14,10 +14,10 @@ def fe2(S, sg, RD, c0, r0, sh, er, w, h, E=2700., nu=.36, band=0., pad=(0., 0.),
     for k in range(4): np.add.at(f, 2*q[:, k], fy/4); np.add.at(f, 2*q[:, k]+1, fz/4)
     fx = np.unique(q[abs(y) > w-1.5*h]); fr = np.setdiff1d(np.arange(2*N), np.r_[2*fx, 2*fx+1]); u = np.zeros(2*N); u[fr] = sl.spsolve(A[fr][:, fr], f[fr]); s = (D_@B(0, 0)@u[d].T).T; mm, dd = (s[:, 0]+s[:, 1])/2, np.hypot((s[:, 0]-s[:, 1])/2, s[:, 2]); v = np.maximum(abs(mm+dd), abs(mm-dd))*so*(rr > r0+.5*h)*(rr < r0+8); i = int(np.argmax(v)); return float(v[i]), [round(float(xs[I[i]]), 1), round(float(zs[J[i]]), 1)], float(f@u)
 def main():
-    spx = lambda y: (a+(b-a)*(y-a[1])/(b[1]-a[1]))[[0, 2]]; i = W['inner']; ci = (i['x'], i['z']); t = 2*W['recv']['t']; walls = lambda k: .5+.45*(k-1); o = {}; bd = W['band411']
-    L = [('바깥', 'W1_R' if y < 645 else 'W2_R' if y < 820 else 'W3_R', y, spx(y), 8.2, RD, sh, .004 if y < 645 else .0028) for y, RD, sh in ((412.5, 0., walls(4)), (421., 0., .5), (456., 0., .5), (560., 0., .5), (643., 0., walls(4)), (646.5, 0., walls(4)), (652., 0., .5), (780., 0., .5), (870., 0., .5), (900., 0., .5))]+[('V2', 'V2_R', y, (910., 0.), 5.2, 0., .5, .0028) for y in (206., 222., 238.)]
+    spx = lambda y: (a+(b-a)*(y-a[1])/(b[1]-a[1]))[[0, 2]]; i = W['inner']; ci = (i['x'], i['z']); t = 2*W['recv']['t']; o = {}; bd = W['band411']
+    L = [('바깥', 'W1_R' if y < 645 else 'W2_R' if y < 820 else 'W3_R', y, spx(y), 8.2, RD, sh, .004 if y < 645 else .0028) for y, RD, sh in ((412.5, 0., walls.wide(4)), (421., 0., .5), (456., 0., .5), (560., 0., .5), (643., 0., walls.wide(4)), (646.5, 0., walls.wide(4)), (652., 0., .5), (780., 0., .5), (870., 0., .5), (900., 0., .5))]+[('V2', 'V2_R', y, (910., 0.), 5.2, 0., .5, .0028) for y in (206., 222., 238.)]
     for nm, n, y, c0, r0, RD, sh, er in L:
         S = sec(n, y); w = 28. if n[0] == 'W' else 20.; S = S.intersection(shapely.box(c0[0]-w, c0[1]-60, c0[0]+w, c0[1]+60)); S = S if S.geom_type == 'Polygon' else max(S.geoms, key=lambda q: q.area); h = .2 if n[0] == 'W' else .125
         kw = dict(band=bd if y == 412.5 else 0., pad=(W['pad411'], 30.) if nm == '바깥' and y == 412.5 else (0., 0.)); q = [fe2(S, s, RD, tuple(c0), r0, sh, er, w, h, **kw) for s in (1, -1)]; m = max(q, key=lambda p: p[0]); g_ = fe2(S, 1, RD, tuple(c0), r0, sh, er, w, h, glued=True, **kw); o.setdefault(nm, []).append(dict(y=y, s1=round(m[0], 3), k=round(2/(q[0][2]+q[1][2]), 1), s1g=round(g_[0], 3), kg=round(1/g_[2], 1), at=m[1], wall=sh, RD=RD)); print(nm, o[nm][-1], flush=True)
-    (HERE/'out/seat_ring.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=o), ensure_ascii=False, indent=1), encoding='utf8')
+    (HERE/'out/seat_ring.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), air=walls.air_hash(), rows=o), ensure_ascii=False, indent=1), encoding='utf8')
 if __name__ == '__main__': main()

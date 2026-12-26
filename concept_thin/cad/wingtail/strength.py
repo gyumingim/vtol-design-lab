@@ -7,9 +7,9 @@ G, C, HERE = K.G, K.C, pathlib.Path(__file__).resolve().parent; W, T, HI = C['wi
 Q = .5*1.225*(100/3.6)**2; DEL = math.radians(25); g0 = 9.81; M_ = L['result']['mass']/1e3; WALL = .5; GLW = .5      # 풀 폭 = 바깥 벽 한 줄만 (가운데 덮인 면은 안 셈)
 def flap(E): c = 1-2*(1-E); s = math.sqrt(1-c*c); th = math.acos(c); return 2*(math.pi-th+s), -.5*s*(1-c)      # dcl/d각, dcm(c/4)/d각 (라디안)
 # 계산에 쓰는 살 두께. 만든 형상에서 잰 값 (walls.py) 보다 두꺼우면 끝에서 실패한다
-USE = {'에일러론 마디': [1.8, 1.7, 1.65, 1.55, 1.4], '러더베이터 마디': [1.65, 1.55, 1.45, 1.35, 1.2], '에일러론 마디 위아래': [3.05, 2.85, 2.65, 2.4, 2.2], '러더베이터 마디 위아래': [2.7, 2.4, 2.3, 2.05, 1.75], '안쪽 스파 고리': 2.4, 'V2 봉 구멍': 1.15}; MEAS = walls.measure()
-THICK = [f'{k}: 쓴 값 {u} > 잰 값 {m}' for k, v in USE.items() for u, m in zip(*(q if isinstance(q, list) else [q] for q in (v, MEAS[k])), strict=True) if u > m]
-import wing_loads as WL; BEND = lambda y, n, k: WL.case(n, k, y0=y)['M411']      # 굽힘은 배치 담당과 정한 하중 (에일러론 효과 60 %, wing_loads.py). 비틀림은 효과 100 % 까지 넣은 wing()
+USE = {'에일러론 마디': [1.8, 1.7, 1.65, 1.55, 1.4], '러더베이터 마디': [1.65, 1.55, 1.45, 1.35, 1.2], '에일러론 마디 위아래': [3.05, 2.85, 2.65, 2.4, 2.2], '러더베이터 마디 위아래': [2.7, 2.4, 2.3, 2.05, 1.75], '안쪽 스파 고리': 2.4, 'V2 봉 구멍': 1.15, '바깥 구멍 살': 7.2, '바깥 구멍 살 최소': 3.2}
+MAIN = __name__ == '__main__'
+import wing_loads as WL; REF = f'{WL.nstall:.2f} g + 에일러론 (실속 한계, 참고)'; BEND = lambda y, n, k: WL.case(n, k, y0=y)['M411']      # 굽힘은 배치 담당과 정한 하중 (에일러론 효과 60 %, wing_loads.py). 비틀림은 효과 100 % 까지 넣은 wing()
 R = []
 def a(where, part, case, load, s, lim, need, kind='main'): R.append(dict(where=where, part=part, case=case, load=load, MPa=round(float(s), 2), sf=round(float(lim/s), 1), need=need, ok=bool(lim/s >= need), kind=kind))
 # ---------------------------------------------------------------- 날개 토막 힘 (바깥 스파 축 둘레)
@@ -37,16 +37,17 @@ for y0 in W['cuts'][:3]:
         lo = f'{F:.0f} N'; a(w, f'풀 없이 Ø4 봉만 ({nm}): 봉 구멍 눌림 (끝 집중 4배)', k, lo, 4*F/(4*12), PLA, 1.8, kd); a(w, f'풀 없이: 봉 세움판 {W["web"]} mm 전단', k, lo, 1.5*F/(W['web']*13.5), SH, 1.7, kd); a(w, '풀 없이: 세움판 → 껍질 벽', k, lo, F/(13.5*2*WALL), SH, 1.7, kd); a(w, 'Ø4 카본 봉 전단', k, lo, 4/3*F/(math.pi*4), TC, 2., kd)
         if y0 == 411:
             F2 = t/32.5; r_ = W['recv']; a(w, f'풀·봉 없이 스파 두 개만 (사이 32): 받침 고리 {USE["안쪽 스파 고리"]} mm', k, f'{F2:.0f} N', ring(F2+abs(BEND(411., 1., 1))*1e3/136, 20, USE['안쪽 스파 고리'], r_['L']), PLA, 1.8, kd)
-    # 굽힘: 풀이 스파와 나눠 받는 몫
-    b = wing(y0, 3.8, 0)[1]*1e3; u, l = G.foil(y0, .14); z = (u-l)/2*ch; Is = 2*np.trapezoid(z*z, G.U*ch)*WALL; Ic = math.pi/64*(16**4-14**4); Ei = 2700*Is; Ec = 70e3*(Ic+(math.pi/64*(20**4-16**4) if y0 == 411 else 0)); sg = b*Ei/(Ei+Ec)*z.max()/Is; lo = f'{b/1e3:.1f} N·m 가운데 {100*Ei/(Ei+Ec):.0f} %'; rim = y0 < 700
-    B_ = json.load(open(HERE/'out/seat_beam.json', encoding='utf8')); wd = B_['design'][{411: 'band', 645: 'r645', 820: 'r820'}[int(y0)]]; W_ = lambda q, dry: min((v[q] for k_, v in B_['rows'].items() if ('바깥 마름' in k_) == dry and q in v), key=lambda r: r[0])
-    g_ = W_(f'풀 y {y0:.0f}', False); a(w, f'맞댄 면 풀, 굽힘을 스파와 나눠 받는 몫 (겉벽 {wd:.2f} mm, 두 보 풀이, 다른 이음 하나가 떨어진 경우 포함)', g_[3], f'{g_[1]:.1f} N·m', EP/g_[0], EP, 2.)
-    if y0 == 411:      # 안쪽 스파는 39 mm 만 들어와 제 몫을 다 못 받음: 강성 비로 나누면 너무 좋게 나옴. 그래서 두 보 풀이 (spar_opts.py final)
-        [a('V 판 w 204', f'스파 자리 끝 눌림: {k_} (받침 위의 보)', '100 km/h', f"{v['p']} N/mm", PLA/v['sf'], PLA, 1.8, 'main' if '붙임' in k_ else 'both') for k_, v in B_['V2'].items()]
-        for q in ('안쪽 뿌리 띠', '안쪽 구멍', '바깥 뿌리 띠', '바깥 구멍'): [a(w, f'스파 자리 끝 눌림: {q} (y {g_[2]:.0f}, {"바깥 스파가 마르고 이음도 떨어짐: 두 가지가 겹침, 참고" if dry else "이음 하나가 떨어진 경우 포함"})', g_[3], f'{g_[1]} N/mm', PLA/g_[0], PLA, 1.8, 'both' if dry else 'main') for dry in (False, True) for g_ in [W_(q, dry)]]
-    if rim and y0 > 411: a(w, '  옛 모양: 벽 1줄이었을 때 같은 풀', '당김 3.8 g', lo, sg, EP, 2., 'old')
-    bm = max(BEND(y0, 3.8, 0), BEND(y0, 3., 1))*1e3; a(w, '스파 혼자 굽힘 (풀이 떨어졌을 때)', '3.8 g / 3 g + 에일러론', f'{bm/1e3:.1f} N·m', bm*8/Ic if y0 > 411 else bm*10/(Ec/70e3), CF, 2.)
-    if y0 == 411: bm = BEND(451., 3., 1)*1e3; a(w, '안쪽 스파 끝 (y 451) 에서 바깥 관 Ø16 혼자 굽힘', '3 g + 에일러론', f'{bm/1e3:.1f} N·m', bm*8/Ic, CF, 2.)
+    # 굽힘: 관이 다 받는다. y 411 풀은 덤 (항상 떨어졌다고 보고 다른 곳을 셈), y 645 풀도 떨어지면 관이 받는지 함께 봄. 두 보 풀이 = spar_opts.py final
+    Ic = math.pi/64*(16**4-14**4); I2 = math.pi/64*(20**4-16**4); one = lambda M: M*8/Ic if y0 > 411 else M*10/(Ic+I2)
+    if MAIN:
+        B_ = json.load(open(HERE/'out/seat_beam.json', encoding='utf8')); W_ = lambda q, k_: min((v[q] for v in B_[k_].values() if q in v), key=lambda r: r[0]); wd = B_['design'][{411: 'band', 645: 'r645', 820: 'r820'}[int(y0)]]; q = f'풀 y {y0:.0f}'
+        for k_, kd in (('rows', 'main' if y0 > 700 else 'extra'), ('ref', 'ref')): g_ = W_(q, k_); a(w, f'맞댄 면 풀, 굽힘을 스파와 나눠 받는 몫 (겉벽 {wd:.2f} mm, 그물 단면)'+('' if y0 > 700 else ': 덤, 관이 다 받음'), g_[3], f'{g_[1]:.1f} N·m', EP/g_[0], EP, 2., kd)
+        if y0 == 411:
+            [a('V 판 w 204', f'스파 자리 끝 눌림: {k_} (받침 위의 보)', '100 km/h', f"{v['p']} N/mm", PLA/v['sf'], PLA, 1.8, 'main' if '붙임' in k_ else 'both') for k_, v in B_['V2'].items()]
+            for q in ('안쪽 뿌리 띠', '안쪽 구멍', '바깥 뿌리 띠', '바깥 구멍'):
+                for k_, kd, tx in (('rows', 'main', 'y 411 풀 없이, 다른 풀이 떨어진 경우 포함'), ('ref', 'ref', 'y 411 풀 없이'), ('dry', 'both', '바깥 스파 구멍에 풀을 안 넣었을 때')): g_ = W_(q, k_); a(w, f'스파 자리 끝 눌림: {q} (y {g_[2]:.0f}, {tx})', g_[3], f'{g_[1]} N/mm', PLA/g_[0], PLA, 1.8, kd)
+    for kd, tx, bm in (('main', '3.8 g / 3 g + 에일러론', max(BEND(y0, 3.8, 0), BEND(y0, 3., 1))), ('ref', REF, BEND(y0, WL.nstall, 1))): a(w, '스파 혼자 굽힘 (맞댄 면 풀이 다 떨어졌을 때)', tx, f'{bm:.1f} N·m', one(bm*1e3), CF, 2., kd)
+    if y0 == 411: [a(w, '안쪽 스파 끝 (y 451) 에서 바깥 관 Ø16 혼자 굽힘', tx, f'{bm:.1f} N·m', bm*1e3*8/Ic, CF, 2., kd) for kd, tx, bm in (('main', '3 g + 에일러론', BEND(451., 3., 1)), ('ref', REF, BEND(451., WL.nstall, 1)))]
 # ---------------------------------------------------------------- 조종면과 경첩
 def beam(L_, sup, w, P, zp, EI, ks):      # 받침 (용수철) 위의 보: 고른 하중 w N/mm, 한 점 P. 받침 힘
     n = 201; x = np.linspace(0, L_, n); h = x[1]-x[0]; Km = np.zeros((2*n, 2*n)); f = np.zeros(2*n); k = EI/h**3*np.array([[12, 6*h, -12, 6*h], [6*h, 4*h*h, -6*h, 2*h*h], [-12, -6*h, 12, -6*h], [6*h, 2*h*h, -6*h, 4*h*h]])
@@ -81,8 +82,9 @@ for w0 in (T['joint'], T['cut']):
     if w0 < 100: e = rod['xR']-T['pin']['x']; F = t/e; d_, L1 = 4., T['pin']['in']; L2 = T['pin']['out']
     else: e = T['mid_pins'][1]-T['mid_pins'][0]; F = t/e; L1 = L2 = 12.; a(nm, f'맞댄 면 풀만 (벽 폭 {GLW} mm 만)', k, lo, t/(2*A*GLW), EP, 2.)
     a(nm, f'Ø4 맞춤 봉만으로 (팔 {e:.0f}): 판 구멍 눌림 (끝 집중 4배)', k, f'{F:.0f} N', 4*F/(4*L1), PLA, 1.8); a(nm, f'  맞은쪽 구멍 눌림 (깊이 {L2:.0f}' + (', 가운데 블록)' if w0 < 100 else ')'), k, f'{F:.0f} N', 4*F/(4*L2), PLA, 1.8); a(nm, f'세움판 {W["web"]} mm 전단', k, f'{F:.0f} N', 1.5*F/(W['web']*(L1+1.5)), SH, 1.7); a(nm, 'Ø4 봉 전단', k, f'{F:.0f} N', 4/3*F/(4*math.pi), TC, 2.)
-bad = [r for r in R if not r['ok'] and r['kind'] == 'main']; json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), mass_kg=M_, q_Pa=round(Q, 1), wing_load={str(k): v for k, v in LOAD.items()}, tail_load={str(k): v for k, v in TL.items()}, surfaces=SURF, walls_used=USE, walls_measured=MEAS, walls_bad=THICK, checks=R, below=[f"{r['where']}: {r['part']} {r['sf']}" for r in bad]), open(HERE/'strength.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
-if __name__ == '__main__':
+if MAIN:
+    MEAS = walls.measure(); THICK = walls.stale()+[f'{k}: 쓴 값 {u} > 잰 값 {m}' for k, v in USE.items() for u, m in zip(*(q if isinstance(q, list) else [q] for q in (v, MEAS[k])), strict=True) if u > m]+[f'{k} 구멍 반지름 {s} {m}: 설계 {d/2:g}' for k, d in (('안쪽', W['inner']['D']+W['fit']), ('바깥', W['spar_D']+W['fit'])) for s, m in zip('RL', MEAS[k+' 구멍 반지름 R/L']) if abs(m-d/2) > .1]
+    bad = [r for r in R if not r['ok'] and r['kind'] == 'main']; json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), mass_kg=M_, q_Pa=round(Q, 1), wing_load={str(k): v for k, v in LOAD.items()}, tail_load={str(k): v for k, v in TL.items()}, surfaces=SURF, walls_used=USE, walls_measured=MEAS, walls_bad=THICK, checks=R, below=[f"{r['where']}: {r['part']} {r['sf']}" for r in bad]), open(HERE/'strength.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     print(M_, LOAD, TL, SURF, sep='\n'); [print('ok' if r['ok'] else '!!', r['kind'], r['where'], '|', r['part'], '|', r['case'], '|', r['load'], '|', r['MPa'], '|', r['sf'], '/', r['need']) for r in R]
     print('살 (쓴 값 / 잰 값)', *(f'{k} {v} / {MEAS[k]}' for k, v in USE.items()), sep='\n  ')
     if THICK or bad: sys.exit('실패: '+'; '.join(THICK+[f"{r['where']}: {r['part']} {r['sf']}" for r in bad]))

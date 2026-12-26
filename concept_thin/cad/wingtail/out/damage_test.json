@@ -1,0 +1,35 @@
+{
+ "made": "2026-12-27T08:32:47",
+ "rows": {
+  "그대로": {
+   "exit": 0,
+   "why": "",
+   "ok": true
+  },
+  "W1_R 바깥 구멍 +1.5": {
+   "exit": 1,
+   "why": "실패: seat_beam.json 는 다른 그물로 푼 것; sections.json 는 다른 그물로 푼 것; seat_ring.json 는 다른 그물로 푼 것; seat_opts.json 는 다른 그물로 푼 것; 바깥 구멍 살: 쓴 값 7.2 > 잰 값 6.65; 바깥 구멍 살 최소: 쓴 값 3.2 > 잰 값 3.05; 바깥 구멍 반지름 R 9.7: 설계 8.2",
+   "ok": true
+  },
+  "W1_L 안쪽 구멍 +1.5": {
+   "exit": 1,
+   "why": "실패: seat_beam.json 는 다른 그물로 푼 것; sections.json 는 다른 그물로 푼 것; seat_ring.json 는 다른 그물로 푼 것; seat_opts.json 는 다른 그물로 푼 것; 안쪽 스파 고리: 쓴 값 2.4 > 잰 값 1.64; 안쪽 구멍 반지름 L 11.7: 설계 10.2",
+   "ok": true
+  },
+  "W2_L 바깥 구멍 +1.5": {
+   "exit": 1,
+   "why": "실패: seat_beam.json 는 다른 그물로 푼 것; sections.json 는 다른 그물로 푼 것; seat_ring.json 는 다른 그물로 푼 것; seat_opts.json 는 다른 그물로 푼 것; 바깥 구멍 살: 쓴 값 7.2 > 잰 값 6.27; 바깥 구멍 살 최소: 쓴 값 3.2 > 잰 값 2.24; 바깥 구멍 반지름 L 9.7: 설계 8.2",
+   "ok": true
+  },
+  "params band411 1.85": {
+   "exit": 1,
+   "why": "실패: seat_beam.json 의 inn [[411, 414, 'B4.1'], [429.0, 446.9, 'R'], [447.0, 453.0, 'P']] 가 params.json 의 [[411, 414, 'B1.85'], [429.0, 446.9, 'R'], [447.0, 453.0, 'P']] 와 다름; seat_beam.json 의 out411 S4.1 가 params.json 의 S1.85 와 다름; seat_beam.json 의 band 4.1 가 params.json 의 1.85 와 다름; params.json 의 wing 가 만든 형상 (meta.json) 과 다름",
+   "ok": true
+  },
+  "params rim645 1": {
+   "exit": 1,
+   "why": "실패: seat_beam.json 의 r645 2.3 가 params.json 의 0.5 와 다름; params.json 의 wing 가 만든 형상 (meta.json) 과 다름",
+   "ok": true
+  }
+ }
+}
