@@ -18,7 +18,7 @@ def leg_items(q):
         a(f'ㄷ자 가로관 Ø{B:.0f}/{b:.0f} × {Lb:.0f} ({s})', tube(B, b, Lb), bx, bz, '계산', 'calc'); a(f'ㄷ자 가로관 속관 Ø{V:.0f}/{v:.0f} × {v1-v0:.0f} ×2 ({s})', 2*tube(V, v, v1-v0), bx, bz, '계산 (비틀림을 받음, ±45도 층)', 'calc'); a(f'ㄷ자 꺾쇠 ×2 ({s})', 2*q['elbow_g'], bx, bz-5, 'cad/body 슬라이서', 'slice')
         m = sum(A['leg_tube'])/2; a(f"ㄷ자 다리관 Ø{D:.0f}/{d:.0f} × {A['leg_L']:.0f} ×2 ({s})", 2*tube(D, d, A['leg_L']), *P(m), '계산', 'calc'); a(f"ㄷ자 미끄럼 봉 Ø{R:.0f}/{r_:.0f} × {A['rod_L']:.0f} ×2 ({s})", 2*tube(R, r_, A['rod_L']), *P(sum(A['rod'])/2), '계산', 'calc')
         a(f'ㄷ자 스프링 ×2 ({s})', 2*sp['g'], *P(q['leg0']+sp['fitted']/2), '계산 (피아노선)', 'calc'); a(f'ㄷ자 부싱 JSM-1618-12, POM 고리, 멈춤 고리, 끝 덮개 ×2 ({s})', 2*5., *P(A['leg_tube'][1]-20), '계산 (작은 부품을 더함)', 'calc'); a(f'ㄷ자 발 (찌그러지는 PLA 통 + 단단한 둥근 끝) ×2 ({s})', 2*(5.2+1.3+4.), fx, fz+14, 'PLA 5.2 (cad/body 슬라이서), 속 봉 1.3, PTFE 나사 글라이드 4 (추정)')
-        a(f'ㄷ자 안장 (받침 2, 옆판 블록 2, 나일론 볼트 4) ({s})', (71.3 if i == 0 else 78.3)+2*11.2+10, bx, bz+8, 'cad/body 슬라이서 (안장, 블록) + 볼트 10', 'slice')
+        a(f'ㄷ자 안장 (받침 2, 옆판 블록 2, 나일론 볼트 4) ({s})', (71.2+2*11.4 if i == 0 else 78.2+2*16.85)+10, bx, bz+8, 'cad/body 슬라이서 (안장, 블록) + 볼트 10', 'slice')
     return I
 def solve(p, q, pt, tg, name, cs, T=.16, fpk=1., snag=None, mub=.15):
     import layout as X, legs
@@ -30,11 +30,11 @@ def solve(p, q, pt, tg, name, cs, T=.16, fpk=1., snag=None, mub=.15):
         for MM in (Ms, Md):
             for k, v in dict(T=float(np.abs(MM['날개 뿌리 y 110'][:,:,1]).max()), tail=hy(MM['꼬리관 뿌리'], [1, 2]), outer=hy(MM['바깥 스파 y 451'], [0, 2]), boom=max(hy(MM['붐 앞 허브 끝'], [1, 2]), hy(MM['붐 뒤 허브 끝'], [1, 2]))).items(): J[k] = max(J.get(k, 0), v)
             for j in range(len(cs)):
-                for n, v in X.parts_load({n: m[:,j] for n, m in MM.items()}, p).items():
+                for n, v in X.parts_load({n: m[:,j] for n, m in MM.items()}, p, side=side).items():
                     a = v.get('sf', v.get('sf_시험하중_27Nm'))
                     if a is not None and (n not in best or a < best[n][0]): best[n] = (a, v['Nm'], j)
     for n, x, f in secs:
-        M = legs.plate(p, o, tg, x, pt); M = np.maximum(np.abs(M).max(0), np.abs(glass.sdof(M, C['앞 스파 y 25']['fr'], o['dt'])).max(0)); j = int(M.argmax()); best[n] = (round(float(200/f(M[j]*1e3)), 1), round(float(M[j]), 1), j)
+        M = legs.plate(p, o, tg, x, pt); M = np.maximum(np.abs(M).max(0), np.abs(glass.sdof(M, C['앞 스파 y 25']['fr'], o['dt'])).max(0)); j = int(M.argmax()); best[n] = (round(float(200/f(M[j]*1e3)), 2), round(float(M[j]), 1), j)
     F = o['F']; Fh = np.hypot(F[...,0], F[...,1]); c = o['crush']; mx = o['stroke']
     # 다리 자체: 발 힘 x 팔 (순간마다). 안장 볼트 = 가로관 둘레 앞뒤 모멘트 + 좌우 모멘트 - 누르는 힘
     Mt = Me = Mb = Mf = Sc = Tb = Cb = 0; L = p['screw']['pitch']+p['screw']['toe']; Hh = 0
