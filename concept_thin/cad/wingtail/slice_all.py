@@ -1,7 +1,7 @@
 """out/air.pkl 의 부품 -> 3mf 판들 -> Bambu Studio CLI (창 없음, 프린터로 안 보냄) 로 슬라이스 -> out/slice.json (부품별 순무게·판 시간).
 python slice_all.py [판 이름 일부]. 설정 함수는 tools/make_3mf.py 와 같은 방식, 사용자 프리셋은 읽기만."""
 import sys, os, json, zipfile, pathlib, subprocess, re, pickle, datetime, ctypes, numpy as np, trimesh, manifold3d as m3
-ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), ctypes.c_size_t(7))      # 자식 (슬라이서) 도 코어 0-2 만
+ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), ctypes.c_size_t(0x8000)); ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)      # 자식 (슬라이서) 도 코어 15, 가장 낮은 우선순위 (사용자 컴퓨터가 끊기지 않게)
 HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parents[2]/'tools')); import gcode_net
 BBL = pathlib.Path('C:/Program Files/Bambu Studio/resources/profiles/BBL'); EXE = 'C:/Program Files/Bambu Studio/bambu-studio.exe'; USER = pathlib.Path(os.environ['APPDATA'])/'BambuStudio/user/3291177364'; WK = HERE/'out/slice'; BED, STRIDE = 256., 256*1.2
 def merge(base, top):
@@ -17,13 +17,13 @@ def system(kind, name):
 def preset(kind, f): d = json.load(open(USER/kind/f'{f}.json', encoding='utf-8')); return merge(system(kind, d['inherits']), d)
 def flat(d, name, typ):
     d = dict(d); d.update(name=name, type=typ); d['from'] = 'system'; [d.pop(k, None) for k in ('include', 'instantiation', 'setting_id', 'inherits')]; return d
-def cli(a): return subprocess.run([EXE, *a], cwd=WK, capture_output=True, creationflags=0x08000000 | 0x4000)
+def cli(a): return subprocess.run([EXE, *a], cwd=WK, capture_output=True, creationflags=0x08000000 | 0x40)
 def project():
     n = 'Bambu Lab P1S 0.4 nozzle'; (WK/'m.json').write_text(json.dumps(flat(system('machine', n), n, 'machine'), ensure_ascii=False), encoding='utf-8'); (WK/'p.json').write_text(json.dumps(flat(preset('process', '비행기 위아래2'), '비행기 위아래2', 'process'), ensure_ascii=False), encoding='utf-8')
     fl = flat(preset('filament', 'PLA 비행기 213'), 'PLA 비행기 213', 'filament'); fl['filament_settings_id'] = [fl['name']]; (WK/'f.json').write_text(json.dumps(fl, ensure_ascii=False), encoding='utf-8'); trimesh.creation.box((20, 20, 2)).export(WK/'b.stl')
     r = cli(['--slice', '0', '--arrange', '1', '--curr-bed-type', 'Textured PEI Plate', '--load-settings', 'm.json;p.json', '--load-filaments', 'f.json', '--export-3mf', 'b.3mf', 'b.stl']); assert (WK/'b.3mf').exists(), (r.stdout+r.stderr)[-600:]
     c = json.loads(zipfile.ZipFile(WK/'b.3mf').read('Metadata/project_settings.config')); c.update(print_settings_id='비행기 위아래2', filament_settings_id=['PLA 비행기 213'], printer_settings_id=n, curr_bed_type='Textured PEI Plate'); return c
-SOL = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag'); MC = dict(ring=dict(sparse_infill_density='100%', sparse_infill_pattern='concentric'), solid=SOL, dense=dict(sparse_infill_density='30%'), root=dict(sparse_infill_density='15%'), root15=dict(sparse_infill_density='15%'))
+SOL = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag'); MC = dict(ring=dict(sparse_infill_density='100%', sparse_infill_pattern='concentric'), solid=SOL, rim=dict(wall_loops='3'), dense=dict(sparse_infill_density='30%'), root=dict(sparse_infill_density='15%'), root15=dict(sparse_infill_density='15%'))
 FULL = dict(wall_loops='4', brim_width='4', **SOL); FLAT = dict(wall_loops='3', brim_width='0', **SOL)
 PLATES = {'1_날개안쪽': [('W1_R', {}), ('W1_L', {})], '2_날개가운데': [('W2_R', {}), ('W2_L', {})], '3_날개끝': [('W3_R', {}), ('W3_L', {})], '4_에일러론': [(n, dict(brim_width='6')) for n in ('A1_R', 'A1_L', 'A2_R', 'A2_L')], '5_V판': [(n, dict(brim_width='6')) for n in ('V1_R', 'V1_L', 'V2_R', 'V2_L')], '6_러더베이터': [(n, dict(brim_width='6')) for n in ('D1_R', 'D1_L', 'D2_R', 'D2_L')],
           '7_작은것': [(n, FLAT) for n in ('SERVO_HATCH_R', 'SERVO_HATCH_L', 'TAIL_HATCH_R', 'TAIL_HATCH_L')]+[(n, dict(FULL, brim_width='0')) for n in ('HORN_A_R', 'HORN_A_L', 'HORN_T_R', 'HORN_T_L', 'PITOT_TOP', 'PITOT_BOT')]}

@@ -1,5 +1,5 @@
 """OCP 도우미 (불리언, 다각형, 원통). 좌표 mm."""
-import ctypes, numpy as np; ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), ctypes.c_size_t(7))      # 코어 0-2 만
+import ctypes, numpy as np; ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), ctypes.c_size_t(0x8000)); ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)      # 코어 15, 가장 낮은 우선순위 (사용자 컴퓨터가 끊기지 않게)
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse, BRepAlgoAPI_Common
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism, BRepPrimAPI_MakeSphere
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform

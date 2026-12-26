@@ -1,0 +1,96 @@
+== 5_
+runjob: waiting, commit free 12.6 GB
+5_V판 순서 잘못 []
+   {'part': 'V2_R', 'mod': 'mweb889.0', 'kind': 'solid', 'fill': 0.954, 'worst': [0.94, 11.8]}
+   {'part': 'V2_L', 'mod': 'mweb889.0', 'kind': 'solid', 'fill': 0.955, 'worst': [0.94, 10.8]}
+   {'part': 'V1_L', 'mod': 'mweb889.0', 'kind': 'solid', 'fill': 0.968, 'worst': [0.95, 145.8]}
+   {'part': 'V1_R', 'mod': 'mweb889.0', 'kind': 'solid', 'fill': 0.968, 'worst': [0.95, 144.8]}
+   {'part': 'V1_R', 'mod': 'rweb', 'kind': 'solid', 'fill': 0.973, 'worst': [0.96, 11.8]}
+   {'part': 'V1_L', 'mod': 'rweb', 'kind': 'solid', 'fill': 0.976, 'worst': [0.96, 10.8]}
+  공중 벽 {'part': 'V2_R', 'z': 155.6, 'mm': 55.2, 'gap': 0.5}
+  공중 벽 {'part': 'V2_L', 'z': 155.6, 'mm': 48.5, 'gap': 0.5}
+  공중 벽 {'part': 'V1_L', 'z': 63.0, 'mm': 24.2, 'gap': 8.8}
+  공중 벽 {'part': 'V1_R', 'z': 63.0, 'mm': 24.2, 'gap': 8.8}
+  공중 벽 {'part': 'V2_R', 'z': 127.4, 'mm': 14.2, 'gap': 0.8}
+  공중 벽 {'part': 'V2_L', 'z': 127.4, 'mm': 14.2, 'gap': 0.8}
+runjob: exit 0, peak 1.18 of 1.6 GB
+== 1_
+1_날개안쪽 순서 잘못 []
+   {'part': 'W1_L', 'mod': 'web4', 'kind': 'solid', 'fill': 0.974, 'worst': [0.95, 8.8]}
+   {'part': 'W1_R', 'mod': 'web4', 'kind': 'solid', 'fill': 0.98, 'worst': [0.96, 8.8]}
+   {'part': 'W1_L', 'mod': 'boss3', 'kind': 'solid', 'fill': 0.98, 'worst': [0.96, 224.8]}
+   {'part': 'W1_L', 'mod': 'recv_out', 'kind': 'solid', 'fill': 0.983, 'worst': [0.98, 22.8]}
+   {'part': 'W1_R', 'mod': 'recv_out', 'kind': 'solid', 'fill': 0.983, 'worst': [0.98, 21.8]}
+   {'part': 'W1_L', 'mod': 'boss2', 'kind': 'solid', 'fill': 0.983, 'worst': [0.97, 224.8]}
+  공중 벽 {'part': 'W1_R', 'z': 230.0, 'mm': 496.0, 'gap': 0.9}
+  공중 벽 {'part': 'W1_L', 'z': 230.0, 'mm': 412.8, 'gap': 0.9}
+  공중 벽 {'part': 'W1_L', 'z': 220.4, 'mm': 29.0, 'gap': 8.8}
+  공중 벽 {'part': 'W1_R', 'z': 220.4, 'mm': 28.0, 'gap': 8.8}
+  공중 벽 {'part': 'W1_R', 'z': 220.0, 'mm': 11.2, 'gap': 3.1}
+  공중 벽 {'part': 'W1_L', 'z': 160.6, 'mm': 10.5, 'gap': 1.2}
+  공중 벽 {'part': 'W1_L', 'z': 220.0, 'mm': 8.5, 'gap': 2.9}
+runjob: exit 0, peak 1.13 of 1.6 GB
+== 2_
+runjob: waiting, commit free 12.3 GB
+2_날개가운데 순서 잘못 []
+   {'part': 'W2_L', 'mod': 'pin0', 'kind': 'ring', 'fill': 0.986, 'worst': [0.96, 1.8]}
+   {'part': 'W2_L', 'mod': 'pin1', 'kind': 'ring', 'fill': 0.986, 'worst': [0.96, 0.8]}
+   {'part': 'W2_R', 'mod': 'pin0', 'kind': 'ring', 'fill': 0.987, 'worst': [0.95, 1.8]}
+   {'part': 'W2_L', 'mod': 'web0', 'kind': 'solid', 'fill': 0.988, 'worst': [0.97, 9.8]}
+   {'part': 'W2_R', 'mod': 'web0', 'kind': 'solid', 'fill': 0.989, 'worst': [0.97, 9.8]}
+   {'part': 'W2_R', 'mod': 'pin1', 'kind': 'ring', 'fill': 0.99, 'worst': [0.98, 2.8]}
+  공중 벽 {'part': 'W2_R', 'z': 161.0, 'mm': 17.5, 'gap': 3.1}
+  공중 벽 {'part': 'W2_R', 'z': 19.4, 'mm': 16.5, 'gap': 0.6}
+  공중 벽 {'part': 'W2_L', 'z': 18.6, 'mm': 16.0, 'gap': 1.2}
+  공중 벽 {'part': 'W2_R', 'z': 29.8, 'mm': 12.0, 'gap': 6.0}
+  공중 벽 {'part': 'W2_R', 'z': 12.6, 'mm': 10.0, 'gap': 1.5}
+  공중 벽 {'part': 'W2_R', 'z': 12.8, 'mm': 9.0, 'gap': 1.1}
+  공중 벽 {'part': 'W2_L', 'z': 161.0, 'mm': 8.8, 'gap': 2.9}
+  공중 벽 {'part': 'W2_L', 'z': 88.6, 'mm': 8.5, 'gap': 1.0}
+runjob: exit 0, peak 1.12 of 1.6 GB
+== 3_
+3_날개끝 순서 잘못 []
+   {'part': 'W3_R', 'mod': 'web2', 'kind': 'solid', 'fill': 0.989, 'worst': [0.95, 175.8]}
+   {'part': 'W3_L', 'mod': 'web2', 'kind': 'solid', 'fill': 0.99, 'worst': [0.97, 175.8]}
+   {'part': 'W3_R', 'mod': 'pin2', 'kind': 'ring', 'fill': 0.991, 'worst': [0.98, 171.8]}
+   {'part': 'W3_R', 'mod': 'pin3', 'kind': 'ring', 'fill': 0.993, 'worst': [0.98, 177.8]}
+   {'part': 'W3_L', 'mod': 'pin2', 'kind': 'ring', 'fill': 0.995, 'worst': [0.99, 176.8]}
+   {'part': 'W3_L', 'mod': 'pin3', 'kind': 'ring', 'fill': 0.995, 'worst': [0.98, 168.8]}
+  공중 벽 {'part': 'W3_R', 'z': 166.0, 'mm': 10.8, 'gap': 3.0}
+  공중 벽 {'part': 'W3_L', 'z': 166.0, 'mm': 9.0, 'gap': 2.7}
+  공중 벽 {'part': 'W3_R', 'z': 39.8, 'mm': 8.8, 'gap': 0.8}
+runjob: exit 0, peak 1.13 of 1.6 GB
+== 4_
+runjob: waiting, commit free 13.2 GB
+4_에일러론 순서 잘못 []
+   {'part': 'A2_L', 'mod': 'pin16.0', 'kind': 'ring', 'fill': 0.971, 'worst': [0.92, 3.8]}
+   {'part': 'A1_R', 'mod': 'pin8.0', 'kind': 'ring', 'fill': 0.978, 'worst': [0.95, 9.8]}
+   {'part': 'A1_L', 'mod': 'pin8.0', 'kind': 'ring', 'fill': 0.979, 'worst': [0.97, 9.8]}
+   {'part': 'A2_L', 'mod': 'pin8.0', 'kind': 'ring', 'fill': 0.98, 'worst': [0.96, 3.8]}
+   {'part': 'A1_R', 'mod': 'pin16.0', 'kind': 'ring', 'fill': 0.981, 'worst': [0.95, 10.8]}
+   {'part': 'A2_R', 'mod': 'pin8.0', 'kind': 'ring', 'fill': 0.982, 'worst': [0.95, 7.8]}
+  공중 벽 {'part': 'A1_R', 'z': 168.6, 'mm': 24.0, 'gap': 1.4}
+  공중 벽 {'part': 'A1_L', 'z': 168.6, 'mm': 23.5, 'gap': 1.4}
+  공중 벽 {'part': 'A1_L', 'z': 76.6, 'mm': 21.2, 'gap': 1.4}
+  공중 벽 {'part': 'A1_R', 'z': 6.6, 'mm': 13.0, 'gap': 1.1}
+  공중 벽 {'part': 'A1_R', 'z': 76.6, 'mm': 12.8, 'gap': 1.1}
+  공중 벽 {'part': 'A1_L', 'z': 6.6, 'mm': 10.8, 'gap': 1.0}
+runjob: exit 0, peak 1.11 of 1.6 GB
+== 6_
+6_러더베이터 순서 잘못 []
+   {'part': 'D2_L', 'mod': 'seat3', 'kind': 'solid', 'fill': 0.978, 'worst': [0.94, 46.8]}
+   {'part': 'D2_R', 'mod': 'seat3', 'kind': 'solid', 'fill': 0.98, 'worst': [0.94, 46.8]}
+   {'part': 'D2_R', 'mod': 'pin14.0', 'kind': 'ring', 'fill': 0.984, 'worst': [0.94, 11.8]}
+   {'part': 'D2_R', 'mod': 'seat4', 'kind': 'solid', 'fill': 0.984, 'worst': [0.96, 125.8]}
+   {'part': 'D2_L', 'mod': 'pin14.0', 'kind': 'ring', 'fill': 0.986, 'worst': [0.95, 11.8]}
+   {'part': 'D1_R', 'mod': 'seat2', 'kind': 'solid', 'fill': 0.986, 'worst': [0.97, 11.8]}
+  공중 벽 {'part': 'D2_R', 'z': 124.8, 'mm': 32.0, 'gap': 1.2}
+  공중 벽 {'part': 'D2_L', 'z': 124.8, 'mm': 29.8, 'gap': 1.2}
+  공중 벽 {'part': 'D2_L', 'z': 46.8, 'mm': 17.2, 'gap': 0.9}
+  공중 벽 {'part': 'D2_R', 'z': 46.8, 'mm': 17.0, 'gap': 0.9}
+  공중 벽 {'part': 'D2_R', 'z': 155.8, 'mm': 11.5, 'gap': 0.9}
+  공중 벽 {'part': 'D1_R', 'z': 126.6, 'mm': 11.0, 'gap': 1.0}
+  공중 벽 {'part': 'D1_R', 'z': 42.6, 'mm': 10.2, 'gap': 1.0}
+  공중 벽 {'part': 'D1_L', 'z': 42.6, 'mm': 9.8, 'gap': 1.0}
+runjob: exit 0, peak 1.11 of 1.6 GB
+ALLDONE

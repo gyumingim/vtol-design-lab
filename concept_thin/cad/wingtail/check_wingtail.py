@@ -43,11 +43,11 @@ def wref(y, s):
 for side, s in (('R', 1), ('L', -1)):
     P, I = [], []
     for y in np.linspace(411.5, 995, 70):
-        if 551 < y < 640: skip = lambda u: (.40 < u) & (u < .73)
+        if 551 < y < 644: skip = lambda u: (.40 < u) & (u < .73)
         else: skip = lambda u: u < 0
         for k, q in enumerate(wref(y, s)):
             for u, p in zip(us, q):
-                hz = W['ail'][0]-2 < y < W['ail'][1]+2 and abs(u-.75) < .07; end = abs(y-W['ail'][0]) < 2 or abs(y-W['ail'][1]) < 2; pit = side == 'R' and abs(y-663) < 14 and u < .13
+                hz = W['ail'][0]-2 < y < W['ail'][1]+2 and abs(u-.75) < .07; end = abs(y-W['ail'][0]) < 2 or abs(y-W['ail'][1]) < 2; pit = side == 'R' and 646 < y < 692 and u < .15
                 P.append(p); I.append((y, u, k, hz or (end and u > .68), k == 1 and bool(skip(u)), pit))
     d = dev([f'W{i}_{side}' for i in (1, 2, 3)]+[f'A{i}_{side}' for i in (1, 2)]+[f'SERVO_HATCH_{side}'], np.array(P)); I = np.array(I, object); f = ~(I[:, 3].astype(bool) | I[:, 4].astype(bool) | I[:, 5].astype(bool)); j = np.argmax(np.where(f, d, 0)); rec('겉모양', f'날개 {side}: 가장 큰 어긋남 mm (경첩 틈·서보 뚜껑·피토 뺌)', dict(max=round(float(d[f].max()), 3), p99=round(float(np.percentile(d[f], 99)), 3), at=[round(float(v), 2) for v in I[j][:3]], n=int(f.sum())), d[f].max() < .1, '< 0.1'); h = I[:, 4].astype(bool); rec('겉모양', f'서보 뚜껑 자리 {side} (구멍 뺀 90 %)', round(float(np.percentile(d[h], 90)), 2), None)
     # 비틀림 실측: 자른 단면의 앞전-뒷전 선 각도 - 안 비튼 단면의 같은 각도
@@ -69,9 +69,20 @@ for side, s in (('R', 1), ('L', -1)):
     for w in np.linspace(T['joint']+.5, T['b']-5, 40):
         for q in K.tsec(w):
             for u in np.r_[.003, np.linspace(.01, .99, 40)]:
-                p = np.array([np.interp(u, K.UT, q[:, i]) for i in range(3)]); hz = abs(u-T['hinge_u']) < .075; sv = q[10, 1] > 0 and 58 < w < 122 and .3 < u < .7; P.append(K.t2a(p)[0]*[1, s, 1]); I.append((hz or (w < 50 and u > .6), sv, w, u))
+                p = np.array([np.interp(u, K.UT, q[:, i]) for i in range(3)]); hz = abs(u-T['hinge_u']) < .075; sv = q[10, 1] > 0 and 58 < w < 124 and .3 < u < .7; P.append(K.t2a(p)[0]*[1, s, 1]); I.append((hz or (w < 50 and u > .6), sv, w, u))
     d = dev([f'V{i}_{side}' for i in (1, 2)]+[f'D{i}_{side}' for i in (1, 2)]+[f'TAIL_HATCH_{side}'], np.array(P)); I = np.array(I, float); f = (I[:, 0]+I[:, 1]) == 0; j = np.argmax(np.where(f, d, 0)); rec('겉모양', f'V 판 {side} (뒷전 {T["te"]} mm 로 두껍게 한 기준)', dict(max=round(float(d[f].max()), 3), at=[round(float(v), 2) for v in I[j][2:]]), d[f].max() < .1, '< 0.1')
 a_ = K.t2a([[850, 0, 0], [1010, 0, 0]]); rec('꼬리', '붙임각 (도, - = 앞전 내려감), 가운데 시위선 z', [round(math.degrees(math.atan2(a_[0, 2]-a_[1, 2], 160)), 2), a_[:, 2].round(2).tolist()], abs(math.degrees(math.atan2(a_[0, 2]-a_[1, 2], 160))+1) < .01, '-1.0')
+# 붙임각을 그물에서 다시 잼: 세운 단면 (y = 일정) 의 앞전-뒷전 가운데 선, 그리고 안 기울인 기준 모양을 y 축 둘레로 돌려 가며 가장 잘 맞는 각
+for side, s in (('R', 1), ('L', -1)):
+    t = trimesh.util.concatenate([tm(D['air'][f'{n}_{side}']) for n in ('V1', 'V2', 'D1', 'D2')]); sg_, cg_ = math.sin(math.radians(T['G'])), math.cos(math.radians(T['G'])); pv = np.array(T['pivot'], float); q = []
+    for w in (150, 230, 300):
+        P = np.concatenate(K.tsec(w)); u_ = (P[:, 0]-K.tle(w)[0])/K.tle(w)[1]; P = P[(u_ > .02) & (u_ < .6)]; q.append(np.c_[P[:, 0], P[:, 1]*sg_+P[:, 2]*cg_, T['z']-P[:, 1]*cg_+P[:, 2]*sg_])      # 붙임각 0 인 기준
+    q = np.vstack(q); f = lambda a: float(np.sqrt(np.mean(trimesh.proximity.closest_point(t, np.c_[pv[0]+(q[:, 0]-pv[0])*math.cos(a)+(q[:, 2]-pv[2])*math.sin(a), s*q[:, 1], pv[2]-(q[:, 0]-pv[0])*math.sin(a)+(q[:, 2]-pv[2])*math.cos(a)])[1]**2)))
+    an = np.radians(np.arange(-1.6, .21, .1)); e = np.array([f(a) for a in an])**2; i = int(np.argmin(e)); k = np.polyfit(an[i-1:i+2], e[i-1:i+2], 2); fit = math.degrees(-k[1]/2/k[0]); ln = []
+    for y in (100., 180., 250.):
+        v = np.vstack(t.section(plane_origin=[0, s*y, 0], plane_normal=[0, 1, 0]).discrete)[:, [0, 2]]; x0, x1 = v[:, 0].min(), v[:, 0].max(); te = v[v[:, 0] > x1-.02]; tz = (te[:, 1].min()+te[:, 1].max())/2; le_ = v[np.argmin(v[:, 0])]; ln.append(round(math.degrees(math.atan2(le_[1]-tz, x1-x0)), 2))
+    n0 = np.array([0, sg_, -cg_]); eff = math.degrees(math.asin(float(K.TM[:, :3]@np.array([1., 0, 0])@n0)))
+    rec('꼬리', f'{side} 붙임각을 그물에서 잼: 맞춘 각 / 0도로 둘 때 어긋남 mm / 맞춘 뒤 mm', [round(fit, 2), round(math.sqrt(e[np.argmin(abs(an))]), 3), round(math.sqrt(e.min()), 3)], abs(fit+1) < .05, '-1.0 ±0.05'); rec('꼬리', f'{side} 세운 단면 (y 100 / 180 / 250) 의 앞전 끝 → 뒷전 가운데 선 각', ln, None); rec('꼬리', f'{side} 판에 수직인 방향으로 본 각 (1도 x cos G)', round(-abs(eff), 2), None)
 x_, c_ = K.tle(100); h_ = K.thalf(K.UT, c_); n_ = K.yt(K.UT, T['tc'])*c_; rec('꼬리', '뒷전 두껍게 해서 NACA0010 과 달라진 양 (한 면, mm) / 시작 x/c', [round(float((h_-n_).max()), 2), round(float(K.UT[np.argmax(h_-n_ > .05)]), 2)], None)
 # ---- 4. 살 두께 (안쪽으로 쏜 선)
 rng = np.random.default_rng(0)

@@ -1,5 +1,6 @@
 """창 없이 그림: 점을 뿌려 깊이 버퍼로 그림 -> png/. python render.py"""
-import pathlib, pickle, re, zipfile, numpy as np, trimesh
+import ctypes; ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), ctypes.c_size_t(0x8000)); ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)
+import io, pathlib, pickle, re, zipfile, numpy as np, trimesh
 from PIL import Image, ImageDraw, ImageFont
 HERE = pathlib.Path(__file__).resolve().parent; O = HERE/'png'; O.mkdir(exist_ok=True); D = pickle.load(open(HERE/'out/air.pkl', 'rb')); FT = ImageFont.truetype('C:/Windows/Fonts/malgun.ttf', 22)
 COL = dict(W=(215, 222, 230), A=(245, 200, 70), V=(215, 222, 230), D=(245, 200, 70), S=(110, 190, 120), T=(110, 190, 120), H=(220, 90, 70), P=(120, 160, 230), r=(60, 60, 66))
@@ -19,7 +20,8 @@ def arcs(x, y, a, b, i, j, cw):
     cx, cy = x+i, y+j; r = np.hypot(i, j); t0, t1 = np.arctan2(y-cy, x-cx), np.arctan2(b-cy, a-cx); d = (t0-t1) % (2*np.pi) if cw else (t1-t0) % (2*np.pi); d = d or 2*np.pi; n = max(2, int(d*r/.5)); t = t0+(-1 if cw else 1)*np.linspace(0, d, n+1); return np.c_[cx+r*np.cos(t), cy+r*np.sin(t)]
 def gcode(pl):      # 한 줄씩: (z, 종류, 부품, 점들)
     x = y = z = 0.; feat, ob = '', 0
-    for l in zipfile.ZipFile(HERE/f'out/slice/{pl}.3mf').read('Metadata/plate_1.gcode').decode('utf8', 'replace').splitlines():
+    for l in io.TextIOWrapper(zipfile.ZipFile(HERE/f'out/slice/{pl}.3mf').open('Metadata/plate_1.gcode'), 'utf8', errors='replace'):      # 한 줄씩 (메모리 아낌)
+        l = l.rstrip()
         if l.startswith('; FEATURE:'): feat = l[10:].strip()
         elif l.startswith('; Z_HEIGHT:'): z = float(l.split(':')[1])
         elif l.startswith('; start printing object'): ob = int(l.rsplit(':', 1)[1])
@@ -34,7 +36,7 @@ def layer(pl, z0, name, title):
 def skin(pl):      # 껍질에 속 채움이 닿는 자리 사이 가장 큰 빈 원 (지름 mm), 부품마다
     from scipy.spatial import cKDTree; W, F = {}, {}
     for z, f, o, q in gcode(pl):
-        if not ('Outer' in f or 'infill' in f): continue
+        if not ('Outer' in f or 'infill' in f or f == 'Inner wall'): continue      # 이음 곁 3줄 벽도 받침으로 셈
         d = np.linalg.norm(np.diff(q, axis=0), axis=1); p = np.vstack([a+(b-a)*np.linspace(0, 1, max(2, int(n/.6)+1))[:, None] for a, b, n in zip(q[:-1], q[1:], d)]); (W if 'Outer' in f else F).setdefault((o, round(z, 2)), []).append(p)
     R = {}
     for o in {k[0] for k in W}:
@@ -45,7 +47,7 @@ def skin(pl):      # 껍질에 속 채움이 닿는 자리 사이 가장 큰 빈
                 e = {}
                 for i, u in enumerate(c): v = w[i, 1-ax]*(1 if sd else -1); (u not in e or v > e[u][0]) and e.__setitem__(u, (v, i))
                 p = w[[i for _, i in e.values()]]; f = np.vstack(F[o, z]) if (o, z) in F else np.zeros((0, 2)); h = cKDTree(f).query(p)[0] < .9 if len(f) else np.zeros(len(p), bool); q = np.c_[p[:, ax], np.full(len(p), z)]; T[sd].append(q); C[sd].append(q[h])
-        R[o] = max(round(2*float(cKDTree(np.vstack(C[s])).query(np.vstack(T[s]))[0].max()), 1) for s in (0, 1))
+        for s in (0, 1): q = np.vstack(T[s]); d = cKDTree(np.vstack(C[s])).query(q)[0]; i = int(np.argmax(d)); R[o] = max(R.get(o, (0,)), (round(2*float(d[i]), 1), s, *q[i].round(1).tolist(), round(float(np.mean(2*d > 25)), 4)))
     return R
 if __name__ == '__main__':
     draw(A(*RW, *L_(RW), *RT, *L_(RT)), (-.5, .45, .7), (0, 0, 1), 'all', '바깥 날개 · 에일러론 · V 꼬리 (앞에서 비스듬히)', dens=60)
@@ -59,8 +61,8 @@ if __name__ == '__main__':
         K = [k for k in ('W1_R', 'W2_R', 'A1_R', 'SERVO_HATCH_R', 'HORN_A_R') if D['air'][k][0][:, 1].min() < y < D['air'][k][0][:, 1].max()]; draw(A(*K)+Rf('outer_spar', 'inner_spar', 'servo_w', 'ail_rod')+([(*mv['wing']['arm0'], (220, 90, 70))] if y == 627 else []), (0, -1, 0), (0, 0, 1), f'sec_{y}', f'단면: {n} (안쪽에서 봄)', clip=lambda p, y=y: (p[:, 1] > y) & (p[:, 1] < y+30), box=[(155, y, 50), (380, y, 92)], H=520)
     draw(A(*RT)+Rf('panel_rod_R', 'panel_pin_R'), (.3, -.9, .7), (0, 0, 1), 'tail_top', '오른쪽 V 판 (윗면)'); draw(A(*RT)+Rf('servo_t', 'panel_rod_R'), (.3, .6, -.9), (0, 0, 1), 'tail_bottom', '오른쪽 V 판 (아랫면): 서보 뚜껑과 혼')
     draw(A('V1_R')+Rf('panel_rod_R', 'panel_pin_R'), (0, -.809, -.588), (0, 0, 1), 'tail_root', 'V 판 뿌리 면')
-    draw(A('PITOT_TOP', 'PITOT_BOT', 'W2_R')+Rf('pitot_tube', 'pitot_body'), (-.8, -.5, .6), (0, 0, 1), 'pitot', '피토 꽂이', box=[(140, 645, 55), (240, 690, 85)]); draw(A('PITOT_BOT')+Rf('pitot_tube', 'pitot_body'), (-.3, -.3, 1), (-1, 0, 0), 'pitot_open', '피토 꽂이 아래 반쪽', box=[(155, 645, 55), (215, 680, 85)])
+    B_ = [(140, 640, 55), (240, 695, 85)]; pw = A('W2_R')+[(*D['air'][k], (175, 192, 225)) for k in ('PITOT_TOP', 'PITOT_BOT')]+Rf('pitot_tube'); draw(pw, (-.8, -.5, .6), (0, 0, 1), 'pitot', '피토 꽂이: 앞전에서 매끈하게 자라 나옴', box=B_, dens=60); draw(pw, (-.7, .75, -.45), (0, 0, 1), 'pitot_below', '피토 꽂이 (바깥쪽 아래에서)', box=B_, dens=60); draw(A('PITOT_BOT')+Rf('pitot_tube', 'pitot_body'), (-.3, -.3, 1), (-1, 0, 0), 'pitot_open', '피토 꽂이 아래 반쪽 (관 몸통은 앞전 속)', box=[(178, 645, 55), (226, 690, 80)], dens=60)
     draw(A('SERVO_HATCH_R')+Rf('servo_w'), (-.6, .8, .9), (0, 0, 1), 'hatch', '서보 뚜껑 + 서보')
     layer('1_날개안쪽', 30., 'gcode_W1_recv', '날개 1 (좌우) 층 z 30 (y 441): 스파 받침 고리'); layer('1_날개안쪽', 206., 'gcode_W1_servo', '날개 1 층 z 206 (y 617): 서보 칸'); layer('2_날개가운데', 60., 'gcode_W2', '날개 2 층 z 60 (y 705): 보통 자리'); layer('2_날개가운데', 27., 'gcode_W2_knuckle', '날개 2 층 z 27 (y 672): 경첩 마디'); layer('4_에일러론', 60., 'gcode_A', '에일러론 층 z 60')
 
-    import json; r = {p: list(skin(p).values()) for p in ('1_날개안쪽', '2_날개가운데', '3_날개끝', '5_V판')}; print(r); (HERE/'out/skin_gap.json').write_text(json.dumps(r, ensure_ascii=False), encoding='utf8')
+    import json; r = {p: [v[0] for v in skin(p).values()] for p in ('1_날개안쪽', '2_날개가운데', '3_날개끝', '5_V판')}; print(r); (HERE/'out/skin_gap.json').write_text(json.dumps(r, ensure_ascii=False), encoding='utf8')
