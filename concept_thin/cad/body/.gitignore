@@ -1,0 +1,25 @@
+__pycache__/
+out/cache_*/
+out/slice/
+out/*.log
+out/tmp.npz
+# 껍질 STEP 은 20~80 MB 라 올리지 않음. python step.py 로 만듦
+step/B0.step
+step/B1.step
+step/B2.step
+step/B3.step
+step/CF.step
+step/CR.step
+step/B7F.step
+step/B7R.step
+# 다리는 예비 (검토 중). 정해지면 이 묶음을 지우고 올림
+stl/B7*
+stl/B8*
+stl/B9*
+stl/B1[01]*
+step/B8*
+step/B9*
+step/B1[01]*
+3mf/8_*
+3mf/9_*
+3mf/10_*

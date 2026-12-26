@@ -1,0 +1,40 @@
+"""코 덮개 B0 (겉모양 그물) 와 모터 받침 B4 (OCP). python nose.py -> out/B0.npz, step/ stl/"""
+from body_lib import *; import occ_lib as K
+P = json.load(open(HERE/'params.json', encoding='utf8')); N, FIT = P['nose'], P['fit']; ZT = IF['nose']['thrust_z']; YP = IF['keel']['y']-IF['keel']['t']/2
+FL = lambda p: G.f_center(p, lip=False)      # 모터 구멍을 안 판 코
+W, TT, G_ = N['wall'], N['tongue_t'], FIT['tongue']; BX = ((-100.4, -58., 36.), (-24., 58., 108.)); H = (.7, .7, .5)
+cav = lambda t: cached(f'nose_in{t:.2f}', FL, (-89.5, -58., 38.), (-24., 58., 106.), H, -t)      # 코 안쪽 면 (겉에서 t 안)
+def bevel(dx, g=.45): return cached(f'nose_bev{g:.2f}_{dx:.2f}', lambda p: -(p[:,0]-N['seam_x']-dx-np.minimum(FL(p)+g, 0.)), (-44., -58., 36.), (-34., 58., 108.), (.5, .7, .5), tol=.02)      # x >= 이음면 + dx - (깊이 - g): 45도 빗면. 겉 0.45 는 곧게 두어 덮개의 첫 줄이 바닥에 닿음
+def yskin(x, z):      # 겉면의 y
+    y = np.linspace(10, 60, 2001); f = F(np.c_[np.full(2001, x), y, np.full(2001, z)]); return float(y[np.where(f <= 0)[0].max()])
+def screws(): return [(N['scr_x'], yskin(N['scr_x'], z), z) for z in N['scr_z']]
+def cowl():
+    O = cached('nose_out', F, (-98.8, -58., 36.), (-30., 58., 108.), (.45, .6, .45), tol=.008)^box((-99, -60, 30), (N['seam_x'], 60, 110)); q = O-cav(W)-bevel(-.2)
+    for x, y, z in screws():
+        pad = cyl((x, y-N['pad_t'], z), (x, y+3, z), 10.4)^O; pad += box((x, y-N['pad_t'], z-5.2), (N['seam_x'], y+3, z+5.2))^O^cyl((x, y-9, z), (x, y+9, z), 60)-bevel(-.2)
+        q = q+both(pad); q = q-both(cyl((x, y-N['pad_t']-1, z), (x, y+4, z), 3.4)+cyl((x, y-N['pad_t']+(N['pad_t']-N['head_h']), z), (x, y+6, z), N['head_D']))
+    return q
+def tongue(ring_x1=-34.2, c=None):
+    """B1 앞 끝에 붙는 혀와 인서트 기둥 (B1 이 씀). 바닥 = 혀 앞 끝"""
+    x0 = N['seam_x']-N['tongue_L']; t = (cav(W+G_)-cav(W+G_+TT))^box((x0, -60, 30), (ring_x1, 60, 110)); 
+    for x, y, z in screws():
+        d = y-N['pad_t']-G_; t = t-both(box((x0-1, d, z-5.2-.3), (N['seam_x']+1, 70, z+5.5))); t = t+both((box((x0, d-6.9, z-5.2), (x+5.2, d, z+5.2))^cav(W+G_))+(box((x0, d-6.9, z-6.7), (N['seam_x']+2, d, z+6.7))^(cav(W+G_)-cav(W+G_+TT+2.5)))); t = t-both(cyl((x, d-9, z), (x, d+.1, z), 4.))
+    c = c or load('B0'); bot = box((x0, -27, 30), (N['seam_x']+.5, 27, 55)); t = t+((cav(W+G_+TT-.1)-cav(W+G_+TT+1.4))^bot)-(union([c.translate((-d, 0, .15)) for d in np.arange(1, 14)])^bot)      # 코 밑은 앞으로 갈수록 좁지 않아서, 덮개가 앞으로 빠지는 길만큼 깎고 안쪽에 살을 더함
+    return t
+def mount():
+    """모터 받침: 앞판 (모터 뒷면 x motor_x) + 옆볼. 인쇄는 앞판을 바닥에"""
+    x0, t = N['motor_x'], N['plate_t']; r = N['motor']['bolt_circle']/2/np.sqrt(2); HX = sorted({h['x'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); HZ = sorted({h['z'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); x1 = max(HX)+5; zl, zh = HZ[0]-4.7, HZ[1]+4.7
+    c = 5.; out = [(-YP, zl+6), (-YP+6, zl), (YP-6, zl), (YP, zl+6), (YP, zh), (YP-9, zh+5), (-YP+9, zh+5), (-YP, zh)]; q = K.prism([(x0, a, b) for a, b in out], (t, 0, 0))
+    for s in (1, -1):
+        B = lambda x_, a, b, z0, z1: K.box((x_, min(s*a, s*b), z0), (x1, max(s*a, s*b), z1)); w = [B(x0+1, YP, YP-4.5, zl+2, zh)]+[B(x0+t-.5, YP, YP-9.5, z-4.7, z+4.7) for z in HZ]
+        w += [K.prism([(x0+t-.01, s*(YP-4), zl+2), (x0+t-.01, s*(YP-17), zl+2), (x0+t+13, s*(YP-4), zl+2)], (0, 0, zh-zl-2))]      # 앞판과 옆볼 사이 살
+        q = K.fuse(q, *w); cutz = (HZ[0]+4.9, HZ[1]-4.4); q = K.cut(q, K.box((x0-1, min(s*(YP-9.5), s*(YP+1)), cutz[0]), (x0+t+14, max(s*(YP-9.5), s*(YP+1)), cutz[1])))      # 모터 선 자리
+        q = K.cut(q, K.box((x0-1, min(s*(YP-15.2), s*(YP-3)), cutz[0]), (x0+t+14, max(s*(YP-15.2), s*(YP-3)), cutz[1])))
+        for x in HX:
+            for z in HZ: q = K.cut(q, K.cyl((x, s*(YP+1), z), (x, s*(YP-7), z), 4.), K.cyl((x, s*YP, z), (x, s*(YP-12), z), 3.2), K.cyl((x, s*(YP+.01), z), (x, s*(YP-.6), z), 5.2, 4.))
+    q = K.cut(q, K.cyl((x0-1, 0, ZT), (x0+t+1, 0, ZT), 13.), *[K.cyl((x0-1, a*r, ZT+b*r), (x0+t+1, a*r, ZT+b*r), 3.4) for a in (1, -1) for b in (1, -1)]); return K.one(q)
+if __name__ == '__main__':
+    import trimesh; b = mount(); assert K.valid(b); m = K.mesh(b); print('B4 g', round(K.vol(b)*RHO, 1), m.bounds.round(1).tolist(), m.is_watertight); q = Manifold(Mesh(m.vertices.astype(np.float32), m.faces.astype(np.uint32))); save('B4', q)
+    c = cowl(); D = c.decompose(); print('B0 덩어리', [round(d.volume()) for d in D][:6]); c = max(D, key=lambda d: d.volume()); save('B0', c); print('B0 g', round(c.volume()*RHO, 1), c.bounding_box(), '나사', screws())
+    t = tongue(c=c); save('tongueN', t); print('혀', round(t.volume()*RHO, 1), len(t.decompose())); print('겹침 mm3: 덮개-받침 %.2f 덮개-혀 %.2f 혀-받침 %.2f' % tuple((a^b_).volume() for a, b_ in ((c, q), (c, t), (t, q))))
+    mot = cyl((-94, 0, ZT), (-51, 0, ZT), 43); print('모터-덮개', round((mot^c).volume(), 2), '겉면까지 받침 여유', round(float(-FL(np.array(m.vertices)).max()), 2))
