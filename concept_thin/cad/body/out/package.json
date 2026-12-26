@@ -1,6 +1,6 @@
 {
- "made": "2026-12-27T01:10:57",
- "head": "fd507f8",
+ "made": "2026-12-27T02:16:59",
+ "head": "279408d",
  "files": [
   {
    "src": "concept_thin/cad/body/test/시험1_고리_이음_발.3mf",
@@ -63,12 +63,6 @@
    "commit": "7fcbebf 2026-12-26"
   },
   {
-   "src": "concept_thin/cad/joints/3mf/C6_V블록.3mf",
-   "dst": "2_본출력/11_이음_C6_V블록.3mf",
-   "sha256": "a659323ca1b7e942300ed7769b216e588d046f679ce5c403a16616cc17023e2a",
-   "commit": "853d9e7 2026-12-26"
-  },
-  {
    "src": "concept_thin/cad/joints/3mf/틀_붐구멍.3mf",
    "dst": "2_본출력/12_이음_틀_붐구멍.3mf",
    "sha256": "ca7cd4c640e1145c8f28f427dc346036c85ccc4d5ea3ed184fb3de101368ec3a",
@@ -101,8 +95,8 @@
   {
    "src": "concept_thin/cad/wingtail/3mf/7_작은것.3mf",
    "dst": "2_본출력/나중에(치수 확인 뒤)/30_날개꼬리_7_작은것.3mf",
-   "sha256": "1b3ee15d29a034a0106411df0dc0b28ec22b8af891c73c58a8bbebc11f6c1940",
-   "commit": "b0645ed 2026-12-26"
+   "sha256": "9b171897076f7fb2a02b3525dda159c455f87df36b9387666249870a12c5fe22",
+   "commit": "ff147c4 2026-12-27"
   }
  ]
 }
