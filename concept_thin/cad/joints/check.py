@@ -1,6 +1,6 @@
 """저장된 STL 과 비행기 자리 그물을 다시 읽어 검사 -> check.json. python check.py [stl shape over face fold driver iface] (나눠 돌려도 결과는 합쳐짐)"""
 import sys; from jcom import *; from make_hub import tubes_real, ellip, H, BY, BZ; f = HERE/'check.json'; OUT = json.load(open(f, encoding='utf8')) if f.exists() else {}; ld = lambda n: pickle.load(open(HERE/f'out/{n}.pkl', 'rb')); R = []
-PARTS = ['C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R', 'C7_R', 'C4', 'C5', 'C6_R', 'C6_L']; A = lambda n: man(ld(n)['air']); ov = lambda a, b: float((a^b).volume())
+PARTS = ['C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R', 'C4', 'C5', 'C6_R', 'C6_L']; A = lambda n: man(ld(n)['air']); ov = lambda a, b: float((a^b).volume())
 def rec(n, v, ok, lim=''): R.append(dict(name=n, value=v, limit=lim, ok=None if ok is None else bool(ok))); print('  ' if ok is None else 'ok' if ok else '!!', n, '|', v, '|', lim, flush=True)
 def stl():
     for p in sorted((HERE/'stl').glob('*.stl')):
@@ -34,12 +34,12 @@ def over():
     rec('부품끼리 겹침 mm3', b or 0, not b, '0.5 이하'); b = {}
     for n, m in M.items():
         for k, q in T.items(): v = ov(m, q); v > .5 and b.update({f'{n}+{k}': round(v, 1)})
-    rec('부품 ↔ 관·ESC 겹침 mm3', b or 0, not b, '0.5 이하'); rib = [man(pickle.load(open(HERE/'out/rib.pkl', 'rb'))['mesh']).translate([0, y, 0]) for y in (114.05,)]; b = {n: round(ov(m, rib[0]), 1) for n, m in M.items() if ov(m, rib[0]) > .5}; rec('리브 (y 115) ↔ 부품', b or 0, not b, '0.5 이하')
+    rec('부품 ↔ 관·ESC 겹침 mm3', b or 0, not b, '0.5 이하'); rib = [man(pickle.load(open(HERE/'out/rib.pkl', 'rb'))['WING_RIB_carbon2']['mesh']).translate([0, y, 0]) for y in (114.05,)]; b = {n: round(ov(m, rib[0]), 1) for n, m in M.items() if ov(m, rib[0]) > .5}; rec('리브 (y 115) ↔ 부품', b or 0, not b, '0.5 이하')
     sc = {}
     for n in PARTS:
         for k, q in ld(n)['meta'].get('ref', {}).items():
             if k in ('screws', 'screw', 'screw_R') or k.startswith('s') and k[1:2].isdigit(): sc[f'{n}:{k}'] = man(q)
-    for n, s in sc.items(): v = {k: round(ov(s, q), 1) for k, q in T.items() if ov(s, q) > .5 and not (n.startswith('C6') and k.startswith('VROD')) and not (n.startswith('C7') and k == 'PIN')}; rec(f'나사 {n} ↔ 관·ESC', v or 0, not v, '0.5 이하')
+    for n, s in sc.items(): v = {k: round(ov(s, q), 1) for k, q in T.items() if ov(s, q) > .5 and not (n.startswith('C6') and k.startswith('VROD'))}; rec(f'나사 {n} ↔ 관·ESC', v or 0, not v, '0.5 이하')
     W = {w['k']: w for w in IF['wires']}
     for k, r in (('wq1', 3.4), ('es1', 2.), ('mf1', 3.4), ('mr1', 3.4), ('tu', 3.)):      # 선 자리: 선 묶음 겉지름 (어림) 이 부품과 겹치나
         p = [np.array(q, float) for q in W[k]['P']]; p = [q for q in p if 116 < q[1] < 411]; m = path(p, 2*r)-T['붐+덧관']; v = {n: round(ov(m, q)) for n, q in M.items() if ov(m, q) > 20}; rec(f'선 {k} (Ø{2*r:g}) ↔ 부품', v or 0, None if v else True, '끝점 근처는 iface 점과 통로가 다를 수 있음')
@@ -70,11 +70,11 @@ def fold():
             c = np.array([xj+s*(BY-Fq['pin']-BY), BY-Fq['pin']-abs(mot-xj), 0.]); c[0] = xj+s*Fq['pin']; pr = m3.Manifold.cube([457., 45., 15.], True).rotate([0, 0, da]).translate([c[0], c[1], 104.5]); bd = np.stack(np.meshgrid(np.linspace(-228, 228, 60), np.linspace(-22, 22, 7), [97.]), -1).reshape(-1, 3); bd = bd[:, [1, 0, 2]] if da else bd; bd = bd+c; f = float(G.f_center(bd).min()); d = [round(float(pr.min_gap(M, 60.)), 1), round(f, 1)]; PR[nm, da] = pr; rec(f'{nm} 접은 뒤 프롭 {t}: 날개 / 몸통까지 mm', d, min(d) > 3 if da == 0 else None, '가로로 놓을 때 3 이상')
     for da in (0., 90.): o = min(float(PR['앞', da].min_gap(PR['뒤', da], 60.)), *[float(PR[a, da].min_gap(mir(PR[b, da]), 60.)) for a in ('앞', '뒤') for b in ('앞', '뒤')]); rec('접은 프롭끼리 mm, '+('가로로' if da == 0 else '나란히'), round(o, 1), o > 3 if da == 0 else None, '3 이상')
 def driver():
-    D = [('C3H_R', (x, BY+y, H['seat_z']-.1), (x, BY+y, H['seat_z']-80)) for x, y in H['screws']]; q = C['c7']; D.append(('C7_R', (286, q['screw_y'], q['head_z']+.1), (286, q['screw_y'], q['head_z']+80)))
-    for n, a, b in D: m = add(*[A(k) for k in PARTS if k != 'C7_R' or n == 'C7_R']); v = ov(cyl(a, b, 5.8), m); rec(f'드라이버 길 {n} x {a[0]:g}', round(v, 1), v < .5, 'Ø5.8 곧은 길, 0')
+    D = [('C3H_R', (x, BY+y, H['seat_z']-.1), (x, BY+y, H['seat_z']-80)) for x, y in H['screws']]
+    for n, a, b in D: m = add(*[A(k) for k in PARTS]); v = ov(cyl(a, b, 5.8), m); rec(f'드라이버 길 {n} x {a[0]:g}', round(v, 1), v < .5, 'Ø5.8 곧은 길, 0')
     v = ov(man(ld('C6_R')['meta']['ref']['driver_R']), A('C6_R')); rec('드라이버 길 C6 (M3x20)', round(v, 1), v < .5, '0'); rec('C4·C5 나사는 몸통 옆판 밖에서 옆으로', None, None, '몸통 (모듈 B) 구멍에 달림')
 def iface():
-    M = {n: A(n) for n in PARTS}; T = {t['k']: t for t in IF['tubes']}; exp = dict(C1F_R=['SPAR'], C1A_R=['PIN'], C2_R=['SPAR', 'PIN', 'OSPAR'], C3I_R=['SPAR', 'OSPAR'], C7_R=['SPAR', 'PIN'], C4=['TAIL'], C5=['TAIL'], C6_R=['TAIL', 'VROD'])
+    M = {n: A(n) for n in PARTS}; T = {t['k']: t for t in IF['tubes']}; exp = dict(C1F_R=['SPAR'], C1A_R=['PIN'], C2_R=['SPAR', 'PIN', 'OSPAR'], C3I_R=['SPAR', 'OSPAR'], C4=['TAIL'], C5=['TAIL'], C6_R=['TAIL', 'VROD'])
     for n, ks in exp.items():
         for k in ks: t = T[k]; o = [d for d in np.arange(0, 1.6, .05) if ov(M[n], cyl(t['a'], t['b'], t['OD']+d)) < 1]; rec(f'{n} 의 {k} 구멍: 관보다 큰 양 mm', round(float(max(o)) if o else -1, 2), bool(o) and .2 <= max(o) <= .45, '붙임 0.3, 빼는 곳 0.4')
     b = np.array(M['C2_R'].bounding_box()).reshape(2, 3); rec('C2 y 범위', b[:, 1].round(1).tolist(), abs(b[0, 1]-155) < .1 and abs(b[1, 1]-355) < .1, 'iface 155~355'); bb = np.array((M['C3I_R']+M['C3O_R']).bounding_box()).reshape(2, 3); rec('C3 y 범위', bb[:, 1].round(1).tolist(), abs(bb[0, 1]-355) < .1 and abs(bb[1, 1]-411) < .1, 'iface 355~411')

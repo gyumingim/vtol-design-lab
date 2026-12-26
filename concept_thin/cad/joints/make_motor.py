@@ -14,8 +14,8 @@ def assembly():      # 모터 가운데 x = 0, 붐 축 = 원점
 def cap():      # 붐 끝 고리: 선이 카본 모서리에 안 닿게
     p = [(9.4, 0), (11.4, 0), (12.5, 1.1), (12.5, 2.4), (11.4, 2.4), (11.4, 9.6), (11., 10), (9.9, 10), (9.4, 9.5)]; from OCP.BRepPrimAPI import BRepPrimAPI_MakeRevol; from OCP.gp import gp_Ax1
     m = L.BRepBuilderAPI_MakePolygon(); [m.Add(L.gp_Pnt(r, 0, z)) for r, z in p]; m.Close(); return BRepPrimAPI_MakeRevol(L.BRepBuilderAPI_MakeFace(m.Wire(), True).Face(), gp_Ax1(L.gp_Pnt(0, 0, 0), L.gp_Dir(0, 0, 1))).Shape()
-def dxf(P, H, f):
-    o = ['0\nSECTION\n2\nENTITIES']; o += [f'0\nLINE\n8\nCUT\n10\n{a[0]:.4f}\n20\n{a[1]:.4f}\n11\n{b[0]:.4f}\n21\n{b[1]:.4f}' for a, b in zip(P, P[1:]+P[:1])]+[f'0\nCIRCLE\n8\nCUT\n10\n{x:.4f}\n20\n{y:.4f}\n40\n{d/2:.4f}' for x, y, d in H]; f.write_text('\n'.join(o+['0\nENDSEC\n0\nEOF\n']))
+def dxf(P, H, f, Q=()):      # P 겉 테두리, H 둥근 구멍, Q 네모 구멍들
+    o = ['0\nSECTION\n2\nENTITIES']; o += [f'0\nLINE\n8\nCUT\n10\n{a[0]:.4f}\n20\n{a[1]:.4f}\n11\n{b[0]:.4f}\n21\n{b[1]:.4f}' for r in (P, *Q) for a, b in zip(r, r[1:]+r[:1])]+[f'0\nCIRCLE\n8\nCUT\n10\n{x:.4f}\n20\n{y:.4f}\n40\n{d/2:.4f}' for x, y, d in H]; f.write_text('\n'.join(o+['0\nENDSEC\n0\nEOF\n']))
 if __name__ == '__main__':
     A, s, P, H = assembly(); write_step(s, 'MOTOR_PLATE_carbon3'); dxf(P, H, HERE/'step/MOTOR_PLATE_carbon3.dxf'); g = A['plate'].volume()*1.55e-3; tot = g+2*M['clamp_g']+4*(.7+.1+M['spacer_g'])
     c = cap(); mc = brep(c); T = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0.]]); save('C8_cap', mc, np.eye(3), [('all', box((-20, -20, -1), (20, 20, 20)), 'solid')], step=c)

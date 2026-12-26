@@ -1,6 +1,6 @@
 {
  "over": {
-  "made": "2026-12-26T23:06:14",
+  "made": "2026-12-26T23:33:47",
   "rows": [
    {
     "name": "부품끼리 겹침 mm3",
@@ -22,12 +22,6 @@
    },
    {
     "name": "나사 C3I_R:screws ↔ 관·ESC",
-    "value": 0,
-    "limit": "0.5 이하",
-    "ok": true
-   },
-   {
-    "name": "나사 C7_R:screw ↔ 관·ESC",
     "value": 0,
     "limit": "0.5 이하",
     "ok": true
@@ -127,7 +121,7 @@
   ]
  },
  "driver": {
-  "made": "2026-12-26T23:06:22",
+  "made": "2026-12-26T23:34:01",
   "rows": [
    {
     "name": "드라이버 길 C3H_R x 125.4",
@@ -148,12 +142,6 @@
     "ok": true
    },
    {
-    "name": "드라이버 길 C7_R x 286",
-    "value": 0.0,
-    "limit": "Ø5.8 곧은 길, 0",
-    "ok": true
-   },
-   {
     "name": "드라이버 길 C6 (M3x20)",
     "value": 0.0,
     "limit": "0",
@@ -168,7 +156,7 @@
   ]
  },
  "iface": {
-  "made": "2026-12-26T23:11:21",
+  "made": "2026-12-26T23:34:13",
   "rows": [
    {
     "name": "C1F_R 의 SPAR 구멍: 관보다 큰 양 mm",
@@ -209,18 +197,6 @@
    {
     "name": "C3I_R 의 OSPAR 구멍: 관보다 큰 양 mm",
     "value": 0.3,
-    "limit": "붙임 0.3, 빼는 곳 0.4",
-    "ok": true
-   },
-   {
-    "name": "C7_R 의 SPAR 구멍: 관보다 큰 양 mm",
-    "value": 0.4,
-    "limit": "붙임 0.3, 빼는 곳 0.4",
-    "ok": true
-   },
-   {
-    "name": "C7_R 의 PIN 구멍: 관보다 큰 양 mm",
-    "value": 0.4,
     "limit": "붙임 0.3, 빼는 곳 0.4",
     "ok": true
    },
@@ -299,7 +275,7 @@
   ]
  },
  "fold": {
-  "made": "2026-12-26T23:16:19",
+  "made": "2026-12-26T23:33:56",
   "rows": [
    {
     "name": "앞 붐 접기 0~90도: 날개·허브까지 / 다리까지 (mm, 각도)",
@@ -400,7 +376,7 @@
   ]
  },
  "stl": {
-  "made": "2026-12-26T23:06:03",
+  "made": "2026-12-26T23:33:37",
   "rows": [
    {
     "name": "C1A_L",
@@ -410,12 +386,12 @@
       128.8,
       45.0
      ],
-     "cm3": 84.0,
+     "cm3": 80.7,
      "bodies": 1,
      "closed": true,
      "winding": true,
-     "bed_mm2": 1835,
-     "flat_ceiling_mm2": 15
+     "bed_mm2": 1819,
+     "flat_ceiling_mm2": 16
     },
     "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
     "ok": true
@@ -428,12 +404,12 @@
       34.0,
       45.0
      ],
-     "cm3": 84.0,
+     "cm3": 80.7,
      "bodies": 1,
      "closed": true,
      "winding": true,
-     "bed_mm2": 1835,
-     "flat_ceiling_mm2": 15
+     "bed_mm2": 1819,
+     "flat_ceiling_mm2": 16
     },
     "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
     "ok": true
@@ -446,7 +422,7 @@
       200.5,
       45.0
      ],
-     "cm3": 239.6,
+     "cm3": 231.2,
      "bodies": 1,
      "closed": true,
      "winding": true,
@@ -464,7 +440,7 @@
       46.6,
       45.0
      ],
-     "cm3": 237.9,
+     "cm3": 229.6,
      "bodies": 1,
      "closed": true,
      "winding": true,
@@ -482,11 +458,11 @@
       195.6,
       200.0
      ],
-     "cm3": 804.4,
+     "cm3": 803.4,
      "bodies": 1,
      "closed": true,
      "winding": true,
-     "bed_mm2": 6457,
+     "bed_mm2": 6441,
      "flat_ceiling_mm2": 161
     },
     "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
@@ -500,11 +476,11 @@
       195.6,
       200.0
      ],
-     "cm3": 796.7,
+     "cm3": 795.7,
      "bodies": 1,
      "closed": true,
      "winding": true,
-     "bed_mm2": 6418,
+     "bed_mm2": 6402,
      "flat_ceiling_mm2": 161
     },
     "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
@@ -783,7 +759,7 @@
   ]
  },
  "face": {
-  "made": "2026-12-26T23:06:14",
+  "made": "2026-12-26T23:33:48",
   "rows": [
    {
     "name": "y 411: 허브 ↔ 바깥 날개 겉 차이 mm",
@@ -825,7 +801,7 @@
   ]
  },
  "shape": {
-  "made": "2026-12-26T23:06:10",
+  "made": "2026-12-26T23:33:44",
   "rows": [
    {
     "name": "C3I_R 겉 ↔ geom.py mm",
@@ -875,11 +851,11 @@
   ]
  },
  "inside": {
-  "made": "2026-12-26T23:11:04",
+  "made": "2026-12-26T23:33:44",
   "rows": [
    {
     "name": "C6 겉이 geom.f_pod 밖으로 나간 양 mm",
-    "value": 0.04,
+    "value": 0.17,
     "limit": "0.3 이하 (짧고 가늘기만 해야 함). V 판과 맞닿는 면 2 mm 는 뺌, 거기는 face 검사",
     "ok": true
    }
