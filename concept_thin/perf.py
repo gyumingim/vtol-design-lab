@@ -15,8 +15,8 @@ def currents(M):      # 전류 예산 (A, 배터리 쪽). 리프트 = parts/part
     return dict(hover=r(hov), climb=r(clm), nose100=r(n1), nose70=r(n7), hover_nose100=r(hov+n1), hover_nose70=r(hov+n7), climb_nose70=r(clm+n7), climb_nose100=r(clm+n1), hover_nose70_low=r((hov+n7)*22.2/19.8), climb_nose70_low=r((clm+n7)*22.2/19.8), hover_nose100_low=r((hov+n1)*22.2/19.8), lift80_nose100=r(137-34.9+n1), all100=r(210-34.9+n1), wing_hover=r(hov/2), wing_climb=r(clm/2), xt90=[70, 150], xt60=[30, 60], pdb=[140, 264], battery=182)
 def leg_area(p, cover):      # 다리 항력 넓이 m2 (항력계수 x 넓이, 추정). cover = 다리관에 물방울 모양 끼움 덮개
     q = p['hoop']; D, R, E = q['leg'][0]/1e3, q['rod'][0]/1e3, q['elbow']/1e3; a = 0
-    for i in (0, 1): L = np.linalg.norm([q['foot'][i][0]-q['bar_x'][i], q['foot'][i][1]-q['bar_y'], q['foot'][i][2]-q['bar_z'][i]]); z = (q['bar_z'][i]-q['foot'][i][2])/L; l = (L-q['grip']-q['rod_out'])/1e3*z; a += 2*(1.1*D*l if not cover else .2*(D+.004)*l)+2*1.1*R*.05+2*.9*.028*.036+2*.5*E*.05
-    a += 2*2*(q['bar_y']-q['grip']-98)/1e3*q['bar'][0]/1e3*(1.1 if not cover else .25); return a+2*.1*.2*.032      # 안장 덮개
+    for i in (0, 1): L = np.linalg.norm([q['foot'][i][0]-q['bar_x'][i], q['foot'][i][1]-q['bar_y'], q['foot'][i][2]-q['bar_z'][i]]); z = (q['bar_z'][i]-q['foot'][i][2])/L; l = (L-q['grip']-q['tube_h'])/1e3*z; a += 2*(1.1*D*l if not cover else .2*(D+.004)*l)+2*1.1*R*.05+2*.9*.028*.036+2*.5*E*.05
+    a += 2*2*(q['elbow_y0']-98)/1e3*q['bar'][0]/1e3*(1.1 if not cover else .25); return a+2*.1*.2*.032      # 안장 덮개
 def drag_area(p, S, fair):      # m2. 매끈한 코·등줄기·허브는 늘어난 젖은 넓이 0.056 m2 x 0.0060
     T = p['tail']; L = dict(wing=.012*S, vtail=.012*2*T['b']*(T['cr']+T['ct'])/2e6, motors=4*.8*.0556*.034, stopped_props=.003, booms_joints=.0015, fairings=.056*.006+2*.15*.035*.032, nose_inlet=.0005, legs=leg_area(p, fair))
     return L, 1.1*sum(L.values())
