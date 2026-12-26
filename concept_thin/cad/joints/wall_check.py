@@ -1,0 +1,38 @@
+"""구멍·받침마다 진짜 살 두께를 재서 strength.py 가 쓰는 값과 견줌. python wall_check.py -> out/wall.json
+재는 법: 저장된 STEP 을 읽어 그물로 만들고, 구멍 벽의 점마다 바깥쪽 (구멍 축에서 멀어지는 쪽) 으로 빛을 쏘아 다음 면까지의 거리를 잼 (축 방향 1 mm, 둘레 5도마다).
+다른 구멍으로 뚫린 자리 (빛이 벽 없이 지나감) 는 따로 셈. 가장 얇은 곳 (min) 과, 둘레 5도 칸마다 길이 평균을 낸 뒤 가장 얇은 방향 (min_dir) 을 둘 다 적음."""
+import sys, json, datetime; from jcom import *; from make_wing import osp; from make_hub import BY, BZ
+from OCP.STEPControl import STEPControl_Reader
+C6 = pickle.load(open(HERE/'out/C6_R.pkl', 'rb'))['meta']['TM']; pn = lambda x, v, w: C6[:, :3]@np.array([x, v, w], float)+C6[:, 3]; Q, H, W, PD = C['c5'], C['hub'], C['wing'], C['pod']; tx = lambda x: np.array([x, 0., G.tube_z(x)]); y_ = lambda x, z, a, b: ((x, a, z), (x, b, z)); PXZ = (286., 72.); SXZ = (207., 73.5); PE, RL = W['pin_seat'][1], W['pin_relief']; sk = [np.array(q, float) for q in PD['skid']['ax']]; su = (sk[1]-sk[0])/np.linalg.norm(sk[1]-sk[0])
+# 이름, STEP, 축 두 점, 구멍 지름, strength.py 가 쓰는 살 (None = 살 두께를 안 씀), 무엇에 쓰나, 볼 방향 (None = 온 둘레)
+S = [('핀 가까운 받침 (리브 뒤)', 'C1A_R', *y_(*PXZ, 116.4, 121.6), 14.3, None, '힘은 카본 리브가 받음'), ('핀 y 155 앞', 'C1A_R', *y_(*PXZ, 151.4, 154.6), 15., ('합', 6.2), '막는 면 전단: 위아래 살 합 6.2'), ('핀 y 155 뒤', 'C2_R', *y_(*PXZ, 155.4, 158.6), 15., ('합', 6.2), '같음'),
+     ('핀 먼 받침', 'C2_R', *y_(*PXZ, RL[1]+.4, PE-.6), 14.3, None, '입체 풀이 (pin_seat_3d.py) 가 진짜 단면을 씀'), ('안쪽 스파 y 116~120', 'C1F_R', *y_(*SXZ, 116.4, 119.6), 20.4, 2.5, '바닥 전단: 고리 5 x 2.8'), ('안쪽 스파 y 151~155', 'C1F_R', *y_(*SXZ, 151.4, 154.6), 20.4, 2.5, '막는 면 전단: 고리 5 x 3.2'), ('안쪽 스파 y 155~160', 'C2_R', *y_(*SXZ, 155.4, 159.6), 20.4, 2.5, '같음'),
+     ('안쪽 스파 y 299~321', 'C2_R', *y_(*SXZ, 299.4, 320.6), 20.4, None, '바깥 스파와 잇는 자리'), ('안쪽 스파 y 345~355', 'C2_R', *y_(*SXZ, 345.4, 354.6), 20.4, None, ''), ('바깥 스파 안쪽 끝', 'C2_R', osp(301.5), osp(320.5), 16.3, 3.05, '고리 벽 3.05, 길이 20'), ('바깥 스파 y 343~355', 'C2_R', osp(343.4), osp(354.), 16.3, None, ''),
+     ('안쪽 스파 y 382~391', 'C3I_R', *y_(*SXZ, 382.4, 390.6), 20.4, 3.2, '고리 벽 3.2, 길이 26'), ('안쪽 스파 y 391~409', 'C3O_R', *y_(*SXZ, 391.4, 408.6), 20.4, 3.2, '같음'), ('바깥 스파 y 380~391', 'C3I_R', osp(380.4), osp(390.), 16.3, 3.15, '고리 벽 3.15, 길이 30'), ('바깥 스파 y 391~411', 'C3O_R', osp(392.), osp(410.), 16.3, 3.15, '같음'),
+     *[(f'붐 앞 고리' if i == 0 else '붐 뒤 고리', p, (a+.5, BY, BZ), (b-.5, BY, BZ), 28.3, None, '진짜 단면 풀이 (hub_ring_fe.py)', (0, s, 0)) for i, (a, b) in enumerate(H['rings']) for p, s in (('C3I_R', -1), ('C3O_R', 1))],
+     *[(f'ESC 뚜껑 인서트 {i}', 'C3I_R' if y < 0 else 'C3O_R', (x, BY+y, H['bay_z'][0]+.5), (x, BY+y, H['bay_z'][0]+6), 4., None, '빠지는 힘 없음 (뚜껑만)') for i, (x, y) in enumerate(H['screws'])],
+     ('C4 관', 'C4', tx(222.5), tx(259.5), 28.3, 'self', '이 잰 값을 그대로 씀'), *[(f'C4 인서트 {i}', 'C4', (x, C['c4']['y']-.5, z), (x, C['c4']['y']-6, z), 4., None, '눌림 4.6 x 5.7 만 셈') for i, (x, z) in enumerate(C['c4']['screws'])],
+     ('C5 관 위쪽', 'C5', tx(284.5), tx(329.5), 28.3, None, '볼 살 13 은 옆', (0, 0, 1)), ('C5 관 옆', 'C5', tx(284.5), tx(329.5), 28.3, 'self', '이 잰 값을 그대로 씀 (예전 13 은 틀림)', (0, 1, 0)), *[(f'C5 인서트 {i}', 'C5', (x, Q['y']-.5, z), (x, Q['y']-6, z), 4., None, '눌림 4.6 x 5.7 만 셈') for i, (x, z) in enumerate(Q['screws'])],
+     ('C6 꼬리관', 'C6_R', tx(835), tx(894), 28.3, None, '접착만 셈', (0, 1, 0)), ('C6 V 판 봉 소켓', 'C6_R', pn(910, 0, PD['rod_w'][0]+1), pn(910, 0, 47.5), 10.4, None, '눌림만 셈 (둘레 살 두께 안 봄)'), ('C6 맞춤 핀', 'C6_R', pn(880, 0, 29), pn(880, 0, 47.5), 4.3, None, '눌림만 셈'), ('C6 미끄럼 관', 'C6_R', sk[0]+su*1., sk[0]+su*21., 10.3, None, '눌림만 셈', (0, 1, 0)),
+     *[(f'맞춤 봉 {k} {i}', p, *y_(x, z, a, b), 4.3, None, '눌림만 셈') for k, ps, (a, b) in (('dow155', ('C1F_R', 'C1A_R'), (143, 154)), ('dow155', ('C2_R', 'C2_R'), (156, 166.5)), ('dow355', ('C2_R', 'C2_R'), (343.5, 354)), ('dow355', ('C3I_R', 'C3I_R'), (356, 366.5))) for i, ((x, z), p) in enumerate(zip(W[k], ps))]]
+def load(n):
+    r = STEPControl_Reader(); assert int(r.ReadFile(str(HERE/f'step/{n}.step'))) == 1, n; r.TransferRoots(); s = r.OneShape(); return L.mesh(s, .02, .1)
+def seat(m, a, b, D, want=None):
+    a, b = np.array(a, float), np.array(b, float); u = (b-a)/np.linalg.norm(b-a); e = np.cross(u, [0, 0, 1.]) if abs(u[2]) < .9 else np.cross(u, [1., 0, 0]); e /= np.linalg.norm(e); g = np.cross(u, e); n = max(3, int(np.linalg.norm(b-a))+1); T = np.radians(np.arange(0, 360, 5.)); d = np.cos(T)[:, None]*e+np.sin(T)[:, None]*g
+    if want is not None: d = d[d@np.array(want, float) > np.cos(np.radians(30))]
+    o = a+(b-a)*np.linspace(0, 1, n)[:, None]; O, R = np.repeat(o, len(d), 0), np.tile(d, (n, 1)); tri = m.triangles; res = np.full(len(O), np.nan); far = np.zeros(len(O)); near = np.linalg.norm(np.cross(tri.mean(1)-a, u), axis=1)-np.linalg.norm(tri-tri.mean(1)[:, None], axis=2).max(1) < 40; near &= ((tri@u).max(1) > a@u-1) & ((tri@u).min(1) < b@u+1); tri = tri[near]; A, E1, E2 = tri[:, 0], tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0]
+    for i, (q, r) in enumerate(zip(O, R)):      # 빛-세모 교차 (rtree 없이)
+        h = np.cross(r, E2); det = (E1*h).sum(1); k = np.abs(det) > 1e-10; f = np.where(k, 1/np.where(k, det, 1), 0); s = q-A; U = f*(s*h).sum(1); c = np.cross(s, E1); V_ = f*(c@r); t = f*(E2*c).sum(1); t = np.unique(t[k & (U >= -1e-7) & (V_ >= -1e-7) & (U+V_ <= 1+1e-7) & (t > .05)].round(3))
+        if not len(t) or abs(t[0]-D/2) > .25: far[i] = 1; continue      # 벽이 구멍 지름 자리에 없음 = 다른 구멍으로 뚫림
+        res[i] = t[1]-t[0] if len(t) > 1 else 40.
+    M = res.reshape(n, -1); op = float(np.mean(far)); av = np.array([np.nanmean(c) if np.isfinite(c).any() else np.nan for c in M.T]); j = int(np.nanargmin(av)); i = int(np.nanargmin(res)); zz = [av[np.argmax(d@np.array([0, 0, k]))] for k in (1., -1.)] if want is None else [np.nan]*2; return dict(up_plus_down=None if np.isnan(sum(zz)) else round(float(sum(zz)), 2), min=round(float(np.nanmin(res)), 2), at=(O[i]+R[i]*D/2).round(1).tolist(), min_dir=round(float(np.nanmin(av)), 2), dir=d[j].round(2).tolist(), open_pct=round(100*op, 1))
+if __name__ == '__main__':
+    P = {}; o = []
+    for q in S:
+        nm, p, a, b, D, use, what = q[:7]; P.setdefault(p, None)
+        if P[p] is None: P = {p: load(p)}      # 하나씩만 메모리에
+        r = seat(P[p], a, b, D, q[7] if len(q) > 7 else None); u = r['min_dir'] if use == 'self' else use; ok = None if u is None else bool(r['up_plus_down'] >= u[1]-.1) if isinstance(u, tuple) else bool(r['min_dir'] >= u-.1); o.append(dict(seat=nm, part=p, D=D, used=u, use=what, ok=ok, **r)); print('  ' if ok is None else 'ok' if ok else '!!', nm, p, '| 최소', r['min'], '@', r['at'], '| 가장 얇은 방향 평균', r['min_dir'], r['dir'], '위+아래', r['up_plus_down'], '| 뚫린 % ', r['open_pct'], '| strength 값', u, flush=True)
+    q = pickle.load(open(HERE/'out/C6_R.pkl', 'rb')); wb = [k for k in q['mods'] if k[0] == 'skweb'][0]; wb = man(wb[1], wb[2]); c6 = man(q['air'][0]@q['R'].T+q['off'], q['air'][1]); bore = wb^man((q['air'][0])@q['R'].T+q['off'], q['air'][1]); v = bore.volume()/wb.volume()
+    rod = cyl(*[(np.array(k, float)@q['R'].T+q['off']) for k in (sk[0]-su*9, sk[1])], 10.3); v = bore.volume()/(wb-rod).volume(); o.append(dict(seat='C6 미끄럼 관 판', part='C6_R', D=0, used=None, use='판 1.2 가 실제로 남은 비율 (관 자리 뺌)', ok=None, min_dir=round(float(v), 2), min=round(float(v), 2), up_plus_down=None, open_pct=0, at=None, dir=None)); print(o[-1])
+    import hashlib; sha = {p: hashlib.sha256((HERE/f'step/{p}.step').read_bytes()).hexdigest()[:16] for p in {q['part'] for q in o}}
+    (HERE/'out/wall.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), sha=sha, rows=o), ensure_ascii=False, indent=1), encoding='utf8'); print('strength 보다 얇은 곳', sum(q['ok'] is False for q in o)); sys.exit(any(q['ok'] is False for q in o))

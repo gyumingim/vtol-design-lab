@@ -9,7 +9,7 @@ def ypts(P, y0, y1):      # 꺾은선에서 y0~y1 만 (끝은 잘라서 이음)
             if not o or np.linalg.norm(q-o[-1]) > 1e-6: o.append(q)
     return o
 Ly = lambda x, z, y0, y1, d: L.cyl((x, y0, z), (x, y1, z), d); My = lambda x, z, y0, y1, d: cyl((x, y0, z), (x, y1, z), d)
-RB = W['rib']; RELY = W['pin_relief']      # 날개 리브: 두 단면 (y 110, 116.1) 안쪽 모두에 드는 겉에서 2.2 안. 핀 구멍은 pin_relief 사이만 Ø15 로 넓혀 핀이 양끝 (리브, 먼 받침) 에서만 닿게 함
+RB = W['rib']; RELY = W['pin_relief']      # 날개 리브: 두 단면 (y 110, 116.1) 안쪽 모두에 드는 겉에서 2.2 안. 핀 구멍은 pin_relief 사이만 Ø15 로 넓혀 핀이 양끝 (리브, 짧은 먼 받침) 에서만 닿게 함. 먼 받침은 일부러 짧음: 길면 핀이 기울 때 안쪽 끝만 세게 눌림 (pin_seat_3d.py)
 def rib_poly(g):
     from shapely.geometry import Polygon, box as sb; S_ = [Polygon(np.vstack([a[:, [0, 2]], b[::-1][:, [0, 2]]])) for a, b in (wsec(110.), wsec(116.1))]
     return np.array(S_[0].intersection(S_[1]).buffer(-RB['inset']).intersection(sb(RB['x'][0], 0, RB['x'][1], 200)).simplify(.03).buffer(g, join_style=2).exterior.coords)[:-1]
@@ -27,15 +27,15 @@ def wires(y0, y1, right, first): # 선 통로 (OCC)
 def c1():
     O = loft(Y1); bx = lambda q: L.box((q[0][0], 100, q[1][0]), (q[0][1], q[2], q[1][1])); rp = rib_poly(W['rib_gap'])
     base = [Ly(SX, SZ, 100, 160, 20+F['slide']), Ly(PX, PZ, 100, RELY[0], 14+F['glue']), Ly(PX, PZ, RELY[0], 160, 15.), L.prism([(x, 100, z) for x, z in rp], (0, W['rib_floor']-100, 0)), bx(W['xt60']), bx(W['mpx'])]+dow(W['dow155'], 155.)
-    mods = [('rib', box((100, 116, 40), (400, 117.3, 100)), 'solid'), ('face155', box((0, 154.2, 0), (400, 155, 200)), 'solid'), ('spar', My(SX, SZ, 116, 155, 26.5), 'wall3'), ('sparF', My(SX, SZ, 116, 120, 25.4), 'solid'), ('sparE', My(SX, SZ, 151, 155, 25.4), 'solid'), ('pin', My(PX, PZ, 116, 123, 19.6), 'solid'), ('pinE', My(PX, PZ, 151, 155, 21.4), 'solid'), ('rim', box((0, 152, 0), (400, 155, 200)), 'wall3'), ('top', box((0, 110, 0), (400, 113, 200)), 'wall3')]+dmod(W['dow155'], 141.5, 155, 'a')
+    mods = [('rib', box((100, 116, 40), (400, 117.3, 100)), 'solid'), ('face155', box((0, 155-W['face'], 0), (400, 155, 200)), 'solid'), ('spar', My(SX, SZ, 116, 155, 26.5), 'wall3'), ('sparF', My(SX, SZ, 116, 120, 25.4), 'solid'), ('sparE', My(SX, SZ, 151, 155, 25.4), 'solid'), ('pin', My(PX, PZ, 116, 123, 19.6), 'solid'), ('pinE', My(PX, PZ, 151, 155, 21.4), 'solid'), ('rim', box((0, 152, 0), (400, 155, 200)), 'wall3'), ('top', box((0, 110, 0), (400, 113, 200)), 'wall3')]+dmod(W['dow155'], 141.5, 155, 'a')
     for s in 'RL':
         b = L.cut(O, *base, *wires(100, 156, s == 'R', True))
         for n, a in (('F', L.box((0, 90, 0), (XS, 170, 200))), ('A', L.box((XS, 90, 0), (500, 170, 200)))):
             q = L.one(L.common(b, a), 5); assert L.valid(q); emit(f'C1{n}_{s}', q, mods, s, 'y')
 def c2():
     O = loft(Y2); e0, e1 = osp(W['ospar_y']), osp(360.); d = (e1-e0)/np.linalg.norm(e1-e0)
-    base = [Ly(SX, SZ, 150, 360, 20+F['slide']), Ly(PX, PZ, 150, RELY[1], 15.), Ly(PX, PZ, RELY[1]-.5, W['pin_end'], 14+F['glue']), L.cyl(e0, e1, 16+F['glue'])]+dow(W['dow155'], 155.)+dow(W['dow355'], 355.)
-    mods = [('rim', box((0, 155, 0), (400, 158, 200)), 'wall3'), ('rimT', box((0, 352, 0), (400, 355, 200)), 'wall3'), ('face355', box((0, 354.2, 0), (400, 355, 200)), 'solid'), ('face155', box((0, 155, 0), (400, 155.8, 200)), 'solid'), ('pin', My(PX, PZ, 155, 159, 21.4), 'solid'), ('pinB', My(PX, PZ, RELY[1]-2, W['pin_end']+2, 19.6), 'solid'), ('web', box((194, W['far_web'][0], 0), (299, W['far_web'][1], 200)), 'solid'), ('sparA', My(SX, SZ, 155, 160, 25.4), 'solid'), ('sparB', My(SX, SZ, 299, 321, 24.6), 'solid'), ('sparC', My(SX, SZ, 345, 355, 24.6), 'solid'), ('osB', cyl(osp(299.4), osp(321), 22.4), 'solid'), ('osC', cyl(osp(343), osp(355), 22.4), 'solid'), ('ow', box((SX+8, 298, SZ-6), (osp(310)[0], 322, SZ+6)), 'solid'), ('owC', box((SX+8, 343, SZ-6), (osp(350)[0], 355, SZ+6)), 'solid')]+dmod(W['dow155'], 155, 168.5, 'a')+dmod(W['dow355'], 341.5, 355, 'b')
+    base = [Ly(SX, SZ, 150, 360, 20+F['slide']), Ly(PX, PZ, 150, RELY[1], 15.), Ly(PX, PZ, RELY[1]-.5, W['pin_seat'][1]+.01, 14+F['glue']), Ly(PX, PZ, W['pin_seat'][1], W['pin_end'], 15.), L.cyl(e0, e1, 16+F['glue'])]+dow(W['dow155'], 155.)+dow(W['dow355'], 355.)
+    mods = [('rim', box((0, 155, 0), (400, 158, 200)), 'wall3'), ('rimT', box((0, 352, 0), (400, 355, 200)), 'wall3'), ('face355', box((0, 355-W['face'], 0), (400, 355, 200)), 'solid'), ('face155', box((0, 155, 0), (400, 155+W['face'], 200)), 'solid'), ('pin', My(PX, PZ, 155, 159, 21.4), 'solid'), ('pinB', box((W['far_box'][0], W['far_box'][2], 0), (W['far_box'][1], W['far_box'][3], 200)), 'solid'), ('web', box((194, W['far_web'][0], 0), (299, W['far_web'][1], 200)), 'solid'), ('sparA', My(SX, SZ, 155, 160, 25.4), 'solid'), ('sparB', My(SX, SZ, 299, 321, 24.6), 'solid'), ('sparC', My(SX, SZ, 345, 355, 24.6), 'solid'), ('osB', cyl(osp(299.4), osp(321), 22.4), 'solid'), ('osC', cyl(osp(343), osp(355), 22.4), 'solid'), ('ow', box((SX+8, 298, SZ-6), (osp(310)[0], 322, SZ+6)), 'solid'), ('owC', box((SX+8, 343, SZ-6), (osp(350)[0], 355, SZ+6)), 'solid')]+dmod(W['dow155'], 155, 168.5, 'a')+dmod(W['dow355'], 341.5, 355, 'b')
     M0 = brep(O, .015, .08); print('겉 그물', M0.num_tri(), flush=True)
     for s in 'RL':      # STEP 은 CAD 로, STL 그물은 겉·구멍을 따로 그물로 만들어 뺌 (CAD 자른 뒤 그물은 안 닫히는 곳이 있음)
         K = [*base, *wires(154, 356, s == 'R', False)]; q = L.one(L.cut(O, *K), 5); assert L.valid(q); g = one(M0-add(*[brep(k, .01, .05) for k in K]), 5); print('부피 차이 %', round(100*(g.volume()/L.vol(q)-1), 3)); emit(f'C2_{s}', q, mods, s, g)

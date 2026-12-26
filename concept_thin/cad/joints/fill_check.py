@@ -17,7 +17,7 @@ def gcode(pl):      # 한 줄씩: (z, 종류, 부품, 점들)
             if d.get('E', 0) > 0 and ((a, b) != (x, y) or 'I' in d): yield z, feat, ob, arcs(x, y, a, b, d.get('I', 0), d.get('J', 0), l[1] == '2') if l[1] in '23' else np.array([[x, y], [a, b]])
             x, y = a, b
 import slice_all as S; from slice_all import mm; from matplotlib.path import Path
-F = HERE/'out/fill.json'; J = json.load(open(F, encoding='utf8')) if F.exists() else {}; pat = sys.argv[1] if len(sys.argv) > 1 else ''; MO = {f.stem: pickle.load(open(f, 'rb')).get('mods', []) for f in (HERE/'out').glob('C*.pkl')}; WL = ('Outer wall', 'Overhang wall', 'Floating vertical shell')
+F = HERE/'out/fill.json'; J = json.load(open(F, encoding='utf8')) if F.exists() else {}; pat = sys.argv[1] if len(sys.argv) > 1 else ''; MO = {f.stem: pickle.load(open(f, 'rb')).get('mods', []) for f in [*(HERE/'out').glob('C*.pkl'), HERE/'out/SPAR_PLUG.pkl']}; WL = ('Outer wall', 'Overhang wall', 'Floating vertical shell')
 OFFSET = (128., 126.)
 def dens(q):
     d = np.linalg.norm(np.diff(q, axis=0), axis=1); return np.vstack([a+(b-a)*np.linspace(0, 1, max(2, int(l/.25)+1))[:, None] for a, b, l in zip(q[:-1], q[1:], d)]).astype(np.float32)
