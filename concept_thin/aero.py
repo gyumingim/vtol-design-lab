@@ -8,7 +8,7 @@ def write(d, P, cg, tail=True, ST=G.ST):
         le, c, tc = G.at(y, ST); a, b = G.foil(y, tc); f = np.vstack([np.c_[G.U, a][::-1], np.c_[G.U, b][1:]]); np.savetxt(d/f's{i}.dat', f, '%.6f', header=f's{i}', comments='')
         L += ['SECTION', f'{le} {y} {G.ZW} {c} {WASH*max(0,(y-408.75)/591.25):.4f}', 'AFILE', f's{i}.dat']
     if tail:
-        T = P['tail']; g = np.radians(T['G']); L += ['SURFACE', 'V', '10 1.0 20 1.0', 'YDUPLICATE', '0', 'ANGLE', str(T['inc'])]
+        T = P['tail']; g = np.radians(T['G']); L += ['SURFACE', 'V', '10 1.0 20 1.0', 'YDUPLICATE', '0', 'ANGLE', f"{T['inc']*np.cos(g):.4f}"]      # inc 는 비행기 y 축 둘레. AVL 은 판 축 둘레라 cos (위로 든 각) 를 곱함
         for s, x, c in ((0, T['xr'], T['cr']), (T['b'], T['xt'], T['ct'])): L += ['SECTION', f"{x} {s*np.cos(g)} {T['z']+s*np.sin(g)} {c} 0", 'NACA', '0010', 'CONTROL', 'elev 1.0 0.7 0 0 0 1']
     (d/'a.avl').write_text('\n'.join(L)+'\n'); return S, mac
 def call(d, cmd):

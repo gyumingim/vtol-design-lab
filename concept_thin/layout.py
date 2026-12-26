@@ -5,15 +5,15 @@ from pack import packing, plate_h, wire_mass
 OFF = 63.975; RHO_PLA, RHO_C = 1.24e-3, 1.55e-3
 P = dict(
     tail=dict(G=36., xr=850., cr=160., xt=900., ct=120., b=360., z=52., inc=-1.),     # 옛 V 판 = 42도, 140x340. 밑그림 = 46도, 297
-    xf=-210., xr=625., boom_y=391., boom_z=48., joint=(-8., 440.), prop_r=228.6, prop_z=102.,
+    xf=-210., xr=625., boom_y=391., boom_z=48., joint=(-8., 440.), prop_r=228.6, prop_z=99.,
     nose=-72.5, nose_prop=-108., nose_r=165.1, thrust_z=69., motor_d=43., motor_l=43.,
-    bat=(135., 52., 43.), bat_x=64., bat_z=74., bat_g=617., bat2=(136., 56., 45.), gps_x=370., esc_x=(164., 250.), bat_cases=[('VEGA 617 g (판매처 값)', (135., 52., 43.), 617., 64.), ('VEGA 가 740 g 이면', (135., 52., 43.), 740., 64.), ('VEGA 740 g, 맨 뒤', (135., 52., 43.), 740., 79.), ('예비 EX-C40 711 g', (136., 56., 45.), 711., 79.), ('VEGA 617 g + 32 g GPS (Holybro M10)', (135., 52., 43.), 617., 64., 32.)], spar=(207., 73.5), split=110., ballast=0., ballast_x=None,
+    bat=(135., 52., 43.), bat_x=64., bat_z=74., bat_g=617., bat2=(136., 56., 45.), gps_x=370., esc_x=(164., 250.), bat_cases=[('VEGA 617 g (판매처 값)', (135., 52., 43.), 617., 64.), ('VEGA 가 740 g 이면', (135., 52., 43.), 740., 64.), ('VEGA 740 g, 맨 뒤', (135., 52., 43.), 740., 79.), ('예비 EX-C40 711 g', (136., 56., 45.), 711., 79.), ('VEGA 617 g + 32 g GPS (Holybro M10)', (135., 52., 43.), 617., 64., 32.)], spar=(207., 73.5), split=110., ballast=70., ballast_x=-69.,
     outer=dict(D=16., d=14., a=(230., 301., 74.), b=(282., 904., 72.3)),      # 바깥 스파: 안쪽 스파 뒤에 나란히 겹쳐 y 301~451 을 두 받침 (y 308, 444) 으로 묶음. 4.8도 뒤로
-    pin=dict(D=14., d=10., x=286., z=72., y0=26., y1=228.),                    # 뿌리 뒤 핀
+    pin=dict(D=14., d=10., x=286., z=72., y0=26., y1=237.),                    # 뿌리 뒤 핀
     tube=dict(D=28., d=26., x0=222., x1=895., z0=77.),                        # 꼬리관
     plate=dict(y=31.5, t=2., x0=-38., x1=334.),                               # 카본 옆판 2장 (배터리 양옆)
     keel=dict(t=2., dbl=4.5),      # 옆판 두께, 안쪽 덧판 두께
-    foot=(21., 394.), foot_y=192., foot_z=-182., hub_x=(137., 307.), np_prop=-3.4, flex=6., screw=dict(pitch=72., toe=8., N=510., name='나일론 M4'), hoop=dict(bar_x=(70., 308.), bar_z=(37., 45.), bar_y=116., foot=[(21., 192., -182.), (394., 192., -182.)], bar=(20., 16.), leg=(20., 18.), rod=(14., 12.), elbow=33., grip=32., bend=16., pre=19., k=2.0, stroke=42., fp=148., crush=28., ku=20., fric=14., fr_rel=.05, foot_g=26., snag_N=300., rod_out=74., overlap=30.), ail=(560., 960., .75), clmax=1.2, cruise=1.3, wmax=7280., skin=2., gap=3.)
+    foot=(55., 365.), foot_y=205., foot_z=-232., hub_x=(137., 307.), np_prop=-3.4, flex=6., screw=dict(pitch=72., toe=8., N=510., name='나일론 M4'), hoop=dict(bar_x=(70., 308.), bar_z=(34., 45.), bar_y=189., foot=[(55., 205., -232.), (365., 205., -232.)], bar=(20., 18.), leg=(20., 18.), rod=(14., 12.), elbow=31., grip=32., bend=16., pre=18., k=1.2, stroke=63., fp=150., crush=12., ku=20., fric=5., ext=92., lap=86., rod_L=158., rod_out=92., wire=1.5, foot_h=28., foot_g=30.), ail=(560., 960., .75), clmax=1.2, cruise=1.3, wmax=7280., skin=2., gap=3.)
 ROOT_W, ROOT_W2 = 1.0, 1.0      # 날개 뿌리 (y 110~411) 껍질 두께 mm (두 줄)
 E_C, SIG = 70e9, 200.      # 카본 (가정, 옛 해석과 같음)
 tube = lambda D, d, L: np.pi/4*(D*D-d*d)*L*RHO_C
@@ -26,8 +26,7 @@ _w = G.seg(52.5, 1000, ST=SO); _raw = lambda s: 2*(s['wet']*.5*RHO_PLA+s['vol']*
 OLD_WING = sum(old(f'출력 날개 {i} ×2')['m'] for i in range(1, 6))+old('출력 에일러론')['m']; K_WING = OLD_WING/_raw(_w)
 _R = np.array(json.load(open(G.ROOT/'results_2m/page_2m.json', encoding='utf8'))[0]['rings']); _wet = np.trapezoid(2*(2*_R[:,2]+_R[:,1]/(2*_R[:,2])), _R[:,0])
 OLD_BODY = sum(old(n)['m'] for n in ('출력 몸통 1', '출력 몸통 2', '출력 몸통 3', '출력 몸통 4', '출력 뒤 뚜껑', '출력 배터리 윗뚜껑')); BODY_GSM = OLD_BODY/_wet      # g/mm2
-REAL = dict(wing=594.5, vfix=165.4, rud=51.3, hatch_w=9.9, hatch_t=9.9)      # 다 만든 바깥 날개·V 꼬리의 슬라이서 무게 g (cad/wingtail/README.md). 피토 꽂이 8 g 은 '피토' 39 g 안에 있음
-BODY_G = 460.      # 몸통 |y|<110 껍질 g. CAD 를 자르면 (슬라이서) 이 값과 견줘야 함
+REAL = dict(wing=614.3, vfix=169.7, rud=52.6, hatch_w=10.1, hatch_t=10.1, C1=180.7, C2=419.4, C3=308.3, C4=28.0, C5=24.6, C6=76.9, C7=24.5, B4=36.0, B0=21.2, B1=104.1, B2=120.2, B3=28.4, CF=34.3, CR=33.8, HA=16.0, HB=4.8, B5=16.2, E=19.4)      # C·B = cad/joints, cad/body 의 out/slice.json (2026-12-26 21:50). 다 만든 바깥 날개·V 꼬리의 슬라이서 무게 g (cad/wingtail/README.md). 피토 꽂이 8 g 은 '피토' 39 g 안에 있음
 FAIR = {'코': (48211, -21, 78, 36000), '등줄기': (37027, 371, 80, 21000), '안장': (58260, 194, 39, 22000), '허브': (31747, 226, 41, 0)}      # 매끈한 덮개 겉넓이 mm2, 가운데 x, z, 가려진 원래 겉넓이 (geom.f_center / f_hub 그물에서 잼, 가려진 몫은 나눈 어림)
 # ---- 무게 표 ----
 def items(p, pk):
@@ -35,37 +34,36 @@ def items(p, pk):
     def a(n, m, x, z, src, k='old', grp='기타'): I.append(dict(n=n, m=round(float(m), 1), x=round(float(x), 1), z=round(float(z), 1), src=src, kind=k, grp=grp))
     def o(pat, x, z, n=None, k=None, grp='기타', f=1.): q = old(pat); s = q['src']; a(n or q['n'], q['m']*f, x, z, '옛 표: '+s, k or ('slice' if '3mf' in s else 'spec' if ('제조사' in s or '판매' in s) else 'est' if '추정' in s else 'calc'), grp)
     B, W = G.seg(0, p['split']), G.seg(p['split'], 1000)
-    a('출력 몸통 껍질 (뚜껑 포함)', BODY_G, B['xwet'], G.ZW+2, f"8판에서 다시 어림: 벽 1.0 mm {2*B['wet']*RHO_PLA:.0f} + 길이 방향 살 46 + 끝 테 80 + 붙임 턱 25, 15~20 % 더함. 옛 몸통 비율로는 {2*B['wet']*BODY_GSM:.0f} g 이었음 (그때는 껍질이 뼈대 몫까지 함)", 'est', '껍질')
-    Wi, Wo = G.seg(p['split'], 411), G.seg(411, 1000); xc_ = lambda q: (q['wet']*.5*q['xwet']+q['vol']*.05*q['xvol'])/(q['wet']*.5+q['vol']*.05); PW = 'cad/wingtail 슬라이서 (브림 뺌)'
-    a('출력 날개 ×2 안쪽 (y 110~411)', _raw(Wi)*K_WING, xc_(Wi), G.ZW+4, f'새로 셈: (벽 0.5 mm + 자이로이드 5 %) x {K_WING:.2f} (옛 날개로 맞춤)', 'est', '껍질'); a('출력 날개 ×2 바깥 (y 411~1000, 에일러론 포함)', REAL['wing'], xc_(Wo), G.ZW+4, PW+f'. 어림은 {_raw(Wo)*K_WING:.0f} 이었음', 'slice', '껍질'); a('에일러론 서보 뚜껑·혼 ×2', REAL['hatch_w'], 285, 68, PW, 'slice')
+    PB = 'cad/body 슬라이서 (브림 뺌)'; bs = {'B0': -68, 'B1': 60, 'B2': 230, 'B3': 435, 'CF': 75, 'CR': 215, 'HA': 75, 'HB': 164}; ms = sum(REAL[k] for k in bs); a('출력 몸통 껍질 (B0~B3, 윗덮개 2, 빠른 뚜껑 2)', ms, sum(REAL[k]*v for k, v in bs.items())/ms, 76, PB+'. 어림은 553 이었음', 'slice', '껍질')
+    Wi, Wo = G.seg(355, 411), G.seg(411, 1000); Wj = G.seg(p['split'], 355); xc_ = lambda q: (q['wet']*.5*q['xwet']+q['vol']*.05*q['xvol'])/(q['wet']*.5+q['vol']*.05); PW = 'cad/wingtail 슬라이서 (브림 뺌)'
+    PJ_ = 'cad/joints 슬라이서 (브림 뺌)'; a('출력 날개 ×2 안쪽 (y 110~355, 조각 C1·C2)', REAL['C1']+REAL['C2'], xc_(Wj), G.ZW+4, PJ_+f". 어림은 {_raw(Wj)*K_WING+2*Wj['wet']*(ROOT_W-.5)*RHO_PLA:.0f} 이었음", 'slice', '껍질'); a('출력 붐 허브 조각 ×2 (C3, 날개 y 355~411 과 ESC 덮개까지)', REAL['C3'], 224, 60, PJ_, 'slice', '껍질'); a('붐 허브 나사·인서트·접착', 18, 222, 60, '추정', 'est'); a('뿌리 핀 둘레 두껍게, y 355·391 막음판', 20, 250, 70, 'cad/joints 어림 (다시 자르는 중)', 'est'); a('출력 날개 ×2 바깥 (y 411~1000, 에일러론 포함)', REAL['wing'], xc_(Wo), G.ZW+4, PW+f'. 어림은 {_raw(Wo)*K_WING:.0f} 이었음', 'slice', '껍질'); a('에일러론 서보 뚜껑·혼 ×2', REAL['hatch_w'], 285, 68, PW, 'slice')
     xs = np.arange(p['plate']['x0'], p['plate']['x1']+1, 4.); hh = np.array([plate_h(x, p['plate']['y'])[1]-plate_h(x, p['plate']['y'])[0] for x in xs]); a('카본 옆판 2 mm ×2 (새로)', 2*np.trapezoid(hh, xs)*2*RHO_C*.82, (hh*xs).sum()/hh.sum(), 73, '계산 (창과 홈 18 % 뺌)', 'calc'); a(f"옆판 덧판 {p['keel']['dbl']:g} mm ×2 (x 135~232, 창·스파 구멍 둘레)", 2*p['keel']['dbl']*(65*30+32*37)*RHO_C*.85, 190, 78, '계산 (구멍 15 % 뺌)', 'calc')
-    a('윗덮개 두 장의 테두리 10 mm, 나사 기둥 16개, M3×8·인서트 18벌', 48, 130, 95, '추정: 테두리 16 + 기둥 8 + 나사 24', 'est')
-    a('배터리 받침 턱·끈 다리·멈춤·당김 끈', 34, pk['battery'][0], 50, '추정 (옆판이 받침판을 대신함)', 'est'); a('꼬리관 받침 ×2 (옆판 사이, 뒤 것은 관 위까지 감쌈)', 66, 277, 75, '추정', 'est'); a('작은 뚜껑 2개 (전원 플러그, 비행 컨트롤러)·부품 받침', 20, 140, 90, '추정', 'est')
-    A_ = FAIR; f_ = lambda k, t: (A_[k][0]-A_[k][3])*1.15*RHO_PLA+A_[k][0]*t*RHO_PLA; a('코 덮개와 앞 몸통 덧살 (매끈한 코, 앞 52 mm 는 빠짐)', f_('코', .5), -30, 72, '계산: 늘어난 겉넓이 x 1 mm (+15 %), 목에 벽 0.5 mm 더', 'est', '껍질'); a('꼬리관 등줄기 덮개 (GPS 를 품음)', f_('등줄기', .5), A_['등줄기'][1], A_['등줄기'][2], '계산: 늘어난 겉넓이 x 1 mm (+15 %), 목에 벽 0.5 mm 더', 'est', '껍질'); a('다리 안장 자리 덮개 (배에 붙은 부분)', f_('안장', 0.), 188, 38, '계산: 늘어난 겉넓이 x 1 mm (+15 %)', 'est', '껍질'); a('붐 허브 ESC 배 덮개 ×2', 2*A_['허브'][0]*.65*RHO_PLA, 226, 38, '계산: 겉넓이 x 0.65 mm', 'est')
-    Wr = G.seg(p['split'], 411); a('출력 날개 뿌리 껍질 한 줄 더 (y 110~411)', 2*Wr['wet']*(ROOT_W-.5)*RHO_PLA, Wr['xwet'], G.ZW+4, '계산', 'calc', '껍질'); a('배터리 끈·폼·자석', 14.5, pk['battery'][0], 66, '옛 표: 추정', 'est'); a('몸통 조각 이음고리·맞춤봉', 20, 150, 66, '추정', 'est')
-    o('출력 날개 클램프', pn['x'], 70); a('뿌리 카본 리브 2 mm ×4 (스파와 핀을 함께 묶음, y 105·115)', 4*120*23*2*RHO_C*.95, 250, 72.5, '계산', 'calc'); o('출력 스파 부싱', sx, sz)
+    a('윗덮개 M3×8·인서트 18벌', 24, 130, 98, '추정', 'est')
+    a('배터리 받침 (B5)', REAL['B5'], pk['battery'][0], 50, PB, 'slice'); a('배터리 끈 다리·당김 끈', 10, pk['battery'][0], 55, '추정', 'est'); a('꼬리관 받침 ×2 (옆판 사이, 뒤 것은 관 위까지 감쌈)', REAL['C4']+REAL['C5'], 272, 77, PJ_, 'slice'); a('전장 받침 7개 (E1~E7)', REAL['E'], 150, 85, PB, 'slice')
+    a('배터리 끈·폼·자석', 14.5, pk['battery'][0], 66, '옛 표: 추정', 'est')
+    a('스파 부싱·날개 클램프 ×2 (C7)', REAL['C7'], 250, 71, PJ_, 'slice'); a('뿌리 카본 리브 2 mm ×4 (스파와 핀을 함께 묶음, y 105·115)', 4*120*23*2*RHO_C*.95, 250, 72.5, '계산', 'calc')
     nx = p['nose']; o('앞 모터 AT3520', nx, p['thrust_z'], k='spec'); a('앞 프롭 APC 13×8E', 31, p['nose_prop'], p['thrust_z'], '추정 (13×6.5E 가 1.06 oz)', 'est'); o('스피너', p['nose_prop']-9, p['thrust_z'], n='스피너 Ø45 + 프롭 어댑터')
-    a('코 모터 받침 (옆판 사이, 속 찬 PLA 32×61×40, 창 뺌)', 32*61*40*.62*RHO_PLA, -22, p['thrust_z'], '계산: 부피의 62 %', 'est'); a('코 받침 볼트 M3×12 ×8·인서트', 14, -22, p['thrust_z'], '계산', 'calc'); o('출력 모터 어댑터', nx+28, p['thrust_z']); o('모터 나사', nx+28, p['thrust_z'])
+    a('코 모터 받침 (옆판 사이)', REAL['B4'], -22, p['thrust_z'], 'cad/body 슬라이서', 'slice'); a('코 받침 볼트 M3×12 ×8·인서트', 14, -22, p['thrust_z'], '계산', 'calc'); o('출력 모터 어댑터', nx+28, p['thrust_z']); o('모터 나사', nx+28, p['thrust_z'])
     a('배터리 VEGA 6S 5200 (135×52×43)', p['bat_g'], *pk['battery'][::2], 'parts.json 판매처 값 (확인 필요, 740 g 도 따로 셈)', 'spec', '배터리')
-    PJ = 'parts/parts.json'; a('비행 컨트롤러 Pixhawk 6C Mini A', 42.4, *pk['pixhawk'][::2], PJ, 'spec'); a('비행 컨트롤러 방진 받침', 15, *pk['pixhawk'][::2], '추정', 'est'); a('나눔판 PDB-HEX', 12, *pk['pdb'][::2], PJ, 'spec'); a('콘덴서 390 µF 63 V', 10, *pk['cap'][::2], '추정', 'est'); a('서보 전원 BEC12S-PRO', 5, *pk['bec'][::2], PJ, 'spec'); a('예비 BEC12S-PRO', 5, *pk['bec2'][::2], PJ, 'spec'); a('BEC 합침 다이오드 (쇼트키 2개)·7.5 A 퓨즈', 6, *pk['diode'][::2], '추정', 'est'); a('수신기 RP3 V2 + 안테나', 4.6, *pk['receiver'][::2], PJ, 'spec'); a('GPS·나침반 GEP-M10-DQ (22×22×8.2)', p.get('gps_g', 8.), *pk['gps'][::2], PJ, 'spec'); a('GPS 받침 (꼬리관 위)', 4, pk['gps'][0], pk['gps'][2], '추정', 'est'); a('부저', 3, *pk['buzzer'][::2], '추정', 'est'); a('앞 ESC Skywalker 60A V2', 68, *pk['esc'][::2], PJ, 'spec')
+    PJ = 'parts/parts.json'; a('비행 컨트롤러 Pixhawk 6C Mini A', 42.4, *pk['pixhawk'][::2], PJ, 'spec'); a('비행 컨트롤러 방진 받침', 15, *pk['pixhawk'][::2], '추정', 'est'); a('나눔판 PDB-HEX', 12, *pk['pdb'][::2], PJ, 'spec'); a('콘덴서 390 µF 63 V', 10, *pk['cap'][::2], '추정', 'est'); a('서보 전원 BEC12S-PRO', 5, *pk['bec'][::2], PJ, 'spec'); a('예비 BEC12S-PRO', 5, *pk['bec2'][::2], PJ, 'spec'); a('BEC 합침 다이오드 (쇼트키 2개)·7.5 A 퓨즈', 6, *pk['diode'][::2], '추정', 'est'); a('수신기 RP3 V2 + 안테나', 4.6, *pk['receiver'][::2], PJ, 'spec'); a('GPS·나침반 GEP-M10-DQ (22×22×8.2)', p.get('gps_g', 8.), *pk['gps'][::2], PJ, 'spec'); a('부저', 3, *pk['buzzer'][::2], '추정', 'est'); a('앞 ESC Skywalker 60A V2', 68, *pk['esc'][::2], PJ, 'spec')
     for s, x in (('앞', xf), ('뒤', xr)):
-        o(f'리프트 모터 MN501-S KV360 ×2 ({s}', x, 78, k='spec', grp='모터'); o(f'리프트 프롭 P18×6.1 ×2 ({s}', x, 102, k='est', grp='모터'); o(f'리프트 모터 받침 (붐 클램프, 구입) ×2 ({s}', x, 54, grp='모터')
+        o(f'리프트 모터 MN501-S KV360 ×2 ({s}', x, 78, k='spec', grp='모터'); o(f'리프트 프롭 P18×6.1 ×2 ({s}', x, 102, k='est', grp='모터'); a(f'리프트 모터 받침 ×2 ({s}, RJX 클램프 2, 카본판 3 mm, 받침대, 나사)', 67.4, x, 52, 'cad/joints: 하나 33.7 g (부품 무게 더함)', 'spec', '모터')
     o('리프트 ESC 6S 40 A ×2 (앞', p['esc_x'][0], 26.5); o('리프트 ESC 6S 40 A ×2 (뒤', p['esc_x'][1], 26.5)
     x0, x1 = xf-30, xr+30; a('붐 카본관 Ø25/23 ×2', 2*tube(25, 23, x1-x0-90), (x0+x1)/2, bz, '계산 (관절 자리 90 mm 뺌)', 'calc')
+    a('붐 선 구멍 덧관 Ø28/26 × 78 mm ×4 (접착 넣음)', 47, 206.5, bz, '계산 41 + 접착 6 (cad/joints/boom_slot.py)', 'calc')
     o('접이 관절 ×2', p['joint'][0], bz, k='spec') if 0 else [a(f'접이 관절 ×2 ({s})', 164, x, bz, '옛 표: 판매 글 82 g', 'spec') for s, x in zip('앞뒤', p['joint'])]
-    a('출력 붐 허브 ×2 (치수로 셈)', legs.HUB['total_g'], 222, bz+10, '계산: '+legs.HUB['how'], 'calc')
     o('날개 안쪽 스파 Ø20/18', sx, sz, n='날개 안쪽 스파 Ø20/18 × 900 mm', f=900/810); a('날개 안쪽 스파 속 보강관 Ø18/12 × 700 mm', tube(18, 12, 700), sx, sz, '계산', 'calc'); a('날개 안쪽 스파 속 심관 Ø12/8 × 320 mm', tube(12, 8, 320), sx, sz, '계산', 'calc'); a('스파 겹관 접착', 8, sx, sz, '옛 표: 추정', 'est')
     Lo = np.hypot(ou['b'][0]-ou['a'][0], ou['b'][1]-ou['a'][1]); a(f"날개 바깥 스파 Ø{ou['D']:.0f}/{ou['d']:.0f} × {Lo:.0f} mm ×2", 2*tube(ou['D'], ou['d'], Lo), (ou['a'][0]+ou['b'][0])/2, 73, '계산', 'calc'); a('스파 겹침 받침 ×2 (y 308, 길이 30)', 22, 222, 74, '추정. y 429 받침은 바깥 날개 무게에 들어 있음', 'est')
-    a('뿌리 뒤 핀 Ø14/10 × 202 mm ×2', 2*tube(pn['D'], pn['d'], 202), pn['x'], pn['z'], '계산', 'calc'); a('리브 접착 턱·핀 바깥 받침', 20, pn['x'], pn['z'], '추정', 'est')
+    a('뿌리 뒤 핀 Ø14/10 × 211 mm ×2', 2*tube(pn['D'], pn['d'], 211), pn['x'], pn['z'], '계산', 'calc'); a('리브 접착 턱·핀 바깥 받침', 20, pn['x'], pn['z'], '추정', 'est')
     xm = T['xr']+(T['xt']-T['xr'])*.45; fa = T['b']*(T['cr']+T['ct'])/2/(340*140); fb = T['b']/340; h = T['b']*np.sin(g)      # 판 무게 = 옛 판 x 넓이비, 봉 = 길이비
-    o('출력 V 꼬리 가운데', T['xr']+40, T['z']); a('출력 V 꼬리 고정판 ×2', REAL['vfix'], xm+53, T['z']+.45*h, PW, 'slice'); a('출력 러더베이터 ×2', REAL['rud'], xm+119, T['z']+.48*h, PW, 'slice'); a('꼬리 서보 뚜껑·혼 ×2', REAL['hatch_t'], 930, T['z']+55, PW, 'slice'); o('힌지 봉', xm+101, T['z']+.48*h, f=fb); o('꼬리 서보 KST', xm+77, T['z']+50); o('V 판 카본관', xm+56, T['z']+80, f=fb)
+    a('출력 V 꼬리 가운데 블록 (C6)', REAL['C6'], T['xr']+60, T['z']+6, PJ_, 'slice'); a('꼬리 스키드 카본 봉 Ø6 ×2 + 고무', 9, 955, 22, '계산 7 + 고무 2', 'calc'); a('출력 V 꼬리 고정판 ×2', REAL['vfix'], xm+53, T['z']+.45*h, PW, 'slice'); a('출력 러더베이터 ×2', REAL['rud'], xm+119, T['z']+.48*h, PW, 'slice'); a('꼬리 서보 뚜껑·혼 ×2', REAL['hatch_t'], 930, T['z']+55, PW, 'slice'); o('힌지 봉', xm+101, T['z']+.48*h, f=fb); o('꼬리 서보 KST', xm+77, T['z']+50); o('V 판 카본관', xm+56, T['z']+80, f=fb)
     a('V 판 작은 봉·나사·플러그', 7.2, T['xr']+40, T['z'], '옛 표', 'est'); L = tb['x1']-tb['x0']; a(f"꼬리관 Ø{tb['D']:.0f}/{tb['d']:.0f} × {L:.0f} mm", tube(tb['D'], tb['d'], L), tb['x0']+L/2, (tb['z0']+T['z'])/2, '계산', 'calc'); a('꼬리관 뿌리 속관 Ø26/24 × 230 mm (x 230~460)', tube(26, 24, 230), 345, 73, '계산', 'calc')
     o('에일러론 서보', 296, 72); o('피토', 170, 70)
     a('V 판 봉 속관 Ø8/6 × 120 mm ×2 (손으로 미는 힘 때문)', 2*tube(8, 6, 120), 910, T['z']+40, '계산', 'calc'); I += hoop.leg_items(p['hoop'])
     wm = wire_mass(p); V = '계산: 길이 x g/m (실리콘 전선 무게는 어림)'; a('몸통 속 전선', *wm['몸통'], 72, V, 'calc'); a('붐 속·날개 속 전원선 (모터선 포함)', *wm['붐'], bz, V, 'calc'); a('꼬리 서보 선', *wm['꼬리'], 63, V, 'calc')
     a('뿌리 플러그 XT60H ×2쌍', 15.4, 178, 68, PJ, 'spec'); a('뿌리 신호 플러그 6핀 ×2쌍', 12, 150, 68, '추정', 'est'); a('AS150U 한 쌍·납·수축관', 28, 158, 82, '추정: 한 쌍 17 g (한 판매처) + 납·수축관', 'est'); a('붐 속 모터 총알 플러그·수축관', 20, (xf+xr)/2, bz, '추정', 'est')
     a('나사·인서트·벨크로', 71, 215, 62, '옛 표: 추정', 'est'); a('접착제', 32, 290, 62, '옛 표: 추정', 'est')
-    if p['ballast']: a('붐 앞 끝 무게추 ×2', p['ballast'], p['ballast_x'] or xf-18, bz, '고른 값', 'calc')
+    if p['ballast']: a('코 무게추 (코 덮개 옆벽 납판 2장)', p['ballast'], p['ballast_x'], 69, '안정 여유 목표를 맞추려고 고른 값. 실물 무게중심을 재고 정함', 'calc')
     return I
 def cg(I): M = sum(q['m'] for q in I); return M, sum(q['m']*q['x'] for q in I)/M, sum(q['m']*q['z'] for q in I)/M
 def balance(p, pos): I = items(p, pos); return (I,)+cg(I)
@@ -81,7 +79,7 @@ def discs(p):
     h = np.sqrt(p['nose_r']**2-(pz-p['thrust_z'])**2); D['앞 원판 ↔ 앞 프롭 (같은 높이)'] = np.hypot(p['nose_prop']-p['xf'], max(0, by-h))-r
     T = p['tail']; g = np.radians(T['G']); q = [(T['xr']+(T['xt']-T['xr'])*s+u*(T['cr']+(T['ct']-T['cr'])*s), s*T['b']*np.cos(g), T['z']+s*T['b']*np.sin(g)) for s in np.linspace(0, 1, 40) for u in (0, .5, 1)]
     D['앞 원판 ↔ 앞 프롭 (붐 휨·관절 유격 뺌)'] = D['앞 원판 ↔ 앞 프롭 (같은 높이)']-p['flex']; D['뒤 원판 ↔ V 꼬리'] = min(np.hypot(max(0, np.hypot(x-p['xr'], y-by)-r), z-pz) for x, y, z in q); D['원판 ↔ 꼬리관'] = by-r-p['tube']['D']/2
-    q = p['hoop']; D['앞다리 ↔ 앞 프롭 (앞뒤)'] = q['foot'][0][0]-12-p['nose_prop']; D['접은 붐 (y 161 까지) ↔ 다리 (붐 높이에서, 옆)'] = p['boom_y']-(p['joint'][0]-p['xf'])-28-(q['bar_y']+q['elbow']/2+(q['foot'][0][1]-q['bar_y'])*.1); D['뒷다리 ↔ 뒤 리프트 원판 (위아래)'] = pz-15-q['bar_z'][1]-q['elbow']/2
+    q = p['hoop']; D['앞다리 ↔ 앞 프롭 (앞뒤)'] = q['foot'][0][0]-12-p['nose_prop']; D['접은 붐·모터 ↔ 다리 (앞뒤로, 앞뒤 가운데 작은 쪽)'] = min(q['bar_x'][0]-q['elbow']/2-(p['joint'][0]+30), p['joint'][1]-30-q['bar_x'][1]-q['elbow']/2); D['뒷다리 ↔ 뒤 리프트 원판 (위아래)'] = pz-15-q['bar_z'][1]-q['elbow']/2
     D['앞뒤 원판 사이'] = p['xr']-p['xf']-2*r; D['좌우 원판 사이'] = 2*(by-r); return {k: round(float(v), 1) for k, v in D.items()}
 # ---- 하중 ----
 Zt = lambda D, d=0: np.pi/32*(D**4-d**4)/D; It = lambda D, d=0: np.pi/64*(D**4-d**4)
@@ -89,8 +87,8 @@ def points(p, I):      # 무게점 [kg, x, y, z (m)] 과 묶음 이름
     pt, tg = [], []; add = lambda m, x, y, z, t: (pt.append([m/1e3, x/1e3, y/1e3, z/1e3]), tg.append(t)); by = p['boom_y']; ys = np.arange(120, 1000, 20.); cw = np.array([G.at(y)[1] for y in ys]); cw = cw/cw.sum(); xw = np.array([G.at(y)[0]+.42*G.at(y)[1] for y in ys]); g = np.radians(p['tail']['G']); T = p['tail']
     for q in I:
         n, m, x, z = q['n'], q['m'], q['x'], q['z']
-        if n.startswith('출력 날개 ×2'): sl = ys > 411 if '바깥' in n else ys < 411; c_ = cw[sl]/cw[sl].sum(); dx = x-(c_*xw[sl]).sum(); [add(m/2*c, a+dx, s*y, z, 'wing') for y, c, a in zip(ys[sl], c_, xw[sl]) for s in (1, -1)]
-        elif '한 줄 더' in n or '껍질 1.2' in n: [add(m/20, x, s*y, z, 'wing') for y in np.linspace(120, 402, 10) for s in (1, -1)]
+        if n.startswith('출력 날개 ×2'): sl = ys > 411 if '바깥' in n else ys < 355; c_ = cw[sl]/cw[sl].sum(); dx = x-(c_*xw[sl]).sum(); [add(m/2*c, a+dx, s*y, z, 'wing') for y, c, a in zip(ys[sl], c_, xw[sl]) for s in (1, -1)]
+        elif '붐 허브 조각' in n or '붐 허브 나사' in n: [add(m/2, x, s*383, z, 'wing') for s in (1, -1)]
         elif n.startswith('ㄷ자'):      # 아래쪽 발 질량은 따로 풂
             if not any(k in n for k in ('미끄럼 봉', '고무 발')): i = 0 if '(앞)' in n else 1; yy = 45 if '가로관' in n or '안장' in n else 108 if '꺾쇠' in n else 150; [add(m/2, x, s*yy, z, 'leg') for s in (1, -1)]
         elif '바깥 스파' in n: a, b = p['outer']['a'], p['outer']['b']; [add(m/20, a[0]+(b[0]-a[0])*u, s*(a[1]+(b[1]-a[1])*u), z, 'wing') for u in np.linspace(.05, .95, 10) for s in (1, -1)]
@@ -130,6 +128,9 @@ def parts_load(M, p, thr=None):
     add('뿌리 뒤 핀', Fp*.0185, Zt(pn['D'], pn['d'])); add('V 판 뿌리 관 Ø10/8', h('V 판 뿌리', [0, 2]), Zt(10, 8)); hp = plate_h(207, p['plate']['y'])[1]-plate_h(207, p['plate']['y'])[0]; None
     le, c, tc = G.at(200); a, b = G.foil(200, tc); Am = np.trapezoid(a-b, G.U)*c*c*.92; J = max(h('접이 관절 앞', [1, 2]), h('접이 관절 뒤', [1, 2]))
     R['뿌리 비틀림'] = dict(Nm=round(T, 1), 핀_짝힘_N=round(Fp), 날개껍질_MPa=round(T*1e3/(2*Am*ROOT_W), 1)); R['접이 관절'] = dict(Nm=round(J, 1), sf_시험하중_27Nm=round(27/max(J, 1e-6), 1)); return R
+def ail_lift(ys, p, deg=25., eff=.6, V=100/3.6):      # 에일러론을 끝까지 쳤을 때 띠마다 늘어나는 양력 N (한쪽, 양력선 식). eff = 25도에서 실제 효과 60 %
+    N = 60; th = np.arange(1, N+1)*np.pi/(N+1); n = np.arange(1, N+1); Y = np.cos(th); c = np.array([G.at(abs(a)*1e3)[1] for a in Y])/1e3; A = np.array([[np.sin(k*t)*(8/(5.9*q)+k/np.sin(t)) for k in n] for t, q in zip(th, c)]); a, b, h = p['ail']; tf = np.arccos(2*(1-h)-1); tau = 1-(tf-np.sin(tf))/np.pi
+    al = np.radians(deg)*tau*eff*np.sign(Y)*((abs(Y) > a/1e3) & (abs(Y) < b/1e3)); K = np.linalg.solve(A, al); return np.array([(K*np.sin(n*np.arccos(y/1e3))).sum() for y in ys])*8*.5*1.225*V*V*(ys[1]-ys[0])/1e3
 def loads(p, I):
     pt, tg = points(p, I); C = cutset(p, pt, tg, 1)[1]; HR = hoop.run(p, pt, tg); O = {'착지 3.6 km/h, 3도까지': HR['cases'][0]['frame'], '착지 7.2 km/h, 3도까지 (다리 토막 희생)': HR['cases'][1]['frame']}
     # 비행
@@ -140,7 +141,7 @@ def loads(p, I):
         for k, c in C.items(): c = dict(c); a = c['at']; y = Pp[:,1]; x = Pp[:,0]; c['foot'] = {'꼬': x > .6 if '당김' in nm else np.zeros(len(y), bool), 'V': (x > .6) & (y > 0) if '당김' in nm else np.zeros(len(y), bool)}.get(k[0], (y > a[1]) & (x < .7) if ('스파' in k or '뿌리 y' in k) else (y > .3) & (np.abs(Pp[:,2]-.09) < .005) & ((x < a[0]) if '앞' in k else (x > a[0])) if ('붐' in k or '관절' in k) else np.zeros(len(y), bool)); c['fr'] = None; D[k] = c
         O[nm] = parts_load({k: v['Md'] for k, v in land.cuts(o, pt, Pp, D).items()}, p)
         c = dict(sel=((tg == 'core') | (tg == 'leg')) & (pt[:,1] < .172), foot=np.zeros(len(Pp), bool), at=np.array([.172, 0, .0735]), fr=None); m = float(np.abs(land.cuts(o, pt, Pp, dict(a=c))['a']['M'][:,1]).max()); s_ = 1.8*m*1e3/(2*(p['keel']['t']+p['keel']['dbl'])*26**2/6); O[nm]['카본 옆판 창·홈 x 172'] = dict(Nm=round(m, 1), MPa=round(s_), sf=round(SIG/s_, 1))
-    fl('날개 당김 3.8 g (펼친 양력)', P3, f3); mot = np.array([(x, s*p['boom_y'], 90) for x in (p['xf'], p['xr']) for s in (1, -1)])/1e3; T1 = 4.644*land.g0
+    fl('날개 당김 3.8 g (펼친 양력)', P3, f3); da = ail_lift(ys, p); f4 = f3*2.5/3.8; f4[:2*len(ys),2] += np.repeat(da, 2)*np.tile([1, -1], len(ys)); fl('2.5 g + 에일러론 25도 끝까지 (100 km/h)', P3, f4); mot = np.array([(x, s*p['boom_y'], 90) for x in (p['xf'], p['xr']) for s in (1, -1)])/1e3; T1 = 4.644*land.g0
     fl('앞 모터 100 %, 뒤 0', mot, np.array([[0, 0, T1]]*2+[[0, 0, 0]]*2)); fl('네 모터 80 %', mot, np.array([[0, 0, 1.86*7.0285*land.g0/4]]*4))
     g = np.radians(p['tail']['G']); S1 = p['tail']['b']*(p['tail']['cr']+p['tail']['ct'])/2e6; Fv = .5*1.225*(100/3.6)**2*S1*.8; Lb = p['tail']['b']*.45/1e3; m1 = 2*Fv*np.cos(g)*.61; tb = p['tube']
     O['꼬리 양력 100 km/h, CL 0.8'] = {'꼬리관 뿌리': dict(Nm=round(m1, 1), MPa=round(m1*1e3/Zt(tb['D'], tb['d'])), sf=round(SIG*Zt(tb['D'], tb['d'])/m1/1e3, 1)), 'V 판 뿌리 관 Ø10/8': dict(Nm=round(Fv*Lb, 1), MPa=round(Fv*Lb*1e3/Zt(10, 8)), sf=round(SIG*Zt(10, 8)/(Fv*Lb)/1e3, 1))}
