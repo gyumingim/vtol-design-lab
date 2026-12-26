@@ -5,7 +5,7 @@ ctypes.windll.kernel32.SetProcessAffinityMask(ctypes.c_void_p(-1), ctypes.c_size
 HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parents[2]/'tools')); import gcode_net
 BBL = pathlib.Path('C:/Program Files/Bambu Studio/resources/profiles/BBL'); EXE = 'C:/Program Files/Bambu Studio/bambu-studio.exe'; USER = pathlib.Path(os.environ['APPDATA'])/'BambuStudio/user/3291177364'; WK = HERE/'out/slice'; BED, STRIDE = 256., 256*1.2; TEST = os.environ.get('INF')      # INF=4: 속 4 % 로 시험만 (out/slice4, 3mf 와 slice.json 은 안 건드림)
 if TEST: WK = HERE/f'out/slice{TEST}'
-LOW = {}      # 판 이름 -> 속 채움 % (없으면 프리셋 5 %)
+LOW = dict.fromkeys(('2_날개가운데', '3_날개끝', '4_에일러론', '5_V판', '6_러더베이터'), 4)      # 속 채움 % (없으면 프리셋 5 %). 날개 1 은 뿌리 쪽 껍질 접힘 여유가 1.5 아래라 5 % 그대로 (infill_check.py)
 def merge(base, top):
     out = dict(base)
     for k, v in top.items():

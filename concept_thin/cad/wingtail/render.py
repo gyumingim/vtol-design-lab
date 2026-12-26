@@ -49,7 +49,8 @@ def skin(pl):      # 껍질에 속 채움이 닿는 자리 사이 가장 큰 빈
                 p = w[[i for _, i in e.values()]]; f = np.vstack(F[o, z]) if (o, z) in F else np.zeros((0, 2)); h = cKDTree(f).query(p)[0] < .9 if len(f) else np.zeros(len(p), bool); q = np.c_[p[:, ax], np.full(len(p), z)]; T[sd].append(q); C[sd].append(q[h])
         for s in (0, 1): q = np.vstack(T[s]); d = cKDTree(np.vstack(C[s])).query(q)[0]; i = int(np.argmax(d)); R[o] = max(R.get(o, (0,)), (round(2*float(d[i]), 1), s, *q[i].round(1).tolist(), round(float(np.mean(2*d > 25)), 4)))
     return R
-if __name__ == '__main__':
+import sys
+if __name__ == '__main__' and 'skin' not in sys.argv:
     draw(A(*RW, *L_(RW), *RT, *L_(RT)), (-.5, .45, .7), (0, 0, 1), 'all', '바깥 날개 · 에일러론 · V 꼬리 (앞에서 비스듬히)', dens=60)
     draw(A(*RW), (0, 0, 1), (-1, 0, 0), 'wing_top', '오른쪽 날개 위'); draw(A(*RW)+Rf('pitot_tube'), (.25, -.25, -1), (-1, 0, 0), 'wing_bottom', '오른쪽 날개 아래: 서보 뚜껑, 혼, 피토')
     draw(A('W1_R', 'A1_R', 'SERVO_HATCH_R', 'HORN_A_R')+Rf('servo_w')+[(*mv['wing']['arm0'], (220, 90, 70))], (.6, .35, -.9), (-1, 0, 0), 'servo_close', '서보 칸과 혼 (아래에서)', box=[(270, 585, 55), (375, 660, 85)])
@@ -64,5 +65,5 @@ if __name__ == '__main__':
     B_ = [(140, 640, 55), (240, 695, 85)]; pw = A('W2_R')+[(*D['air'][k], (175, 192, 225)) for k in ('PITOT_TOP', 'PITOT_BOT')]+Rf('pitot_tube'); draw(pw, (-.8, -.5, .6), (0, 0, 1), 'pitot', '피토 꽂이: 앞전에서 매끈하게 자라 나옴', box=B_, dens=60); draw(pw, (-.7, .75, -.45), (0, 0, 1), 'pitot_below', '피토 꽂이 (바깥쪽 아래에서)', box=B_, dens=60); draw(A('PITOT_BOT')+Rf('pitot_tube', 'pitot_body'), (-.3, -.3, 1), (-1, 0, 0), 'pitot_open', '피토 꽂이 아래 반쪽 (관 몸통은 앞전 속)', box=[(178, 645, 55), (226, 690, 80)], dens=60)
     draw(A('SERVO_HATCH_R')+Rf('servo_w'), (-.6, .8, .9), (0, 0, 1), 'hatch', '서보 뚜껑 + 서보')
     layer('1_날개안쪽', 30., 'gcode_W1_recv', '날개 1 (좌우) 층 z 30 (y 441): 스파 받침 고리'); layer('1_날개안쪽', 206., 'gcode_W1_servo', '날개 1 층 z 206 (y 617): 서보 칸'); layer('2_날개가운데', 60., 'gcode_W2', '날개 2 층 z 60 (y 705): 보통 자리'); layer('2_날개가운데', 27., 'gcode_W2_knuckle', '날개 2 층 z 27 (y 672): 경첩 마디'); layer('4_에일러론', 60., 'gcode_A', '에일러론 층 z 60')
-
+if __name__ == '__main__':      # python render.py skin: 받침 간격만
     import json; r = {p: [v[0] for v in skin(p).values()] for p in ('1_날개안쪽', '2_날개가운데', '3_날개끝', '5_V판')}; print(r); (HERE/'out/skin_gap.json').write_text(json.dumps(r, ensure_ascii=False), encoding='utf8')
