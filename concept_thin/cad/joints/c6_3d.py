@@ -12,13 +12,13 @@ def solve(h, G_, D, w0):
     for k0 in range(0, len(n), 30000):
         q = m[k0:k0+30000]; i_, j_ = np.repeat(q[:, :, None], 8, 2), np.repeat(q[:, None, :], 8, 1); ok = (i_ >= 0) & (j_ >= 0); d_ = (b0[None]*em[k0:k0+30000][:, None, None, None, None])[ok]; A_ = sp.coo_matrix((d_.ravel(), ((i_[ok][:, None, None]*3+np.arange(3)[None, :, None]).repeat(3, 2).ravel(), (j_[ok][:, None, None]*3+np.arange(3)[None, None, :]).repeat(3, 1).ravel())), (3*nf, 3*nf)).tocsr(); K_s = A_ if K_s is None else K_s+A_
     if pyamg: xf = xyz[~gone]; x0, y0, z0 = (xf-xf.mean(0)).T; Bn = np.zeros((3*nf, 6)); Bn[0::3, 0] = Bn[1::3, 1] = Bn[2::3, 2] = 1; Bn[0::3, 3], Bn[1::3, 3] = -y0, x0; Bn[1::3, 4], Bn[2::3, 4] = -z0, y0; Bn[0::3, 5], Bn[2::3, 5] = z0, -x0; ml = pyamg.smoothed_aggregation_solver(K_s.tobsr((3, 3)), Bn, strength=('symmetric', dict(theta=.08)), max_coarse=400, coarse_solver='splu')
-    act = np.repeat(~gone, 3); d = (n[:, :, None]*3+np.arange(3)).reshape(-1, 24); cx, cy, cz = ax[0][I], ax[1][J_], ax[2][K_]; rr = np.hypot(cx-XR, cz); Yc = np.arange(7.5, 48, 3.); o = {}
+    t0 = time.time(); act = np.repeat(~gone, 3); d = (n[:, :, None]*3+np.arange(3)).reshape(-1, 24); cx, cy, cz = ax[0][I], ax[1][J_], ax[2][K_]; rr = np.hypot(cx-XR, cz); Yc = np.arange(7.5, 48, 3.); o = {}
     for sg in (1, -1):
         L_, T_ = [], []; u = np.zeros(3*N)
         for y in Yc:
             k = (rr < 5.2+1.2*h) & (cz*sg > 0) & (abs(cy-y) < 1.5); c = cz[k]*sg/rr[k]*em[k]; q = c/(c*abs(cz[k])/rr[k]).sum(); f = np.zeros(3*N)
             for a in range(8): np.add.at(f, 3*n[k, a], q*(cx[k]-XR)/rr[k]/8); np.add.at(f, 3*n[k, a]+2, q*cz[k]/rr[k]/8)
-            res = []; x_ = ml.solve(f[act], x0=u[act], tol=1e-5, maxiter=300, accel='cg', residuals=res) if pyamg else jac(K_s, f[act], u[act], res); u = np.zeros(3*N); u[act] = x_; L_.append((f, u.copy())); T_.append(((u[d]@DB.T)*2700*em[:, None]).astype(np.float32))
+            res = []; x_ = ml.solve(f[act], x0=u[act], tol=1e-5, maxiter=300, accel='cg', residuals=res) if pyamg else jac(K_s, f[act], u[act], res); u = np.zeros(3*N); u[act] = x_; print('   ', sg, y, len(res), f'{np.linalg.norm(K_s@x_-f[act])/np.linalg.norm(f):.0e}', round(time.time()-t0), flush=True); L_.append((f, u.copy())); T_.append(((u[d]@DB.T)*2700*em[:, None]).astype(np.float32))
         o[sg] = (np.array([[fi@uj for _, uj in L_] for fi, _ in L_]), np.stack(T_))
     R = []; yw = np.arange(6, 168.); nn = len(yw); from spar_beam import beam
     for sg in (1, -1):      # 손이 + 로 밂: 입구에서 봉이 + 면을, 속 끝에서 - 면을 누름
