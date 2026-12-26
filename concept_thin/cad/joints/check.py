@@ -61,11 +61,14 @@ def face():
 def seg(l): d = np.linalg.norm(np.diff(l, axis=0), axis=1); return np.vstack([a+(b-a)*np.linspace(0, 1, max(2, int(k/.2)+1))[:, None] for a, b, k in zip(l[:-1], l[1:], d)])
 def dense(m, y): s = trimesh.Trimesh(*m, process=False).section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0]); return np.vstack([seg(l) for l in s.discrete])
 def fold():
-    M = add(*[A(n) for n in ('C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R')]); Fq = C['fold']; T = {t['k']: t for t in IF['tubes']}; legs = add(*[cyl(T[k]['a'], T[k]['b'], T[k]['OD']) for k in T if k.startswith(('HLEG', 'HROD', 'HBAR'))])
+    M = add(*[A(n) for n in ('C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R')]); Fq = C['fold']; PR = {}; T = {t['k']: t for t in IF['tubes']}; legs = add(*[cyl(T[k]['a'], T[k]['b'], T[k]['OD']) for k in T if k.startswith(('HLEG', 'HROD', 'HBAR'))])
     for nm, xj, xe, s, mot in (('앞', Fq['x'][0], -240., -1, -210.), ('뒤', Fq['x'][1], 655., 1, 625.)):
         B = add(cyl((xj, BY, BZ), (xe, BY, BZ), 28), cyl((xj, BY, BZ), (xj+s*52, BY, BZ), 40), cyl((mot, BY, 64), (mot, BY, 97), 56)); pv = np.array([xj, BY-Fq['pin'], 0]); w = [1e9, 0]; g = [1e9, 0]
         for a in range(0, 91, 3): q = B.translate(list(-pv)).rotate([0, 0, float(-s*a)]).translate(list(pv)); d1, d2 = q.min_gap(M, 60.), q.min_gap(legs, 60.); w = min(w, [d1, a]); g = min(g, [d2, a])
-        q = np.array(q.bounding_box()).round(0).tolist(); rec(f'{nm} 붐 접기 0~90도: 날개·허브까지 / 다리까지 (mm, 각도)', [round(w[0], 1), w[1], round(g[0], 1), g[1]], w[0] > 5 and g[0] > 5, '5 이상 (60 = 그보다 멂). 경첩 핀은 관 가운데에서 16 안쪽 (가정). 프롭은 접기 전에 붐과 나란히'); rec(f'{nm} 접은 자리 상자', q, None)
+        q = np.array(q.bounding_box()).round(0).tolist(); rec(f'{nm} 붐 접기 0~90도: 날개·허브까지 / 다리까지 (mm, 각도)', [round(w[0], 1), w[1], round(g[0], 1), g[1]], w[0] > 5 and g[0] > 5, '5 이상 (60 = 그보다 멂). 경첩 핀은 관 가운데에서 16 안쪽 (가정). 프롭은 따로 봄'); rec(f'{nm} 접은 자리 상자', q, None)
+        for t, da in (('가로로 (붐과 직각)', 0.), ('붐과 나란히', 90.)):      # 다 접은 뒤 18 인치 프롭 (457 x 45, 높이 97~112 어림) 자리
+            c = np.array([xj+s*(BY-Fq['pin']-BY), BY-Fq['pin']-abs(mot-xj), 0.]); c[0] = xj+s*Fq['pin']; pr = m3.Manifold.cube([457., 45., 15.], True).rotate([0, 0, da]).translate([c[0], c[1], 104.5]); bd = np.stack(np.meshgrid(np.linspace(-228, 228, 60), np.linspace(-22, 22, 7), [97.]), -1).reshape(-1, 3); bd = bd[:, [1, 0, 2]] if da else bd; bd = bd+c; f = float(G.f_center(bd).min()); d = [round(float(pr.min_gap(M, 60.)), 1), round(f, 1)]; PR[nm, da] = pr; rec(f'{nm} 접은 뒤 프롭 {t}: 날개 / 몸통까지 mm', d, min(d) > 3 if da == 0 else None, '가로로 놓을 때 3 이상')
+    for da in (0., 90.): o = min(float(PR['앞', da].min_gap(PR['뒤', da], 60.)), *[float(PR[a, da].min_gap(mir(PR[b, da]), 60.)) for a in ('앞', '뒤') for b in ('앞', '뒤')]); rec('접은 프롭끼리 mm, '+('가로로' if da == 0 else '나란히'), round(o, 1), o > 3 if da == 0 else None, '3 이상')
 def driver():
     D = [('C3H_R', (x, BY+y, H['seat_z']-.1), (x, BY+y, H['seat_z']-80)) for x, y in H['screws']]; q = C['c7']; D.append(('C7_R', (286, q['screw_y'], q['head_z']+.1), (286, q['screw_y'], q['head_z']+80)))
     for n, a, b in D: m = add(*[A(k) for k in PARTS if k != 'C7_R' or n == 'C7_R']); v = ov(cyl(a, b, 5.8), m); rec(f'드라이버 길 {n} x {a[0]:g}', round(v, 1), v < .5, 'Ø5.8 곧은 길, 0')
