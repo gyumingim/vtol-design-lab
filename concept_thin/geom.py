@@ -79,11 +79,14 @@ def f_wing(p, rng=(-300., 300.)):      # 날개·몸통 겉면까지 거리 (밖
     if m.any():
         q = np.c_[ay[m], np.clip(v[m], -.4, 0)]; a, b = lo(q), hi(q); zc, hh = (a+b)/2, np.maximum((b-a)/2, .6*np.clip((160-ay[m])/50, 0, 1)); rd = np.minimum(hh, .55); g = (np.abs(p[m,2]-zc)-hh)*.985+rd; e = v[m]*c[m]+rd; n = np.hypot(np.maximum(g, 0), np.maximum(e, 0))+np.minimum(np.maximum(g, e), 0)-rd; t = np.clip((v[m]+.14)/.06, 0, 1)*np.clip((200-ay[m])/20, 0, 1); f[m] = f[m]*(1-t)+n*t
     return f
-HUB = [(102, 1.5, 38, 2), (105, 4.5, 34.5, 4.2), (110, 8, 32, 7.4), (122, 11.5, 30, 10.4), (145, 15.2, 28.5, 12.8), (170, 17.2, 27.5, 13.6), (215, 17.6, 27.5, 13.8), (255, 16.6, 28.5, 13), (290, 13.4, 31, 10.8), (320, 9, 34, 8), (342, 5, 38, 5), (350, 2.6, 41, 2.8), (354, 1.5, 42, 2)]      # 붐 허브의 ESC 배: x, 반폭, 가운데 z, 반높이 (ESC 25 x 8.7, z 18~26 을 품음)
+HUB = [(92, 1.5, 38, 2), (97, 6, 35, 4.5), (104, 11, 31.5, 7.5), (114, 16, 29, 10.8), (126, 18.6, 27.3, 12.2), (145, 19, 27, 12.4), (270, 19, 27, 12.4), (288, 18.4, 27.3, 12.2), (302, 15.5, 29.4, 10.6), (318, 10.5, 32.5, 8), (336, 6, 36.5, 5.5), (354, 2.6, 41, 2.8), (358, 1.5, 42, 2)]      # 붐 허브의 ESC 배: x, 반폭, 가운데 z, 반높이 (ESC 68 x 25 x 8.7, z 22~31 을 품음)
+HUB_X, HUB_Y = (94., 356.), (355., 411.)      # 허브 앞뒤 끝, 날개에서 떼어 내는 두 면 (안쪽 355 는 선이 내려가는 통로 때문에 371 에서 옮김)
 def f_hub(p, by=391., eps=0.):
-    """붐 허브 겉면 (오른쪽, 밖 +): 붐관을 감싼 소매 + ESC 배 + 날개. y 411 부터 밖은 날개 그대로 (고정). 붐관 Ø25 는 앞뒤로 뚫고 나감"""
-    x, y, z = p.T; w = f_wing(p, (354., 426.))+eps; a, zc, h = _H(x); b = np.maximum(_ell(y-by, z-zc, a, h), np.maximum(103-x, x-353)); u = np.clip(np.minimum((x-104)/45, (352-x)/60), 0, 1); rs = 14.6+2.*u*u*(3-2*u); s = smax(np.hypot(y-by, z-48)-rs, np.maximum(104-x, x-352), 1.2)
-    n = np.maximum(np.maximum(np.abs(y-by)-(rs-3.2), np.abs(z-58)-14), 0*x); n = np.maximum(n, (np.maximum(np.maximum(158-x, x-312), 0))*.45); c = smin(smin(s, b, 12.), n, 10.); c = smax(c, np.maximum(104-x, x-352), 1.); m = np.minimum(w, c); t = np.clip((411-y)/8, 0, 1)*np.clip((y-371)/8, 0, 1); return m+(smin(w, c, 16.)-m)*t*t*(3-2*t)      # n = 소매와 날개를 잇는 등뼈
+    """붐 허브 겉면 (오른쪽, 밖 +): 붐관을 감싼 소매 + ESC 배 + 날개. y 411 부터 밖은 날개 그대로 (고정). 붐관 Ø25 는 앞뒤로 뚫고 나감. 안쪽 볼 (y 369 까지) 속으로 선이 붐관 옆을 지나 내려감"""
+    a0, a1 = HUB_X; x, y, z = p.T; w = f_wing(p, (338., 426.))+eps; a, zc, h = _H(x); b = np.maximum(_ell(y-by, z-zc, a, h), np.maximum(a0-1-x, x-a1-1)); u = np.clip(np.minimum((x-a0)/45, (a1-x)/60), 0, 1); u = u*u*(3-2*u); rs = 14.6+2.*u
+    k = np.clip(np.minimum((x-a0)/20, (a1-x)/45), 0, 1); k = k*k*(3-2*k); d = y-by; d = np.where(d < 0, d/(1+.45*k), d)      # 안쪽만 부풀림
+    s = smax(np.hypot(d, z-48)-rs, np.maximum(a0-x, x-a1), 1.2)
+    n = np.maximum(np.maximum(np.abs(d)-(rs-1.6), np.abs(z-49)-19), 0*x); n = np.maximum(n, (np.maximum(np.maximum(158-x, x-312), 0))*.45); n2 = np.maximum(np.maximum(np.abs(d)-(rs-1.2)*k, np.abs(z-37)-11), np.maximum(108-x, x-306)*.6); c = smin(smin(smin(s, b, 12.), n, 10.), n2, 8.); c = smax(c, np.maximum(a0-x, x-a1), 1.); m = np.minimum(w, c); t = np.clip((411-y)/8, 0, 1)*np.clip((y-HUB_Y[0])/8, 0, 1); return m+(smin(w, c, 16.)-m)*t*t*(3-2*t)      # n = 소매와 날개를 잇는 등뼈
 def f_loft(p, tab, zc=None):
     if zc is None: a, z, h, b = tab(p[:,0])
     else: a, h, b = tab(p[:,0]); z = zc(p[:,0])
@@ -98,7 +101,7 @@ def f_center(p, hoop=None, eps=0., lip=True):
             R = hoop['elbow']/2+2; w = _SW(np.abs(y))[0]; t = np.clip((np.abs(y)-50)/(SAD_Y-50), 0, 1); t = t*t*(3-2*t); ax, az = w*(1-t)+R*t, 13+(R-13)*t; q = smax(_ell(x-bx, z-bz, ax, az), np.abs(y)-SAD_Y, 4.); f = smin(f, q, 20.)
     f = smax(smax(f, -98-x, 3.), x-SPINE_END, 2.5) if lip else np.maximum(np.maximum(f, -90-x), x-SPINE_END+10)
     # 모터 자리 (앞이 열린 Ø49) 와 바람 나가는 홈 두 개 (배 쪽)
-    if lip: f = smax(f, -np.maximum(np.hypot(y, z-69)-24.5, x+46), 2.)
+    if lip: f = smax(f, -np.maximum(np.hypot(y, z-69)-24.5, x+51), 2.)
     f = smax(f, -((np.sqrt(((x+30)/17)**2+((np.abs(y)-17)/8)**2+((z-41)/7)**2)-1)*7), 4.); return f
 _F2 = {}
 def f_vpanel(p, T, eps=0., root=0):      # V 판 (NACA0010) 까지 거리 어림, 양쪽
