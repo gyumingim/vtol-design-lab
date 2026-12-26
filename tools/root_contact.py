@@ -3,7 +3,8 @@
 보 모델의 '스파-몸통 옆 고정' 을 빼고, 몸통 격자에서 잰 옆벽 무름 (자리마다 1 N) 을 넣어 닿음 힘을 풂 (밀기만 = NNLS). fea_body 가 씀."""
 import numpy as np, fea_global as FG, legs2
 from scipy.optimize import nnls
-XE = (100., 182., 222., 252., 266., 301., 400.); XC = (160., 205., 240., 259., 285., 325.); XMAX, REL = __import__('make_v3').ROOT_REL; CON = __import__('make_v3').ROOT_CON; KJ, P0 = 60., 100.      # (12-25 밤: 핀 끝 압축 스프링 하나 안. 전: 700, 50) 클램프 턱 용수철 판 + 원뿔의 당김 단단함 N/mm 와 미리 조인 힘 N (추정: 2.2 mm 판, 원뿔 1:2, 고리 틈 0.35)
+XE = (100., 182., 222., 252., 266., 301., 400.); XC = (160., 205., 240., 259., 285., 325.); XMAX, REL = __import__('make_v3').ROOT_REL; CON = __import__('make_v3').ROOT_CON; KJ, P0 = map(float, (__import__('os').environ.get('FEA_CLAMP') or '60,100').split(','))      # (12-25 밤: 핀 끝 압축 스프링 하나 안. 전: 700, 50) 클램프 턱 용수철 판 + 원뿔의 당김 단단함 N/mm 와 미리 조인 힘 N (추정: 2.2 mm 판, 원뿔 1:2, 고리 틈 0.35)
+CLZ = tuple(map(float, (__import__('os').environ.get('FEA_CLZ') or '39,73.3').split(',')))      # 받침이 옆벽을 미는 높이
 def patches(g, G, CP):      # [(이름, 쪽, 방향 d, 점 번호, 가운데)]
     import fea_grid as Q; P_, N_, _ = Q.surf_samples(*G['geo']['wingR'], 2.); k = (N_[:, 1] < -.9) & (P_[:, 1] < 53) ; T = __import__('scipy.spatial', fromlist=['x']).cKDTree(P_[k]); o = []
     for s in (1, -1):
@@ -11,7 +12,7 @@ def patches(g, G, CP):      # [(이름, 쪽, 방향 d, 점 번호, 가운데)]
         for i, x in enumerate(XC):
             m = on & (ib == i); zc = np.average(q[m, 2], weights=g.W[m])
             for up in (0, 1): n = np.where(m & ((q[:, 2] > zc) == bool(up)))[0]; assert len(n) > 20; o.append((f'뿌리판 x{x:.0f} {"위" if up else "아래"}', s, -s, n, np.average(g.P[n], axis=0, weights=g.W[n])))
-        n = np.where((ny < -.9) & (np.abs(q[:, 1]-CP['g1']) < .15) & (np.abs(q[:, 0]-CP['x']) < 11.7) & (q[:, 2] > 39) & (q[:, 2] < 73.3))[0]; assert len(n) > 50, len(n); o.append(('클램프', s, s, n, np.average(g.P[n], axis=0, weights=g.W[n])))
+        n = np.where((ny < -.9) & (np.abs(q[:, 1]-CP['g1']) < .15) & (np.abs(q[:, 0]-CP['x']) < 11.7) & (q[:, 2] > CLZ[0]) & (q[:, 2] < CLZ[1]))[0]; assert len(n) > 50, len(n); o.append(('클램프', s, s, n, np.average(g.P[n], axis=0, weights=g.W[n])))
     return o
 def pforce(g, p, f): n = p[3]; return g.fpoint(g.P[n], np.array([[0, p[2]*f, 0]])*g.W[n][:, None]/g.W[n].sum())
 def flex(g, PT):      # 자리마다 1 N 을 넣고 그 단면 (x ±6 mm) 에 고르게 되받게 해서 잰, 옆벽이 단면 평균 (옮김 + 구름) 에 견줘 밀린 거리 mm/N. 넣기와 재기가 짝이라 대칭
