@@ -52,7 +52,7 @@ def joints():
         pr('joints', 'C6'+q, f'V 꼬리 가운데 블록 {sn}', J('C6'+q)['air'], 'skin', e(25, 220))
         for k, n, y0, ex in (('WING_RIB_carbon2', '날개 뿌리 리브', 114., e(70)), ('BODY_RIB_carbon2', '몸통 뿌리 리브', 105., e(0))): v, f = rb[k]['mesh']; v = np.array(v)+[0, y0, 0]; put(k[:4]+'RIB'+q, f'{n} 2 mm 카본 {sn}', (v, f) if s > 0 else mirv((v, f)), 'carbon', rb[k]['g'], ex=ex)
         for x, h in zip(I_['esc_x'], '앞뒤'): put(f'ESC_{h}{q}', f'리프트 ESC {h} {sn}', box((x-34, s*by-12.5, 22.2), (x+34, s*by+12.5, 30.8)), 'buy', 26, ex=e(290, 0, -45), col='#a3473a', note='겉 치수만 맞춘 상자')
-    for k, n in (('C4', '꼬리관 앞 받침'), ('C5', '꼬리관 뒤 받침')): pr('joints', k, n, J(k)['air'], 'inner', (0, 0, 0))
+    for k, n in (('C45', '꼬리관 받침'),): pr('joints', k, n, J(k)['air'], 'inner', (0, 0, 0))
 def carbon():
     EX = lambda k, s: dict(OSPAR=(0, s*330, 0), PIN=(0, s*70, 0), TAIL=(220, 0, 0), TAIL_IN=(220, 0, 0), BSLV_F=(0, s*290, 0), BSLV_R=(0, s*290, 0), SKID=(220, 0, -60)).get(k, tuple(np.array([220, 0, 0])+45*VT*[1, s, 1]) if k[:4] == 'VROD' else (0, 0, 0))
     for t in IF['tubes']:
@@ -60,8 +60,8 @@ def carbon():
         if k[0] == 'H' or k in ('FPIN', 'BOOM'): continue
         m = tube(t['a'], t['b'], t['OD'], t['ID']); D = f"Ø{t['OD']:g}"+(f"/{t['ID']:g}" if t['ID'] else '')
         for s, sn in SD if t['mirror'] else ((1, ''),): put(k+('' if s > 0 else '_L'), f"{t['name']} {D} {sn}".strip(), my(m, s), 'carbon', cg(m), ex=EX(k, s))
-    TJ = json.load(open(OUT/'test.json', encoding='utf8'))['시험3_관시험_마개']['parts']; sp = next(t for t in IF['tubes'] if t['k'] == 'SPAR')
-    for i, y in enumerate(IF['tube_tests']['spar_plug']['at_y'], 1): put(f'SPLUG_{i}', '스파 속 마개 Ø15.7 × 20', tube((sp['a'][0], y-10, sp['a'][2]), (sp['a'][0], y+10, sp['a'][2]), 15.7), 'inner', TJ[f'spar_plug_15.7x20_{i}'], 'cad/body/test/시험3_관시험_마개.3mf', note='스파 관 속에 에폭시로 붙임')
+    sp = next(t for t in IF['tubes'] if t['k'] == 'SPAR'); PG = IF['tube_tests']['spar_plug']
+    for i, (y, l) in enumerate(zip(PG['at_y'], PG['length']), 1): gr, src = SL['joints']['SPAR_PLUG' if l == 20 else 'SPAR_PLUG12']; put(f'SPLUG_{i}', f'스파 속 마개 Ø15.7 × {l}', tube((sp['a'][0], y-l/2, sp['a'][2]), (sp['a'][0], y+l/2, sp['a'][2]), 15.7), 'inner', gr, src, note='스파 관 속에 에폭시로 붙임')
     for k, m in keel.solids().items():
         for s, sn in SD: put('판_'+k+('' if s > 0 else '_L'), ('옆판 2' if k == '옆판' else k.replace('_', ' '))+f' mm 카본 {sn}', my(m, s), 'carbon', cg(m))
 def blade(Lr, c0, pitch):
