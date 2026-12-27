@@ -20,7 +20,8 @@ def shapes():
     for w in K['windows']: d = d-rect(w['x'], w['z'], w['r'])
     d = d.offset(-2., m3.JoinType.Round).offset(2., m3.JoinType.Round, 2., 64); H = [h for h in K['holes'] if IN(d, h)]; bad = [h for h in K['holes'] if h not in H and (d^circ(h)).area() > .1]
     for h in bad: d = d-circ(h).offset(.2, m3.JoinType.Round)
-    R['덧판_안_2.0'] = (d, H, 2., 2, 'in'); R['덧판_밖_2.5'] = (d, H, 2.5, 2, 'out'); t = K['tail_doubler']; q = rect(t['x'], t['z'])^BASE; R['덧판_꼬리_2.0'] = (q, [h for h in K['holes'] if IN(q, h)], t['t'], 2, 'in'); t = K['pin_doubler']; q = rect(t['x'], t['z'])^BASE; R['덧판_핀밖_2.0'] = (q, [h for h in K['holes'] if IN(q, h)], t['t'], 2, 'out'); return R
+    R['덧판_안_2.0'] = (d, H, 2., 2, 'in'); R['덧판_밖_2.5'] = (d, H, 2.5, 2, 'out'); t = K['tail_doubler']; q = rect(t['x'], t['z'])^BASE; R['덧판_꼬리_2.0'] = (q, [h for h in K['holes'] if IN(q, h)], t['t'], 2, 'in'); t = K['pin_doubler']; st = json.load(open(HERE/'params.json', encoding='utf8'))['pin']['strip']; q = rect((st['x0'], st['x1']), t['z'])^(BASE+rect((300., st['x1']), st['z'])); HL = K['holes']+[dict(k='뒷다리 덧판 끝 M3', x=st['screw'][0], z=st['screw'][1], d=3.4)]      # 뒤로 늘림 (배치 담당과 합의, 12-27): 뒤 안장 볼트 바로 앞에 나사 하나 더
+    R['덧판_핀밖_2.0'] = (q, [h for h in HL if IN(q, h)], t['t'], 2, 'out'); return R
 def solids():      # 비행기 자리의 입체 (검사·그림용, 오른쪽)
     y, t = K['y'], K['t']; o = {}
     for n, (c, H, th, _, side) in shapes().items():

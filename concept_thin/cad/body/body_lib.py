@@ -70,3 +70,7 @@ def union(L): return Manifold.batch_boolean(list(L), m3.OpType.Add)
 def mir(m): return m.mirror((0, 1, 0))
 def both(m): return m+mir(m)
 RHO = 1.24e-3
+def box2(a, h, L=2.0):      # 정확히 한 변 2.0 mm, 칸 가운데에 맞춘 상자의 평균 (양 끝 칸은 걸친 만큼). 0.667 mm = 3 칸, 0.5 mm = .5 1 1 1 .5
+    from scipy.ndimage import correlate1d as c1; w = L/h; r = max(0, int(np.ceil((w-1)/2-1e-3))); k = np.clip((w+1)/2-np.abs(np.arange(-r, r+1)), 0, 1.); k /= k.sum()
+    for ax in range(3): a = c1(a, k, axis=ax, mode='constant')
+    return a

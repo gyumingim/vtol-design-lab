@@ -89,6 +89,7 @@ def CR():
     q = cov_base()^X(S2+.1, 400); q = q+(ribs(B['rib_cr'], S2+10, 316, half=TOP)^plan(off(OPEN, -.6))); q = rim(q, HAo, HAp, X(S2+.1, 400)^plan(off(OPEN, -.4))); s = ha_screw(); q = q+s.cup(lev(FL0), HAo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0)-s.cup_cut();
     for s in bodyscrews():
         if s.x > S2: q = q+(s.pad(outer())^plan(COV))-s.pad_cut()
+    q = q-prism([(170, -88.1), (180.4, -88.1), (268.5+_a['y'], _a['y']), (170, _a['y'])], 'z', 60, 120)      # 플러그 구멍 턱의 끝이 허공에서 시작하지 않게: 판에 이어진 곳에서 45도로 넓어짐
     return clear(q)
 def HB():
     q = layer(0, T0)^plan(HBp)^X(-60, S2-.1); q = q+(ribs((-12, 12), B['hb'][0]+2, S2-1, h=5., half=TOP)); q = q+lap(-B['hb'][2]+1, B['hb'][2]-1); s = hb_screw(); return q+(s.pad(outer())^X(HX, 400))-s.pad_cut()
