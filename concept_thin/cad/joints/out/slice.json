@@ -1,16 +1,16 @@
 {
  "C6_V블록": {
   "ok": true,
-  "made": "2026-12-27T15:35:25",
-  "plate_g": 54.79,
-  "net_g": 53.75,
-  "h": 3.17,
+  "made": "2026-12-27T16:14:07",
+  "plate_g": 54.99,
+  "net_g": 53.95,
+  "h": 3.19,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "C6_L": 26.95,
-   "C6_R": 26.8
+   "C6_L": 27.04,
+   "C6_R": 26.91
   },
   "feature_g": {
    "Custom": 0.3,
@@ -18,8 +18,8 @@
    "Outer wall": 29.3,
    "Bottom surface": 1.4,
    "Internal solid infill": 2.5,
-   "Sparse infill": 34.9,
-   "Floating vertical shell": 6.8,
+   "Sparse infill": 35.4,
+   "Floating vertical shell": 6.6,
    "Top surface": 2.9,
    "Gap infill": 3.9,
    "Bridge": 1.5,
