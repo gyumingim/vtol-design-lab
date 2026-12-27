@@ -40,15 +40,15 @@ def solve(m, i, h, Mt, loose=False, cad=None):      # loose: 다리관 접착이
         for k in range(3): o[:, k] += np.bincount(GB_, F[:, k], nn)-np.bincount(GA, F[:, k], nn)
         return o.ravel()[fr]
     dd = np.zeros((nn, 3)); k_ = (GN**2*(KN-KT)+KT)*GW[:, None]; np.add.at(dd, GA, k_); np.add.at(dd, GB_, k_); dg = 1/(1/dg+dd.ravel()[fr])
-    A = sl.LinearOperator((len(fr),)*2, Kf); Pc = sl.LinearOperator(A.shape, lambda x: dg*x.ravel()); c = g[tuple(el.T)]; en = np.unique(con[(V[tuple(el.T)] == 2) & (c@ul > TE-1.2*h)]); r = q[en]-np.outer(q[en]@ul, ul); e1 = np.array([0, 0, 1.]); O = {}
+    A = sl.LinearOperator((len(fr),)*2, Kf); PR = [sl.LinearOperator(A.shape, lambda x: dg*x.ravel())]; PR = PR if 'jacobi' in sys.argv else [coarse(q, un//NT, h, con, Ke, Ee, fr, dg, A.shape, GA, GB_, GN, GW, KN, KT)]; c = g[tuple(el.T)]; en = np.unique(con[(V[tuple(el.T)] == 2) & (c@ul > TE-1.2*h)]); r = q[en]-np.outer(q[en]@ul, ul); e1 = np.array([0, 0, 1.]); O = {}
     k = mt_ == 1; ke = mt_ == 4; idx = tuple(el[k].T); w3 = max(3, int(round(2/h))); wt = np.zeros(tuple(n)); wt[idx] = 1; wm = np.maximum(box2(wt, h), 1e-9); se = float((q[en]@ul).mean()); AV = []; RAW = []; GT = []; EPX = []; ce_ = c[ke]
     for e in (e1, np.cross(ul, e1), None):      # 세 가지를 따로 풀고 더함: 앞뒤로 1, 옆으로 1, 다리 축으로 누름
         f = np.zeros((nn, 3)); t0 = time.time()
         if e is None: f[en] = -ul*FV/len(en)
         else: w = r@e; f[en] = np.outer(w/(w@w)*(Mt*1e3+HN*T0-HN*se), ul)-np.outer(np.full(len(en), HN/len(en)), e)      # Mt 는 다리관 끝 (s 13) 에서의 휨
-        x, info = sl.cg(A, f.ravel()[fr], rtol=1e-4, maxiter=8000, M=Pc); assert info == 0; U = np.zeros(3*nn); U[fr] = x; S = (U[ed]@(D@Bm(np.zeros(3))).T)*Ee[:, None]; EPX.append(S[ke].T); S = S[k]; av = []
+        nit = [0]; x, info = sl.cg(A, f.ravel()[fr], rtol=1e-4, maxiter=8000, M=PR[0], callback=lambda _: nit.__setitem__(0, nit[0]+1)); assert info == 0; U = np.zeros(3*nn); U[fr] = x; S = (U[ed]@(D@Bm(np.zeros(3))).T)*Ee[:, None]; EPX.append(S[ke].T); S = S[k]; av = []
         for j in range(6): z = np.zeros(tuple(n)); z[idx] = S[:, j]; av.append((box2(z, h)/wm)[idx])
-        AV.append(np.array(av)); RAW.append(S.T); a, b = trac(U.reshape(-1, 3)); GT.append(np.c_[a, b].T); print('풀림', round(time.time()-t0), 's', flush=True)
+        AV.append(np.array(av)); RAW.append(S.T); a, b = trac(U.reshape(-1, 3)); GT.append(np.c_[a, b].T); print('풀림', round(time.time()-t0), 's,', nit[0], '번', flush=True)
     ck = c[k]; ij = ((0, 0), (1, 1), (2, 2), (0, 1), (1, 2), (0, 2))
     def p1(S):
         T = np.zeros((S.shape[1], 3, 3))
@@ -67,6 +67,18 @@ def solve(m, i, h, Mt, loose=False, cad=None):      # loose: 다리관 접착이
     for lab in ('가장 센 당김', '층 사이 당김', '층 사이 미끄럼', '칸 하나: 당김', '칸 하나: 층 사이 당김', '칸 하나: 층 사이 미끄럼'): d = min(O, key=lambda d: O[d][lab]['SF']); print(' ', lab, d, O[d][lab], '| 네 방향', [O[f'{a} 도'][lab]['SF'] for a in (0, 90, 180, 270)], flush=True)
     for lab in ('접착층 떼는 힘', '접착층 미끄럼')+(('에폭시 칸 하나: 당김',) if ke.any() else ()): d = max(O, key=lambda d: O[d][lab]['MPa']); print(' ', lab, '(점 하나)', d, O[d][lab], flush=True)
     return O
+def coarse(q, mat, h, con, Ke, Ee, fr, dg, shape, GA, GB, GN, GW, KN, KT, nb=8):
+    """두 단계 사전조건: 재료마다 nb 칸 덩어리의 강체 움직임 6개로 거친 문제를 만들어 직접 풂. 답은 같고 (같은 잔차 기준) 되풀이만 줄어듦"""
+    import scipy.sparse as sp; t0 = time.time(); nn = len(q); b = np.round((q-q.min(0))/h).astype(np.int64)//nb; k_ = b.max(0)+1; _, ag = np.unique(((mat*k_[0]+b[:, 0])*k_[1]+b[:, 1])*k_[2]+b[:, 2], return_inverse=True); ag = ag.ravel(); na = ag.max()+1; w = np.bincount(ag); c = np.stack([np.bincount(ag, q[:, j])/w for j in range(3)], 1); r = (q-c[ag])/(nb*h/2)
+    R = np.zeros((nn, 3, 6)); R[:, range(3), range(3)] = 1; x, y, z = r.T; R[:, 1, 3], R[:, 2, 3] = -z, y; R[:, 0, 4], R[:, 2, 4] = z, -x; R[:, 0, 5], R[:, 1, 5] = -y, x
+    fre = np.zeros(3*nn, bool); fre[fr] = True; R *= fre.reshape(nn, 3, 1); fx = ~fre.reshape(nn, 3).all(1); ca = ag[con]; e_ = np.flatnonzero((ca != ca[:, :1]).any(1) | fx[con].any(1)); n6 = 6*na; Ac = sp.csr_matrix((n6, n6)); ij = lambda a: (6*a[..., None]+np.arange(6))
+    for i in range(0, len(e_), 4000):
+        e = e_[i:i+4000]; B = np.zeros((len(e), 24, 48)); Re = R[con[e]]
+        for a in range(8): B[:, 3*a:3*a+3, 6*a:6*a+6] = Re[:, a]
+        M = np.matmul(B.transpose(0, 2, 1), np.matmul(Ke, B))*Ee[e, None, None]; I = ij(ca[e]).reshape(len(e), 48); Ac = Ac+sp.csr_matrix((M.ravel(), (np.repeat(I, 48, 1).ravel(), np.tile(I, (1, 48)).ravel())), (n6, n6))
+    B = np.concatenate([R[GB], -R[GA]], 2); I = np.concatenate([ij(ag[GB]), ij(ag[GA])], 1); K = (GN[:, :, None]*GN[:, None]*(KN-KT)+np.eye(3)*KT)*GW[:, None, None]; M = np.matmul(B.transpose(0, 2, 1), np.matmul(K, B)); Ac = Ac+sp.csr_matrix((M.ravel(), (np.repeat(I, 12, 1).ravel(), np.tile(I, (1, 12)).ravel())), (n6, n6))
+    d = Ac.diagonal(); Ac = (Ac+sp.diags(np.where(d > 0, d*1e-6, 1.))).tocsc(); lu = sl.splu(Ac, permc_spec='MMD_AT_PLUS_A', diag_pivot_thresh=0., options=dict(SymmetricMode=True)); P = sp.csr_matrix((R.ravel(), np.repeat(ij(ag), 3, 0).ravel(), np.arange(0, 18*nn+1, 6)), (3*nn, n6))[fr]; PT = P.T.tocsr(); print(f'  거친 문제 {n6}, 인수 {lu.nnz/1e6:.1f} M, {time.time()-t0:.0f} s', flush=True)
+    return sl.LinearOperator(shape, lambda x: dg*x.ravel()+P@lu.solve(PT@x.ravel()))
 def slip(G):      # 관과 벽을 스프링으로 이음: 누를 때만 버팀. 미끄럼은 거의 안 잡음 (1 %, 떠다니지 않게)
     h, un, NT, q, nn, con, el, V, ul, lo, n, ed, Ee, D, Bm, mul, fr, dg, g, T0, Mt, TE = [G[k] for k in 'h un NT q nn con el V ul lo n ed Ee D Bm mul fr dg g T0 Mt TE'.split()]
     t = np.flatnonzero(un >= NT); pos = np.searchsorted(un, un[t]-NT); ok = (pos < nn) & (un[np.minimum(pos, nn-1)] == un[t]-NT); A_, B_ = t[ok], pos[ok]; ax = q[A_]@ul; rad = q[A_]-np.outer(ax, ul); R_ = np.linalg.norm(rad, axis=1); k_ = R_ > 9.; A_, B_, rad = A_[k_], B_[k_], rad[k_]/R_[k_, None]; kn = 2700*h*20.; c = g[tuple(el.T)]; en = np.unique(con[(V[tuple(el.T)] == 2) & (c@ul > TE-1.2*h)]); r = q[en]-np.outer(q[en]@ul, ul); se = float((q[en]@ul).mean()); e1 = np.array([0, 0, 1.]); e2 = np.cross(ul, e1); k = Ee == 2700.; idx = tuple(el[k].T); w3 = max(3, int(round(2/h))); wt = np.zeros(tuple(n)); wt[idx] = 1; wm = np.maximum(box2(wt, h), 1e-9); O = {}; act = np.ones(len(A_), bool)
@@ -91,4 +103,4 @@ if __name__ == '__main__':
     else: assert abs(LG.B9(i).volume()-m.volume())*RHO < .05, '저장된 부품이 지금 값과 다름'
     cad = m; e_ = LG.Q['elbow']; keep = e_['roof_gap'], e_['end_gap'], e_['end_ch']
     if keep[0] < 1: e_['roof_gap'] = e_['end_gap'] = e_['end_ch'] = 0.; m = LG.B9(i); e_['roof_gap'], e_['end_gap'], e_['end_ch'] = keep      # m = 틈 없는 모양. 진짜 모양 (cad) 과의 차이는 에폭시 칸이 됨
-    r = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), M_Nm=Mt, cad_g=round(cad.volume()*RHO, 1), shape=ov or '저장된 부품', res=solve(m, i, h, Mt, lo_, cad)); print(tag, r['cad_g'], 'g'); J = json.load(open(f, encoding='utf8')) if f.exists() else {}; J[f'{tag} {c} {h:g}'+(' 떨어짐' if lo_ else '')+('' if GN_ == '단단' else ' '+GN_)+(' 마른입구' if DRY else '')+(' 빈지붕' if NOROOF else '')] = r; json.dump(J, open(f, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    r = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), M_Nm=Mt, cad_g=round(cad.volume()*RHO, 1), shape=ov or '저장된 부품', res=solve(m, i, h, Mt, lo_, cad)); print(tag, r['cad_g'], 'g'); J = json.load(open(f, encoding='utf8')) if f.exists() else {}; J[f'{tag} {c} {h:g}'+(' 떨어짐' if lo_ else '')+('' if GN_ == '단단' else ' '+GN_)+(' 마른입구' if DRY else '')+(' 빈지붕' if NOROOF else '')+(' jacobi' if 'jacobi' in sys.argv else '')] = r; json.dump(J, open(f, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
