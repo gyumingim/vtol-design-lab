@@ -76,7 +76,7 @@
 
 | 두께 | 사는 크기 | 자를 것 (DXF) |
 |---|---|---|
-| 2 mm | 400 × 300, 1장 | 옆판 372 × 50 ×2, 덧판 안 97 × 39 ×2, 꼬리 덧판 41 × 9 ×2 (`cad/body/dxf`), 날개 리브 155 × 40 ×2 (`cad/joints/step/WING_RIB_carbon2.dxf`), 몸통 리브 78 × 38 ×2 (`BODY_RIB_carbon2.dxf`) |
+| 2 mm | 400 × 300, 1장 | 옆판 372 × 50 ×2, 덧판 안 97 × 39 ×2, 꼬리 덧판 41 × 9 ×2, 핀 밖 덧판 66 × 24 ×2 (`cad/body/dxf`), 날개 리브 155 × 40 ×2 (`cad/joints/step/WING_RIB_carbon2.dxf`), 몸통 리브 78 × 38 ×2 (`BODY_RIB_carbon2.dxf`) |
 | 2.5 mm | 200 × 100, 1장 | 덧판 밖 97 × 39 ×2 (`cad/body/dxf`) |
 | 3 mm | 100 × 100, 1장 | 모터 판 47.2 × 41 ×4 (`cad/joints/step/MOTOR_PLATE_carbon3.dxf`) |
 | **1 mm** | 100 × 100, 1장 | V 꼬리 가셋 앞 84.6 × 52.3 ×1, 뒤 84.6 × 35.8 ×1 (`cad/joints/step/TAIL_GUSSET_FRONT_carbon1.dxf`, `..._REAR_carbon1.dxf`). 두께 1.0 ±0.1 (홈 1.2), 0/90도 직조 판 (3K 능직·평직). 한 방향 판은 안 됨. 두 판은 서로 모양이 다르니 섞지 말 것 |
