@@ -1,28 +1,28 @@
 {
  "C6_V블록": {
   "ok": true,
-  "made": "2026-12-27T14:11:43",
-  "plate_g": 55.33,
-  "net_g": 54.2,
-  "h": 2.99,
+  "made": "2026-12-27T15:35:25",
+  "plate_g": 54.79,
+  "net_g": 53.75,
+  "h": 3.17,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "C6_L": 27.18,
-   "C6_R": 27.02
+   "C6_L": 26.95,
+   "C6_R": 26.8
   },
   "feature_g": {
    "Custom": 0.3,
    "Brim": 1.2,
    "Outer wall": 29.3,
    "Bottom surface": 1.4,
-   "Internal solid infill": 2.4,
-   "Sparse infill": 30.0,
-   "Floating vertical shell": 6.4,
+   "Internal solid infill": 2.5,
+   "Sparse infill": 34.9,
+   "Floating vertical shell": 6.8,
    "Top surface": 2.9,
    "Gap infill": 3.9,
-   "Bridge": 1.4,
+   "Bridge": 1.5,
    "Overhang wall": 0.3
   }
  },
@@ -261,19 +261,19 @@
  },
  "C45_C7_받침": {
   "ok": true,
-  "made": "2026-12-27T13:03:41",
-  "plate_g": 95.78,
-  "net_g": 94.93,
-  "h": 3.48,
+  "made": "2026-12-27T15:51:40",
+  "plate_g": 93.93,
+  "net_g": 93.06,
+  "h": 3.46,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "SPAR_PLUG": 4.3,
-   "C8_cap": 1.53,
-   "C7_plug": 1.16,
-   "SPAR_PLUG12": 2.58,
-   "C45": 72.73
+   "SPAR_PLUG": 4.28,
+   "C8_cap": 1.52,
+   "C7_plug": 1.15,
+   "SPAR_PLUG12": 2.57,
+   "C45": 70.98
   },
   "feature_g": {
    "Custom": 0.3,
@@ -282,11 +282,11 @@
    "Outer wall": 24.4,
    "Bottom surface": 0.4,
    "Internal solid infill": 1.0,
-   "Sparse infill": 66.0,
+   "Sparse infill": 64.3,
    "Floating vertical shell": 1.8,
-   "Bridge": 0.6,
    "Top surface": 0.7,
-   "Gap infill": 0.2
+   "Gap infill": 0.2,
+   "Bridge": 0.6
   }
  },
  "틀_꼬리관구멍": {
