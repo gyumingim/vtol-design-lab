@@ -4,6 +4,7 @@ Two jobs at most run at once over all agents; waits until 9.2 GB + cap of commit
 and a second job starts at least 60 s after the first, so the first has taken its memory. The cap covers child processes too."""
 import sys,os,time,ctypes as C,subprocess,msvcrt,tempfile
 from ctypes import wintypes as W
+for v in('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS'): os.environ[v]='1'   # one core: more threads only fight
 k=C.WinDLL('kernel32',use_last_error=True)
 class MS(C.Structure): _fields_=[('l',W.DWORD),('load',W.DWORD)]+[(n,C.c_ulonglong) for n in('tp','ap','tc','ac','tv','av','ax')]
 def free():
