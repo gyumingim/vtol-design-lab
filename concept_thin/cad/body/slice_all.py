@@ -21,8 +21,7 @@ def mods(n):
     b = n.split('_')[0]; o = []
     if b[:2] == 'B7':
         import legparts as LG; i = 0 if b[2] == 'F' else 1; x = LG.H['bar_x'][i]; y = LG.YB; z = LG.H['bar_z'][i]
-        soft = dict(sparse_infill_density='30%', sparse_infill_pattern='gyroid'); o = [('살 가장자리 무른 단', both(union([box((x+u*27-7, y-6, z+3), (x+u*27+7, y+6, z+13)) for u in (1, -1)])), soft)]      # 꽉 찬 살과 5 % 속 사이에 30 % 속을 2 mm 둠 (가장 세게 당기는 네 자리만, 무게 때문에)
-        o += [('볼트 자리 살', both(box((x-43, y-4, z-25), (x+43, y+4, z+30))), SOL), ('볼트 둘레', both(union([cyl((v, y, z-25), (v, y, z+30), 12.5) for v in LG.bolts(i)])), SOL), ('관 둘레 양끝', both(box((x-14, 90, z-25), (x+14, 99, z+30))), SOL)]
+        o = [('볼트 자리 살', both(box((x-43, y-4, z-25), (x+43, y+4, z+30))), SOL), ('볼트 둘레', both(union([cyl((v, y, z-25), (v, y, z+30), 12.5) for v in LG.bolts(i)])), SOL), ('관 둘레 양끝', both(box((x-14, 90, z-25), (x+14, 99, z+30))), SOL)]
     if b[:3] == 'B10': import legparts as LG; o = [('찌그러지는 자리', LG.foam(), FOAM), ('핀 자리', LG.boss(), dict(wall_loops='4', **SOL))]
     if b == 'B8F': o = [('기둥과 띠 사이 살', union([box((36, 0, 0), (52, 99, 99)), box((88, 0, 0), (104, 99, 99))]), SOL)]
     if b == 'B8R': o = [('뒤 나사 자리 살', box((326, 0, 0), (360, 99, 99)), SOL), ('앞 나사 자리 살', box((260, 0, 0), (282, 99, 99)), SOL)]

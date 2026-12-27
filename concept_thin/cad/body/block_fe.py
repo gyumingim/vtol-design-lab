@@ -44,9 +44,10 @@ def solve(c, h):
             def peak(t):      # 점 층마다 맡는 깊이 (면에 있는 층은 반 칸) 를 더해 나눔
                 b_ = 0.; ly = np.unique(np.round(y_, 3))
                 for y0 in np.arange(y0_, max(ys-t, y0_)+.01, .25):
-                    w_ = (y_ >= y0-.01) & (y_ < y0+t+.01); d_ = sum(h/2 if l < y0_+h/2 else h for l in ly if y0-.01 <= l < y0+t+.01)
-                    if w_.any(): b_ = max(b_, float(np.hypot(*F[g_][w_][:, :2].sum(0)))/max(d_, h)/(BU['OD'] if inb(x, y0+t/2) else dS(x)))
+                    w_ = (y_ >= y0-.01) & (y_ < y0+t+.01); d_ = sum((h/2 if l < y0_+h/2 else h)*(BU['OD'] if inb(x, l) else dS(x)) for l in ly if y0-.01 <= l < y0+t+.01)      # 깊이 x 그 층의 지름 (관이 끝나는 곳에 걸치면 섞임)
+                    if w_.any(): b_ = max(b_, float(np.hypot(*F[g_][w_][:, :2].sum(0)))/max(d_, h*dS(x)))
                 return b_
+            print(f'  x {x:g} 층마다 (깊이, 힘 N, 지름)', [(round(float(l-y0_), 2), round(float(np.hypot(*F[g_][np.abs(y_-l) < .01][:, :2].sum(0))), 1), BU['OD'] if inb(x, l) else dS(x)) for l in np.unique(np.round(y_, 3))], flush=True)
             br[f'x {x:g}'] = round(peak(2.), 2); b1[f'x {x:g}'] = round(peak(1.2), 2); mean_[f'x {x:g}'] = round(float(np.hypot(*F[g_][:, :2].sum(0)))/((BU['OD']-dS(x))*BU['L']*(x in BU['x']) + dS(x)*(ys-y0_) if x in BU['x'] else dS(x)*(ys-y0_)), 2); tot[f'x {x:g}'] = [round(float(v), 0) for v in F[g_].sum(0)[:2]]
         S_ = ((U.ravel()[ed]@(D@Bm(np.zeros(3))).T)*E[:, None])[mt == 1]; ix = tuple(el[mt == 1].T); w3 = max(3, int(round(2/h))); wr = np.zeros(tuple(n)); wr[ix] = rho[mt == 1]; wm = np.maximum(box2(wr, h), 1e-9); av = []
         for j in range(6): z_ = np.zeros(tuple(n)); z_[ix] = S_[:, j]; av.append((box2(z_, h)/wm)[ix])

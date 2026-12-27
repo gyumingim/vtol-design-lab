@@ -361,7 +361,7 @@
    "hull_s": 22.0,
    "flat": 16.5,
    "taper_s": 19.0,
-   "mouth_D": 26.0, "roof_gap": 0.5, "roof_deg": 35.0, "fill_D": 2.5, "fill_s": 24.0, "fill_y": 172.0, "end_gap": 0.6, "end_L": 5.0, "lip_L": 8.0, "lip_D": 23.6,
+   "mouth_D": 26.0, "roof_gap": 0.5, "roof_deg": 35.0, "fill_D": 2.5, "fill_s": 24.0, "fill_y": 172.0, "end_gap": 1.2, "end_L": 8.0, "end_ch": 1.2, "lip_L": 8.0, "lip_D": 23.6,
    "relief_D": 23.0,
    "relief_L": 0, "relief_z": 6.0, "clip_y": 208.0, "thin_y": 176.0, "thin_D": 25.4
   },
