@@ -1,10 +1,10 @@
 """C45 와 꼬리관을 한 덩어리 격자로 풀어 접착 자리와 살을 봄 -> out/c45_fe.json. python c45_fe.py [h ...]
 살 = 저장된 STL. 겉에서 0.9 (벽 두 줄) 안이거나 꽉 채운 보강이면 온 굳기, 나머지 (15 % 채움) 는 굳기 0.03 배 (가정, 세기는 안 봄). 관 = Ø28/24 (덧관 붙음), 핀 구멍 Ø15 뚫림, 굳기는 관 단면 EI (E 70 GPa, 가정) 에 맞춤.
 접착은 두께 0 으로 붙은 것으로 봄 (실제보다 뻣뻣해 끝에 더 몰림). 잡는 곳 = 인서트 6쌍 둘레. 옆판에 닿아 받는 도움은 안 셈. 힘 = 꼬리관 끝 (x 895) 에 걸어 x 334 에서 M. 위아래, 옆."""
-from spar_hub3d import *; import gc; Q = C['c45']; M0 = 1.03*JLT if (JLT := json.load(open(HERE.parents[1]/'layout.json', encoding='utf8'))['loads']['joint_loads']['3.6']['tail']) else 0; PLA, SH, T0 = 20., 11.4, 69.
+from spar_hub3d import *; import gc; Q = C['c45']; M0 = 1.03*JLT if (JLT := json.load(open(HERE.parents[1]/'layout.json', encoding='utf8'))['loads']['joint_loads']['3.6']['tail']) else 0; PLA, SH, T0 = 20., 11.4, 69.; GY = float(dict(a.split('=') for a in sys.argv if '=' in a).get('gy', .03))      # 성긴 속 굳기 배수
 def rows(h):
     D = pickle.load(open(HERE/'out/C45.pkl', 'rb')); v, f = D['air']; m = trimesh.Trimesh(v[:, [2, 0, 1]]*[1, 1, 1], f, process=False)      # 단면은 cut() 이 둘째 축에서 자름 -> (z, x, y)
-    xs = np.arange(222, 346+h/2, h); ys = np.arange(-31, 31+h/2, h); zs = np.arange(54, 94+h/2, h); e = (xs, ys, zs); ax = [q[:-1]+h/2 for q in e]; Yg, Zg = np.meshgrid(ax[1], ax[2], indexing='ij'); E_ = np.zeros([len(a) for a in ax], np.float32); tub = np.zeros(E_.shape, bool); at = lambda x: np.array([G.tube_z(q) for q in np.atleast_1d(x)])
+    xs = np.arange(222, 346+h/2, h); ny_ = int(np.ceil(31/h-1e-6)); ys = np.arange(-ny_, ny_+1)*h; zs = np.arange(54, 94+h/2, h); e = (xs, ys, zs); ax = [q[:-1]+h/2 for q in e]; Yg, Zg = np.meshgrid(ax[1], ax[2], indexing='ij'); E_ = np.zeros([len(a) for a in ax], np.float32); tub = np.zeros(E_.shape, bool); at = lambda x: np.array([G.tube_z(q) for q in np.atleast_1d(x)])
     for i, x in enumerate(ax[0]):
         r = np.hypot(Yg, Zg-G.tube_z(x)); tub[i] = (r < 14.15) & (r > 12) & (np.hypot(x-286, Zg-72.) > 7.5)
         if x < 334:
@@ -14,8 +14,9 @@ def rows(h):
             for c in P: U = U.symmetric_difference(shapely.Polygon(c).buffer(0))
             sk = K & ~shapely.contains_xy(U.buffer(-max(.9, h)), Yg, Zg); so = r < 14.15+Q['ring_wall']
             so |= any(a <= x <= b for a, b in Q.get('slabs', [])); so |= abs(Yg) > (Q['y_free'] if 233 < x < Q['front'][1] else Q['y_plate'])-Q.get('cheek_t', 0)
-            for (sx, sz), bd, yt in zip(Q['screws'], Q['boss'], Q['tip']): so |= (np.hypot(x-sx, Zg-sz) < bd/2) & (abs(Yg) > yt-1.5)
-            E_[i] = np.where(K & (sk | so), 1., np.where(K, .03, 0))
+            for (sx, sz), bd, yt in zip(Q['screws'], Q['boss'], Q['tip']): so |= (np.hypot(x-sx, Zg-sz) < bd/2) & (abs(Yg) > Q['boss_in'])
+            for (bx, by, bz) in Q.get('blend', []): so |= (bx[0] <= x <= bx[1]) & (abs(Yg) >= by[0]) & (abs(Yg) <= by[1]) & (Zg >= bz[0]) & (Zg <= bz[1])      # 앞 보스와 고리 사이를 꽉 채운 토막
+            E_[i] = np.where(K & (sk | so), 1., np.where(K, GY, 0))
     I_ = ((Yg[None]*0+(np.repeat((Zg[None]), len(ax[0]), 0)-at(ax[0])[:, None, None])**2)*tub)[len(ax[0])//3].sum()*h*h; Et = 70000*np.pi/64*(28**4-24**4)/I_; E_[tub] = Et/2700; print('어림 g', round(float((K_all := np.where(E_ > .5, 1., np.where(E_ > 0, C['c45'].get('inf', .15), 0)))[~tub].sum())*h**3*1.21e-3, 1), 'h', h, '칸', int((E_ > 0).sum()), '관 E', round(Et), flush=True); return e, ax, E_, tub, at
 def go(h, glued=False, filled=False):      # glued: 볼을 옆판에 접착 (옆판은 안 휜다고 봄 → 가장자리에 더 몰림)
     e, ax, E_, tub, at = rows(h); from scipy.ndimage import label; lb = label(E_ > 0)[0]; E_[lb != np.bincount(lb[tub]).argmax()] = 0; I, J_, K_ = np.nonzero(E_ > 0); em = E_[I, J_, K_].astype(float); S = [len(a) for a in e]; n = np.stack([((I+a)*S[1]+J_+b)*S[2]+K_+c for a in (0, 1) for b in (0, 1) for c in (0, 1)], 1); us, n = np.unique(n, return_inverse=True); n = n.reshape(-1, 8); N = len(us); xyz = np.c_[e[0][us//(S[1]*S[2])], e[1][us//S[2] % S[1]], e[2][us % S[2]]]
@@ -75,18 +76,22 @@ def go(h, glued=False, filled=False):      # glued: 볼을 옆판에 접착 (옆
                         t_ = (X_ >= x0) & (X_ < x0+8) & (Z_ >= z0_) & (Z_ < z0_+8)
                         if t_.sum()*h*h > 30: ch.append((round(float(np.linalg.norm(W_[t_].sum(0))/(t_.sum()*h*h)), 2), x0, z0_, q))
             ch.sort(reverse=True); print('  볼 접착 (전체 준 짝힘에서)', ch[:5], flush=True)
-        top = np.argsort(-pr*full)[:300]; avg = [0., 0]      # 반지름 1.5 mm 공 (지름 3 mm) 안 평균 응력의 가장 큰 주응력
-        for t_ in top:
-            m_ = full & (abs(cx-cx[t_]) < 1.6) & (abs(cy-cy[t_]) < 1.6) & (abs(cz-cz[t_]) < 1.6); m_ &= (cx-cx[t_])**2+(cy-cy[t_])**2+(cz-cz[t_])**2 <= 2.3; p_ = float(np.abs(np.linalg.eigvalsh(T[m_].mean(0))).max()); avg = max(avg, [p_, [round(float(v_), 1) for v_ in (cx[t_], cy[t_], cz[t_])]], key=lambda t: t[0])
+        top = np.argsort(-pr*full)[:300]; from scipy.spatial import cKDTree; idx = np.nonzero(full)[0]; tr_ = cKDTree(np.c_[cx, cy, cz][idx]); g_ = np.linspace(-1, 1, 9)*(1-1/9); sub = np.array(np.meshgrid(g_, g_, g_)).reshape(3, -1).T; sub = sub[np.linalg.norm(sub, axis=1) <= 1]; AV = {}      # 공 안 평균 (지름 1.5, 2, 3 mm): 공 속 점들이 든 칸으로 무게를 줌, 꽉 찬 살만
+        for D_ in (1.5, 2., 3.):
+            b_ = [0., 0]
+            for t_ in top:
+                q_ = np.array([cx[t_], cy[t_], cz[t_]])+sub*D_/2; dd, ii = tr_.query(q_, p=np.inf, distance_upper_bound=h/2+1e-6); ii = idx[ii[np.isfinite(dd)]]; p_ = float(np.abs(np.linalg.eigvalsh(T[ii].mean(0))).max()); b_ = max(b_, [p_, [round(float(v_), 1) for v_ in (cx[t_], cy[t_], cz[t_])]], key=lambda t: t[0])
+            AV[D_] = b_
+        avg = AV[3.]
         slip = None
         if glued and '비틀림' in c:
             U3 = u.reshape(-1, 3); kk = k_*.1; slip = [(x, q_, round(float(np.linalg.norm(U3[k].mean(0)-(np.array([kk[0]+kk[2]*(z-Z0)/50, 0, kk[1]-kk[2]*(x-X0)/50]) if q_ > 0 else 0))), 4)) for x, z, q_, k in fx]
-        mean = float(np.average([b[0] for b in best])); O.append(dict(h=h, case=c+(', 볼 접착' if glued else '')+(', 나사 구멍 채움' if filled else '')+(' (x 320 만 빔)' if 'no320' in sys.argv else ''), cheek_patch=ch[:6], T_Nm=T0 if '비틀림' in c else None, M_Nm=round(M0, 1), P_N=round(P, 0), bond_patch_MPa=[(round(b[0], 2), *b[1:]) for b in best[:6]], bond_mean_MPa=round(mean, 2), pla_max=round(float(pr[i]), 1), pla_at=[round(float(q), 1) for q in (cx[i], cy[i], cz[i])], pla_avg3=round(avg[0], 1), pla_avg3_at=avg[1], insert_slip_mm=slip, pla_p999=round(float(np.percentile(pr[full], 99.9)), 1), layer_max=round(float(abs(s[l_, 0])), 1), layer_at=[round(float(q), 1) for q in (cx[l_], cy[l_], cz[l_])], screws=R_, tip_mm=round(float(np.abs(u.reshape(-1, 3)[xyz[:, 0] > xe-.1, j]).mean()), 3), it=len(res))); print(json.dumps(O[-1], ensure_ascii=False), flush=True)
+        mean = float(np.average([b[0] for b in best])); O.append(dict(h=h, case=c+(', 볼 접착' if glued else '')+(', 나사 구멍 채움' if filled else '')+(' (x 320 만 빔)' if 'no320' in sys.argv else ''), cheek_patch=ch[:6], T_Nm=T0 if '비틀림' in c else None, M_Nm=round(M0, 1), P_N=round(P, 0), bond_patch_MPa=[(round(b[0], 2), *b[1:]) for b in best[:6]], bond_mean_MPa=round(mean, 2), pla_max=round(float(pr[i]), 1), pla_at=[round(float(q), 1) for q in (cx[i], cy[i], cz[i])], pla_avg3=round(avg[0], 1), pla_avg3_at=avg[1], pla_avg15=round(AV[1.5][0], 1), pla_avg15_at=AV[1.5][1], pla_avg2=round(AV[2.][0], 1), pla_avg2_at=AV[2.][1], avg2_cells=round(4.19/h**3, 1), gyroid=GY, boss_in=Q['boss_in'], insert_slip_mm=slip, pla_p999=round(float(np.percentile(pr[full], 99.9)), 1), layer_max=round(float(abs(s[l_, 0])), 1), layer_at=[round(float(q), 1) for q in (cx[l_], cy[l_], cz[l_])], screws=R_, tip_mm=round(float(np.abs(u.reshape(-1, 3)[xyz[:, 0] > xe-.1, j]).mean()), 3), it=len(res))); print(json.dumps(O[-1], ensure_ascii=False), flush=True)
     return O
 if __name__ == '__main__':      # 보강 바꿔 보기: v=볼 두께/x0-x1/x0-x1... (꽉 찬 판 자리)
-    F_ = HERE/'out/c45_fe.json'; fi = 'filled' in sys.argv; g_ = 'glued' in sys.argv or fi; A = sys.argv[1:]; V_ = [a[2:].split('/') for a in A if a[:2] == 'v=']; H_ = [a for a in A if a not in ('glued', 'filled', 'no320') and a[:2] != 'v='] or ['1']; O = []
+    F_ = HERE/'out/c45_fe.json'; fi = 'filled' in sys.argv; g_ = 'glued' in sys.argv or fi; A = sys.argv[1:]; V_ = [a[2:].split('/') for a in A if a[:2] == 'v=']; H_ = [a for a in A if a not in ('glued', 'filled', 'no320') and a[:2] not in ('v=', 'gy')] or ['1']; O = []
     for v in V_ or [None]:
         if v: Q['cheek_t'] = float(v[0]); Q['slabs'] = [[float(t) for t in q.split('-')] for q in v[1:]]; print('== 보강', v, flush=True)
         q = [q for h in H_ for q in go(float(h), g_, fi)]; O += [dict(k, var='/'.join(v)) if v else k for k in q]
-        for k in q: print('::', k['h'], k['case'], '관풀', round(2.5/k['bond_patch_MPa'][0][0], 2), '볼풀', k['cheek_patch'] and round(2.5/k['cheek_patch'][0][0], 2), k['cheek_patch'][:2], '살', round(20/k['pla_max'], 2), '3mm', round(20/k['pla_avg3'], 2), k['pla_avg3_at'], '층', round(11.4/k['layer_max'], 2), '인서트', round(20*26.2/max(np.hypot(t[3], t[5]) for t in k['screws']), 2), '밀림', k['insert_slip_mm'] and max(t[2] for t in k['insert_slip_mm']), flush=True)
+        for k in q: print('::', k['h'], k['case'], '관풀', round(2.5/k['bond_patch_MPa'][0][0], 2), '볼풀', k['cheek_patch'] and round(2.5/k['cheek_patch'][0][0], 2), k['cheek_patch'][:2], '살', round(20/k['pla_max'], 2), '3mm', round(20/k['pla_avg3'], 2), k['pla_avg3_at'], '1.5mm', round(20/k['pla_avg15'], 2), k['pla_avg15_at'], '2mm', round(20/k['pla_avg2'], 2), k['pla_avg2_at'], '칸 자리', k['pla_at'], 'gy', k['gyroid'], '층', round(11.4/k['layer_max'], 2), '인서트', round(20*26.2/max(np.hypot(t[3], t[5]) for t in k['screws']), 2), '밀림', k['insert_slip_mm'] and max(t[2] for t in k['insert_slip_mm']), flush=True)
     old = [q for q in json.load(open(F_, encoding='utf8'))['rows'] if ('접착' in q['case']) != g_ or V_ or fi] if F_.exists() else []; json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=old+O), open(F_, 'w', encoding='utf8'), ensure_ascii=False, indent=1)

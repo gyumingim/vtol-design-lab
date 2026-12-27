@@ -76,7 +76,7 @@ def driver():
 def iface():
     M = {n: A(n) for n in PARTS}; T = {t['k']: t for t in IF['tubes']}; p = cyl(T['PIN']['a'], T['PIN']['b'], 14); [rec(f'뿌리 핀 ↔ {n} 틈 mm (안 닿아야 함)', round(float(M[n].min_gap(p, 9.)), 2), M[n].min_gap(p, 9.) > .8, '0.8 이상') for n in ('C1A_R', 'C1F_R', 'C2_R', 'C45')]; exp = dict(C1F_R=['SPAR'], C2_R=['SPAR', 'OSPAR'], C3I_R=['SPAR', 'OSPAR'], C45=['TAIL'], C6_R=['TAIL', 'VROD'])
     for n, ks in exp.items():
-        for k in ks: t = T[k]; o = [d for d in np.arange(0, 1.6, .05) if ov(M[n], cyl(t['a'], t['b'], t['OD']+d)) < 1]; rec(f'{n} 의 {k} 구멍: 관보다 큰 양 mm', round(float(max(o)) if o else -1, 2), bool(o) and .2 <= max(o) <= .45, '붙임 0.3, 빼는 곳 0.4')
+        for k in ks: t = T[k] if (n, k) != ('C6_R', 'VROD') else {**T[k], 'OD': C['pod']['sleeve']['D']}; o = [d for d in np.arange(0, 1.6, .05) if ov(M[n], cyl(t['a'], t['b'], t['OD']+d)) < 1]; rec(f'{n} 의 {k} 구멍: {"덧관" if (n, k) == ("C6_R", "VROD") else "관"}보다 큰 양 mm', round(float(max(o)) if o else -1, 2), bool(o) and .2 <= max(o) <= .45, '붙임 0.3, 빼는 곳 0.4')
     b = np.array(M['C2_R'].bounding_box()).reshape(2, 3); rec('C2 y 범위', b[:, 1].round(1).tolist(), abs(b[0, 1]-155) < .1 and abs(b[1, 1]-355) < .1, 'iface 155~355'); bb = np.array((M['C3I_R']+M['C3O_R']).bounding_box()).reshape(2, 3); rec('C3 y 범위', bb[:, 1].round(1).tolist(), abs(bb[0, 1]-355) < .1 and abs(bb[1, 1]-411) < .1, 'iface 355~411')
     for y, k, n in ((355., 'dow355', 'C3I_R'), (155., 'dow155', 'C2_R')): rec(f'맞춤 봉 y {y:g}', C['wing'][k], None, 'y 155 뒤쪽은 iface (250,72.6) 에서 옮김')
 if __name__ == '__main__':

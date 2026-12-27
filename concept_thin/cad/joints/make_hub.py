@@ -34,6 +34,7 @@ def parts(right):
     if H.get('band411'):      # y 411 이음 풀이 굽힘을 나눠 받음: 끝 3 mm 의 겉벽 띠를 꽉 채움 (W1 쪽도 같은 띠)
         a, b = wsec(y1-1.5); p = np.vstack([a[:, [0, 2]], b[::-1][:, [0, 2]]]); q = m3.CrossSection([p]); q = q if q.area() > 0 else m3.CrossSection([p[::-1]])
         mods.append(('band411', (q.offset(1.5, m3.JoinType.Miter)-q.offset(-H['band411'], m3.JoinType.Miter)).extrude(3.).rotate([90, 0, 0]).translate([0, y1, 0]), 'solid'))
+    if H.get('pad411'): xo = osp(y1)[0]; mods.append(('pad411', box((xo-H['pad411'], y1-H['pad411_t'], 0), (xo+H['pad411'], y1, 200)), 'solid'))      # 바깥 스파 둘레 끝 pad411_t 를 겉벽까지 꽉 채움. 17 x 3 은 한 칸 안전율 1.0 이라 모자람 (ospar_edge3d.py)
     ref = dict(boom=tubes_real(), esc=add(*[box((x-34, BY-12.5, z-4.35), (x+34, BY+12.5, z+4.35)) for x in H['esc_x']]), screws=add(*[add(cyl((x, BY+y, H['seat_z']), (x, BY+y, H['seat_z']+8), 3), cyl((x, BY+y, H['seat_z']-2), (x, BY+y, H['seat_z']), 5.5)) for x, y in H['screws']]))
     return I, Q, hat, mods, ref
 def tubes_real():      # 붐 가운데 관 + 덧관, 안쪽 옆 타원 구멍
