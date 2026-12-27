@@ -26,8 +26,8 @@
   },
   "1B": {
    "total_krw": 148343,
-   "rows": 10,
-   "unpriced": 6
+   "rows": 11,
+   "unpriced": 7
   },
   "1C": {
    "total_krw": 383486,
@@ -44,8 +44,8 @@
   "1": {
    "total_krw": 853508,
    "carbon_krw": 255332,
-   "rows": 48,
-   "unpriced": 9
+   "rows": 49,
+   "unpriced": 10
   },
   "2": {
    "total_krw": 2628759,
@@ -1255,6 +1255,31 @@
    "note": "이불은 관을 덮는 데 꼭 씀",
    "block": "1C",
    "clear": ""
+  },
+  {
+   "id": "g1-49",
+   "group": 1,
+   "category": "나사",
+   "name": "알루미늄 스페이서 M3용 (나사산 없음)",
+   "dim": "바깥 Ø5, 속 Ø3.2, 길이 10",
+   "need": "10개 (쓰는 것 8)",
+   "seller": "못 정함",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "하나 약 0.3 g (어림)",
+   "delivery": "",
+   "status": "가격 미확인",
+   "carbon_group": false,
+   "note": "앞뒤 블록 B8 에서 힘이 큰 나사 자리 (x 34, 106, 272, 337) 의 구멍 Ø5.2 × 깊이 10 에 에폭시로 붙임. 관 끝은 판 쪽 면보다 나오지 않게",
+   "block": "1B",
+   "clear": "블록 B8 이 마지막 검사를 통과한 뒤에 삼"
   },
   {
    "id": "g2-01",
