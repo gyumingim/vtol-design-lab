@@ -99,7 +99,7 @@ def solve(case):
     global ml, T0; mix = case[:3] == 'mix'; twist = case[:5] == 'twist' or mix; T0 = float(case[3 if mix else 5:] or T0) if twist else T0; f = np.zeros(nd); fixR = not twist
     if twist: f[3*N+4] = T0*1e3/50
     if mix or not twist:
-        P = M0*1e3/(895-334)*(1 if case == 'up' or mix else -1); Mz = P*(895-xe); k = It == It.max(); a_ = ax[1][Jt[k]] if case == 'side' else ax[2][Kt[k]]-at(ax[0][It[k]]); q = Mz*a_/(a_**2).sum(); t = P/k.sum(); n = nt_[k]+N1
+        P = float(kv.get('mm', 1))*M0*1e3/(895-334)*(1 if case == 'up' or mix else -1); Mz = P*(895-xe); k = It == It.max(); a_ = ax[1][Jt[k]] if case == 'side' else ax[2][Kt[k]]-at(ax[0][It[k]]); q = Mz*a_/(a_**2).sum(); t = P/k.sum(); n = nt_[k]+N1
         for a in range(8): np.add.at(f, 3*n[:, a], q/8); np.add.at(f, 3*n[:, a]+(1 if case == 'side' else 2), -t/8)
     if mix: f[3*N+2] += P/2; f[3*N+4] -= P*(895-XQ[0])/2/50      # 한 발 착지: 비틀림 + 꼬리 휨을 함께. 오른쪽 판이 되받는 절반을 밖에서 줌
     act = np.ones(nd, bool); act[3*N:] = twist; act = np.nonzero(act)[0]; bT = np.full(len(gi), ST == 'crack') | (~isT & (GAP > 0)); fT, fC = np.ones(len(gi)), np.ones(len(Ci)); cT, cC = np.zeros(len(gi), bool), np.zeros(len(Ci), bool); bC = np.full(len(Ci), CK == 'crack'); clT, clC = np.ones(len(gi), bool), np.ones(len(Ci), bool); u = np.zeros(nd); hist = []
@@ -137,7 +137,7 @@ def solve(case):
         if 'soft' in (ST, CK): print(f'    물러진 넓이 관 {SF_[0]:.0%} (끊김 {SF_[1]:.0%}) 볼 {SF_[2]:.0%} (끊김 {SF_[3]:.0%}) 이번 {dmx:.4f} 오른판 돌림 {np.degrees(u[3*N+4]/50):.3f}', flush=True)
         ch = [int((p != q).sum()) for p, q in zip(n0, (bT, bC, clT, clC, slT))]; hist.append(ch); print(f'  {case} {it} cg {len(res)} {time.time()-t0:.0f} s 바뀜 (관풀 볼풀 관닿음 볼닿음 미끄럼) {ch} 떨어진 넓이 관 {AT[bT].sum()/AT.sum():.0%} 볼 {AC[bC].sum()/AC.sum():.0%} 가장 센 점 {eT.max():.2f} {eC.max():.2f}', flush=True)
         if dPF < .02 and dmx < 1.5e-3 and (sum(ch) == 0 or it > 6 and ch[0]+ch[1] == 0 and ch[2] < .002*len(gi) and ch[3] < 3 and ch[4] == 0): break
-    o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx)); return o
+    global FT_; FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx)); return o
 def patch(Xs, A, v, V3, area, side=None):      # 지름 원 안 넓이 가중 평균. 크기 평균 / 벡터 먼저 평균 (서로 지워짐, 견주기용)
     r = (area/np.pi)**.5; T3 = cKDTree(Xs); b = [(0, 0), (0, 0)]
     for j in np.argsort(-v)[:600]:
@@ -162,7 +162,7 @@ def rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, XT):
     o = dict(name=nm, case=case, h=h, state=ST, cheek=CK, t=tg, mu=mu, T=T0 if case[:5] == 'twist' or case[:3] == 'mix' else None, M=round(M0, 1), gyroid=F.GY, part=kv.get('part', 'C45'), it=it, pla_cell=round(20/p[i], 2), pla_at=c[i].round(1).tolist(), pla2=round(20/av[0], 2), pla2_at=c[av[1]].round(1).tolist(), cells2=round(4.19/h**3, 1), layer2=round(11.4/max(al[0], 1e-6), 2), layer_cell=round(11.4/max(ly.max(), 1e-6), 2), insert=round(20*4.6*INS/max(ins, 1e-6), 2), insert_pull=round(max(abs(t[4]) for t in w)), screws=w, tube_x_MPa=round(tx), tube_at=[round(float(q), 1) for q in (ax[0][It[ix]], ax[1][Jt[ix]], ax[2][Kt[ix]])], tube_open=round(float(AT[bT].sum()/AT.sum()), 3), cheek_open=round(float(AC[bC].sum()/AC.sum()), 3), rot_deg=round(float(np.degrees(u[3*N+4]/50)), 4), press=round(float(sn.max()), 1))
     o['pins'] = []; ct_ = np.c_[ax[0][It], ax[1][Jt], ax[2][Kt]]
     for q in PINS:      # 핀 단면마다 휨과 전단 (칸 가운데 응력의 합), 관 벽 누름 (벽 하나의 힘)
-        k = np.nonzero(pj & (abs(ct_[:, 0]-q[0]) < q[2]))[0]; j_ = Jt[k]; a_ = h*h; I_ = lambda v: np.bincount(j_, v*a_, S[1]); Ny = I_(ts[k, 1]); Mz = I_(ts[k, 1]*(ct_[k, 2]-q[1])); Mx = I_(ts[k, 1]*(ct_[k, 0]-q[0])); V1, V2 = I_(ts[k, 4]), I_(ts[k, 3]); mm = np.hypot(Mz, Mx); iy = int(np.argmax(mm)); W_ = np.pi*q[2]**3/32; m = ~isT & (abs(Xg[:, 0]-q[0]) < q[2]); fw = [np.linalg.norm((np.where(bT, np.maximum(sn, 0), sn)[:, None]*nrm*AT[:, None]+np.where(bT, 0, 1)[:, None]*tv*AT[:, None])[m & (Xg[:, 1]*g > 0)].sum(0)) for g in (1, -1)]
+        k = np.nonzero(pj & (abs(ct_[:, 0]-q[0]) < q[2]))[0]; j_ = Jt[k]; a_ = h*h; I_ = lambda v: np.bincount(j_, v*a_, S[1]); Ny = I_(ts[k, 1]); Mz = I_(ts[k, 1]*(ct_[k, 2]-q[1])); Mx = I_(ts[k, 1]*(ct_[k, 0]-q[0])); V1, V2 = I_(ts[k, 4]), I_(ts[k, 3]); mm = np.hypot(Mz, Mx); iy = int(np.argmax(mm)); W_ = np.pi*q[2]**3/32; m = ~isT & (abs(Xg[:, 0]-q[0]) < q[2]); fw = [np.linalg.norm((np.where(bT, np.maximum(sn, 0), np.where(sn > 0, 1, FT_)*sn)[:, None]*nrm*AT[:, None]+np.where(bT, 0, FT_)[:, None]*tv*AT[:, None])[m & (Xg[:, 1]*g > 0)].sum(0)) for g in (1, -1)]
         o['pins'].append(dict(pin=q, M_Nm=round(float(mm.max())/1e3, 2), y=round(float(ax[1][iy]), 1), bend_MPa=round(float(mm.max())/W_), V=round(float(np.hypot(V1, V2).max())), tau_MPa=round(float(np.hypot(V1, V2).max())/(np.pi*q[2]**2/4)*4/3), wall_N=[round(float(t)) for t in fw], cells=int(len(k)/max(1, len(np.unique(j_)))), pla_line=round(float(np.abs(np.diff(V1)).max()/h/q[2]), 1)))
     for A_ in (5.6, 25., 88.):
         if ST not in ('crack', 'soft'): o[f'tube_{A_:g}'], o[f'tube_{A_:g}_net'] = patch(Xg[isT], AT[isT], eT[isT], (sn[:, None]*nrm+tv)[isT], A_)
