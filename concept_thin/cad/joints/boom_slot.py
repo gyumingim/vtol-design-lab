@@ -20,11 +20,12 @@ def run(H, L, ph, sl, cs):
         tau = T*1e3*Ro/J+2*np.hypot(V, Vl)/A; res = [LIM/(K*k*m+4*K/3*k*tau) if K > 3 else LIM/(K*k*m+4*5.8/3*k*tau) for K in (5.8, 1+4.8*H/L)]; o.append(dict(case=c, Mv=round(Mv, 1), Ml=round(Ml, 1), T=round(T, 2), nominal_MPa=round(m, 1), sf_round=round(res[0], 2), sf_ellipse=round(res[1], 2)))
     return o
 A_ = .318; S, Zp = 50., .048; q = S*A_/2**.5
-CASES = [('착지 3.6 km/h', JB['3.6'], 1.5, .4, 49., 6.), ('착지 7.2 km/h (부서져도 되는 경우)', JB['7.2'], 5.2, 1., 124., 16.), ('앞 모터 100 %, 뒤 0', 11., 1.7, .95, 38., 0.), ('네 모터 80 % + 자이로 0.95', 9., 2.65, .95, 30., 0.), ('손 50 N 위아래', S*A_, 0., 0., S, 0.), ('손 50 N 옆 (프롭 높이)', 0., S*A_, S*Zp, 0., S), ('손 50 N 비스듬히 45도 (가장 나쁜 쪽)', q, q, S*Zp, S/2**.5, S/2**.5)]
-def bond(sl, M=S*A_):      # M N·m: 허브 끝 휨을 그대로 씀 (안전 쪽)
+CASES = [('착지 3.6 km/h', JB['3.6'], 1.5, .4, 206., 6.), ('착지 7.2 km/h (부서져도 되는 경우)', JB['7.2'], 5.2, 1., 426., 16.), ('앞 모터 100 %, 뒤 0', 11., 1.7, .95, 38., 0.), ('네 모터 80 % + 자이로 0.95', 9., 2.65, .95, 30., 0.), ('손 50 N 위아래', S*A_, 0., 0., S, 0.), ('손 50 N 옆 (프롭 높이)', 0., S*A_, S*Zp, 0., S), ('손 50 N 비스듬히 45도 (가장 나쁜 쪽)', q, q, S*Zp, S/2**.5, S/2**.5)]
+DR = .028      # 허브 끝 x 137 에서 앞 고리 x 165 까지. 휨은 고리에서 가장 큼: 끝 휨 + 끝 전단 x DR (12-28 감사로 고침)
+def bond(sl, M=S*(A_+DR)):
     I = lambda D, d: D**4-d**4; f = I(*sl)/(I(*sl)+I(25, 23)); N = f*M*1e3/(np.pi/4*(sl[0]+sl[1])/2); return round(1.25/(N/((25+sl[1])/2*LX)), 2), round(f, 2)
 if __name__ == '__main__':
     out = {}
     for nm, H, L, sl in (('덧관 없음, 둥근 끝 홈 18x9', 9, 18, None), ('덧관 없음, 타원 22x7', 7, 22, None), ('채택: 덧관 28/26 + 타원 22x7', 7, 22, (28, 26))):
         o = run(H, L, 0, sl, CASES); out[nm] = o; print(nm, bond(sl) if sl else ''); [print('   ', {k: float(v) if isinstance(v, np.floating) else v for k, v in c.items()}) for c in o]
-    l = L+2*LX; g = np.pi/4*(28**2-26**2)*l*1.55e-3; d = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), adopted='덧관 28/26 + 타원 22x7', sleeve=dict(OD=28, ID=26, length=l, x=[[x-l/2, x+l/2] for x in X], g_each=round(g, 1), g_all=round(2*len(X)*g, 1), bond_sf=bond((28, 26))[0], bond_sf_land={k: bond((28, 26), v)[0] for k, v in JB.items()}, glue_gap_per_side=.5), cases=out); (HERE/'out/boom_slot.json').write_text(json.dumps(d, ensure_ascii=False, indent=1, default=float), encoding='utf8'); print(d['sleeve'])
+    l = L+2*LX; g = np.pi/4*(28**2-26**2)*l*1.55e-3; d = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), adopted='덧관 28/26 + 타원 22x7', sleeve=dict(OD=28, ID=26, length=l, x=[[x-l/2, x+l/2] for x in X], g_each=round(g, 1), g_all=round(2*len(X)*g, 1), bond_sf=bond((28, 26))[0], bond_sf_land={k: bond((28, 26), v+{'3.6': 49., '7.2': 124.}[k]*DR)[0] for k, v in JB.items()}, glue_gap_per_side=.5), cases=out); (HERE/'out/boom_slot.json').write_text(json.dumps(d, ensure_ascii=False, indent=1, default=float), encoding='utf8'); print(d['sleeve'])

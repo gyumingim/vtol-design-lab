@@ -1,0 +1,27 @@
+{
+ "made": "2026-12-28T22:31:51",
+ "rings_x": [
+  165.0,
+  302.0
+ ],
+ "hub_ends": [
+  137,
+  307
+ ],
+ "3.6": {
+  "front_N": 206.4,
+  "rear_N": 204.5,
+  "front_noamp": 122.4,
+  "rear_noamp": 123.8,
+  "M_front": 15.3,
+  "M_rear": 16.2
+ },
+ "7.2": {
+  "front_N": 425.5,
+  "rear_N": 267.5,
+  "front_noamp": 285.4,
+  "rear_noamp": 167.5,
+  "M_front": 41.3,
+  "M_rear": 32.1
+ }
+}

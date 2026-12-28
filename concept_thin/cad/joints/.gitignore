@@ -6,3 +6,4 @@ step/C3?_L.step
 step/C6_L.step
 out/*_unit_*.npz
 out/spar_hub_*.npz
+out/c45s_*.npz

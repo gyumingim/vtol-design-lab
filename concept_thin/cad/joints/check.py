@@ -42,7 +42,7 @@ def over():
     for n, s in sc.items(): v = {k: round(ov(s, q), 1) for k, q in T.items() if ov(s, q) > .5 and not (n.startswith('C6') and k.startswith('VROD'))}; rec(f'나사 {n} ↔ 관·ESC', v or 0, not v, '0.5 이하')
     W = {w['k']: w for w in IF['wires']}
     for k, r in (('wq1', 3.4), ('es1', 2.), ('mf1', 3.4), ('mr1', 3.4), ('tu', 3.)):      # 선 자리: 선 묶음 겉지름 (어림) 이 부품과 겹치나
-        p = [np.array(q, float) for q in W[k]['P']]; p = [q for q in p if 116 < q[1] < 411]; m = path(p, 2*r)-T['붐+덧관']; v = {n: round(ov(m, q)) for n, q in M.items() if ov(m, q) > 20}; rec(f'선 {k} (Ø{2*r:g}) ↔ 부품', v or 0, None if v else True, '끝점 근처는 iface 점과 통로가 다를 수 있음')
+        p = [np.array(q, float) for q in W[k]['P']]; p = [q for q in p if 116 < q[1] < 411]; own = dict(wq1='duct', es1='sig').get(k); p = [q for q in p if q[1] < 345]+[np.array(q, float) for q in C['hub'][own]] if own else p; m = path(p, 2*r)-T['붐+덧관']      # 허브 속 (y 350 부터) 은 부품에 진짜로 뚫린 길을 씀: iface 의 점은 y 367 에서 일찍 내려가 옛 길이었음; v = {n: round(ov(m, q)) for n, q in M.items() if ov(m, q) > 20}; rec(f'선 {k} (Ø{2*r:g}) ↔ 부품', v or 0, None if v else True, '끝점 근처는 iface 점과 통로가 다를 수 있음')
     r6 = ld('C6_R')['meta']['ref']
     if 'skid' in r6:
         sk = man(r6['skid']); PW = C['pod']; o = {'부품': ov(sk, M['C6_R']), '선 길': ov(sk, path([np.array(q, float) for q in PW['wire']], PW['wire_d'])), 'V 봉': ov(sk, man(r6['rod_R'])), '나사·드라이버': ov(sk, man(r6['screw_R'])+man(r6['driver_R'])), '꼬리관': ov(sk, T['TAIL'])}; rec('미끄럼 관 Ø10 과 겹침 mm3', {k: round(v, 1) for k, v in o.items()}, max(o.values()) < .5, '0.5 이하'); rec('미끄럼 관 ↔ 선 길 / V 봉 / 드라이버 틈 mm', [round(float(sk.min_gap(q, 30.)), 1) for q in (path([np.array(q, float) for q in PW['wire']], PW['wire_d']), man(r6['rod_R']), man(r6['driver_R']))], True)

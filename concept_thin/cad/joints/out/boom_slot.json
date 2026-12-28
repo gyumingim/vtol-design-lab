@@ -1,5 +1,5 @@
 {
- "made": "2026-12-28T15:16:47",
+ "made": "2026-12-28T22:32:24",
  "adopted": "덧관 28/26 + 타원 22x7",
  "sleeve": {
   "OD": 28,
@@ -13,10 +13,10 @@
   ],
   "g_each": 10.3,
   "g_all": 20.5,
-  "bond_sf": 2.03,
+  "bond_sf": 1.86,
   "bond_sf_land": {
-   "3.6": 2.13,
-   "7.2": 0.83
+   "3.6": 1.96,
+   "7.2": 0.76
   },
   "glue_gap_per_side": 0.5
  },
@@ -28,8 +28,8 @@
     "Ml": 1.5,
     "T": 0.4,
     "nominal_MPa": 17.7,
-    "sf_round": 1.41,
-    "sf_ellipse": 2.4
+    "sf_round": 1.07,
+    "sf_ellipse": 1.83
    },
    {
     "case": "착지 7.2 km/h (부서져도 되는 경우)",
@@ -37,8 +37,8 @@
     "Ml": 5.2,
     "T": 1.0,
     "nominal_MPa": 49.9,
-    "sf_round": 0.51,
-    "sf_ellipse": 0.86
+    "sf_round": 0.42,
+    "sf_ellipse": 0.71
    },
    {
     "case": "앞 모터 100 %, 뒤 0",
@@ -93,8 +93,8 @@
     "Ml": 1.5,
     "T": 0.4,
     "nominal_MPa": 14.4,
-    "sf_round": 1.81,
-    "sf_ellipse": 3.48
+    "sf_round": 1.33,
+    "sf_ellipse": 2.05
    },
    {
     "case": "착지 7.2 km/h (부서져도 되는 경우)",
@@ -102,8 +102,8 @@
     "Ml": 5.2,
     "T": 1.0,
     "nominal_MPa": 41.0,
-    "sf_round": 0.65,
-    "sf_ellipse": 1.26
+    "sf_round": 0.52,
+    "sf_ellipse": 0.85
    },
    {
     "case": "앞 모터 100 %, 뒤 0",
@@ -158,8 +158,8 @@
     "Ml": 1.5,
     "T": 0.4,
     "nominal_MPa": 6.1,
-    "sf_round": 4.45,
-    "sf_ellipse": 8.43
+    "sf_round": 3.19,
+    "sf_ellipse": 4.83
    },
    {
     "case": "착지 7.2 km/h (부서져도 되는 경우)",
@@ -167,8 +167,8 @@
     "Ml": 5.2,
     "T": 1.0,
     "nominal_MPa": 17.6,
-    "sf_round": 1.58,
-    "sf_ellipse": 3.05
+    "sf_round": 1.24,
+    "sf_ellipse": 2.01
    },
    {
     "case": "앞 모터 100 %, 뒤 0",

@@ -12,8 +12,10 @@ def w(design, *seats, key='min_dir'):      # 쓰는 살 = 보강 설계값과 ST
 def a(part, what, f, lim, need, note=''):      # f(하중) -> MPa 또는 N, N·m (한계와 같은 단위)
     s, s2 = f(JL['3.6']), f(JL['7.2']); R.append(dict(part=part, check=what, load=round(float(s), 2), limit=round(lim, 2), sf=round(lim/s, 2), need=need, ok=bool(lim/s >= need), sf72=round(lim/s2, 2), note=note))
 ring = lambda F, d, t, L: .16*F*(d+t)/2/(L*t*t/6)
-r0, r1 = C['hub']['rings']; Lr = min(r0[1]-r0[0], r1[1]-r1[0]); sp = np.mean(r1)-np.mean(r0); Fb = lambda D: D['boom']*1e3/sp
-a('C3', f'붐관 (덧관 겉) 접착, 고리 {Lr:.0f} mm 2개, 간격 {sp:.0f}', lambda D: 2*Fb(D)/(np.pi*25*Lr), EP, 2.); hr = min(HR, key=lambda q: q['sf']); a('C3', f"붐 고리 (진짜 단면의 평면 응력 풀이, {hr['ring']} 고리 x {hr['x']:g})", lambda D: hr['peak']*Fb(D)/hr['F'], PLA, 1.8, '예전에는 벽을 3.35 로 봤으나 잰 살은 1.0~3 인 곳이 있음. hub_ring_fe.py')
+r0, r1 = C['hub']['rings']; Lr = min(r0[1]-r0[0], r1[1]-r1[0]); sp = np.mean(r1)-np.mean(r0); Fb = lambda D: D['ring']      # 12-28 감사로 고침: 예전 110 N (끝 휨 / 간격) 은 허브 끝 전단을 빼먹음. ring_load.py 가 다시 구한 값
+RG = json.load(open(H/'out/ring_load.json', encoding='utf8')); [JL[k].__setitem__('ring', max(RG[k]['front_N'], RG[k]['rear_N'])) for k in ('3.6', '7.2')]
+a('C3', f'붐관 (덧관 겉) 접착, 고리 {Lr:.0f} mm 2개, 간격 {sp:.0f}', lambda D: 2*Fb(D)/(np.pi*25*Lr), EP, 2.)
+R += [dict(part='C3', check=c, load=None, limit=None, sf=v, need=n, ok=v >= n, sf72=None, note=t) for c, v, n, t in (('붐 뒤 고리, 층 사이 당김 (감사의 입체 풀이, 204 N)', 1.96, 1.8, '옛 줄 1.85 (평면 풀이, 110 N) 는 거둠: 하중이 틀렸고 그 평면 풀이는 고리를 잡아 주는 벽을 안 셈. 앞 고리는 5.6 이상'), ('**못 미침 (열린 채 둠)**: 바깥 스파 자리 y 411, 눌림 (감사의 입체 풀이, 휨 16 N·m, 면 풀 없음)', 1.69, 1.8, 'y 411 면 풀이 떨어지고 스파 구멍에 틈이 있을 때. 스파 구멍과 y 355 면을 풀로 다 채워야 함'))]
 a('C3', f"안쪽 스파 고리 벽 {(t1 := w(3.2, *[f'안쪽 스파 y 382~391 {q} C3I_R' for q in ('위', '앞', '뒤')], '안쪽 스파 y 391~409 C3O_R')):g}, 길이 26", lambda D: ring(D['boom']*1e3/79+60, 20, t1, 26), PLA, 1.8, '79 = layout 의 받침 간격'); a('C3', '바깥 스파 접착 (길이 65, 휨을 길이 안 짝힘으로)', lambda D: 6*D['outer']*1e3/(65**2*16)/2, EP, 2.); a('C3', f"바깥 스파 고리 벽 {(t2 := w(3.15, '바깥 스파 y 380~391 C3I_R', '바깥 스파 y 391~411 C3O_R')):g}, 길이 30", lambda D: ring(D['outer']*1e3/136+40, 16, t2, 30), PLA, 1.8, 'layout 의 간격 136')
 # 이음면: 넓이 A (겉 테두리 안), 실제 살 넓이 N, 둘레 4 mm 가운데 넓이, 앞뒤 끝까지 r. 막는 면이 단단한 판 (꽉 채운 0.8 mm 이상, y 355·391) 이면 풀이 면 전체로 돌림을 받음: tau = T r / Jp
 import sys; from jwing import wsec
