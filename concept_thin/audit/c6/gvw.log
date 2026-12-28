@@ -1,0 +1,8 @@
+{101: 'W1_R', 102: 'W1_L'}
+['Metadata/plate_1.gcode']
+W1_R grams 134.77 {'Inner wall': 5.9, 'Outer wall': 62.7, 'Bottom surface': 0.4, 'Internal solid infill': 0.6, 'Sparse infill': 61.2, 'Floating vertical shell': 1.8, 'Bridge': 1.5, 'Top surface': 0.7, 'Gap infill': 0.0, 'Overhang wall': 0.0} layers 1170
+watertight True vol cm3 633.5748443787679
+offset [ 100.79573389 -127.99594073] spread [0.01722854 0.03485814] 96
+y range 411.0999999999999 500.0999999999999
+grams in grid 49.320361185270336
+runjob: exit 0, peak 1.32 of 2.8 GB

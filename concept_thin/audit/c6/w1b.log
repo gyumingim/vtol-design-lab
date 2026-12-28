@@ -1,0 +1,10 @@
+cells 131203 g 42.0
+skin check at x 213 y 428.6: z, density [(np.float64(82.72), np.float64(0.89)), (np.float64(83.05), np.float64(0.27)), (np.float64(83.05), np.float64(0.31)), (np.float64(87.08), np.float64(0.59)), (np.float64(87.08), np.float64(0.6)), (np.float64(87.08), np.float64(0.61)), (np.float64(87.08), np.float64(0.62)), (np.float64(87.08), np.float64(0.63))]
+nodes 227323 21
+dry .2 stiff, up outer 1 it 88 layer [np.float64(3.05), [214.5, 428.8, 81.4], 0.38, 'avg2', 6.41, [209.2, 428.2, 84.0]] principal [np.float64(3.1), [214.5, 428.8, 81.4], 0.38, 'avg2', 6.22, [212.5, 428.2, 82.7]] whole root 20th worst cell [np.float64(2.91), np.float64(3.62)] 75
+dry .2 stiff, up outer -1 it 96 layer [np.float64(11.7), [219.5, 424.8, 79.1], 0.43, 'avg2', 20.72, [218.5, 424.8, 80.4]] principal [np.float64(10.88), [216.8, 426.8, 80.4], 0.55, 'avg2', 13.65, [217.5, 427.2, 79.8]] whole root 20th worst cell [np.float64(3.7), np.float64(3.92)] 134
+dry .2 stiff, down outer 1 it 88 layer [np.float64(2.12), [219.2, 428.8, 75.8], 0.3, 'avg2', 5.73, [219.2, 428.2, 76.5]] principal [np.float64(2.5), [219.2, 428.8, 75.8], 0.3, 'avg2', 4.81, [219.8, 428.5, 75.8]] whole root 20th worst cell [np.float64(2.85), np.float64(3.82)] 189
+dry .2 stiff, down outer -1 it 92 layer [np.float64(5.23), [219.2, 428.8, 75.8], 0.3, 'avg2', 17.6, [219.2, 428.2, 76.5]] principal [np.float64(6.43), [219.2, 428.8, 75.8], 0.3, 'avg2', 11.86, [219.8, 428.5, 75.8]] whole root 20th worst cell [np.float64(3.28), np.float64(4.15)] 245
+dry .2 soft, down outer 1 it 88 layer [np.float64(2.28), [219.2, 428.8, 75.8], 0.3, 'avg2', 6.08, [219.2, 428.2, 76.5]] principal [np.float64(2.67), [219.2, 428.8, 75.8], 0.3, 'avg2', 5.1, [219.8, 428.5, 75.8]] whole root 20th worst cell [np.float64(3.34), np.float64(4.35)] 300
+dry .2 soft, down outer -1 it 92 layer [np.float64(6.0), [212.2, 428.8, 83.0], 0.31, 'avg2', 22.34, [212.2, 428.2, 83.0]] principal [np.float64(8.8), [211.2, 431.2, 86.0], 0.42, 'avg2', 15.93, [219.8, 428.5, 75.8]] whole root 20th worst cell [np.float64(3.51), np.float64(4.97)] 357
+runjob: exit 0, peak 2.38 of 2.8 GB
