@@ -8,7 +8,8 @@ H = pathlib.Path(__file__).resolve().parent; kv = dict(a.split('=') for a in sys
 V, M, gap, n, Ep, d = f_('V', 480), f_('M', 1500), f_('gap', .1), f_('n', 1), f_('E', 70000), f_('d', 10); fl = kv.get('flare', 'empty'); R = d/2; Y1 = 28.4; RO = 20.
 nt = int(32*n); th = np.linspace(0, np.pi, nt+1)      # 0 = 힘 방향
 ny = int(26*n); eta = np.linspace(0, 1, ny+1)**1.35; na = max(3, int(4*n)); m = int(16*n); rr = R+(RO-R)*(np.exp(3.2*np.linspace(0, 1, m+1))-1)/(np.exp(3.2)-1)
-ys = lambda r, t: np.sqrt(14.15**2-np.clip(r*np.cos(t), -9, 9)**2)
+CL = f_('clip', 9)      # 관 겉면을 이 높이까지 따라감 (더 위는 평평)
+ys = lambda r, t: np.sqrt(14.15**2-np.clip(r*np.cos(t), -CL, CL)**2)
 def hexes(a, b, c, off=0): I, J, K = np.meshgrid(np.arange(a-1), np.arange(b-1), np.arange(c-1), indexing='ij'); g = lambda i, j, k: (((I+i)*b+J+j)*c+K+k).ravel()+off; return np.stack([g(0, 0, 0), g(1, 0, 0), g(1, 1, 0), g(0, 1, 0), g(0, 0, 1), g(1, 0, 1), g(1, 1, 1), g(0, 1, 1)], 1)
 # 살: (r, th, y)
 A, B, C = np.meshgrid(rr, th, eta, indexing='ij'); y0 = ys(A, B); XP = np.stack([A*np.sin(B), y0+(Y1-y0)*C, A*np.cos(B)], -1).reshape(-1, 3); HP = hexes(*A.shape)
@@ -33,7 +34,7 @@ fix[3*on(abs(X[:, 0]) < 1e-9)] = True; o = on((np.hypot(XP[:, 0], XP[:, 2]) > RO
 e = on((np.arange(N) >= N1) & (abs(X[:, 1]-8) < 1e-9)); w = np.hypot(X[e, 0], X[e, 2])*np.where(abs(X[e, 0]) < 1e-9, .5, 1); f[3*e+2] = V/2*w/w.sum(); Mz = -(M+V*5.5)/2; z = X[e, 2]; f[3*e+1] += Mz*z*w/(z*z*w).sum()
 # 닿음: 같은 (각, y) 점끼리
 nr0 = (nt+1)*(ny+1); ip = np.arange(nr0); jj, kk = ip//(ny+1), ip % (ny+1); iq = N1+(((len(rp)-1)*(nt+1)+jj)*len(yy)+kk+na); assert np.allclose(X[ip][:, 1], X[iq][:, 1]); t_ = th[jj]; nm = np.c_[np.sin(t_), 0*t_, np.cos(t_)]; yb = X[ip, 1]; FL = .6*np.clip(1-(yb-13)/4, 0, 1)
-dy = np.gradient(X[:nr0, 1].reshape(nt+1, ny+1), axis=1).ravel(); dy[kk == 0] /= 2; dy[kk == ny] /= 2; at = R*np.pi/nt*np.where((jj == 0) | (jj == nt), .5, 1)*dy; kn = 2000/.15*(.15/(.15+FL) if fl == 'fill' else 1); G = gap+(FL if fl == 'empty' else 0)
+dy = np.gradient(X[:nr0, 1].reshape(nt+1, ny+1), axis=1).ravel(); dy[kk == 0] /= 2; dy[kk == ny] /= 2; dy = dy*(yb > f_('b0', 0)); at = R*np.pi/nt*np.where((jj == 0) | (jj == nt), .5, 1)*dy; kn = 2000/.15*(.15/(.15+FL) if fl == 'fill' else 1); G = gap+(FL if fl == 'empty' else 0)
 cl = np.cos(t_) > .5; u = np.zeros(3*N); fr = on(~fix); nn = np.einsum('ki,kj->kij', nm, nm)
 for it in range(60):
     k = (at*kn*cl)[:, None, None]*nn; ia, ib = ip[:, None]*3+np.arange(3), iq[:, None]*3+np.arange(3); q = lambda a, b, s: sp.coo_matrix(((s*k).ravel(), (np.repeat(a, 3, 1).ravel(), np.tile(b, (1, 3)).ravel())), (3*N, 3*N)).tocsr(); K = K0+q(ia, ia, 1)+q(ib, ib, 1)+q(ia, ib, -1)+q(ib, ia, -1)+sp.eye(3*N)*1e-2
