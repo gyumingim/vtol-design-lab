@@ -21,6 +21,11 @@ def tongue(ring_x1=-34.2, c=None):
         d = y-N['pad_t']-G_; t = t-both(box((x0-1, d, z-5.2-.3), (N['seam_x']+1, 70, z+5.5))); t = t+both((box((x0, d-6.9, z-5.2), (x+5.2, d, z+5.2))^cav(W+G_))+(box((x0, d-6.9, z-6.7), (N['seam_x']+2, d, z+6.7))^(cav(W+G_)-cav(W+G_+TT+2.5)))); t = t-both(cyl((x, d-9, z), (x, d+.1, z), 4.))
     c = c or load('B0'); bot = box((x0, -27, 30), (N['seam_x']+.5, 27, 55)); t = t+((cav(W+G_+TT-.1)-cav(W+G_+TT+1.4))^bot)-(union([c.translate((-d, 0, .15)) for d in np.arange(1, 14)])^bot)      # 코 밑은 앞으로 갈수록 좁지 않아서, 덮개가 앞으로 빠지는 길만큼 깎고 안쪽에 살을 더함
     return t
+def shelf():
+    """덮개 나사 자리 (혀가 끊긴 네 곳) 에서 껍질이 허공에서 시작하지 않게 받치는 45도 턱 (B1 에 붙음). 기둥 바깥 면에서 겉으로 올라감. 덮개 나사 자리가 앞으로 빠지는 길은 0.3 띄우고 끝은 45도로 뾰족하게"""
+    S = N['seam_x']; o = Manifold()
+    for x, y, z in screws(): d = y-N['pad_t']-G_; o = o+((box((-43.9, d-.4, z-5.7), (S+1.1, 70, z+5.7))^cav(.6)^bevel(0.))-box((-60, d-.5, z-7), (S-9, 70, z+7))-Manifold.batch_hull([cyl((x-q, y-9, z), (x-q, y+9, z), 11.) for q in (0, 15)]+[box((x, y-9, z-.02), (x+5.5*np.sqrt(2), y+9, z+.02))]))
+    return both(o)
 def mount():
     """모터 받침: 앞판 (모터 뒷면 x motor_x) + 옆볼. 인쇄는 앞판을 바닥에"""
     x0, t = N['motor_x'], N['plate_t']; r = N['motor']['bolt_circle']/2/np.sqrt(2); HX = sorted({h['x'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); HZ = sorted({h['z'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); x1 = max(HX)+5; zl, zh = HZ[0]-4.7, HZ[1]+4.7

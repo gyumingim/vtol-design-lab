@@ -57,7 +57,7 @@ def B1():
     q = shell_all()^X(-60, S2); q = q+(layer(T0-.1, 1.5)^X(-60, 0)^YY(-YE, YE)-plan(off(COV, .3))); q = q+ribs(B['rib_b1'], S1+1, S2-12)^YY(-YE, YE)
     q = q+(((((layer(T0-.1, FL0+B['tongue_t'])^X(S2-14, S2))-ramp(S2-14))+(layer(FL0, FL0+B['tongue_t'])^X(S2-.5, S2+B['tongue_L'])))^YY(-YE+1.6, YE-1.6))-plan(off(COV, 3.1)))      # 뒤 혀
     v = C_.circle(1., 64).scale((B['vent'][2]/2, B['vent'][3]/2)); q = q-both(v.extrude(20).translate((B['vent'][0], B['vent'][1], 36)))
-    a_, b_ = barpocket(); q = q+(a_^outer())-b_; front = nose.bevel(0.); q = (q^X(S1+3, 400))+(q^X(S1-3, S1+3)^front)+nose.tongue(); return q-union([s.tear(10.4, s.zt, s.z+9) for s in bodyscrews() if s.x < 0])
+    a_, b_ = barpocket(); q = q+(a_^outer())-b_; front = nose.bevel(0.); q = (q^X(S1+3, 400))+(q^X(S1-3, S1+3)^front)+nose.tongue()+nose.shelf(); return q-union([s.tear(10.4, s.zt, s.z+9) for s in bodyscrews() if s.x < 0])
 def tail_screw(): x = S3+4.5; z = B['b3_screw_z']; y = np.linspace(8, 60, 2601); f = F(np.c_[np.full(2601, x), y, np.full(2601, z)]); return x, float(y[np.where(f <= 0)[0].max()]), z
 def tail_tube(): t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); return t['a'], t['b'], t['OD']
 def B2():
