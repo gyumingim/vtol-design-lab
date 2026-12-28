@@ -1,0 +1,67 @@
+runjob: waiting, commit free 15.4 GB
+runjob: waiting, commit free 15.1 GB
+runjob: waiting, commit free 15.5 GB
+runjob: waiting, commit free 15.6 GB
+runjob: waiting, commit free 18.6 GB
+runjob: waiting, commit free 16.8 GB
+runjob: waiting, commit free 16.7 GB
+runjob: waiting, commit free 16.3 GB
+runjob: waiting, commit free 16.3 GB
+runjob: waiting, commit free 16.2 GB
+runjob: waiting, commit free 16.2 GB
+B8F bbox [ 26.    32.6   43.84 114.    49.5   61.  ]
+  M3 34 54 free bore dia by depth [(0.3, 5.3), (1.3, 5.3), (2.3, 5.3), (3.3, 5.3), (4.3, 5.3), (5.3, 5.3), (6.3, 5.3), (7.3, 5.3), (8.3, 5.3), (9.3, 5.3), (10.3, 5.3), (11.3, 5.3), (12.3, 3.5), (13.3, 3.5), (14.3, 3.5), (15.3, 6.7), (16.3, 6.7), (17.3, 17.9)]
+  M3 106 56.3 free bore dia by depth [(0.3, 5.3), (1.3, 5.3), (2.3, 5.3), (3.3, 5.3), (4.3, 5.3), (5.3, 5.3), (6.3, 5.3), (7.3, 5.3), (8.3, 5.3), (9.3, 5.3), (10.3, 5.3), (11.3, 5.3), (12.3, 3.5), (13.3, 3.5), (14.3, 3.5), (15.3, 6.7), (16.3, 6.7), (17.3, 17.9)]
+  M3 70 54 free bore dia by depth [(0.3, 3.5), (1.3, 3.5), (2.3, 3.5), (3.3, 3.5), (4.3, 3.5), (5.3, 3.5), (6.3, 3.5), (7.3, 3.5), (8.3, 3.5), (9.3, 3.5), (10.3, 3.5), (11.3, 3.5), (12.3, 3.5), (13.3, 3.5), (14.3, 3.5), (15.3, 6.7), (16.3, 6.7), (17.3, 17.9)]
+  M4 at 34.0 tip z 51.2 overlap with sleeve/screw [] overlap with block 0.0
+  M4 at 34.0 tip z 51.6 overlap with sleeve/screw [(34, 0.37)] overlap with block 0.0
+  M4 at 34.0 tip z 52.0 overlap with sleeve/screw [(34, 3.82)] overlap with block 0.0
+  hole top in block above tip: 56.5
+  M4 at 106.0 tip z 53.2 overlap with sleeve/screw [] overlap with block 0.0
+  M4 at 106.0 tip z 53.6 overlap with sleeve/screw [] overlap with block 0.0
+  M4 at 106.0 tip z 54.0 overlap with sleeve/screw [(106, 1.02)] overlap with block 0.0
+  hole top in block above tip: 58.8
+B8R bbox [265.8   32.6   58.76 349.    49.5   78.  ]
+  M3 272 69 free bore dia by depth [(0.3, 5.3), (1.3, 5.3), (2.3, 5.3), (3.3, 5.3), (4.3, 5.3), (5.3, 5.3), (6.3, 5.3), (7.3, 5.3), (8.3, 5.3), (9.3, 5.3), (10.3, 5.3), (11.3, 5.3), (12.3, 6.7), (13.3, 6.7), (14.3, 6.7), (15.3, 6.7), (16.3, 6.7), (17.3, 17.9)]
+  M3 300 73 free bore dia by depth [(0.3, 3.5), (1.3, 3.5), (2.3, 3.5), (3.3, 3.5), (4.3, 3.5), (5.3, 3.5), (6.3, 3.5), (7.3, 3.5), (8.3, 3.5), (9.3, 3.5), (10.3, 3.5), (11.3, 3.5), (12.3, 3.5), (13.3, 6.7), (14.3, 6.7), (15.3, 17.9)]
+  M3 320 71.6 free bore dia by depth [(0.3, 3.5), (1.3, 3.5), (2.3, 3.5), (3.3, 3.5), (4.3, 3.5), (5.3, 3.5), (6.3, 3.5), (7.3, 3.5), (8.3, 3.5), (9.3, 3.5), (10.3, 3.5), (11.3, 3.5), (12.3, 3.5), (13.3, 6.7), (14.3, 6.7), (15.3, 17.9)]
+  M3 337 71 free bore dia by depth [(0.3, 5.3), (1.3, 5.3), (2.3, 5.3), (3.3, 5.3), (4.3, 5.3), (5.3, 5.3), (6.3, 5.3), (7.3, 5.3), (8.3, 5.3), (9.3, 5.3), (10.3, 5.3), (11.3, 5.3), (12.3, 3.5), (13.3, 3.5), (14.3, 3.5), (15.3, 17.9)]
+  M4 at 272.0 tip z 65.2 overlap with sleeve/screw [] overlap with block 0.0
+  M4 at 272.0 tip z 65.6 overlap with sleeve/screw [] overlap with block 0.0
+  M4 at 272.0 tip z 66.0 overlap with sleeve/screw [] overlap with block 0.0
+  hole top in block above tip: 66.2
+  M4 at 344.0 tip z 70.4 overlap with sleeve/screw [] overlap with block 0.0
+  M4 at 344.0 tip z 70.8 overlap with sleeve/screw [] overlap with block 0.0
+  M4 at 344.0 tip z 71.2 overlap with sleeve/screw [] overlap with block 0.0
+  hole top in block above tip: 71.4
+덧판_핀밖_2.0 polys [(17, [276.0, 60.5], [342.0, 84.0])]
+   hole 286.0 72.0 14.4 edge ligament 2.8 to next hole 5.14 True
+   hole 300.0 73.0 3.4 edge ligament 6.71 to next hole 5.14 True
+   hole 320.0 71.6 3.4 edge ligament 4.12 to next hole 13.61 True
+   hole 337.0 71.0 3.4 edge ligament 3.3 to next hole 13.61 True
+   section x 299.0 z [61.01, 81.77] height 20.75
+   section x 300.0 z [62.04, 81.57] height 19.53
+   section x 310.0 z [62.8, 79.61] height 16.81
+   section x 320.0 z [62.8, 77.54] height 14.74
+   section x 327.0 z [62.8, 76.3] height 13.5
+   section x 337.0 z [62.8, 76.3] height 13.5
+   doubler solid overlap with B8R mm3 0.0
+   B8R clear if doubler 2.2 thick: -0.0 grown .3: 0.0
+옆판 polys [(215, [-38.0, 47.87], [334.0, 98.0]), (68, [20.0, 60.0], [120.0, 84.0])]
+   hole 207.0 73.5 20.4 edge ligament 5.86 to next hole 11.34 True
+   hole 286.0 72.0 14.4 edge ligament 4.3 to next hole 5.14 True
+   hole -32.0 57.0 3.4 edge ligament 2.09 to next hole 16.6 True
+   hole -32.0 77.0 3.4 edge ligament 4.3 to next hole 16.6 True
+   hole -10.0 57.0 3.4 edge ligament 5.5 to next hole 16.6 True
+   hole -10.0 77.0 3.4 edge ligament 11.64 to next hole 16.6 True
+   hole 229.0 66.0 3.4 edge ligament 5.23 to next hole 11.34 True
+   hole 229.0 86.0 3.4 edge ligament 5.42 to next hole 13.4 True
+   hole 253.0 66.0 3.4 edge ligament 3.45 to next hole 15.84 True
+   hole 253.0 86.0 3.4 edge ligament 1.98 to next hole 16.6 True
+   hole 300.0 73.0 3.4 edge ligament 6.71 to next hole 5.14 True
+   hole 320.0 71.6 3.4 edge ligament 4.12 to next hole 16.65 True
+   hole 34.0 54.0 3.4 edge ligament 4.3 to next hole 32.6 True
+   hole 106.0 56.3 3.4 edge ligament 2.0 to next hole 32.67 True
+   hole 70.0 54.0 3.4 edge ligament 3.74 to next hole 32.6 True
+   hole 272.0 69.0 3.4 edge ligament 4.82 to next hole 5.42 True
+runjob: exit 0, peak 0.20 of 2.8 GB

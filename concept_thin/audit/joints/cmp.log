@@ -1,0 +1,27 @@
+C3_¶Ñ²±.3mf 2 meshes
+   C3H_L {'sparse_infill_density': '10%', 'wall_loops': '2'} same mesh True max vertex diff 0.0 watertight True [171.7  32.4   5.9] mods []
+   C3H_R {'sparse_infill_density': '10%', 'wall_loops': '2'} same mesh True max vertex diff 0.0 watertight True [171.7  32.4   5.9] mods []
+C3_Çãºê¹Ù±ù_¿À¸¥.3mf 15 meshes
+   C3O_R {'sparse_infill_density': '5%', 'wall_loops': '2'} same mesh True max vertex diff 0.0 watertight True [207.9 207.8  20. ] mods [('seam411', None, '4'), ('e0', '100%', None), ('h0', '100%', None), ('sp', '100%', None), ('os', '100%', None), ('neck', '100%', None), ('face391', '100%', None), ('ring0', '100%', None), ('ring1', '100%', None), ('b0', '100%', None), ('b1', '100%', None), ('b2', '100%', None), ('band411', '100%', None), ('pad411', '100%', None)]
+C3_Çãºê¹Ù±ù_¿Þ.3mf 15 meshes
+   C3O_L {'sparse_infill_density': '5%', 'wall_loops': '2'} same mesh True max vertex diff 0.0 watertight True [207.9 207.8  20. ] mods [('seam411', None, '4'), ('e0', '100%', None), ('h0', '100%', None), ('sp', '100%', None), ('os', '100%', None), ('neck', '100%', None), ('face391', '100%', None), ('ring0', '100%', None), ('ring1', '100%', None), ('b0', '100%', None), ('b1', '100%', None), ('b2', '100%', None), ('band411', '100%', None), ('pad411', '100%', None)]
+C3_Çãºê¾ÈÂÊ_¿À¸¥.3mf 12 meshes
+   C3I_R {'sparse_infill_density': '5%', 'wall_loops': '2'} same mesh True max vertex diff 0.0 watertight True [208.  207.8  36. ] mods [('seam355', None, '3'), ('d0', '100%', None), ('d1', '100%', None), ('h0', '100%', None), ('sp', '100%', None), ('os', '100%', None), ('neck', '100%', None), ('face355', '100%', None), ('face391', '100%', None), ('ring0', '100%', None), ('ring1', '100%', None)]
+C3_Çãºê¾ÈÂÊ_¿Þ.3mf 12 meshes
+   C3I_L {'sparse_infill_density': '5%', 'wall_loops': '2'} same mesh True max vertex diff 0.0 watertight True [208.  207.8  36. ] mods [('seam355', None, '3'), ('d0', '100%', None), ('d1', '100%', None), ('h0', '100%', None), ('sp', '100%', None), ('os', '100%', None), ('neck', '100%', None), ('face355', '100%', None), ('face391', '100%', None), ('ring0', '100%', None), ('ring1', '100%', None)]
+C45_C7_¹ÞÄ§.3mf 38 meshes
+   C7_plug {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [ 9.7  9.7 11. ] mods [('a', '100%', None)]
+   C7_plug {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [ 9.7  9.7 11. ] mods [('a', '100%', None)]
+   C8_cap {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [25. 25. 10.] mods [('all', '100%', None)]
+   C8_cap {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [25. 25. 10.] mods [('all', '100%', None)]
+   SPAR_PLUG {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [15.7 15.7 20. ] mods [('a', '100%', None)]
+   SPAR_PLUG {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [15.7 15.7 20. ] mods [('a', '100%', None)]
+   SPAR_PLUG12 {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [15.7 15.7 12. ] mods [('a', '100%', None)]
+   C8_cap {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [25. 25. 10.] mods [('all', '100%', None)]
+   C8_cap {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [25. 25. 10.] mods [('all', '100%', None)]
+   SPAR_PLUG12 {'sparse_infill_density': '100%', 'wall_loops': '3'} same mesh True max vertex diff 0.0 watertight True [15.7 15.7 12. ] mods [('a', '100%', None)]
+   C45 {'sparse_infill_density': '15%', 'wall_loops': '2'} same mesh True max vertex diff 0.0 watertight True [ 60.6  29.3 112. ] mods [('ring', '100%', None), ('boss0R', '100%', None), ('boss0L', '100%', None), ('boss1R', '100%', None), ('boss1L', '100%', None), ('boss2R', '100%', None), ('boss2L', '100%', None), ('boss3R', '100%', None), ('boss3L', '100%', None), ('boss4R', '100%', None), ('boss4L', '100%', None), ('boss5R', '100%', None), ('boss5L', '100%', None), ('boss6R', '100%', None), ('boss6L', '100%', None), ('blend0R', '100%', None), ('blend0L', '100%', None)]
+C6_Vºí·Ï.3mf 26 meshes
+   C6_L {'sparse_infill_density': '3%', 'wall_loops': '1'} same mesh True max vertex diff 0.0 watertight True [177.3  55.1  43.6] mods [('skweb', '100%', None), ('skid', '100%', None), ('tubeA', '100%', None), ('tubeB', '100%', None), ('ringtop', '100%', None), ('tscrew', '100%', None), ('rodA', '100%', None), ('rodB', '100%', None), ('pin', '100%', None), ('screw', '100%', None), ('nose', '100%', None), ('dow0', '100%', None)]
+   C6_R {'sparse_infill_density': '3%', 'wall_loops': '1'} same mesh True max vertex diff 0.0 watertight True [177.3  55.1  43.6] mods [('skweb', '100%', None), ('skid', '100%', None), ('tubeA', '100%', None), ('tubeB', '100%', None), ('ringtop', '100%', None), ('tscrew', '100%', None), ('rodA', '100%', None), ('rodB', '100%', None), ('pin', '100%', None), ('screw', '100%', None), ('nose', '100%', None), ('dow0', '100%', None)]
+runjob: exit 0, peak 1.19 of 1.2 GB

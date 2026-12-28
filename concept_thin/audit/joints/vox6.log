@@ -1,0 +1,8 @@
+{101: 'C6_R', 102: 'C6_L'}
+C6_R segs 345036 g 26.85
+  rot 0 offset [127.998  92.431] spread [0.085 0.007] match layers 22 / 25 median size diff 0.03
+  vox max 5.08 mean of solid 0.85 g 26.85 mesh g if solid 127.5 watertight True bodies 1 extents [177.3  55.1  43.6] 25 s
+C6_L segs 346930 g 26.87
+  rot 0 offset [127.999 159.568] spread [0.082 0.011] match layers 22 / 25 median size diff 0.032
+  vox max 5.12 mean of solid 0.85 g 26.87 mesh g if solid 127.5 watertight True bodies 1 extents [177.3  55.1  43.6] 47 s
+runjob: exit 0, peak 2.13 of 2.6 GB

@@ -1,0 +1,60 @@
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 16.6 GB
+runjob: waiting, commit free 17.0 GB
+runjob: waiting, commit free 17.0 GB
+runjob: waiting, commit free 17.0 GB
+runjob: waiting, commit free 17.2 GB
+runjob: waiting, commit free 15.2 GB
+runjob: waiting, commit free 13.5 GB
+runjob: waiting, commit free 15.2 GB
+runjob: waiting, commit free 17.2 GB
+runjob: waiting, commit free 14.1 GB
+runjob: waiting, commit free 13.8 GB
+runjob: waiting, commit free 16.3 GB
+runjob: waiting, commit free 17.3 GB
+runjob: waiting, commit free 16.2 GB
+runjob: waiting, commit free 15.2 GB
+runjob: waiting, commit free 13.7 GB
+runjob: waiting, commit free 14.6 GB
+cells 95797 spar 8942 EI scale 1.1 hub g 64658.0
+bond area 1836.0 ideal 2262
+   cg 35 3e-05 18 s
+{"cell_tens": 0.94, "cell_tens_at": [244.1, 66.7, 410.7], "avg2c_tens": 1.65, "cell": 0.94, "cell_at": [244.1, 66.7, 410.7], "cell_f": 1.0, "avg2c": 1.65, "avg2": 2.76, "avg2_at": [244.7, 67.3, 410.7], "ncell": 64, "fill": 0.98, "avg2c_at": [244.7, 67.3, 410.7], "layer_cell": 1.56, "layer2c": 2.26, "layer2": 3.34, "layer2_at": [243.5, 66.7, 409.5], "case": "glued", "dir": 1, "spar_MPa": 152.0, "press_max": 37.9, "N_per_mm": [57, 4, -2, -2, 0, -1], "bond88": 6.51, "bond_peak": 59.2}
+   cg 210 3e-05 129 s
+   it 0 contact 2091 change 1819
+   cg 169 3e-05 84 s
+   it 1 contact 1473 change 702
+   cg 205 3e-05 103 s
+   it 2 contact 1477 change 344
+   cg 216 3e-05 109 s
+   it 3 contact 1532 change 159
+   cg 210 3e-05 106 s
+   it 4 contact 1522 change 68
+   cg 181 3e-05 89 s
+   it 5 contact 1521 change 43
+   cg 144 3e-05 71 s
+   it 6 contact 1519 change 20
+   cg 104 3e-05 52 s
+   it 7 contact 1511 change 10
+{"cell_tens": 2.05, "cell_tens_at": [247.7, 71.5, 410.1], "avg2c_tens": 2.94, "cell": 0.96, "cell_at": [241.1, 81.7, 410.7], "cell_f": 1.0, "avg2c": 1.82, "avg2": 2.74, "avg2_at": [242.9, 81.1, 410.7], "ncell": 64, "fill": 0.98, "avg2c_at": [241.7, 81.7, 410.7], "layer_cell": 2.75, "layer2c": 4.98, "layer2": 5.21, "layer2_at": [230.9, 67.3, 374.9], "case": "dry gap 0", "dir": 1, "spar_MPa": 158.0, "press_max": 54.6, "N_per_mm": [95, 41, 17, 10, 0, -10]}
+   cg 35 3e-05 18 s
+{"cell_tens": 1.01, "cell_tens_at": [241.1, 81.7, 410.7], "avg2c_tens": 1.92, "cell": 0.94, "cell_at": [244.1, 66.7, 410.7], "cell_f": 1.0, "avg2c": 1.65, "avg2": 2.76, "avg2_at": [244.7, 67.3, 410.7], "ncell": 64, "fill": 0.98, "avg2c_at": [244.7, 67.3, 410.7], "layer_cell": 1.63, "layer2c": 2.23, "layer2": 3.31, "layer2_at": [242.9, 81.1, 407.8], "case": "glued", "dir": -1, "spar_MPa": 152.0, "press_max": 50.2, "N_per_mm": [-86, -5, 4, 2, 0, 1], "bond88": 6.51, "bond_peak": 59.2}
+   cg 209 3e-05 105 s
+   it 0 contact 2221 change 1867
+   cg 163 3e-05 83 s
+   it 1 contact 1528 change 739
+   cg 202 3e-05 98 s
+   it 2 contact 1527 change 291
+   cg 236 3e-05 114 s
+   it 3 contact 1612 change 175
+   cg 161 3e-05 80 s
+   it 4 contact 1580 change 58
+   cg 139 3e-05 68 s
+   it 5 contact 1570 change 16
+{"cell_tens": 2.72, "cell_tens_at": [236.9, 65.5, 410.1], "avg2c_tens": 4.21, "cell": 0.95, "cell_at": [245.3, 67.3, 410.7], "cell_f": 0.92, "avg2c": 1.67, "avg2": 2.36, "avg2_at": [245.3, 67.9, 410.7], "ncell": 64, "fill": 0.97, "avg2c_at": [245.3, 67.3, 410.7], "layer_cell": 2.33, "layer2c": 3.74, "layer2": 6.51, "layer2_at": [239.3, 65.5, 407.2], "case": "dry gap 0", "dir": -1, "spar_MPa": 164.0, "press_max": 46.5, "N_per_mm": [-116, -48, -19, -9, 2, 10]}
+runjob: exit 0, peak 1.67 of 2.8 GB
+lap: exit 0

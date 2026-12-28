@@ -1,0 +1,17 @@
+runjob: waiting, commit free 15.3 GB
+runjob: waiting, commit free 17.9 GB
+runjob: waiting, commit free 17.9 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 15.8 GB
+runjob: waiting, commit free 15.6 GB
+runjob: waiting, commit free 15.5 GB
+runjob: waiting, commit free 15.6 GB
+runjob: waiting, commit free 15.5 GB
+runjob: waiting, commit free 15.5 GB
+side right mu .6 {'elbow': 23.4, 'bend97': 22.4, 'bend50': 26.7, 'tors': 24.2, 'N': 124.1, 'H': 74.4, 'bolt': 212.6, 'stroke': 55.0}
+      at {'elbow': (-3, -3, 0.6, 0, 1, 120, 1.1), 'bend97': (3, 3, 0.6, 0, 1, 180, 1.1), 'bolt': (-3, 3, 0.6, 0, 1, 120, 1.1), 'N': (3, -3, 0.6, 0, 1, 120, 1.1)}
+diagonal mu .6 (maker did not run) {'elbow': 23.1, 'bend97': 24.3, 'bend50': 28.9, 'tors': 24.3, 'N': 123.4, 'H': 74.0, 'bolt': 258.6, 'stroke': 59.4}
+      at {'elbow': (-3, -3, 0.6, -0.7, 0.7, 180, 1.1), 'bend97': (3, 3, 0.6, 0.7, 0.7, 120, 1.1), 'bolt': (-3, -3, 0.6, -0.7, 0.7, 180, 1.1), 'N': (3, -3, 0.6, 0.7, 0.7, 120, 1.1)}
+one leg first 5/5 deg mu .6 (beyond the 3 deg case) {'elbow': 25.2, 'bend97': 25.0, 'bend50': 32.0, 'tors': 25.1, 'N': 216.2, 'H': 78.7, 'bolt': 263.9, 'stroke': 65.2, 'crush': 2.1}
+      at {'elbow': (-5, 5, 0.6, 0, -1, 180, 1.1), 'bend97': (5, 5, 0.6, 1, 0, 180, 1.1), 'bolt': (-5, 5, 0.6, -1, 0, 180, 1.1), 'N': (5, 5, 0.6, 0, -1, 180, 0.9)}
+runjob: exit 0, peak 0.06 of 2.8 GB

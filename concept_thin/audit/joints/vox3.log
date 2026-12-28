@@ -1,0 +1,52 @@
+{101: 'C3O_R'}
+C3O_R segs 682016 g 71.7
+  rot 0 offset [128.002 125.992] spread [0.1   0.143] match layers 24 / 25 median size diff 0.063
+  vox max 4.88 mean of solid 0.94 g 71.7 mesh g if solid 170.0 watertight True bodies 1 extents [207.9 207.8  20. ] 42 s
+Traceback (most recent call last):
+  File "C:\Users\a3162\AppData\Local\Temp\claude\s\813396098561\scratchpad\audit_joints\vox.py", line 50, in <module>
+    np.savez_compressed(D+p+'.npz',F=np.clip(F*200,0,65535).astype(np.uint16),O=O,H=H)
+                                     ~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py", line 2296, in clip
+    return _wrapfunc(a, 'clip', a_min, a_max, out=out, **kwargs)
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py", line 54, in _wrapfunc
+    return bound(*args, **kwds)
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\_methods.py", line 113, in _clip
+    return um.clip(a, min, max, out=out, **kwargs)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 551. MiB for an array with shape (837, 837, 103) and data type float64
+runjob: exit 1, peak 2.95 of 2.6 GB
+{101: 'C3I_R'}
+C3I_R segs 1087102 g 84.05
+  rot 0 offset [127.998 125.995] spread [0.05  0.128] match layers 25 / 25 median size diff 0.03
+Traceback (most recent call last):
+  File "C:\Users\a3162\AppData\Local\Temp\claude\s\813396098561\scratchpad\audit_joints\vox.py", line 48, in <module>
+    Y=X+nx*(f*ww)[:,None]; I=np.floor((Y-O[:2])/.25).astype(int); I=np.clip(I,0,N[:2]-1); F+=np.bincount(np.ravel_multi_index((I[:,0],I[:,1],K),N),vol/5,minlength=len(F)).astype(np.float32)
+                                                                                             ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 978. MiB for an array with shape (128204127,) and data type float64
+runjob: exit 1, peak 2.96 of 2.6 GB
+{101: 'C3O_L'}
+C3O_L segs 666755 g 71.66
+  rot 0 offset [128.    125.994] spread [0.1   0.141] match layers 24 / 25 median size diff 0.067
+  vox max 4.69 mean of solid 0.942 g 71.66 mesh g if solid 170.9 watertight True bodies 1 extents [207.9 207.8  20. ] 37 s
+Traceback (most recent call last):
+  File "C:\Users\a3162\AppData\Local\Temp\claude\s\813396098561\scratchpad\audit_joints\vox.py", line 50, in <module>
+    np.savez_compressed(D+p+'.npz',F=np.clip(F*200,0,65535).astype(np.uint16),O=O,H=H)
+                                     ~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py", line 2296, in clip
+    return _wrapfunc(a, 'clip', a_min, a_max, out=out, **kwargs)
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\fromnumeric.py", line 54, in _wrapfunc
+    return bound(*args, **kwds)
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\numpy\_core\_methods.py", line 113, in _clip
+    return um.clip(a, min, max, out=out, **kwargs)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 551. MiB for an array with shape (837, 837, 103) and data type float64
+runjob: exit 1, peak 2.96 of 2.6 GB
+{101: 'C3I_L'}
+C3I_L segs 1053731 g 82.85
+  rot 0 offset [128.005 125.994] spread [0.05  0.127] match layers 25 / 25 median size diff 0.024
+Traceback (most recent call last):
+  File "C:\Users\a3162\AppData\Local\Temp\claude\s\813396098561\scratchpad\audit_joints\vox.py", line 48, in <module>
+    Y=X+nx*(f*ww)[:,None]; I=np.floor((Y-O[:2])/.25).astype(int); I=np.clip(I,0,N[:2]-1); F+=np.bincount(np.ravel_multi_index((I[:,0],I[:,1],K),N),vol/5,minlength=len(F)).astype(np.float32)
+                                                                                             ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 978. MiB for an array with shape (128204127,) and data type float64
+runjob: exit 1, peak 2.95 of 2.6 GB

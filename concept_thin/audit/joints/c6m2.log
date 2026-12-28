@@ -1,0 +1,9 @@
+comps 4 kept 4 [np.int64(0), np.int64(6573), np.int64(8241), np.int64(23775), np.int64(32595)]
+cells 83362 {1: 71184, 2: 6968, 3: 5210} PLA g in window 15.4
+plate glue area mm2 3177.0 sleeve glue area 1132.0 (ideal 1614 )
+tube glue area half 1266.0 ideal 1107
+   cg 154 8e-06 97 s
+   cg 154 9e-06 96 s
+   cg 154 9e-06 97 s
+   cg 153 1e-05 99 s
+runjob: exit 0, peak 1.62 of 2.8 GB

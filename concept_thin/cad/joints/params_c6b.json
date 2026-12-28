@@ -1,0 +1,3 @@
+{"note": "C6b = C6 의 다른 안. params.json 의 pod 를 여기 값으로 덮음. C6 파일은 안 건드림.",
+ "pod": {"gusset": {"t": 1.0, "slot": 1.5, "x0": 7.5, "ring": 18.5, "ring_in": 14.0, "rodx": 7.5},
+  "glue": {"gp": 0.25, "gs": 0.15, "gt": 0.15}}}

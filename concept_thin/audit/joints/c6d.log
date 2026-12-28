@@ -1,0 +1,32 @@
+comps 4 kept 4 [np.int64(0), np.int64(6573), np.int64(8241), np.int64(23775), np.int64(32595)]
+cells 83362 {1: 71184, 2: 6968, 3: 5210} PLA g in window 15.4
+plate glue area mm2 3177.0 sleeve glue area 1132.0 (ideal 1614 )
+tube glue area half 1266.0 ideal 1107
+   cg 171 8e-07 56 s
+   cg 168 1e-06 54 s
+   cg 171 9e-07 63 s
+   cg 168 9e-07 54 s
+Traceback (most recent call last):
+  File "C:\Users\a3162\AppData\Local\Temp\claude\s\813396098561\scratchpad\audit_joints\repo\concept_thin\cad\a\c6.py", line 34, in <module>
+    fix=np.zeros((m.N,3),bool); z0=m.x[:,2]<1e-6; fix[z0,2]=bc=='S'; fix[z0,0]=fix[z0,1]=bc=='A'; go=m.solver(K,fix.ravel())
+                                                                                                     ~~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\AppData\Local\Temp\claude\s\813396098561\scratchpad\audit_joints\repo\concept_thin\cad\a\lib.py", line 61, in solver
+    ml=pyamg.smoothed_aggregation_solver(Kr,R,strength=('symmetric',dict(theta=TH)),max_coarse=600,coarse_solver='splu'); s.ml=ml
+  File "C:\Users\a3162\AppData\Local\Temp\claude\s\813396098561\scratchpad\audit_joints\py313\pyamg\aggregation\aggregation.py", line 272, in smoothed_aggregation_solver
+    _extend_hierarchy(levels, strength, aggregate, smooth,
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      improve_candidates, diagonal_dominance, keep)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\AppData\Local\Temp\claude\s\813396098561\scratchpad\audit_joints\py313\pyamg\aggregation\aggregation.py", line 425, in _extend_hierarchy
+    A = R @ A @ P              # Galerkin operator
+        ~~~~~~^~~
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\scipy\sparse\_base.py", line 1010, in __matmul__
+    return self._matmul_dispatch(other)
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\scipy\sparse\_base.py", line 914, in _matmul_dispatch
+    return self._matmul_sparse(other)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\a3162\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\scipy\sparse\_bsr.py", line 331, in _matmul_sparse
+    data = np.empty(R*C*bnnz, dtype=upcast(self.dtype,other.dtype))
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 108. MiB for an array with shape (14154192,) and data type float64
+runjob: exit 1, peak 2.81 of 2.8 GB

@@ -1,0 +1,34 @@
+cells 93805 spar 6950 EI scale 1.1 hub g 64658.0
+bond area 1836.0 ideal 2262
+   cg 28 1e-05 9 s
+{"cell": 1.08, "cell_at": [244.1, 66.7, 410.7], "cell_f": 1.0, "avg2c": 1.79, "avg2": 2.75, "avg2_at": [241.7, 65.5, 410.7], "ncell": 64, "fill": 0.99, "avg2c_at": [244.7, 67.3, 410.7], "layer_cell": 1.89, "layer2c": 2.66, "layer2": 3.86, "layer2_at": [241.7, 65.5, 407.8], "case": "glued", "dir": 1, "spar_MPa": 125.0, "press_max": 35.4, "N_per_mm": [68, 16, 1, -2], "bond88": 6.73, "bond_peak": 53.7}
+   cg 252 8e-06 72 s
+   it 0 contact 2355 change 1978
+   cg 189 9e-06 55 s
+   it 1 contact 1557 change 824
+   cg 206 9e-06 63 s
+   it 2 contact 1388 change 247
+   cg 242 1e-05 77 s
+   it 3 contact 1409 change 101
+   cg 256 1e-05 83 s
+   it 4 contact 1417 change 44
+   cg 192 1e-05 66 s
+   it 5 contact 1414 change 7
+{"cell": 1.19, "cell_at": [241.1, 81.7, 410.7], "cell_f": 1.0, "avg2c": 2.09, "avg2": 2.77, "avg2_at": [244.1, 80.5, 410.7], "ncell": 64, "fill": 0.97, "avg2c_at": [244.1, 80.5, 410.7], "layer_cell": 3.61, "layer2c": 4.08, "layer2": 4.25, "layer2_at": [230.9, 67.3, 374.9], "case": "dry gap 0", "dir": 1, "spar_MPa": 133.0, "press_max": 108.3, "N_per_mm": [99, 71, 31, 15]}
+   cg 614 1e-05 190 s
+   it 0 contact 1097 change 1097
+   cg 194 9e-06 59 s
+   it 1 contact 548 change 549
+   cg 190 1e-05 58 s
+   it 2 contact 364 change 236
+   cg 176 9e-06 53 s
+   it 3 contact 260 change 116
+   cg 153 1e-05 46 s
+   it 4 contact 194 change 68
+   cg 135 1e-05 41 s
+   it 5 contact 157 change 37
+   cg 108 9e-06 33 s
+   it 6 contact 148 change 9
+{"cell": 0.9, "cell_at": [244.7, 80.5, 410.7], "cell_f": 0.85, "avg2c": 1.57, "avg2": 2.13, "avg2_at": [242.9, 81.1, 410.7], "ncell": 64, "fill": 0.98, "avg2c_at": [244.1, 80.5, 410.7], "layer_cell": 2.42, "layer2c": 4.04, "layer2": 4.26, "layer2_at": [230.9, 67.3, 374.9], "case": "dry gap 0.1", "dir": 1, "spar_MPa": 136.0, "press_max": 3866.5, "N_per_mm": [37613, 50563, 35120, 31129]}
+   cg 28 1e-05 8 s
+{"cell": 1.08, "cell_at": [244.1, 66.7, 410.7], "cell_f": 1.0, "avg2c": 1.79, "avg2": 2.75, "avg2_at": [241.7, 65.5, 410.7], "ncell": 64, "fill": 0.99, "avg2c_at": [244.7, 67.3, 410.7], "layer_cell": 1.88, "layer2c": 2.62, "layer2": 3.76, "layer2_at": [242.3, 86.5, 400.6], "case": "glued", "dir": -1, "spar_MPa": 125.0, "press_max": 47.0, "N_per_mm": [-104, -28, -2, 3], "bond88": 6.73, "bond_peak": 53.7}

@@ -1,0 +1,18 @@
+runjob: waiting, commit free 11.1 GB
+{101: 'C45', 102: 'C7_plug', 103: 'C7_plug#dup', 104: 'SPAR_PLUG', 105: 'SPAR_PLUG#dup', 106: 'SPAR_PLUG12', 107: 'SPAR_PLUG12#dup', 108: 'C8_cap', 109: 'C8_cap#dup', 110: 'C8_cap#dup', 111: 'C8_cap#dup'}
+C45 segs 714005 g 69.66
+  rot 0 offset [ 42.65 113.15] spread [0.    0.115] match layers 25 / 25 median size diff 0.0
+  vox max 4.27 mean of solid 0.915 g 69.66 mesh g if solid 129.0 watertight True bodies 1 extents [ 60.6  29.3 112. ] 19 s
+C7_plug segs 12215 g 0.87
+  rot 0 offset [157.698 145.649] spread [0.01  0.082] match layers 25 / 25 median size diff 0.02
+  vox max 3.44 mean of solid 0.943 g 0.87 mesh g if solid 0.9 watertight True bodies 1 extents [ 9.7  9.7 11. ] 20 s
+SPAR_PLUG segs 43952 g 4.77
+  rot 0 offset [235.802 113.149] spread [0.006 0.007] match layers 25 / 25 median size diff 0.029
+  vox max 2.48 mean of solid 0.973 g 4.77 mesh g if solid 4.9 watertight True bodies 1 extents [15.7 15.7 20. ] 20 s
+SPAR_PLUG12 segs 26300 g 2.86
+  rot 0 offset [107.302 145.651] spread [0.007 0.01 ] match layers 25 / 25 median size diff 0.029
+  vox max 2.48 mean of solid 0.974 g 2.86 mesh g if solid 2.9 watertight True bodies 1 extents [15.7 15.7 12. ] 20 s
+C8_cap segs 36912 g 1.64
+  rot 0 offset [ 96.452 113.15 ] spread [0.003 0.008] match layers 25 / 25 median size diff 0.007
+  vox max 1.73 mean of solid 0.908 g 1.64 mesh g if solid 1.8 watertight True bodies 1 extents [25. 25. 10.] 21 s
+runjob: exit 0, peak 1.77 of 2.6 GB

@@ -1,0 +1,52 @@
+runjob: waiting, commit free 31.1 GB
+runjob: waiting, commit free 31.8 GB
+runjob: waiting, commit free 31.7 GB
+runjob: waiting, commit free 31.5 GB
+runjob: waiting, commit free 30.6 GB
+runjob: waiting, commit free 30.6 GB
+runjob: waiting, commit free 31.0 GB
+runjob: waiting, commit free 30.5 GB
+runjob: waiting, commit free 31.0 GB
+runjob: waiting, commit free 30.4 GB
+runjob: waiting, commit free 30.9 GB
+C6 mirror check 0.0 vol 101179.4931688769 101179.65356709187
+  tail tube at [840.   0.  54.] dia med 28.28 min 28.27 covered 36/72 within .3: 36
+  tail tube at [870.    0.   52.9] dia med 28.28 min 28.27 covered 36/72 within .3: 36
+  tail tube at [890.    0.   52.2] dia med 28.28 min 28.27 covered 36/72 within .3: 36
+  sleeve bore at [909.9   8.1  58.2] dia med 12.30 min 12.30 covered 72/72 within .3: 62
+  sleeve bore at [909.7  20.2  67. ] dia med 12.30 min 12.30 covered 72/72 within .3: 62
+  sleeve bore at [909.6  32.4  75.9] dia med 12.30 min 12.30 covered 72/72 within .3: 64
+  sleeve bore at [909.5  37.2  79.4] dia med 12.30 min 12.30 covered 72/72 within .3: 63
+FRONT 902.65 plate area 1879.7 overlap plate/PLA 0.0 min gap to PLA in plane 0.07 top slot open above 75.6
+FRONT 903.2 plate area 1879.7 overlap plate/PLA 0.0 min gap to PLA in plane 0.07 top slot open above 75.6
+FRONT 903.75 plate area 1879.7 overlap plate/PLA 0.0 min gap to PLA in plane 0.07 top slot open above 75.6
+REAR 915.85 plate area 1452.2 overlap plate/PLA 0.0 min gap to PLA in plane 0.1 top slot open above 75.8
+REAR 916.4 plate area 1452.2 overlap plate/PLA 0.0 min gap to PLA in plane 0.1 top slot open above 75.8
+REAR 916.95 plate area 1452.2 overlap plate/PLA 0.0 min gap to PLA in plane 0.1 top slot open above 75.8
+  slot edge x 902.4 solid at (5,68)&(20,75) [ True  True]
+  slot edge x 902.55 solid at (5,68)&(20,75) [ True  True]
+  slot edge x 902.65 solid at (5,68)&(20,75) [False False]
+  slot edge x 903.75 solid at (5,68)&(20,75) [False False]
+  slot edge x 903.85 solid at (5,68)&(20,75) [ True  True]
+  slot edge x 915.75 solid at (5,68)&(20,75) [ True  True]
+  slot edge x 915.85 solid at (5,68)&(20,75) [False False]
+  slot edge x 916.95 solid at (5,68)&(20,75) [False False]
+  slot edge x 917.05 solid at (5,68)&(20,75) [ True  True]
+plate top vs skin
+  C45 tube at [240.    0.   76.3] dia med 28.30 min 28.30 covered 72/72 within .3: 72
+  C45 tube at [262.    0.   75.5] dia med 28.30 min 28.30 covered 69/72 within .3: 69
+  C45 tube at [310.    0.   73.7] dia med 28.30 min 28.30 covered 58/72 within .3: 58
+  C45 tube at [325.    0.   73.2] dia med 28.30 min 28.30 covered 57/72 within .3: 57
+  outer spar C3O at [237.9 393.   73.7] dia med 16.30 min 16.30 covered 72/72 within .3: 72
+  outer spar C3O at [238.8 403.   73.7] dia med 16.30 min 16.30 covered 72/72 within .3: 72
+  outer spar C3O at [239.4 410.5  73.7] dia med 16.30 min 16.30 covered 54/72 within .3: 54
+  outer spar C3I at [234.8 357.   73.8] dia med 16.30 min 16.30 covered 72/72 within .3: 72
+  outer spar C3I at [236.1 372.   73.8] dia med 16.30 min 16.30 covered 72/72 within .3: 72
+  outer spar C3I at [237.6 389.   73.8] dia med 16.30 min 16.30 covered 72/72 within .3: 72
+  inner spar C3O at [207.  393.   73.5] dia med 20.53 min 20.53 covered 72/72 within .3: 72
+  inner spar C3O at [207.  403.   73.5] dia med 20.66 min 20.65 covered 72/72 within .3: 72
+  inner spar C3O at [207.  410.5  73.5] dia med 20.75 min 20.75 covered 72/72 within .3: 72
+  inner spar C3I at [207.  357.   73.5] dia med 20.40 min 20.39 covered 72/72 within .3: 72
+  inner spar C3I at [207.  372.   73.5] dia med 20.40 min 20.39 covered 72/72 within .3: 72
+  inner spar C3I at [207.  389.   73.5] dia med 20.48 min 20.48 covered 72/72 within .3: 72
+runjob: exit 0, peak 1.21 of 2.6 GB

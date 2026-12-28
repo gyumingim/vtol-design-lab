@@ -1,0 +1,8 @@
+l=open('lib.py',encoding='utf8').read()
+l=l.replace("def prin(s):","def p1(s): T=np.zeros((len(s),3,3)); T[:,0,0],T[:,1,1],T[:,2,2]=s[:,:3].T; T[:,0,1]=T[:,1,0]=s[:,3]; T[:,1,2]=T[:,2,1]=s[:,4]; T[:,0,2]=T[:,2,0]=s[:,5]; return np.linalg.eigvalsh(T)[:,2]\ndef prin(s):")
+l=l.replace("    A=lambda j:m.c[j].round(1).tolist()\n    return dict(","    A=lambda j:m.c[j].round(1).tolist(); t1=np.zeros(len(sig)); t1[idx]=p1(s_[idx]); t1*=f>=fc; it=int(np.argmax(t1)); tb=max((p1(box(m.c[j])[0][None])[0] for j in idx[np.argsort(-t1[idx])[:150]] if box(m.c[j])[2]>=.25),default=1e-9)\n    return dict(cell_tens=round(lim/t1[it],2),cell_tens_at=A(it),avg2c_tens=round(lim/tb,2),")
+open('lib.py','w',encoding='utf8').write(l)
+c=open('c45.py',encoding='utf8').read()
+c=c.replace("70000*sc,0)","ET*sc,0)").replace("KN,KT=5600/tg","ET=float(kv.get('ET','70000')); KN,KT=5600/tg")
+c=c.replace("q['cheek_mean']=","q['tube_mean']=round(float((s*i['ar']).sum()/i['ar'].sum()),2); q['cell_tens_at']=w(q['cell_tens_at']); q['cheek_mean']=",1).replace("q['case']=nm; U=","q['case']=nm; q['ET']=ET; U=")
+open('c45.py','w',encoding='utf8').write(c)

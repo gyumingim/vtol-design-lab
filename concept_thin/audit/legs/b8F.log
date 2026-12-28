@@ -1,0 +1,17 @@
+runjob: waiting, commit free 15.8 GB
+runjob: waiting, commit free 15.6 GB
+runjob: waiting, commit free 15.5 GB
+runjob: waiting, commit free 15.5 GB
+runjob: waiting, commit free 15.5 GB
+runjob: waiting, commit free 15.6 GB
+runjob: waiting, commit free 17.2 GB
+runjob: waiting, commit free 16.8 GB
+runjob: waiting, commit free 16.7 GB
+C:\Users\a3162\vtol_cad\audit_legs\fe8.py:25: DeprecationWarning: Bitwise inversion '~' on bool is deprecated and will be removed in Python 3.16. This returns the bitwise inversion of the underlying int object and is usually not what you expect from negating a bool. Use the 'not' operator for boolean negation or ~int(x) if you really want the bitwise inversion of the underlying int.
+  for x,zz,ys in SC: ro=np.hypot(X-x,Z-zz); D[(ro<(2.6 if x in bush else 1.7 if x!=337 else 1.7))&(Y<(yf(x)+12 if x in bush else 99))]=0; D[(ro<1.6)]=0; D[(ro<3.3)&(Y>ys)&~((x==337))]=0
+gcode shift vs mesh [ 0.   -2.02] g 12.12
+vol check 8.04 max 1.81
+B8F 0.5 fill True sleeve True both pull it 6 | screw N, bearing SF {'x34': (259, np.float64(0.8)), 'x106': (259, np.float64(0.83)), 'x70': (14, np.float64(2.14))} | {"avg p1": [0.69, [31.2, 40.8, 53.1]], "avg inter": [0.77, [36.8, 40.4, 51.6]], "avg ishear": [1.16, [36.8, 39.8, 50.1]], "cell p1": [0.43, [103.2, 41.4, 56.6]], "cell inter": [0.33, [37.2, 40.4, 51.6]], "cell ishear": [0.69, [36.2, 39.8, 49.6]]}
+B8F 0.5 fill True sleeve True rear pull+front toe it 6 | screw N, bearing SF {'x34': (297, np.float64(0.78)), 'x106': (260, np.float64(0.84)), 'x70': (39, np.float64(1.6))} | {"avg p1": [0.71, [108.8, 41.4, 56.1]], "avg inter": [0.78, [103.2, 40.4, 53.6]], "avg ishear": [1.16, [103.2, 39.8, 52.1]], "cell p1": [0.44, [103.2, 41.4, 56.6]], "cell inter": [0.33, [102.8, 40.4, 53.6]], "cell ishear": [0.71, [103.8, 39.8, 51.6]]}
+B8F 0.5 fill True sleeve True front pull+rear toe it 6 | screw N, bearing SF {'x34': (260, np.float64(0.81)), 'x106': (297, np.float64(0.49)), 'x70': (38, np.float64(1.74))} | {"avg p1": [0.68, [31.2, 40.8, 53.1]], "avg inter": [0.77, [36.8, 40.4, 51.6]], "avg ishear": [1.16, [36.8, 39.8, 50.1]], "cell p1": [0.45, [37.2, 40.8, 51.6]], "cell inter": [0.33, [37.2, 40.4, 51.6]], "cell ishear": [0.6, [107.2, 44.4, 53.6]]}
+runjob: exit 0, peak 0.56 of 2.8 GB

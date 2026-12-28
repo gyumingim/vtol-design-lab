@@ -1,0 +1,34 @@
+runjob: waiting, commit free 31.6 GB
+runjob: waiting, commit free 30.2 GB
+===== test/시험2_다리하나.3mf
+gcode md5 ok [True] time/weight ['16652', '143.72'] warn ['<warning msg="bed_temperature_too_high_than_filament" level="3" error_code ="1000C001"  />']
+{'printer_model': 'Bambu Lab P1S', 'nozzle_diameter': ['0.4'], 'layer_height': '0.2', 'initial_layer_print_height': '0.2', 'curr_bed_type': 'Textured PEI Plate', 'nozzle_temperature': ['225', '225'], 'textured_plate_temp': ['60'], 'enable_support': '0', 'brim_type': 'outer_only', 'brim_width': '9', 'wall_loops': '1', 'xy_hole_compensation': '0.1', 'xy_contour_compensation': '0', 'elefant_foot_compensation': '0.15', 'filament_type': ['PLA'], 'filament_flow_ratio': ['0.98', '0.98'], 'filament_settings_id': ['PLA 비행기 213'], 'sparse_infill_density': '5%'}
+gcode XY range 9.8 247.7 94.0 158.1
+-- B9F {'brim_width': '3', 'sparse_infill_density': '100%', 'sparse_infill_pattern': 'zig-zag', 'wall_loops': '6'} mods [('normal_part', 'B9F')]
+   watertight True status Error.NoError vol 37299.3 bodies [37299.271, 0.0, -0.0] bbox [[10.03, 95.69, 0.0], [81.37, 160.31, 33.5]]
+   vs test/stl/B9F stl wt False vol 37299.6 symdiff -13.648 mm3
+   vs stl/B9F stl wt False vol 37299.6 symdiff -13.648 mm3
+   extruded 45.2 g; / solid = 0.978 features {'Bottom surface': 0.1, 'Bridge': 0.3, 'Floating vertical shell': 0.7, 'Gap infill': 0.0, 'Inner wall': 21.7, 'Internal solid infill': 0.3, 'Outer wall': 6.1, 'Overhang wall': 0.3, 'Sparse infill': 15.6, 'Top surface': 0.1}
+   layers 167 z0 0.2 top 33.4 per layer fill min/med/max 0.944 0.975 1.094 min at z 0.2 contact area 766
+   overhang layers 30 [(0.6, 2.6, [(np.float64(1.0), np.float64(4.8))]), (0.8, 7.0, [(np.float64(2.6), np.float64(7.7))]), (1.0, 8.6, [(np.float64(4.4), np.float64(10.2))]), (1.2, 11.7, [(np.float64(5.4), np.float64(11.4)), (np.float64(0.6), np.float64(6.0))]), (1.4, 14.7, [(np.float64(6.3), np.float64(11.0)), (np.float64(1.4), np.float64(9.0))]), (1.6, 16.5, [(np.float64(7.7), np.float64(10.7)), (np.float64(2.1), np.float64(9.3))]), (1.8, 16.0, [(np.float64(9.1), np.float64(10.4)), (np.float64(2.8), np.float64(7.9))]), (2.0, 11.1, [(np.float64(6.5), np.float64(10.1)), (np.float64(0.8), np.float64(5.2))]), (2.2, 5.1, [(np.float64(2.1), np.float64(1.0)), (np.float64(4.7), np.float64(8.0)), (np.float64(0.5), np.float64(2.5))]), (2.4, 3.3, [(np.float64(2.1), np.float64(1.0)), (np.float64(3.9), np.float64(6.1))]), (2.6, 2.6, [(np.float64(2.1), np.float64(1.0)), (np.float64(2.8), np.float64(4.2))]), (2.8, 2.0, [(np.float64(2.1), np.float64(0.9)), (np.float64(1.6), np.float64(2.3))]), (3.0, 1.1, [(np.float64(2.1), np.float64(0.5)), (np.float64(0.3), np.float64(0.4))]), (3.2, 0.6, [(np.float64(2.1), np.float64(0.3))])]
+-- B11 {'brim_width': '3', 'sparse_infill_density': '100%', 'sparse_infill_pattern': 'zig-zag', 'wall_loops': '4'} mods [('normal_part', 'B11')]
+   watertight True status Error.NoError vol 2968.0 bodies [2967.979] bbox [[222.37, 116.2, 0.0], [245.97, 139.8, 24.5]]
+   vs test/stl/B11 stl wt True vol 2968.0 symdiff 0.006 mm3
+   vs stl/B11 stl wt True vol 2968.0 symdiff 0.006 mm3
+   extruded 3.3 g; / solid = 0.884 features {'Inner wall': 1.4, 'Outer wall': 1.9}
+   layers 123 z0 0.2 top 24.6 per layer fill min/med/max 0.785 0.873 43374568.323 min at z 0.2 contact area 146
+   overhang layers 0 []
+-- B10 {'brim_width': '4', 'sparse_infill_density': '100%', 'sparse_infill_pattern': 'zig-zag', 'wall_loops': '4'} mods [('normal_part', 'B10'), ('modifier_part', '찌그러지는 자리'), ('modifier_part', '핀 자리')]
+   watertight True status Error.NoError vol 10193.0 bodies [10193.046] bbox [[186.37, 115.0, 0.0], [212.37, 141.0, 36.0]]
+   vs test/stl/B10 stl wt True vol 10193.0 symdiff 0.006 mm3
+   vs stl/B10 stl wt True vol 10193.0 symdiff 0.006 mm3
+   extruded 5.2 g; / solid = 0.411 features {'Bottom surface': 0.1, 'Floating vertical shell': 0.1, 'Gap infill': 0.0, 'Inner wall': 2.0, 'Internal solid infill': 0.1, 'Outer wall': 1.1, 'Sparse infill': 1.8, 'Top surface': 0.1}
+   layers 180 z0 0.2 top 36.0 per layer fill min/med/max 0.086 0.915 0.982 min at z 15.0 contact area 476
+   overhang layers 0 []
+-- holder {'brim_width': '4', 'sparse_infill_density': '40%', 'sparse_infill_pattern': 'gyroid', 'wall_loops': '5'} mods [('normal_part', 'holder')]
+   watertight True status Error.NoError vol 117095.9 bodies [117095.918] bbox [[91.37, 104.0, 0.0], [175.37, 152.0, 60.0]]
+   vs test/stl/holder stl wt True vol 117095.9 symdiff 0.002 mm3
+   extruded 87.1 g; / solid = 0.6 features {'Bottom surface': 0.3, 'Bridge': 0.6, 'Floating vertical shell': 0.1, 'Gap infill': 0.0, 'Inner wall': 37.0, 'Internal solid infill': 0.5, 'Outer wall': 10.6, 'Overhang wall': 0.0, 'Sparse infill': 37.7, 'Top surface': 0.5}
+   layers 300 z0 0.2 top 60.0 per layer fill min/med/max 0.574 0.589 1.25 min at z 24.2 contact area 1969
+   overhang layers 4 [(14.6, 2.4, [(np.float64(0.0), np.float64(12.0)), (np.float64(0.0), np.float64(12.0)), (np.float64(0.0), np.float64(12.0)), (np.float64(0.0), np.float64(12.0))]), (14.8, 12.5, [(np.float64(0.5), np.float64(12.0)), (np.float64(0.5), np.float64(12.0))]), (50.6, 2.4, [(np.float64(0.0), np.float64(12.0)), (np.float64(0.0), np.float64(12.0)), (np.float64(0.0), np.float64(12.0)), (np.float64(0.0), np.float64(12.0))]), (50.8, 12.5, [(np.float64(0.5), np.float64(12.0)), (np.float64(0.5), np.float64(12.0))])]
+runjob: exit 0, peak 0.47 of 1.6 GB

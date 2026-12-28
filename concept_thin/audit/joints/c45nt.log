@@ -1,0 +1,9 @@
+cells 59318 tube 11519 scale 1.02
+tube bond half area 4015.0
+cheek area one side 2096.0
+   cg 34 8e-07 41 s
+   cg 38 8e-07 75 s
+   cg 37 9e-07 14 s
+stiffness Nm/deg 30.2
+{"cell_tens": 0.29, "cell_tens_at": [222.4, 5.6, 63.5], "avg2c_tens": 0.43, "cell": 0.29, "cell_at": [250.4, 3.5, 61.5], "cell_f": 0.68, "avg2c": 0.28, "avg2": 0.22, "avg2_at": [248.0, 0.5, 61.5], "ncell": 9, "fill": 0.18, "avg2c_at": [250.4, 3.5, 61.5], "layer_cell": 1.39, "layer2c": 2.03, "layer2": 2.23, "layer2_at": [316.0, 17.7, 76.5], "case": "twist 69", "ET": 50.0, "tube_peak": 17.9, "cheek_peak": 28.55, "tube_p25": [3.13, [243.6, 2.0, 90.0], 1.97], "tube_p88": [2.08, [222.0, 2.0, 63.0], 0.6], "cheek_p25": [7.57, [332.4, 28.3, 62.0], 7.15], "cheek_p88": [4.31, [332.4, 28.3, 62.0], 3.81], "tube_mean": 0.34, "cheek_mean": 1.13, "screwN": {"(229, 66)": 248, "(229, 86)": 380, "(253, 66)": 425, "(253, 86)": 149, "(300, 73)": 177, "(320, 71.6)": 505, "(272, 69)": 139}, "tip_mm": 1.09}
+runjob: exit 0, peak 1.62 of 2.6 GB

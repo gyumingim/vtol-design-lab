@@ -1,0 +1,16 @@
+runjob: waiting, commit free 17.1 GB
+runjob: waiting, commit free 14.1 GB
+runjob: waiting, commit free 13.9 GB
+runjob: waiting, commit free 14.9 GB
+runjob: waiting, commit free 16.9 GB
+runjob: waiting, commit free 16.1 GB
+cells 87912 tube 17695 scale 0.99
+tube bond half area 3945.0
+cheek area one side 2153.0
+   cg 59 1e-06 41 s
+   cg 63 9e-07 46 s
+   cg 58 1e-06 42 s
+stiffness Nm/deg 297.2
+{"cell_tens": 1.51, "cell_tens_at": [320.0, 17.4, 76.4], "avg2c_tens": 2.15, "cell": 1.51, "cell_at": [320.0, 17.4, 76.4], "cell_f": 0.66, "avg2c": 2.03, "avg2": 2.2, "avg2_at": [228.0, 23.0, 81.2], "ncell": 27, "fill": 0.85, "avg2c_at": [320.8, 17.4, 77.2], "layer_cell": 2.66, "layer2c": 3.68, "layer2": 4.26, "layer2_at": [320.0, 22.2, 67.6], "case": "twist 69", "ET": 70000.0, "tube_peak": 16.88, "cheek_peak": 19.46, "tube_p25": [4.92, [229.2, 13.7, 72.8], 4.63], "tube_p88": [3.83, [225.2, 13.7, 74.4], 3.67], "cheek_p25": [4.38, [332.4, 28.3, 80.0], 3.48], "cheek_p88": [2.55, [333.2, 28.3, 79.2], 1.95], "tube_mean": 0.88, "cheek_mean": 0.55, "screwN": {"(229, 66)": 214, "(229, 86)": 369, "(253, 66)": 122, "(253, 86)": 139, "(300, 73)": 184, "(320, 71.6)": 343, "(272, 69)": 88}, "tip_mm": 0.04}
+runjob: exit 0, peak 2.90 of 2.8 GB
+lap: exit 0

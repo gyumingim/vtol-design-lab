@@ -1,0 +1,14 @@
+runjob: waiting, commit free 31.1 GB
+runjob: waiting, commit free 31.8 GB
+runjob: waiting, commit free 31.7 GB
+runjob: waiting, commit free 31.5 GB
+runjob: waiting, commit free 30.3 GB
+comps 4 kept 4 [np.int64(0), np.int64(9217), np.int64(11567), np.int64(33271), np.int64(46161)]
+cells 115910 {1: 100216, 2: 8322, 3: 7372} PLA g in window 15.4
+plate glue area mm2 3134.0 sleeve glue area 1136.0 (ideal 1614 )
+tube glue area half 1278.0 ideal 1107
+   cg 164 1e-05 144 s
+   cg 166 1e-05 149 s
+   cg 166 9e-06 130 s
+   cg 159 9e-06 76 s
+runjob: exit 0, peak 2.31 of 2.8 GB

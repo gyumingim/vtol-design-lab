@@ -1,0 +1,31 @@
+runjob: waiting, commit free 18.6 GB
+runjob: waiting, commit free 18.4 GB
+runjob: waiting, commit free 18.0 GB
+runjob: waiting, commit free 17.3 GB
+runjob: waiting, commit free 17.2 GB
+runjob: waiting, commit free 17.2 GB
+runjob: waiting, commit free 17.2 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.3 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 16.7 GB
+runjob: waiting, commit free 17.0 GB
+runjob: waiting, commit free 16.9 GB
+runjob: waiting, commit free 19.0 GB
+runjob: waiting, commit free 17.2 GB
+cells 59318 tube 11519 scale 1.02
+tube bond half area 4015.0
+cheek area one side 2096.0
+   cg 55 9e-07 31 s
+   cg 61 7e-07 35 s
+   cg 56 1e-06 30 s
+stiffness Nm/deg 304.5
+{"cell": 1.57, "cell_at": [320.8, 15.7, 66.5], "cell_f": 0.62, "avg2c": 2.12, "avg2": 2.34, "avg2_at": [228.0, 22.7, 82.5], "ncell": 24, "fill": 0.8, "avg2c_at": [227.2, 16.7, 71.5], "layer_cell": 2.77, "layer2c": 3.6, "layer2": 3.99, "layer2_at": [319.2, 22.7, 67.5], "case": "twist 69", "tube_peak": 15.07, "cheek_peak": 17.71, "tube_p25": [4.66, [228.4, 14.2, 76.0], 4.53], "tube_p88": [4.24, [226.8, 14.2, 75.0], 4.07], "cheek_p25": [4.55, [334.0, 28.3, 79.0], 3.81], "cheek_p88": [2.56, [332.4, 28.3, 80.0], 1.92], "cheek_mean": 0.58, "screwN": {"(229, 66)": 213, "(229, 86)": 373, "(253, 66)": 123, "(253, 86)": 138, "(300, 73)": 171, "(320, 71.6)": 345, "(272, 69)": 86}, "tip_mm": 0.04}
+   cg 136 9e-07 77 s
+{"cell": 2.77, "cell_at": [320.8, 15.7, 66.5], "cell_f": 0.62, "avg2c": 3.61, "avg2": 3.85, "avg2_at": [332.8, 25.8, 81.5], "ncell": 20, "fill": 0.46, "avg2c_at": [332.8, 25.8, 81.5], "layer_cell": 4.06, "layer2c": 5.48, "layer2": 5.74, "layer2_at": [317.6, 0.5, 90.5], "case": "landing 51", "tube_peak": 7.38, "cheek_peak": 9.07, "tube_p25": [2.11, [334.0, 12.1, 80.0], 1.97], "tube_p88": [1.54, [334.0, 13.1, 79.0], 1.39], "cheek_p25": [3.27, [334.0, 28.3, 79.0], 2.81], "cheek_p88": [1.9, [332.4, 28.3, 80.0], 1.6], "cheek_mean": 0.25, "screwN": {"(229, 66)": 57, "(229, 86)": 94, "(253, 66)": 42, "(253, 86)": 50, "(300, 73)": 20, "(320, 71.6)": 183, "(272, 69)": 32}, "tip_mm": 0.13}
+runjob: exit 0, peak 2.97 of 2.8 GB
+lap: exit 0

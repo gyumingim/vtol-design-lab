@@ -1,0 +1,117 @@
+runjob: waiting, commit free 16.7 GB
+runjob: waiting, commit free 16.9 GB
+runjob: waiting, commit free 16.8 GB
+runjob: waiting, commit free 16.3 GB
+runjob: waiting, commit free 16.3 GB
+runjob: waiting, commit free 16.2 GB
+runjob: waiting, commit free 16.2 GB
+runjob: waiting, commit free 18.5 GB
+bbox local [-50.62 -53.   -16.5   14.    18.35  17.  ] ul [-0.9982  0.0599 -0.    ] g 46.25
+cells {1: 126691, 2: 10618, 3: 45076, 4: 3455} PLA vol 37538 of 37299
+glue area body 2 2295 expect about 2360
+glue area body 3 4512 expect about 4550
+   it 0 cg 120 new debond 442 leg/bar debonded % [np.float64(2.5), np.float64(1.1)] 14 s
+   it 1 cg 76 new debond 278 leg/bar debonded % [np.float64(5.0), np.float64(1.8)] 22 s
+   it 2 cg 86 new debond 235 leg/bar debonded % [np.float64(7.5), np.float64(2.2)] 32 s
+   it 3 cg 93 new debond 200 leg/bar debonded % [np.float64(9.9), np.float64(2.4)] 43 s
+   it 4 cg 96 new debond 200 leg/bar debonded % [np.float64(12.4), np.float64(2.6)] 53 s
+   it 5 cg 96 new debond 202 leg/bar debonded % [np.float64(15.0), np.float64(2.8)] 64 s
+   it 6 cg 96 new debond 189 leg/bar debonded % [np.float64(17.5), np.float64(2.9)] 75 s
+   it 7 cg 96 new debond 212 leg/bar debonded % [np.float64(20.4), np.float64(3.1)] 86 s
+   it 8 cg 93 new debond 212 leg/bar debonded % [np.float64(23.1), np.float64(3.2)] 95 s
+   it 9 cg 82 new debond 225 leg/bar debonded % [np.float64(25.9), np.float64(3.5)] 103 s
+   it 10 cg 91 new debond 243 leg/bar debonded % [np.float64(28.8), np.float64(3.9)] 112 s
+   it 11 cg 92 new debond 267 leg/bar debonded % [np.float64(31.8), np.float64(4.4)] 121 s
+   it 12 cg 84 new debond 283 leg/bar debonded % [np.float64(34.9), np.float64(4.9)] 129 s
+   it 13 cg 93 new debond 309 leg/bar debonded % [np.float64(38.0), np.float64(5.7)] 138 s
+   it 14 cg 88 new debond 351 leg/bar debonded % [np.float64(41.4), np.float64(6.7)] 147 s
+   it 15 cg 93 new debond 362 leg/bar debonded % [np.float64(44.9), np.float64(7.8)] 156 s
+   it 16 cg 91 new debond 381 leg/bar debonded % [np.float64(48.4), np.float64(8.9)] 165 s
+   it 17 cg 94 new debond 408 leg/bar debonded % [np.float64(52.3), np.float64(10.2)] 175 s
+   it 18 cg 98 new debond 445 leg/bar debonded % [np.float64(56.4), np.float64(11.5)] 184 s
+   it 19 cg 102 new debond 468 leg/bar debonded % [np.float64(60.6), np.float64(13.0)] 195 s
+   it 20 cg 104 new debond 537 leg/bar debonded % [np.float64(65.5), np.float64(14.7)] 205 s
+   it 21 cg 110 new debond 546 leg/bar debonded % [np.float64(70.3), np.float64(16.4)] 216 s
+   it 22 cg 118 new debond 540 leg/bar debonded % [np.float64(74.9), np.float64(18.2)] 228 s
+   it 23 cg 111 new debond 554 leg/bar debonded % [np.float64(79.4), np.float64(20.0)] 239 s
+   it 24 cg 113 new debond 529 leg/bar debonded % [np.float64(83.5), np.float64(22.0)] 250 s
+CAP 5.0 cap F 0.6666667 dir 0.0 {"avg p1": [2.01, [-24.3, -1.0, 15.8]], "avg zz": [2.79, [-15.0, 3.7, -10.8]], "avg shear": [1.28, [-44.3, -6.3, -4.8]], "cell p1": [1.27, [-45.7, 11.0, -6.2]], "cell zz": [1.65, [-35.7, -8.3, 1.8]], "cell shear": [0.81, [-45.0, 11.0, -6.2]]} {"leg": {"shear_max": 5.0, "peel_max": 3.8, "area_pct_over": {"2.5": 5.41, "5": 0.0, "10": 0.0, "20": 0.0}, "debonded_pct": 83.5}, "bar": {"shear_max": 5.0, "peel_max": 4.8, "area_pct_over": {"2.5": 5.58, "5": 0.0, "10": 0.0, "20": 0.0}, "debonded_pct": 22.0}}
+   it 0 cg 118 new debond 344 leg/bar debonded % [np.float64(2.7), np.float64(0.2)] 262 s
+   it 1 cg 77 new debond 180 leg/bar debonded % [np.float64(5.0), np.float64(0.3)] 270 s
+   it 2 cg 79 new debond 192 leg/bar debonded % [np.float64(7.4), np.float64(0.5)] 278 s
+   it 3 cg 87 new debond 191 leg/bar debonded % [np.float64(9.8), np.float64(0.6)] 287 s
+   it 4 cg 88 new debond 186 leg/bar debonded % [np.float64(12.3), np.float64(0.7)] 295 s
+   it 5 cg 89 new debond 191 leg/bar debonded % [np.float64(15.0), np.float64(0.8)] 304 s
+   it 6 cg 91 new debond 202 leg/bar debonded % [np.float64(17.8), np.float64(0.9)] 313 s
+   it 7 cg 94 new debond 214 leg/bar debonded % [np.float64(20.8), np.float64(1.0)] 322 s
+   it 8 cg 95 new debond 222 leg/bar debonded % [np.float64(23.9), np.float64(1.0)] 332 s
+   it 9 cg 95 new debond 234 leg/bar debonded % [np.float64(27.2), np.float64(1.1)] 341 s
+   it 10 cg 99 new debond 248 leg/bar debonded % [np.float64(30.6), np.float64(1.2)] 351 s
+   it 11 cg 99 new debond 251 leg/bar debonded % [np.float64(34.0), np.float64(1.3)] 360 s
+   it 12 cg 102 new debond 258 leg/bar debonded % [np.float64(37.7), np.float64(1.4)] 371 s
+   it 13 cg 100 new debond 263 leg/bar debonded % [np.float64(41.3), np.float64(1.5)] 380 s
+   it 14 cg 97 new debond 258 leg/bar debonded % [np.float64(45.0), np.float64(1.6)] 390 s
+   it 15 cg 91 new debond 255 leg/bar debonded % [np.float64(48.6), np.float64(1.6)] 399 s
+   it 16 cg 91 new debond 260 leg/bar debonded % [np.float64(52.5), np.float64(1.7)] 408 s
+   it 17 cg 91 new debond 281 leg/bar debonded % [np.float64(56.5), np.float64(1.7)] 417 s
+   it 18 cg 93 new debond 290 leg/bar debonded % [np.float64(60.9), np.float64(1.8)] 427 s
+   it 19 cg 95 new debond 313 leg/bar debonded % [np.float64(65.5), np.float64(1.8)] 436 s
+   it 20 cg 94 new debond 332 leg/bar debonded % [np.float64(70.6), np.float64(1.9)] 446 s
+   it 21 cg 115 new debond 286 leg/bar debonded % [np.float64(74.8), np.float64(1.9)] 457 s
+   it 22 cg 118 new debond 249 leg/bar debonded % [np.float64(78.4), np.float64(2.0)] 469 s
+   it 23 cg 112 new debond 225 leg/bar debonded % [np.float64(81.9), np.float64(2.0)] 480 s
+   it 24 cg 122 new debond 225 leg/bar debonded % [np.float64(85.5), np.float64(2.0)] 492 s
+CAP 5.0 cap F 0.6666667 dir 90.0 {"avg p1": [2.21, [-39.7, 12.3, 2.5]], "avg zz": [3.35, [-50.3, -7.7, 0.5]], "avg shear": [2.28, [-48.3, 1.7, -10.2]], "cell p1": [1.44, [-49.0, 1.0, -10.2]], "cell zz": [1.83, [-48.3, 1.0, -10.2]], "cell shear": [1.1, [-48.3, 1.0, -10.2]]} {"leg": {"shear_max": 5.0, "peel_max": 2.2, "area_pct_over": {"2.5": 5.09, "5": 0.0, "10": 0.0, "20": 0.0}, "debonded_pct": 85.5}, "bar": {"shear_max": 5.0, "peel_max": 3.4, "area_pct_over": {"2.5": 2.35, "5": 0.0, "10": 0.0, "20": 0.0}, "debonded_pct": 2.0}}
+   it 0 cg 120 new debond 443 leg/bar debonded % [np.float64(2.4), np.float64(1.1)] 504 s
+   it 1 cg 73 new debond 307 leg/bar debonded % [np.float64(4.9), np.float64(2.0)] 512 s
+   it 2 cg 80 new debond 262 leg/bar debonded % [np.float64(7.4), np.float64(2.6)] 520 s
+   it 3 cg 86 new debond 262 leg/bar debonded % [np.float64(9.9), np.float64(3.3)] 528 s
+   it 4 cg 84 new debond 279 leg/bar debonded % [np.float64(12.5), np.float64(4.1)] 537 s
+   it 5 cg 85 new debond 329 leg/bar debonded % [np.float64(15.1), np.float64(5.3)] 545 s
+   it 6 cg 94 new debond 330 leg/bar debonded % [np.float64(17.6), np.float64(6.5)] 555 s
+   it 7 cg 95 new debond 366 leg/bar debonded % [np.float64(20.3), np.float64(7.8)] 564 s
+   it 8 cg 95 new debond 378 leg/bar debonded % [np.float64(23.1), np.float64(9.4)] 574 s
+   it 9 cg 97 new debond 386 leg/bar debonded % [np.float64(25.9), np.float64(10.9)] 584 s
+   it 10 cg 94 new debond 432 leg/bar debonded % [np.float64(28.8), np.float64(12.8)] 593 s
+   it 11 cg 101 new debond 458 leg/bar debonded % [np.float64(31.8), np.float64(14.9)] 603 s
+   it 12 cg 100 new debond 470 leg/bar debonded % [np.float64(34.9), np.float64(17.0)] 613 s
+   it 13 cg 93 new debond 478 leg/bar debonded % [np.float64(38.1), np.float64(19.1)] 623 s
+   it 14 cg 104 new debond 482 leg/bar debonded % [np.float64(41.4), np.float64(21.2)] 633 s
+   it 15 cg 108 new debond 478 leg/bar debonded % [np.float64(44.7), np.float64(23.2)] 644 s
+   it 16 cg 101 new debond 485 leg/bar debonded % [np.float64(48.0), np.float64(25.3)] 654 s
+   it 17 cg 98 new debond 505 leg/bar debonded % [np.float64(51.4), np.float64(27.4)] 664 s
+   it 18 cg 101 new debond 537 leg/bar debonded % [np.float64(55.0), np.float64(29.6)] 674 s
+   it 19 cg 99 new debond 543 leg/bar debonded % [np.float64(58.7), np.float64(31.8)] 684 s
+   it 20 cg 96 new debond 530 leg/bar debonded % [np.float64(62.6), np.float64(33.9)] 694 s
+   it 21 cg 104 new debond 543 leg/bar debonded % [np.float64(66.9), np.float64(35.9)] 704 s
+   it 22 cg 115 new debond 523 leg/bar debonded % [np.float64(70.8), np.float64(37.9)] 716 s
+   it 23 cg 118 new debond 538 leg/bar debonded % [np.float64(74.9), np.float64(39.9)] 728 s
+   it 24 cg 115 new debond 519 leg/bar debonded % [np.float64(78.8), np.float64(41.9)] 739 s
+CAP 5.0 cap F 0.6666667 dir 180.0 {"avg p1": [2.17, [-38.3, 3.7, -10.2]], "avg zz": [2.65, [-15.0, 2.3, 11.2]], "avg shear": [1.27, [-45.7, 10.3, 7.2]], "cell p1": [1.21, [-47.7, 9.7, 7.8]], "cell zz": [2.02, [-14.3, 3.0, 11.2]], "cell shear": [0.67, [-46.3, 9.7, 7.8]]} {"leg": {"shear_max": 5.0, "peel_max": 3.4, "area_pct_over": {"2.5": 5.62, "5": 0.0, "10": 0.0, "20": 0.0}, "debonded_pct": 78.8}, "bar": {"shear_max": 5.0, "peel_max": 4.7, "area_pct_over": {"2.5": 5.62, "5": 0.0, "10": 0.0, "20": 0.0}, "debonded_pct": 41.9}}
+   it 0 cg 119 new debond 463 leg/bar debonded % [np.float64(2.8), np.float64(0.9)] 751 s
+   it 1 cg 83 new debond 324 leg/bar debonded % [np.float64(5.2), np.float64(2.2)] 759 s
+   it 2 cg 88 new debond 317 leg/bar debonded % [np.float64(7.5), np.float64(3.3)] 768 s
+   it 3 cg 94 new debond 336 leg/bar debonded % [np.float64(9.8), np.float64(4.6)] 777 s
+   it 4 cg 93 new debond 341 leg/bar debonded % [np.float64(12.2), np.float64(5.8)] 786 s
+   it 5 cg 96 new debond 330 leg/bar debonded % [np.float64(14.8), np.float64(7.0)] 796 s
+   it 6 cg 97 new debond 330 leg/bar debonded % [np.float64(17.5), np.float64(8.1)] 805 s
+   it 7 cg 98 new debond 328 leg/bar debonded % [np.float64(20.4), np.float64(9.2)] 815 s
+   it 8 cg 93 new debond 334 leg/bar debonded % [np.float64(23.6), np.float64(10.2)] 824 s
+   it 9 cg 95 new debond 339 leg/bar debonded % [np.float64(26.9), np.float64(11.1)] 834 s
+   it 10 cg 98 new debond 366 leg/bar debonded % [np.float64(30.3), np.float64(12.2)] 843 s
+   it 11 cg 101 new debond 378 leg/bar debonded % [np.float64(33.9), np.float64(13.3)] 853 s
+   it 12 cg 98 new debond 376 leg/bar debonded % [np.float64(37.4), np.float64(14.4)] 863 s
+   it 13 cg 99 new debond 393 leg/bar debonded % [np.float64(41.1), np.float64(15.5)] 873 s
+   it 14 cg 98 new debond 384 leg/bar debonded % [np.float64(44.6), np.float64(16.6)] 883 s
+   it 15 cg 98 new debond 382 leg/bar debonded % [np.float64(48.3), np.float64(17.7)] 893 s
+   it 16 cg 99 new debond 400 leg/bar debonded % [np.float64(52.0), np.float64(18.8)] 903 s
+   it 17 cg 98 new debond 374 leg/bar debonded % [np.float64(55.6), np.float64(19.8)] 912 s
+   it 18 cg 99 new debond 371 leg/bar debonded % [np.float64(59.2), np.float64(20.7)] 922 s
+   it 19 cg 97 new debond 354 leg/bar debonded % [np.float64(62.9), np.float64(21.6)] 932 s
+   it 20 cg 98 new debond 362 leg/bar debonded % [np.float64(66.7), np.float64(22.5)] 942 s
+   it 21 cg 99 new debond 367 leg/bar debonded % [np.float64(70.8), np.float64(23.2)] 952 s
+   it 22 cg 100 new debond 392 leg/bar debonded % [np.float64(75.4), np.float64(23.9)] 962 s
+   it 23 cg 109 new debond 370 leg/bar debonded % [np.float64(79.5), np.float64(24.5)] 973 s
+   it 24 cg 123 new debond 353 leg/bar debonded % [np.float64(83.6), np.float64(25.2)] 985 s
+CAP 5.0 cap F 0.6666667 dir 270.0 {"avg p1": [1.39, [-47.0, -3.7, -8.2]], "avg zz": [2.91, [-24.3, -14.3, -0.2]], "avg shear": [2.63, [-47.0, -5.0, -6.8]], "cell p1": [0.69, [-47.0, -3.7, -8.2]], "cell zz": [1.78, [-24.3, -14.3, -0.2]], "cell shear": [1.52, [-49.7, -3.7, -8.2]]} {"leg": {"shear_max": 5.0, "peel_max": 3.8, "area_pct_over": {"2.5": 4.66, "5": 0.0, "10": 0.0, "20": 0.0}, "debonded_pct": 83.6}, "bar": {"shear_max": 5.0, "peel_max": 3.8, "area_pct_over": {"2.5": 3.17, "5": 0.0, "10": 0.0, "20": 0.0}, "debonded_pct": 25.2}}
+runjob: exit 0, peak 2.55 of 2.8 GB
