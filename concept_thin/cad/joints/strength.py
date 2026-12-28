@@ -41,20 +41,23 @@ a('날개 잠금', '멈춤 나사 ↔ C1 위쪽 살 (3 x 3.1), 날개를 100 N �
 def fe_(part, what, sf, need, note=''): R.append(dict(part=part, check=what, load=None, limit=None, sf=round(float(sf), 2), need=need, ok=bool(sf >= need), sf72=None, note=note))
 def low(rows, k, at=None): q = min(rows, key=lambda q: q[k]); return q[k], (f"가장 약한 자리 {q[at]}, 격자 {q['h']}" if at else f"격자 {q['h']}")
 # C45: 가로 핀 + 인서트 (c45_crack.py). 물러지는 풀 (2.5 MPa 에서 물러짐, 50 J/m2) 로 합격선, 풀이 다 떨어진 때 (마찰 0) 는 2 mm 평균·인서트·핀이 1.0 이상 (안 갈라지는지 보는 검사). 두 격자 가운데 나쁜 쪽
-K45 = lambda kind: [q for n in Q45['fe'][kind] for q in json.load(open(H/f'out/c45k_{n}.json', encoding='utf8'))['rows']]; soft, crk = K45('soft'), K45('crack')
-for ca, nm, mk in (('up', '착지 51 N·m', (1.7, 1.2, 1.5, 1.8)), ('down', '아래로 51 N·m', (1.7, 1.2, 1.5, 1.8)), ('side', '옆으로', (1.7, 1.2, 1.5, 1.8)), ('twist44', '비틀림 44 N·m', (1.7, 1.2, 1.5, 1.8)), ('twist69', '비틀림 69 N·m (정적인 끝값)', (1.2,)*4)):
-    G2 = [q for q in soft if q['case'] == ca]
-    for (k, at, wh), m in zip((('pla2', 'pla2_at', '살 2 mm 평균'), ('pla_cell', 'pla_at', '살 가장 센 한 칸'), ('layer2', None, '층 사이 2 mm 평균'), ('insert', None, '가장 센 나사의 인서트')), mk): v, t = low(G2, k, at); fe_('C45', f'{nm}, 물러지는 풀: {wh}', v, m, t)
-for ca, nm, f_, rq in (('up', '착지 51 N·m', 1., 1.), ('twist69', '비틀림 53 N·m', 69/53, 1.), ('twist69', '비틀림 69 N·m (적어만 둠)', 1., 0.)):      # 누름만 닿는 문제는 힘에 비례하므로 69 의 풀이에서 옮김 (틈이 없을 때 정확)
-    G2 = [q for q in crk if q['case'] == ca]
-    for k, at, wh, m in (('pla2', 'pla2_at', '살 2 mm 평균', rq), ('layer2', None, '층 사이 2 mm 평균', rq), ('insert', None, '가장 센 나사의 인서트', rq), ('pla_cell', 'pla_at', '(살펴볼 자리) 살 한 칸', 0.), ('layer_cell', None, '(살펴볼 자리) 층 사이 한 칸', 0.)): v, t = low(G2, k, at); fe_('C45', f'{nm}, 풀이 다 떨어지고 핀 틈 0: {wh}', v*f_, m, t)
-for kd, gp, rq in (('loose', '한쪽 0.1', 1.), ('info', '한쪽 0.2 (적어만 둠)', 0.)):
-    for q in K45(kd):
-        for k, wh, m in (('pla2', '살 2 mm 평균', rq), ('layer2', '층 사이 2 mm 평균', rq), ('insert', '가장 센 나사의 인서트', rq), ('pla_cell', '(살펴볼 자리) 살 한 칸', 0.)): fe_('C45', f"{'착지 51 N·m' if q['case'] == 'up' else '비틀림 53 N·m'}, 풀이 다 떨어지고 핀이 {gp} mm 헐거움, 격자 {q['h']}: {wh}", q[k], m, f"자리 {q['pla2_at' if k == 'pla2' else 'pla_at']}" if k in ('pla2', 'pla_cell') else '')
-PN = [p_ for q in soft+crk for p_ in q['pins']]
-for d_, nm_ in ((12., '앞'), (10., '뒤')):      # 속 찬 알루미늄 핀. 항복 240 (6061-T6, 가정), 합격은 카본과 같은 2
-    p1 = [p_ for p_ in PN if p_['pin'][2] == d_]; wl, mm_, vv = max(max(p_['wall_N']) for q in crk+K45('loose') for p_ in q['pins'] if p_['pin'][2] == d_), max(p_['M_Nm'] for p_ in p1), max(p_['V'] for p_ in p1)
-    fe_('C45 핀', f'{nm_} 핀 Ø{d_:g}: 꼬리관 구멍 눌림 (바깥 관 벽 1 mm 만, {wl:.0f} N)', 200/(wl/d_), 2., '카본 눌림 세기 200 은 가정'); fe_('C45 핀', f'{nm_} 핀 Ø{d_:g} 휨 {mm_:.1f} N·m', 240/(mm_*1e3/(np.pi/32*d_**3)), 2.); fe_('C45 핀', f'{nm_} 핀 Ø{d_:g} 전단 {vv:.0f} N', 138/(4/3*vv/(np.pi/4*d_**2)), 2.)
+HAVE = all((H/f'out/c45k_{n}.json').exists() for v in Q45['fe'].values() for n in v)
+if not HAVE: fe_('C45', '입체 풀이가 아직 없음 (지금 모양으로 다시 풀어야 함)', 0., 1.)
+if HAVE:
+    K45 = lambda kind: [q for n in Q45['fe'][kind] for q in json.load(open(H/f'out/c45k_{n}.json', encoding='utf8'))['rows']]; soft, crk = K45('soft'), K45('crack')
+    for ca, nm, mk in (('up', '착지 51 N·m', (1.7, 1.2, 1.5, 1.8)), ('down', '아래로 51 N·m', (1.7, 1.2, 1.5, 1.8)), ('side', '옆으로', (1.7, 1.2, 1.5, 1.8)), ('twist44', '비틀림 44 N·m', (1.7, 1.2, 1.5, 1.8)), ('twist69', '비틀림 69 N·m (정적인 끝값)', (1.2,)*4)):
+        G2 = [q for q in soft if q['case'] == ca]
+        for (k, at, wh), m in zip((('pla2', 'pla2_at', '살 2 mm 평균'), ('pla_cell', 'pla_at', '살 가장 센 한 칸'), ('layer2', None, '층 사이 2 mm 평균'), ('insert', None, '가장 센 나사의 인서트')), mk): v, t = low(G2, k, at); fe_('C45', f'{nm}, 물러지는 풀: {wh}', v, m, t)
+    for ca, nm, f_, rq in (('up', '착지 51 N·m', 1., 1.), ('twist69', '비틀림 53 N·m', 69/53, 1.), ('twist69', '비틀림 69 N·m (적어만 둠)', 1., 0.)):      # 누름만 닿는 문제는 힘에 비례하므로 69 의 풀이에서 옮김 (틈이 없을 때 정확)
+        G2 = [q for q in crk if q['case'] == ca]
+        for k, at, wh, m in (('pla2', 'pla2_at', '살 2 mm 평균', rq), ('layer2', None, '층 사이 2 mm 평균', rq), ('insert', None, '가장 센 나사의 인서트', rq), ('pla_cell', 'pla_at', '(살펴볼 자리) 살 한 칸', 0.), ('layer_cell', None, '(살펴볼 자리) 층 사이 한 칸', 0.)): v, t = low(G2, k, at); fe_('C45', f'{nm}, 풀이 다 떨어지고 핀 틈 0: {wh}', v*f_, m, t)
+    for kd, gp, rq in (('loose', '한쪽 0.1', 1.), ('info', '한쪽 0.2 (적어만 둠)', 0.)):
+        for q in K45(kd):
+            for k, wh, m in (('pla2', '살 2 mm 평균', rq), ('layer2', '층 사이 2 mm 평균', rq), ('insert', '가장 센 나사의 인서트', rq), ('pla_cell', '(살펴볼 자리) 살 한 칸', 0.)): fe_('C45', f"{'착지 51 N·m' if q['case'] == 'up' else '비틀림 53 N·m'}, 풀이 다 떨어지고 핀이 {gp} mm 헐거움, 격자 {q['h']}: {wh}", q[k], m, f"자리 {q['pla2_at' if k == 'pla2' else 'pla_at']}" if k in ('pla2', 'pla_cell') else '')
+    PN = [p_ for q in soft+crk for p_ in q['pins']]
+    for d_, nm_ in ((12., '앞'), (10., '뒤')):      # 속 찬 알루미늄 핀. 항복 240 (6061-T6, 가정), 합격은 카본과 같은 2
+        p1 = [p_ for p_ in PN if p_['pin'][2] == d_]; wl, mm_, vv = max(max(p_['wall_N']) for q in crk+K45('loose') for p_ in q['pins'] if p_['pin'][2] == d_), max(p_['M_Nm'] for p_ in p1), max(p_['V'] for p_ in p1)
+        fe_('C45 핀', f'{nm_} 핀 Ø{d_:g}: 꼬리관 구멍 눌림 (바깥 관 벽 1 mm 만, {wl:.0f} N)', 200/(wl/d_), 2., '카본 눌림 세기 200 은 가정'); fe_('C45 핀', f'{nm_} 핀 Ø{d_:g} 휨 {mm_:.1f} N·m', 240/(mm_*1e3/(np.pi/32*d_**3)), 2.); fe_('C45 핀', f'{nm_} 핀 Ø{d_:g} 전단 {vv:.0f} N', 138/(4/3*vv/(np.pi/4*d_**2)), 2.)
 M = 50*140.; a('C6', '꼬리관 접착 (길이 61) 비틀림', lambda D: 2*50*130/(np.pi*28**2/2*61), EP, 2., '손 50 N'); a('C6', '두 쪽 붙임면 (잰 넓이 3260 가운데 절반만 셈)', lambda D: 2*(M/42*1.5)/1630, EP, 2., '손 50 N'); a('C6', '꼬리관 접착 (길이 61) 휨: 미끄럼 관에 89 N + 마찰', lambda D: 6*(89*120+53.4*53)/61**2/(np.pi*14), EP, 2., '관 끝에서 고리 전단으로 넘어감'); a('C6', '맞춤 핀 Ø4 돌림 눌림 (팔 30, 물림 20)', lambda D: 50*100/30/(4*20)*2, PLA, 1.8, '손 50 N'); a('C6', 'V 판 빠짐: M3 구멍 눌림', lambda D: 50/(2*8*3), PLA, 1.8, '손 50 N')
 # V 판 봉 소켓: 카본 가셋 두 장이 좌우 휨을 이음 (c6_gusset.py, 두 격자·두 방향·틈 두 가지 가운데 가장 나쁜 값)
 K6 = lambda kind: [q for n in C['pod']['fe'][kind] for q in json.load(open(H/f'out/c6b_{n}.json', encoding='utf8'))['rows']]; full, gone = K6('glue'), K6('gone')
@@ -81,7 +84,7 @@ def _sec(T_, d):      # 가로 구멍 (y 쪽 두 벽) 을 뺀 관들의 면적 �
 for wh, T_, d, Mv, Ms in (('앞 핀 (x 235, 바깥 관만 셈)', [(28, 26)], 12., 8.8, 4.3), ('뒤 핀 (x 310)', [(28, 26), (26, 24), (24, 22)], 10., 51., 0.)):      # 앞: 관 앞 끝에서 13 mm 라 휨이 작음 (받는 힘 680 N x 13 mm, 옆 330 N x 13 mm: 위쪽 한계)
     Iv, Is = _sec(T_, d); fe_('꼬리관', f'{wh} 구멍 Ø{d:g} 가장자리, 휨 {Mv:g} N·m', 200/(5.8*Mv*1e3*d/2/Iv), 2., '집중 5.8 (가정, 나쁜 쪽)')
     if Ms: fe_('꼬리관', f'{wh} 구멍 Ø{d:g} 가장자리, 옆 휨 {Ms:g} N·m', 200/(5.8*Ms*1e3*(14**2-(d/2)**2)**.5/Is), 2., '집중 5.8 (가정, 나쁜 쪽). 꼬리 끝 옆 50 N')
-for fs, wh, rq in ((('p1', 'p2', 'p3'), '53 N·m', 1.),):      # 앞 핀 구멍 둘레만 둥근 그물로 (pin_local.py)
+for fs, wh, rq in (((('p1', 'p2', 'p3'), '53 N·m', 1.),) if HAVE else ()):      # 앞 핀 구멍 둘레만 둥근 그물로 (pin_local.py)
     L_ = [json.load(open(H/f'out/pin_local_{q}.json', encoding='utf8')) for q in fs if (H/f'out/pin_local_{q}.json').exists()]
     if L_: v_ = [q['sf_avg'] for q in L_]; fe_('C45', f'풀이 다 떨어지고 틈 0.1, {wh}: 앞 핀 구멍 둘레 2 mm 평균 (둥근 그물)', min(v_), rq, f"그물 {len(v_)}가지 {' / '.join(map(str, v_))}, 가장 센 한 칸 {min(q['sf_cell'] for q in L_)}")
 json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=R, walls=USED), open(H/'out/strength.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
