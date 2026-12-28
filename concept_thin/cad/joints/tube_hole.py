@@ -29,7 +29,7 @@ jac = lambda q: np.einsum('ak,ekb->eab', dN(q), XE); grad = lambda q, J: np.eins
 XE = P[E]; J0 = jac(np.zeros(3)); neg = np.linalg.det(J0) < 0; E[neg] = E[neg][:, [4, 5, 6, 7, 0, 1, 2, 3]]; XE = P[E]; J0 = jac(np.zeros(3)); d0 = np.linalg.det(J0); assert (d0 > 0).all(); i00 = np.linalg.inv(J0)
 bub = lambda q, dj: Bm((i00*(-2*q)[None, None]).transpose(0, 2, 1)*(d0/dj)[:, None, None])
 def Cm(Ex, Ey, G, c, s):      # 축: x 길이, r 반지름, th 둘레 -> 전체 좌표 (요소마다)
-    nu = .3; Gt = min(G, 4.); S = np.zeros((6, 6)); S[0, 0], S[1, 1], S[2, 2] = 1/Ex, 1/Ey, 1/Ey; S[0, 1] = S[1, 0] = S[0, 2] = S[2, 0] = -nu/Ex; S[1, 2] = S[2, 1] = -.35/Ey; S[3, 3], S[4, 4], S[5, 5] = 1/Gt, 1/G, 1/Gt; C = np.linalg.inv(S)*1e3
+    nu = .3; Gt = G if Ex == Ey else min(G, 4.); S = np.zeros((6, 6)); S[0, 0], S[1, 1], S[2, 2] = 1/Ex, 1/Ey, 1/Ey; S[0, 1] = S[1, 0] = S[0, 2] = S[2, 0] = -nu/Ex; S[1, 2] = S[2, 1] = -(.3 if Ex == Ey else .35)/Ey; S[3, 3], S[4, 4], S[5, 5] = 1/Gt, 1/G, 1/Gt; C = np.linalg.inv(S)*1e3
     T = np.zeros((len(c), 6, 6)); T[:, 0, 0] = 1; T[:, 1, 1] = c*c; T[:, 1, 2] = s*s; T[:, 1, 3] = c*s; T[:, 2, 1] = s*s; T[:, 2, 2] = c*c; T[:, 2, 3] = -c*s; T[:, 3, 1] = -2*c*s; T[:, 3, 2] = 2*c*s; T[:, 3, 3] = c*c-s*s; T[:, 4, 4] = c; T[:, 4, 5] = -s; T[:, 5, 4] = s; T[:, 5, 5] = c; return np.einsum('eji,jk,ekl->eil', T, C, T)
 cen = XE.mean(1); th = np.arctan2(cen[:, 2], cen[:, 1]); g_ = 1/3**.5; Q = [np.array(q)*g_ for q in itertools.product((-1, 1), repeat=3)]; I_ = np.pi/64*(28**4-22**4)
 def solve(Ex, Ey, G):
@@ -56,9 +56,9 @@ def solve(Ex, Ey, G):
     return out
 if __name__ == '__main__':
     rows = []; near = {x: np.abs(np.hypot(P[:, 0]-x, P[:, 2]-z)-d/2) < 1e-3 for x, d, z in ((286., d1, -2.6), (310., d2, 0.))}; xs = np.unique(P[:, 0].round(4)); far = np.abs(P[:, 0]-xs[1]) < 1e-3; full = kv.get('mat'); print('dof', 3*N, '구멍가 마디', {k: int(v.sum()) for k, v in near.items()}, '14 mm 자리 이름 응력 (1 N·m)', round(14e3/I_, 3), flush=True)
-    for Ex, Ey, G in ([(90, 12, 5)] if full == 'mid' else [(90, 12, 5), *itertools.product((70, 120), (8, 20), (4, 6))]):
+    for Ex, Ey, G in ([(90, 12, 5)] if full == 'mid' else [(70, 70, 70/2.6)] if full == 'iso' else [(90, 12, 5), *itertools.product((70, 120), (8, 20), (4, 6))]):
         s = solve(Ex, Ey, G); o = dict(Ex=Ex, Ey=Ey, G=G, far_side=round(float(np.abs(s['side'][far]).max()/(14e3/I_)), 3), far_vert=round(float(np.abs(s['vert'][far]).max()/(14e3/I_)), 3))
         for x, k in near.items():
             for c, a, b in (('옆 1', 1, 0), ('위 1', 0, 1), ('위 51 + 옆 2.7', 2.7, 51), ('위 51 - 옆 2.7', -2.7, 51)): v = a*s['side'][k]+b*s['vert'][k]; o[f'x{x:g} {c}'] = round(float(np.abs(v).max()), 3)
         rows.append(o); print(o, flush=True)
-    (H/f'out/tube_hole_{d2:g}_{n:g}.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), args=sys.argv[1:], dof=3*N, nominal_14=round(14e3/I_, 3), rows=rows), ensure_ascii=False, indent=1), encoding='utf8')
+    (H/f'out/tube_hole_{d2:g}_{d1:g}_{n:g}{full or ""}.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), args=sys.argv[1:], dof=3*N, nominal_14=round(14e3/I_, 3), rows=rows), ensure_ascii=False, indent=1), encoding='utf8')
