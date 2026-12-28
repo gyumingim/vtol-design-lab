@@ -20,8 +20,8 @@
  "shipping_included": false,
  "blocks": {
   "1A": {
-   "total_krw": 524440,
-   "rows": 41,
+   "total_krw": 543129,
+   "rows": 43,
    "unpriced": 0
   },
   "1B": {
@@ -30,7 +30,7 @@
    "unpriced": 8
   },
   "1C": {
-   "total_krw": 366249,
+   "total_krw": 347560,
    "rows": 11,
    "unpriced": 2
   },
@@ -44,7 +44,7 @@
   "1": {
    "total_krw": 1138010,
    "carbon_krw": 268332,
-   "rows": 65,
+   "rows": 67,
    "unpriced": 10
   },
   "2": {
@@ -935,25 +935,25 @@
    "id": "g1-36",
    "group": 1,
    "category": "시험 틀",
-   "name": "바늘 체중계 아이워너 KS-5600",
+   "name": "바늘 체중계 아이워너 KS-5600 (첫째)",
    "dim": "130 kg 까지, 눈금 1 kg, 26.8 × 24.3 cm",
-   "need": "같은 것 2개",
+   "need": "1개",
    "seller": "나비엠알오",
    "url": "https://www.navimro.com/g/3098962/",
    "price": 16990,
    "currency": "KRW",
    "vat_excluded": true,
-   "packs": 2,
+   "packs": 1,
    "unit_krw": 18689,
-   "total_krw": 37378,
+   "total_krw": 18689,
    "converted": false,
    "estimated": false,
    "weight": "",
    "delivery": "1/4 출하",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "집에 있으면 안 사도 됨 (130 kg 이상, 같은 것 2개, 유리판이 아닌 것). 시험 때 하나에 100 kg 을 넘기지 않음. 전자식은 물통 20 kg 을 얹은 채 껐다 켜서 20 이 나오는 것만 됨. 스파 시험에는 두 개를 권함: 하나만 쓰면 다른 쪽 힘이 같은지 볼 수 없고, 눈금이 약 94 kg 이라 100 까지 여유가 거의 없음. 뿌리 핀 시험은 하나로도 됨. 판 재질은 안 적혀 있음. 반품 안 됨",
-   "block": "1C",
+   "note": "집에 130 kg 이상 재는 저울(윗판이 유리가 아닌 것)이 있으면 안 삼. 접착 시편을 클램프로 천천히 누를 때만 나무 무게까지 105 kg 까지 됨: 보안경을 쓰고, 위로 몸을 숙이지 않음. 다른 시험은 모두 하나에 100 kg 을 넘기지 않음. 반품 안 됨",
+   "block": "1A",
    "clear": ""
   },
   {
@@ -1653,6 +1653,56 @@
    "status": "확인됨",
    "carbon_group": false,
    "note": "집에 있으면 안 삼. 꺾쇠의 주입 구멍이 뚫렸는지 손으로 돌려 봄",
+   "block": "1A",
+   "clear": ""
+  },
+  {
+   "id": "g1-65",
+   "group": 1,
+   "category": "시험 틀",
+   "name": "바늘 체중계 아이워너 KS-5600 (둘째)",
+   "dim": "130 kg 까지, 눈금 1 kg, 26.8 × 24.3 cm",
+   "need": "1개 (첫째와 같은 것)",
+   "seller": "나비엠알오",
+   "url": "https://www.navimro.com/g/3098962/",
+   "price": 16990,
+   "currency": "KRW",
+   "vat_excluded": true,
+   "packs": 1,
+   "unit_krw": 18689,
+   "total_krw": 18689,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "1/4 출하",
+   "status": "확인됨",
+   "carbon_group": false,
+   "note": "집에 같은 것이 2개 있으면 안 삼. 시험 때 하나에 100 kg 을 넘기지 않음. 전자식은 물통 20 kg 을 얹은 채 껐다 켜서 20 이 나오는 것만 됨. 스파 시험에는 두 개를 권함: 하나만 쓰면 다른 쪽 힘이 같은지 볼 수 없고, 눈금이 약 94 kg 이라 100 까지 여유가 거의 없음. 뿌리 핀 시험은 하나로도 됨. 판 재질은 안 적혀 있음. 반품 안 됨",
+   "block": "1C",
+   "clear": ""
+  },
+  {
+   "id": "g1-66",
+   "group": 1,
+   "category": "다리 시험 도구",
+   "name": "접착 시편을 누를 나무",
+   "dim": "각목 약 40 × 40 × 400 하나, 평평한 판 하나",
+   "need": "1벌",
+   "seller": "집",
+   "url": "",
+   "price": 0,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": 0,
+   "total_krw": 0,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "집에 있는 것",
+   "carbon_group": false,
+   "note": "집에 있는 튼튼한 나무면 됨. 판은 체중계 밑에, 각목은 시편 위에 가로로 얹어 양 끝을 클램프로 조임",
    "block": "1A",
    "clear": ""
   },
@@ -3184,7 +3234,7 @@
  ],
  "leg_test": {
   "total_krw": 384257,
-  "in_1A_krw": 323779,
+  "in_1A_krw": 342468,
   "maybe_at_home_krw": 133012,
   "unpriced": 7,
   "items": [
@@ -3414,6 +3464,24 @@
     "home": true
    },
    {
+    "id": "g1-36",
+    "name": "바늘 체중계 아이워너 KS-5600 (첫째)",
+    "dim": "130 kg 까지, 눈금 1 kg, 26.8 × 24.3 cm",
+    "block": "1A",
+    "packs": 1,
+    "krw": 18689,
+    "home": true
+   },
+   {
+    "id": "g1-66",
+    "name": "접착 시편을 누를 나무",
+    "dim": "각목 약 40 × 40 × 400 하나, 평평한 판 하나",
+    "block": "1A",
+    "packs": 1,
+    "krw": 0,
+    "home": false
+   },
+   {
     "id": "g2-07",
     "name": "V 꼬리 봉 속관, 발 핀",
     "dim": "Ø8/6 × 1000",
@@ -3477,15 +3545,6 @@
     "home": false
    },
    {
-    "id": "g1-36",
-    "name": "바늘 체중계 아이워너 KS-5600",
-    "dim": "130 kg 까지, 눈금 1 kg, 26.8 × 24.3 cm · 2개 가운데 1개",
-    "block": "1C",
-    "packs": 1,
-    "krw": 18689,
-    "home": true
-   },
-   {
     "id": "g1-40",
     "name": "위 각목, 가로대, 받침 토막",
     "dim": "38 × 89 × 3600 (1200 하나, 400 둘, 160 둘로 자름)",
@@ -3504,5 +3563,6 @@
     "home": false
    }
   ]
- }
+ },
+ "home_1A_krw": 133012
 }
