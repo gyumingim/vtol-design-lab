@@ -13,7 +13,12 @@ PL = [      # (폴더, 모듈, 판, 무엇, 먼저 통과할 시험)
 ALLOW = {      # 검사를 통과해 뽑아도 되는 판과 검사한 3mf 의 sha256 (감사 da979b9). 여기 없는 판은 모두 파일 대신 쪽지
  '7_속받침': 'b1715e0c7a7723dd33377029823927fc34d1810b8521625f17b0f80bf47a9556',
  '1_코': '56590854e1077ec9137b64a3b38c6fe69350d965c23088bb5296d035585dea7d',
- '5_앞덮개': '82a29daec5fbd5570ec99db1c4ba09e3e86510abf4edc1fcdd85b1bff21813aa'}
+ '5_앞덮개': '82a29daec5fbd5570ec99db1c4ba09e3e86510abf4edc1fcdd85b1bff21813aa',
+ '6_뒤덮개': '8fadaba5b9ba03c1a4c991590c8119d77dd1a81017cef3076b9057f1974b3a88'}      # 6_ 감사 2026-12-28
+WAIT = {      # 파일 검사는 통과 (2026-12-28), 먼저 할 시험이 남아 파일 대신 쪽지
+ '4_등줄기끝_뚜껑': '파일 검사 통과, 시험1 고리 28 을 재 본 뒤에 출력',
+ '9_꺾쇠': '파일 검사 통과, 다리 시험이 끝난 뒤에 출력',
+ '10_블록': '파일 검사 통과, 관 부러뜨리기와 다리 시험이 끝난 뒤에 출력'}
 NOTE = '검사 중, 아직 출력하지 마세요'      # 새 파일이 검사를 통과하면 비움 (날개 리브는 카본 판이라 출력 판이 없음)
 TOK = {'시험1_고리_이음_발', '시험2_다리하나'}      # 지금 뽑아도 되는 시험 판. 나머지는 파일 대신 쪽지를 넣음
 TWHY = {'시험3_관시험_마개': '관이 와서 속지름을 잰 뒤에, 아직 출력하지 마세요'}
@@ -28,10 +33,10 @@ def put(src, dst):
 if __name__ == '__main__':
     for sub in ('1_시험먼저', '2_본출력'): shutil.rmtree(D/sub, ignore_errors=True)      # 이 스크립트가 만든 폴더만 새로 만듦
     (D/'1_시험먼저').mkdir(parents=True, exist_ok=True); M = [put(H/f'test/{t}.3mf', D/f'1_시험먼저/{t}.3mf') for t in T if t in TOK]; rows = []; [(D/f'1_시험먼저/{t} - {TWHY[t]}.txt').write_text(TWHY[t]+'\n', encoding='utf8') for t in T if t not in TOK]
-    for i, (f, d, p, w, t) in enumerate(PL, 1): n = f'{i:02d}_{KO[d]}_{p}'; q = S[d][p]; ho = p not in ALLOW; assert ho or sha((C/d/'3mf'/f'{p}.3mf').read_bytes()) == ALLOW[p], ('검사한 파일과 다름', p); rows.append((f, n, w, q['plate_g'], q['h'], NOTE if ho else t)); o = D/'2_본출력'/f; o.mkdir(parents=True, exist_ok=True); (o/f'{n} - {NOTE}.txt').write_text(NOTE+'\n', encoding='utf8') if ho else M.append(put(C/d/'3mf'/f'{p}.3mf', o/f'{n}.3mf'))
+    for i, (f, d, p, w, t) in enumerate(PL, 1): n = f'{i:02d}_{KO[d]}_{p}'; q = S[d][p]; ho = p not in ALLOW; assert ho or sha((C/d/'3mf'/f'{p}.3mf').read_bytes()) == ALLOW[p], ('검사한 파일과 다름', p); rows.append((f, n, w, q['plate_g'], q['h'], WAIT.get(p, NOTE) if ho else t)); o = D/'2_본출력'/f; o.mkdir(parents=True, exist_ok=True); (o/f'{n} - {WAIT.get(p, NOTE)}.txt').write_text(WAIT.get(p, NOTE)+'\n', encoding='utf8') if ho else M.append(put(C/d/'3mf'/f'{p}.3mf', o/f'{n}.3mf'))
     json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), head=git('rev-parse', '--short', 'HEAD').decode().strip(), files=M), open(H/'out/package.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     e = html.escape; tb = lambda h, r: '<div class="t"><table><tr>'+''.join(f'<th>{x}</th>' for x in h)+'</tr>'+''.join('<tr>'+''.join(f'<td>{x}</td>' for x in q)+'</tr>' for q in r)+'</table></div>'
     grp = lambda a, b: tb(['파일', '무엇', 'g', '시간', '먼저 통과할 것'], [(e(n), e(w), f'{g:.0f}', f'{h:.1f}', e(t)) for f, n, w, g, h, t in rows[a:b]]); sm = lambda a, b: f'{sum(r[3] for r in rows[a:b]):.0f} g, {sum(r[4] for r in rows[a:b]):.0f} 시간'
-    page = (H/'package_page.html').read_text(encoding='utf8'); V = dict(TBAN=''.join(f'<div class="w ban"><b>{e(t)}</b>: {e(TWHY[t])}.</div>' for t in T if t not in TOK), H1='지금 뽑아도 되는 것: 시험1, 시험2, '+', '.join(r[1][:2]+'번 '+r[1].split('_', 2)[2] for r in rows if r[5] != NOTE), BAN='<div class="w ban"><b>2_본출력: 표에 "검사 중" 이라고 적힌 판은 아직 뽑지 마세요.</b> 그 판은 파일을 뺐습니다. 파일이 들어 있는 판만 뽑아도 됩니다.</div><div class="w"><b>앞덮개 (03번) 를 뽑은 뒤: 뒤쪽 안 모서리를 누르지 마세요.</b> 배터리 구멍의 뒤쪽 두 모서리가 가장 약합니다. 1 kg 으로 눌러도 금이 갈 수 있습니다. 연필로 "여기 누르지 마세요" 라고 적어 두고, 나사를 조일 때는 바깥 테두리를 잡으세요.</div>', T=tb(['파일', 'g', '시간', '지금'], [(e(k), f"{v['plate_g']:.0f}", f"{v['h']:.1f}", ('뽑아도 됨. 붙여도 됨: 접착 시험 두 개가 먼저 통과한 뒤' if '시험2' in k else '뽑아도 됨') if k in TOK else e(TWHY[k])) for k, v in T.items()]), A=grp(0, 7), As=sm(0, 7), B=grp(7, 16), Bs=sm(7, 16), L=grp(16, 19), Ls=sm(16, 19), K=grp(19, 29), Ks=sm(19, 29), Z=grp(29, 30), Zs=sm(29, 30), ALL=sm(0, 30), PG=f"{sum(g for k, g in T['시험3_관시험_마개']['parts'].items() if 'plug' in k):.0f}", HEAD=git('rev-parse', '--short', 'HEAD').decode().strip())
+    page = (H/'package_page.html').read_text(encoding='utf8'); V = dict(TBAN=''.join(f'<div class="w ban"><b>{e(t)}</b>: {e(TWHY[t])}.</div>' for t in T if t not in TOK), H1='지금 뽑아도 되는 것: 시험1, 시험2, '+', '.join(r[1][:2]+'번 '+r[1].split('_', 2)[2] for r in rows if r[5] not in (NOTE, *WAIT.values())), BAN='<div class="w ban"><b>2_본출력: 표에 "검사 중" 이라고 적힌 판은 아직 뽑지 마세요.</b> 그 판은 파일을 뺐습니다. 파일이 들어 있는 판만 뽑아도 됩니다.</div><div class="w"><b>앞덮개 (03번) 를 뽑은 뒤: 뒤쪽 안 모서리를 누르지 마세요.</b> 배터리 구멍의 뒤쪽 두 모서리가 가장 약합니다. 1 kg 으로 눌러도 금이 갈 수 있습니다. 연필로 "여기 누르지 마세요" 라고 적어 두고, 나사를 조일 때는 바깥 테두리를 잡으세요.</div>', T=tb(['파일', 'g', '시간', '지금'], [(e(k), f"{v['plate_g']:.0f}", f"{v['h']:.1f}", ('뽑아도 됨. 붙여도 됨: 접착 시험 두 개가 먼저 통과한 뒤' if '시험2' in k else '뽑아도 됨') if k in TOK else e(TWHY[k])) for k, v in T.items()]), A=grp(0, 7), As=sm(0, 7), B=grp(7, 16), Bs=sm(7, 16), L=grp(16, 19), Ls=sm(16, 19), K=grp(19, 29), Ks=sm(19, 29), Z=grp(29, 30), Zs=sm(29, 30), ALL=sm(0, 30), PG=f"{sum(g for k, g in T['시험3_관시험_마개']['parts'].items() if 'plug' in k):.0f}", HEAD=git('rev-parse', '--short', 'HEAD').decode().strip())
     for k, v in V.items(): page = page.replace('{{'+k+'}}', v)
     assert '{{' not in page; (D/'읽어주세요.html').write_text(page, encoding='utf8'); print(len(M), '개 복사, 해시 같음', sm(0, 30), D)

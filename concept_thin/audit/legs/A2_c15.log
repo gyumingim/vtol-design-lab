@@ -1,0 +1,7 @@
+bbox local [-50.62 -53.   -16.5   14.    18.35  17.  ] ul [-0.9982  0.0599 -0.    ] g 46.25
+cells {1: 126691, 2: 10618, 3: 45076, 4: 3455} PLA vol 37538 of 37299
+glue area body 2 2295 expect about 2360
+glue area body 3 4512 expect about 4550
+cohesive: strength 1.5 MPa  energy 30.0 J/m2  ductility ratio 346.7
+COH c15 F 0.6666667 void none dir 180.0 load x 1.0 it 45 last change 7.9e-03 STILL GROWING {"leg": {"softening_pct": 70.9, "gone_pct": 3.2}, "bar": {"softening_pct": 50.9, "gone_pct": 11.4}} move mm 0.55 {"avg p1": [2.84, [-25.0, -10.3, -10.8]], "avg zz": [5.25, [-42.3, 3.0, -12.8]], "avg shear": [3.49, [4.3, 15.7, 9.8]], "cell p1": [1.84, [-23.7, -9.0, -12.2]], "cell zz": [3.23, [-42.3, 3.7, -12.8]], "cell shear": [2.76, [5.0, 15.7, 9.8]]} 289 s
+runjob: exit 0, peak 2.55 of 2.8 GB

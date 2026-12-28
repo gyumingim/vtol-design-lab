@@ -1,0 +1,10 @@
+bbox local [-50.62 -53.   -16.5   14.    18.35  17.  ] ul [-0.9982  0.0599 -0.    ] g 46.25
+cells {1: 126691, 2: 10618, 3: 45076, 4: 2183} PLA vol 37538 of 37299
+glue area body 2 1903 expect about 2360
+glue area body 3 4512 expect about 4550
+cohesive: strength 2.5 MPa  energy 50.0 J/m2  ductility ratio 208.0
+COH c25e F 0.6666667 void end dir 180.0 load x 1.0 it 45 last change 4.7e-04 STILL GROWING {"leg": {"softening_pct": 34.9, "gone_pct": 1.5}, "bar": {"softening_pct": 8.7, "gone_pct": 0.0}} move mm 0.49 {"avg p1": [2.29, [-19.0, 3.0, 10.5]], "avg zz": [1.32, [-19.0, 3.0, 10.5]], "avg shear": [4.47, [-24.3, -1.0, 15.8]], "cell p1": [0.87, [-18.3, 3.0, 10.5]], "cell zz": [0.5, [-18.3, 3.0, 10.5]], "cell shear": [2.02, [-18.3, 3.7, 10.5]]} 232 s
+COH c25e F 0.6666667 void end dir 180.0 load x 1.18 it 45 last change 9.1e-04 STILL GROWING {"leg": {"softening_pct": 60.1, "gone_pct": 4.8}, "bar": {"softening_pct": 15.7, "gone_pct": 0.0}} move mm 0.6 {"avg p1": [1.67, [-19.0, 3.0, 10.5]], "avg zz": [0.96, [-19.0, 3.0, 10.5]], "avg shear": [3.49, [-19.0, 4.3, 10.5]], "cell p1": [0.63, [-18.3, 3.0, 10.5]], "cell zz": [0.36, [-18.3, 3.0, 10.5]], "cell shear": [1.47, [-18.3, 3.7, 10.5]]} 435 s
+COH c25e F 0.6666667 void end dir 270.0 load x 1.0 it 45 last change 6.8e-04 STILL GROWING {"leg": {"softening_pct": 36.1, "gone_pct": 1.3}, "bar": {"softening_pct": 13.0, "gone_pct": 4.1}} move mm 0.41 {"avg p1": [1.6, [-25.0, -14.3, 2.5]], "avg zz": [2.06, [-19.0, 3.0, 10.5]], "avg shear": [3.42, [-7.0, 17.0, 7.8]], "cell p1": [1.17, [-17.0, 11.7, 1.8]], "cell zz": [0.78, [-18.3, 3.0, 10.5]], "cell shear": [2.22, [-19.0, 9.0, 7.8]]} 259 s
+COH c25e F 0.6666667 void end dir 270.0 load x 1.18 it 45 last change 1.4e-03 STILL GROWING {"leg": {"softening_pct": 60.9, "gone_pct": 5.1}, "bar": {"softening_pct": 18.0, "gone_pct": 5.8}} move mm 0.53 {"avg p1": [1.3, [-25.0, -14.3, 2.5]], "avg zz": [1.29, [-19.0, 3.0, 10.5]], "avg shear": [2.96, [-6.3, 15.7, -8.2]], "cell p1": [0.87, [-18.3, 3.0, 10.5]], "cell zz": [0.49, [-18.3, 3.0, 10.5]], "cell shear": [1.63, [-19.0, 9.0, 7.8]]} 507 s
+runjob: exit 0, peak 2.55 of 2.8 GB

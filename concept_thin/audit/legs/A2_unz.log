@@ -1,0 +1,20 @@
+arcs 95526
+3mf/p4.3mf z 7.2 length 914 mm; distance bands mm: <.25 912 .25-.42 3 .42-.6 0 .6-1 0 1-2 0 >2 0
+3mf/p4.3mf z 7.4 length 963 mm; distance bands mm: <.25 899 .25-.42 7 .42-.6 39 .6-1 13 1-2 2 >2 3
+3mf/p4.3mf z 7.6 length 962 mm; distance bands mm: <.25 952 .25-.42 10 .42-.6 0 .6-1 0 1-2 0 >2 0
+arcs 236163
+3mf/p2.3mf z 10.6 length 1092 mm; distance bands mm: <.25 1088 .25-.42 4 .42-.6 0 .6-1 0 1-2 0 >2 0
+3mf/p2.3mf z 10.8 length 1346 mm; distance bands mm: <.25 1088 .25-.42 3 .42-.6 159 .6-1 44 1-2 10 >2 42
+3mf/p2.3mf z 11.0 length 1346 mm; distance bands mm: <.25 1318 .25-.42 28 .42-.6 0 .6-1 0 1-2 0 >2 0
+3mf/p2.3mf z 11.4 length 1601 mm; distance bands mm: <.25 1411 .25-.42 131 .42-.6 59 .6-1 0 1-2 0 >2 0
+3mf/p2.3mf z 11.6 length 1799 mm; distance bands mm: <.25 1503 .25-.42 107 .42-.6 110 .6-1 78 1-2 0 >2 0
+3mf/p2.3mf z 12.8 length 2022 mm; distance bands mm: <.25 1811 .25-.42 7 .42-.6 61 .6-1 48 1-2 95 >2 0
+Traceback (most recent call last):
+  File "C:\Users\a3162\vtol_cad\audit_body\legs\unz.py", line 5, in <module>
+    z=zipfile.ZipFile(B+f); _,L,_g=gcode(z); L=[l for l in L if l[7] not in('Custom','Brim')]; A=np.array([l[:6] for l in L]); ft=np.array([l[7] for l in L])
+                                   ^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\audit_body\legs\Lgeo3.py", line 33, in gcode
+    elif e>0 and(x!=X or y!=Y): L.append((X,Y,x,y,round(Z,3),e*A,ob or -1,ft))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+MemoryError
+runjob: exit 1, peak 1.60 of 1.6 GB

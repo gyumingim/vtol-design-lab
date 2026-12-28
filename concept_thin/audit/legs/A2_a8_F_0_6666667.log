@@ -1,0 +1,11 @@
+C:\Users\a3162\vtol_cad\audit_body\legs\Lfe8c.py:25: DeprecationWarning: Bitwise inversion '~' on bool is deprecated and will be removed in Python 3.16. This returns the bitwise inversion of the underlying int object and is usually not what you expect from negating a bool. Use the 'not' operator for boolean negation or ~int(x) if you really want the bitwise inversion of the underlying int.
+  for x,zz,ys in SC: ro=np.hypot(X-x,Z-zz); D[(ro<(2.6 if x in bush else 1.7 if x!=337 else 1.7))&(Y<(yf(x)+12 if x in bush else 99))]=0; D[(ro<1.6)]=0; D[(ro<3.3)&(Y>ys)&~((x==337))]=0
+arcs 79715
+component transform 1 0 0 0 1 0 0 0 1 0 0 8.44999981
+gcode shift vs mesh [ 0.   -2.02] g 12.12
+g outside part box 0.0
+vol check 12.12 max 1.58
+B8F 0.6666667 fill True sleeve True both pull it 8 | screw N, bearing SF {'x34': (264, np.float64(3.7)), 'x106': (264, np.float64(4.01)), 'x70': (5, np.float64(70.46))} | {"avg p1": [2.9, [107.7, 42.9, 50.8]], "avg inter": [7.25, [107.7, 42.3, 48.2]], "avg ishear": [5.89, [106.3, 37.6, 50.2]], "cell p1": [2.15, [108.3, 42.3, 50.8]], "cell inter": [3.84, [109.0, 41.6, 48.2]], "cell ishear": [2.66, [35.0, 46.9, 56.8]]}
+B8F 0.6666667 fill True sleeve True rear pull+front toe it 7 | screw N, bearing SF {'x34': (304, np.float64(2.69)), 'x106': (258, np.float64(4.12)), 'x70': (47, np.float64(7.12))} | {"avg p1": [2.54, [49.7, 36.3, 49.5]], "avg inter": [6.53, [35.7, 42.9, 44.8]], "avg ishear": [5.87, [106.3, 37.6, 50.2]], "cell p1": [1.6, [49.0, 35.6, 49.5]], "cell inter": [2.61, [35.0, 47.6, 51.5]], "cell ishear": [2.74, [37.0, 46.9, 53.5]]}
+B8F 0.6666667 fill True sleeve True front pull+rear toe it 7 | screw N, bearing SF {'x34': (259, np.float64(3.79)), 'x106': (301, np.float64(3.08)), 'x70': (46, np.float64(7.15))} | {"avg p1": [2.67, [90.3, 36.3, 49.5]], "avg inter": [5.38, [104.3, 42.3, 48.2]], "avg ishear": [5.32, [104.3, 42.3, 48.2]], "cell p1": [1.86, [91.0, 35.6, 49.5]], "cell inter": [2.63, [107.0, 47.6, 53.5]], "cell ishear": [2.18, [106.3, 46.9, 54.2]]}
+runjob: exit 0, peak 0.63 of 1.6 GB

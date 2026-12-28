@@ -1,0 +1,12 @@
+runjob: waiting, commit free 17.8 GB
+===== 3mf/p6.3mf
+gcode md5 ok [True] time/weight ['8480', '33.83'] warn ['<warning msg="bed_temperature_too_high_than_filament" level="3" error_code ="1000C001"  />']
+{'printer_model': 'Bambu Lab P1S', 'nozzle_diameter': ['0.4'], 'layer_height': '0.2', 'initial_layer_print_height': '0.2', 'curr_bed_type': 'Textured PEI Plate', 'nozzle_temperature': ['225', '225'], 'textured_plate_temp': ['60'], 'enable_support': '0', 'brim_type': 'outer_only', 'brim_width': '9', 'wall_loops': '1', 'xy_hole_compensation': '0.1', 'xy_contour_compensation': '0', 'elefant_foot_compensation': '0.15', 'filament_type': ['PLA'], 'filament_flow_ratio': ['0.98', '0.98'], 'filament_settings_id': ['PLA 비행기 213'], 'sparse_infill_density': '5%'}
+gcode XY range 25.8 230.2 115.1 141.7
+-- CR {'brim_width': '5', 'sparse_infill_density': '100%', 'sparse_infill_pattern': 'zig-zag', 'wall_loops': '2', 'xy_hole_compensation': '0'} mods [('normal_part', 'CR')]
+   watertight True status Error.NoError vol 29322.5 bodies [29322.511] bbox [[30.2, 116.74, 0.0], [225.8, 139.26, 185.7]]
+   vs stl/CR stl wt False vol 29322.5 symdiff 0.084 mm3
+   extruded 32.8 g; / solid = 0.903 features {'Bridge': 0.0, 'Floating vertical shell': 0.0, 'Gap infill': 0.0, 'Inner wall': 1.1, 'Internal solid infill': 0.2, 'Outer wall': 31.4, 'Overhang wall': 0.0, 'Sparse infill': 0.0, 'Top surface': 0.0}
+   layers 929 z0 0.2 top 185.8 per layer fill min/med/max 0.819 0.901 1.117 min at z 185.6 contact area 147
+   overhang layers 13 [(30.4, 1.2, [(np.float64(0.7), np.float64(1.7))]), (43.4, 1.1, [(np.float64(0.7), np.float64(1.6))]), (50.4, 1.2, [(np.float64(0.5), np.float64(3.5))]), (54.0, 0.6, [(np.float64(0.4), np.float64(1.7))]), (59.6, 2.4, [(np.float64(0.3), np.float64(7.0))]), (62.6, 1.0, [(np.float64(0.3), np.float64(1.9)), (np.float64(0.3), np.float64(1.8))]), (62.8, 2.1, [(np.float64(1.1), np.float64(1.9))]), (64.8, 1.7, [(np.float64(2.5), np.float64(0.9))]), (105.8, 0.7, [(np.float64(0.2), np.float64(1.5)), (np.float64(0.2), np.float64(1.5))]), (107.2, 1.4, [(np.float64(0.1), np.float64(1.6)), (np.float64(0.1), np.float64(1.6)), (np.float64(0.4), np.float64(1.5)), (np.float64(0.4), np.float64(1.5))]), (107.4, 2.1, [(np.float64(0.7), np.float64(1.5)), (np.float64(0.7), np.float64(1.5))]), (123.8, 0.7, [(np.float64(0.2), np.float64(1.5)), (np.float64(0.2), np.float64(1.5))]), (125.4, 0.9, [(np.float64(0.3), np.float64(1.5)), (np.float64(0.3), np.float64(1.5))])]
+runjob: exit 0, peak 0.47 of 1.6 GB

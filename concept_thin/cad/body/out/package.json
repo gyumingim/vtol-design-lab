@@ -1,6 +1,6 @@
 {
- "made": "2026-12-28T10:00:42",
- "head": "2b0a69c",
+ "made": "2026-12-28T10:42:59",
+ "head": "fed65cf",
  "files": [
   {
    "src": "concept_thin/cad/body/test/시험1_고리_이음_발.3mf",
@@ -31,6 +31,12 @@
    "dst": "2_본출력/03_몸통_5_앞덮개.3mf",
    "sha256": "82a29daec5fbd5570ec99db1c4ba09e3e86510abf4edc1fcdd85b1bff21813aa",
    "commit": "3172244 2026-12-27"
+  },
+  {
+   "src": "concept_thin/cad/body/3mf/6_뒤덮개.3mf",
+   "dst": "2_본출력/04_몸통_6_뒤덮개.3mf",
+   "sha256": "8fadaba5b9ba03c1a4c991590c8119d77dd1a81017cef3076b9057f1974b3a88",
+   "commit": "9764dd7 2026-12-27"
   }
  ]
 }

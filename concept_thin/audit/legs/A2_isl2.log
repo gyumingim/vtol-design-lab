@@ -1,0 +1,10 @@
+runjob: waiting, commit free 16.8 GB
+===== 3mf/p9.3mf {101: 'B9F', 102: 'B9F_L', 103: 'B9R', 104: 'B9R_L'} [np.str_('Bottom surface'), np.str_('Bridge'), np.str_('Brim'), np.str_('Floating vertical shell'), np.str_('Gap infill'), np.str_('Inner wall'), np.str_('Internal solid infill'), np.str_('Outer wall'), np.str_('Overhang wall'), np.str_('Sparse infill'), np.str_('Top surface')]
+islands 0 layers 167
+===== 3mf/p10.3mf {101: 'B8F', 102: 'B8F_L', 103: 'B8R', 104: 'B8R_L'} [np.str_('Bottom surface'), np.str_('Bridge'), np.str_('Brim'), np.str_('Floating vertical shell'), np.str_('Gap infill'), np.str_('Inner wall'), np.str_('Internal solid infill'), np.str_('Outer wall'), np.str_('Overhang wall'), np.str_('Sparse infill'), np.str_('Top surface')]
+islands 0 layers 84
+===== 3mf/p6.3mf {101: 'CR'} [np.str_('Bridge'), np.str_('Brim'), np.str_('Floating vertical shell'), np.str_('Gap infill'), np.str_('Inner wall'), np.str_('Internal solid infill'), np.str_('Outer wall'), np.str_('Overhang wall'), np.str_('Sparse infill'), np.str_('Top surface')]
+  ISLAND z 52.4 at [ 62.  122.4] size [0.3 0.3] area 0.11 mm2; feat [np.str_('Overhang wall')] len 0.1 mm; gap to layer below 3.21 obj {np.int64(-1)}
+  ISLAND z 185.8 at [128.  129.4] size [0.75 1.2 ] area 1.12 mm2; feat [np.str_('Overhang wall')] len 2.9 mm; gap to layer below 0.6 obj {np.int64(-1)}
+islands 2 layers 929
+runjob: exit 0, peak 0.60 of 1.6 GB

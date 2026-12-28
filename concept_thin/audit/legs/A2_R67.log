@@ -1,0 +1,13 @@
+bbox local [-50.59 -53.   -16.5   14.    18.27  17.  ] ul [-0.9984  0.0565  0.    ] g 46.23
+cells {1: 126659, 2: 10614, 3: 44694, 4: 3411} PLA vol 37529 of 37285
+glue area body 2 2294 expect about 2360
+glue area body 3 4490 expect about 4545
+solved 130 it 10 s
+solved 131 it 20 s
+solved 138 it 31 s
+WORST R67 R 0.6666667 void none {"avg p1": [2.36, "255", [-25.0, -14.3, -2.8]], "avg zz": [4.85, "270", [-24.3, -14.3, -0.2]], "avg shear": [6.44, "165+ax", [-18.3, -1.0, 10.5]], "cell p1": [1.5, "240", [-24.3, -13.7, -5.5]], "cell zz": [2.9, "270", [-24.3, -14.3, -0.2]], "cell shear": [2.46, "180+ax", [-13.0, 0.3, 9.8]]}
+  glue 0 {"leg": {"shear_max": 29.6, "peel_max": 12.7, "area_pct_over": {"2.5": 8.31, "5": 2.53, "10": 0.83, "20": 0.11}, "debonded_pct": 0.0}, "bar": {"shear_max": 6.2, "peel_max": 4.4, "area_pct_over": {"2.5": 5.72, "5": 1.09, "10": 0.0, "20": 0.0}, "debonded_pct": 0.0}}
+  glue 90 {"leg": {"shear_max": 30.8, "peel_max": 9.4, "area_pct_over": {"2.5": 9.6, "5": 2.52, "10": 0.73, "20": 0.06}, "debonded_pct": 0.0}, "bar": {"shear_max": 6.6, "peel_max": 4.8, "area_pct_over": {"2.5": 4.95, "5": 0.18, "10": 0.0, "20": 0.0}, "debonded_pct": 0.0}}
+  glue 180 {"leg": {"shear_max": 31.4, "peel_max": 21.3, "area_pct_over": {"2.5": 8.45, "5": 2.44, "10": 0.76, "20": 0.21}, "debonded_pct": 0.0}, "bar": {"shear_max": 6.7, "peel_max": 3.8, "area_pct_over": {"2.5": 5.95, "5": 1.22, "10": 0.0, "20": 0.0}, "debonded_pct": 0.0}}
+  glue 270 {"leg": {"shear_max": 32.6, "peel_max": 24.2, "area_pct_over": {"2.5": 8.85, "5": 2.74, "10": 0.71, "20": 0.04}, "debonded_pct": 0.0}, "bar": {"shear_max": 7.2, "peel_max": 6.8, "area_pct_over": {"2.5": 4.44, "5": 0.76, "10": 0.0, "20": 0.0}, "debonded_pct": 0.0}}
+runjob: exit 0, peak 2.55 of 2.8 GB
