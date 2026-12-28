@@ -20,12 +20,12 @@
  "shipping_included": false,
  "blocks": {
   "1A": {
-   "total_krw": 440983,
-   "rows": 38,
+   "total_krw": 524440,
+   "rows": 41,
    "unpriced": 0
   },
   "1B": {
-   "total_krw": 296810,
+   "total_krw": 247321,
    "rows": 13,
    "unpriced": 8
   },
@@ -42,9 +42,9 @@
  },
  "totals": {
   "1": {
-   "total_krw": 1104042,
+   "total_krw": 1138010,
    "carbon_krw": 268332,
-   "rows": 62,
+   "rows": 65,
    "unpriced": 10
   },
   "2": {
@@ -54,7 +54,7 @@
    "unpriced": 5
   }
  },
- "grand_total_krw": 3719801,
+ "grand_total_krw": 3753769,
  "items": [
   {
    "id": "g1-01",
@@ -752,7 +752,7 @@
    "delivery": "다음 날 출하",
    "status": "가격 미확인",
    "carbon_group": false,
-   "note": "세기와 굳는 시간 자료를 못 찾음. 판매 페이지와 병 사진에도 없음. 값은 18,689원이고 합계에 안 넣음. 대신 쓸 것: 아래 3M DP460",
+   "note": "세기와 굳는 시간 자료를 못 찾음. 판매 페이지와 병 사진에도 없음. 값은 18,689원이고 합계에 안 넣음. 대신 쓸 것: 3M DP460",
    "block": "1B",
    "clear": "사지 말고 기다릴 것"
   },
@@ -1285,26 +1285,26 @@
    "id": "g1-50",
    "group": 1,
    "category": "풀·출력 재료",
-   "name": "구조용 에폭시 3M DP460 Off-White",
+   "name": "구조용 에폭시 3M DP460 Off-White (첫째)",
    "dim": "50 ml (약 56 g)",
-   "need": "3개 (다리 시험에 먼저 1개)",
+   "need": "1개",
    "seller": "나비엠알오",
    "url": "https://www.navimro.com/g/350009/",
    "price": 44990,
    "currency": "KRW",
    "vat_excluded": true,
-   "packs": 3,
+   "packs": 1,
    "unit_krw": 49489,
-   "total_krw": 148467,
+   "total_krw": 49489,
    "converted": false,
    "estimated": false,
    "weight": "",
    "delivery": "12/28 출하",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "비행기 약 70 g + 시험 조각 약 12 g, 버리는 몫을 절반 더해 약 125 g (추정). 라벨이 DP460 Off-White 인지 볼 것 (NS, EG 는 다른 것). 손으로 저울에 달아 섞어도 됨 (무게 2 : 0.96, 한 번에 5 g 이상). 전용 건 3M EPX PLUS 2 는 90,189원 (나비엠알오 350010), 섞는 노즐은 하나 1,309원 (350011): 편하지만 꼭 필요하지는 않음. 건 없이 짜는 것은 안 해 봄",
-   "block": "1B",
-   "clear": "접착제 검사가 끝난 뒤에 삼"
+   "note": "시험 다리와 접착 시편에 씀. 라벨이 DP460 Off-White 여야 함: 다르면 (NS, EG) 쓰지 않음. 판매 페이지에는 DP-460 흰색이라고만 적혀 있음. 손으로 저울에 달아 섞어도 됨 (무게 2 : 0.96, 한 번에 5 g 이상). 전용 건 3M EPX PLUS 2 는 90,189원 (나비엠알오 350010), 섞는 노즐은 하나 1,309원 (350011): 안 사도 됨. 건 없이 짜는 것은 안 해 봄",
+   "block": "1A",
+   "clear": ""
   },
   {
    "id": "g1-51",
@@ -1561,7 +1561,7 @@
    "group": 1,
    "category": "다리 시험 도구",
    "name": "집에 있는 것",
-   "dim": "2 L 물병 6개, 튼튼한 끈, 수정액, 자, 복사 용지, 드릴 날 Ø2, 둥근 봉 3~4개, 매끈한 작은 판",
+   "dim": "2 L 물병 6개, 튼튼한 끈, 수정액, 자, 복사 용지, 둥근 봉 3~4개, 매끈한 작은 판",
    "need": "1벌",
    "seller": "집",
    "url": "",
@@ -1578,6 +1578,81 @@
    "status": "집에 있는 것",
    "carbon_group": false,
    "note": "",
+   "block": "1A",
+   "clear": ""
+  },
+  {
+   "id": "g1-62",
+   "group": 1,
+   "category": "풀·출력 재료",
+   "name": "구조용 에폭시 3M DP460 Off-White (나머지)",
+   "dim": "50 ml (약 56 g)",
+   "need": "2개",
+   "seller": "나비엠알오",
+   "url": "https://www.navimro.com/g/350009/",
+   "price": 44990,
+   "currency": "KRW",
+   "vat_excluded": true,
+   "packs": 2,
+   "unit_krw": 49489,
+   "total_krw": 98978,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "12/28 출하",
+   "status": "확인됨",
+   "carbon_group": false,
+   "note": "비행기용. 모두 3개: 비행기 약 70 g + 시험 조각 약 12 g, 버리는 몫을 절반 더해 약 125 g (추정)",
+   "block": "1B",
+   "clear": "접착 시편이 100 kg 을 버틴 뒤에 삼"
+  },
+  {
+   "id": "g1-63",
+   "group": 1,
+   "category": "다리 시험 도구",
+   "name": "L클램프 세신버팔로 SB01-3008",
+   "dim": "벌림 300, 깊이 80, 장력 2,500 N (약 255 kg)",
+   "need": "2개",
+   "seller": "나비엠알오",
+   "url": "https://www.navimro.com/g/1937191/",
+   "price": 14990,
+   "currency": "KRW",
+   "vat_excluded": true,
+   "packs": 2,
+   "unit_krw": 16489,
+   "total_krw": 32978,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "12/28 출하",
+   "status": "확인됨",
+   "carbon_group": false,
+   "note": "집에 있으면 안 삼 (하나에 100 kg 넘게 조이는 것). 접착 시편을 체중계 위에서 100 kg 으로 누르는 데 씀. 체중계 가운데까지 닿지 않으니 각목을 가로로 얹고 양 끝을 하나씩 조임",
+   "block": "1A",
+   "clear": ""
+  },
+  {
+   "id": "g1-64",
+   "group": 1,
+   "category": "다리 시험 도구",
+   "name": "드릴 날 Ø2",
+   "dim": "육각 자루, 길이 70",
+   "need": "1개",
+   "seller": "나비엠알오",
+   "url": "https://www.navimro.com/g/1013580/",
+   "price": 900,
+   "currency": "KRW",
+   "vat_excluded": true,
+   "packs": 1,
+   "unit_krw": 990,
+   "total_krw": 990,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "12/30 출하",
+   "status": "확인됨",
+   "carbon_group": false,
+   "note": "집에 있으면 안 삼. 꺾쇠의 주입 구멍이 뚫렸는지 손으로 돌려 봄",
    "block": "1A",
    "clear": ""
   },
@@ -3108,9 +3183,9 @@
   }
  ],
  "leg_test": {
-  "total_krw": 350289,
-  "in_1A_krw": 240322,
-  "maybe_at_home_krw": 99044,
+  "total_krw": 384257,
+  "in_1A_krw": 323779,
+  "maybe_at_home_krw": 133012,
   "unpriced": 7,
   "items": [
    {
@@ -3213,6 +3288,15 @@
     "home": false
    },
    {
+    "id": "g1-50",
+    "name": "구조용 에폭시 3M DP460 Off-White (첫째)",
+    "dim": "50 ml (약 56 g)",
+    "block": "1A",
+    "packs": 1,
+    "krw": 49489,
+    "home": false
+   },
+   {
     "id": "g1-51",
     "name": "0.1 g 저울 KPS-10WH",
     "dim": "1 kg 까지, 눈금 0.1 g",
@@ -3305,11 +3389,29 @@
    {
     "id": "g1-61",
     "name": "집에 있는 것",
-    "dim": "2 L 물병 6개, 튼튼한 끈, 수정액, 자, 복사 용지, 드릴 날 Ø2, 둥근 봉 3~4개, 매끈한 작은 판",
+    "dim": "2 L 물병 6개, 튼튼한 끈, 수정액, 자, 복사 용지, 둥근 봉 3~4개, 매끈한 작은 판",
     "block": "1A",
     "packs": 1,
     "krw": 0,
     "home": false
+   },
+   {
+    "id": "g1-63",
+    "name": "L클램프 세신버팔로 SB01-3008",
+    "dim": "벌림 300, 깊이 80, 장력 2,500 N (약 255 kg)",
+    "block": "1A",
+    "packs": 2,
+    "krw": 32978,
+    "home": true
+   },
+   {
+    "id": "g1-64",
+    "name": "드릴 날 Ø2",
+    "dim": "육각 자루, 길이 70",
+    "block": "1A",
+    "packs": 1,
+    "krw": 990,
+    "home": true
    },
    {
     "id": "g2-07",
@@ -3318,15 +3420,6 @@
     "block": "1A",
     "packs": 1,
     "krw": 13000,
-    "home": false
-   },
-   {
-    "id": "g1-50",
-    "name": "구조용 에폭시 3M DP460 Off-White",
-    "dim": "50 ml (약 56 g) · 3개 가운데 1개",
-    "block": "1B",
-    "packs": 1,
-    "krw": 49489,
     "home": false
    },
    {
