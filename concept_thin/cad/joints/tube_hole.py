@@ -1,7 +1,7 @@
 """꼬리관 가로 구멍 (뒤 핀 x 310, 날개 뒤 핀 x 286) 입체 풀이. 관 세 겹 (28/26 + 덧관 26/24 + 속관 24/22) 을 붙은 벽 3 mm 로 봄. 반쪽 (y > 0), 구멍은 y 방향으로 뚫림, 휨은 길이 내내 같음 (나쁜 쪽).
 python tube_hole.py d2=10 n=1 [d1=15]  ->  out/tube_hole_<d2>_<n>.json. 가정: 고른 직교 이방 벽, 덧관 터진 줄 무시, 빈 구멍 (핀이 받쳐 주는 것 안 셈), 카본 길이 방향 200 MPa"""
 import sys, json, datetime, pathlib, itertools, numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sl
-H = pathlib.Path(__file__).resolve().parent; kv = dict(q.split('=') for q in sys.argv[1:]); d2, d1, n = float(kv.get('d2', 10)), float(kv.get('d1', 15)), float(kv.get('n', 1)); RI, RO, RM = 11., 14., 12.5; NT = max(2, round(3*n))
+H = pathlib.Path(__file__).resolve().parent; kv = dict(q.split('=') for q in sys.argv[1:]); d2, d1, n = float(kv.get('d2', 10)), float(kv.get('d1', 15)), float(kv.get('n', 1)); RI, RO = 11., float(kv.get('ro', 14)); RM = (RI+RO)/2; NT = max(2, round((RO-RI)*n))      # ro=15: 겉 덧관 30/28 까지 붙은 벽 4 mm
 def cells():      # 네모마다 (매개 격자 -> x, s, 구멍가 가중치 w, 구멍 z) 를 만듦
     m, k = 2*round(10*n), round(16*n); B = 12.; Bs = 17.; out = []; g = lambda a, b, c: np.linspace(a, b, c+1)
     for xc, d, dz in ((286., d1, -2.6), (310., d2, 0.)):
@@ -31,7 +31,7 @@ bub = lambda q, dj: Bm((i00*(-2*q)[None, None]).transpose(0, 2, 1)*(d0/dj)[:, No
 def Cm(Ex, Ey, G, c, s):      # 축: x 길이, r 반지름, th 둘레 -> 전체 좌표 (요소마다)
     nu = .3; Gt = G if Ex == Ey else min(G, 4.); S = np.zeros((6, 6)); S[0, 0], S[1, 1], S[2, 2] = 1/Ex, 1/Ey, 1/Ey; S[0, 1] = S[1, 0] = S[0, 2] = S[2, 0] = -nu/Ex; S[1, 2] = S[2, 1] = -(.3 if Ex == Ey else .35)/Ey; S[3, 3], S[4, 4], S[5, 5] = 1/Gt, 1/G, 1/Gt; C = np.linalg.inv(S)*1e3
     T = np.zeros((len(c), 6, 6)); T[:, 0, 0] = 1; T[:, 1, 1] = c*c; T[:, 1, 2] = s*s; T[:, 1, 3] = c*s; T[:, 2, 1] = s*s; T[:, 2, 2] = c*c; T[:, 2, 3] = -c*s; T[:, 3, 1] = -2*c*s; T[:, 3, 2] = 2*c*s; T[:, 3, 3] = c*c-s*s; T[:, 4, 4] = c; T[:, 4, 5] = -s; T[:, 5, 4] = s; T[:, 5, 5] = c; return np.einsum('eji,jk,ekl->eil', T, C, T)
-cen = XE.mean(1); th = np.arctan2(cen[:, 2], cen[:, 1]); g_ = 1/3**.5; Q = [np.array(q)*g_ for q in itertools.product((-1, 1), repeat=3)]; I_ = np.pi/64*(28**4-22**4)
+cen = XE.mean(1); th = np.arctan2(cen[:, 2], cen[:, 1]); g_ = 1/3**.5; Q = [np.array(q)*g_ for q in itertools.product((-1, 1), repeat=3)]; I_ = np.pi/64*((2*RO)**4-22**4)
 def solve(Ex, Ey, G):
     C = Cm(Ex, Ey, G, np.cos(th), np.sin(th)); Ku = np.zeros((len(E), 24, 24)); Ka = np.zeros((len(E), 24, 9)); Kb = np.zeros((len(E), 9, 9))
     for q in Q:      # Wilson 부드러운 요소 (휨에 굳지 않게)
@@ -55,10 +55,10 @@ def solve(Ex, Ey, G):
         out[nm] = Z/W
     return out
 if __name__ == '__main__':
-    rows = []; near = {x: np.abs(np.hypot(P[:, 0]-x, P[:, 2]-z)-d/2) < 1e-3 for x, d, z in ((286., d1, -2.6), (310., d2, 0.))}; xs = np.unique(P[:, 0].round(4)); far = np.abs(P[:, 0]-xs[1]) < 1e-3; full = kv.get('mat'); print('dof', 3*N, '구멍가 마디', {k: int(v.sum()) for k, v in near.items()}, '14 mm 자리 이름 응력 (1 N·m)', round(14e3/I_, 3), flush=True)
+    rows = []; near = {x: np.abs(np.hypot(P[:, 0]-x, P[:, 2]-z)-d/2) < 1e-3 for x, d, z in ((286., d1, -2.6), (310., d2, 0.))}; xs = np.unique(P[:, 0].round(4)); far = np.abs(P[:, 0]-xs[1]) < 1e-3; full = kv.get('mat'); print('dof', 3*N, '구멍가 마디', {k: int(v.sum()) for k, v in near.items()}, '14 mm 자리 이름 응력 (1 N·m)', round(RO*1e3/I_, 3), flush=True)
     for Ex, Ey, G in ([(90, 12, 5)] if full == 'mid' else [(70, 70, 70/2.6)] if full == 'iso' else [(90, 12, 5), *itertools.product((70, 120), (8, 20), (4, 6))]):
-        s = solve(Ex, Ey, G); o = dict(Ex=Ex, Ey=Ey, G=G, far_side=round(float(np.abs(s['side'][far]).max()/(14e3/I_)), 3), far_vert=round(float(np.abs(s['vert'][far]).max()/(14e3/I_)), 3))
+        s = solve(Ex, Ey, G); o = dict(Ex=Ex, Ey=Ey, G=G, far_side=round(float(np.abs(s['side'][far]).max()/(RO*1e3/I_)), 3), far_vert=round(float(np.abs(s['vert'][far]).max()/(RO*1e3/I_)), 3))
         for x, k in near.items():
             for c, a, b in (('옆 1', 1, 0), ('위 1', 0, 1), ('위 51 + 옆 2.7', 2.7, 51), ('위 51 - 옆 2.7', -2.7, 51)): v = a*s['side'][k]+b*s['vert'][k]; o[f'x{x:g} {c}'] = round(float(np.abs(v).max()), 3)
         rows.append(o); print(o, flush=True)
-    (H/f'out/tube_hole_{d2:g}_{d1:g}_{n:g}{full or ""}.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), args=sys.argv[1:], dof=3*N, nominal_14=round(14e3/I_, 3), rows=rows), ensure_ascii=False, indent=1), encoding='utf8')
+    (H/f'out/tube_hole_{d2:g}_{d1:g}_{n:g}{full or ""}{"_ro15" if RO > 14.5 else ""}.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), args=sys.argv[1:], dof=3*N, nominal_14=round(RO*1e3/I_, 3), rows=rows), ensure_ascii=False, indent=1), encoding='utf8')

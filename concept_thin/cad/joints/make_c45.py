@@ -1,6 +1,6 @@
 """C45 꼬리관 받침 한 덩어리 (옆판 사이, x 222~334) 와 꼬리관 구멍 틀. python make_c45.py C45|JIG
 관을 감싸는 상자, x 284 부터는 밑이 트인 U. 볼 전체를 옆판에 접착: 옆판 두 장이 거꾸로 비틀리는 것 (대각 모터 100/0) 을 이 상자가 막음. x 222 면을 바닥에 세워 뽑음. 뿌리 핀 관이 x 286 을 가로지름 (구멍 Ø16, 안 닿음)."""
-import sys; from jcom import *; Q, F = C['c45'], C['fit']; ax = lambda x: np.array([x, 0., G.tube_z(x)]); PX, PZ = 286., 72.; TD = 28+F['glue']
+import sys; from jcom import *; Q, F = C['c45'], C['fit']; ax = lambda x: np.array([x, 0., G.tube_z(x)]); PX, PZ = 286., 72.; TD = Q['tube_D']+F['glue']
 PN = Q.get('pins') if 'old' not in sys.argv else None; NAME = next((q[5:] for q in sys.argv if q.startswith('name=')), 'C45')
 for q in sys.argv[2:]:
     if q[:4] == 'top=': PN['top_x'] = float(q[4:])      # 견줄 안: 지붕 앞 끝 자리

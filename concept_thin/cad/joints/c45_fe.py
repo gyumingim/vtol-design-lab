@@ -3,24 +3,25 @@
 접착은 두께 0 으로 붙은 것으로 봄 (실제보다 뻣뻣해 끝에 더 몰림). 잡는 곳 = 인서트 6쌍 둘레. 옆판에 닿아 받는 도움은 안 셈. 힘 = 꼬리관 끝 (x 895) 에 걸어 x 334 에서 M. 위아래, 옆."""
 import os; [os.environ.setdefault(a, "1") for a in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS")]
 from spar_hub3d import *; import gc; Q = C['c45']; 'BLEND' in os.environ and Q.__setitem__('blend', json.loads(os.environ['BLEND'])); M0 = 1.03*JLT if (JLT := json.load(open(HERE.parents[1]/'layout.json', encoding='utf8'))['loads']['joint_loads']['3.6']['tail']) else 0; PLA, SH, T0 = 20., 11.4, 69.; GL = float(dict(a.split('=') for a in sys.argv if '=' in a).get('gl', 0)); GY = float(dict(a.split('=') for a in sys.argv if '=' in a).get('gy', .03))      # 성긴 속 굳기 배수
+RT = float(os.environ.get('RT', 15.15))      # 꼬리관 (겉 덧관 Ø30 까지) 반지름 + 풀 0.15. 덧관 없던 때는 14.15
 def rows(h):
     D = pickle.load(open(HERE/'out/C45.pkl', 'rb')); v, f = D['air']; m = trimesh.Trimesh(v[:, [2, 0, 1]]*[1, 1, 1], f, process=False)      # 단면은 cut() 이 둘째 축에서 자름 -> (z, x, y)
     xs = np.arange(222, 346+h/2, h); ny_ = int(np.ceil(float(os.environ.get('YMAX', 31))/h-1e-6)); ys = np.arange(-ny_, ny_+1)*h; zs = np.arange(54, 94+h/2, h); e = (xs, ys, zs); ax = [q[:-1]+h/2 for q in e]; Yg, Zg = np.meshgrid(ax[1], ax[2], indexing='ij'); E_ = np.zeros([len(a) for a in ax], np.float32); tub = np.zeros(E_.shape, bool); at = lambda x: np.array([G.tube_z(q) for q in np.atleast_1d(x)])
     for i, x in enumerate(ax[0]):
-        r = np.hypot(Yg, Zg-G.tube_z(x)); tub[i] = (r < 14.15) & (r > 12) & (np.hypot(x-286, Zg-72.) > 7.5)
+        r = np.hypot(Yg, Zg-G.tube_z(x)); tub[i] = (r < RT) & (r > 12) & (np.hypot(x-286, Zg-72.) > 7.5)
         if x < 334:
             S = m.section(plane_origin=(0, x+.011, 0), plane_normal=(0, 1, 0)); P = [np.asarray(c)[:, [2, 0]] for c in S.discrete]; K = np.zeros(Yg.shape, bool)
             for c in P: K ^= shapely.contains_xy(shapely.Polygon(c), Yg, Zg)
             U = shapely.Polygon(); 
             for c in P: U = U.symmetric_difference(shapely.Polygon(c).buffer(0))
-            sk = K & ~shapely.contains_xy(U.buffer(-max(.9, h)), Yg, Zg); so = r < 14.15+Q['ring_wall']
+            sk = K & ~shapely.contains_xy(U.buffer(-max(.9, h)), Yg, Zg); so = r < RT+Q['ring_wall']
             so |= any(a <= x <= b for a, b in Q.get('slabs', [])); so |= abs(Yg) > (Q['y_free'] if 233 < x < Q['front'][1] else Q['y_plate'])-Q.get('cheek_t', 0)
             for (sx, sz), bd, yt in zip(Q['screws'], Q['boss'], Q['tip']): so |= (np.hypot(x-sx, Zg-sz) < bd/2) & (abs(Yg) > Q['boss_in'])
             for (bx, by, bz) in Q.get('blend', []): so |= (bx[0] <= x <= bx[1]) & (abs(Yg) >= by[0]) & (abs(Yg) <= by[1]) & (Zg >= bz[0]) & (Zg <= bz[1])      # 앞 보스와 고리 사이를 꽉 채운 토막
             E_[i] = np.where(K & (sk | so), 1., np.where(K, GY, 0))
-    I_ = ((Yg[None]*0+(np.repeat((Zg[None]), len(ax[0]), 0)-at(ax[0])[:, None, None])**2)*tub)[len(ax[0])//3].sum()*h*h; Et = 70000*np.pi/64*(28**4-24**4)/I_; E_[tub] = Et/2700; print('어림 g', round(float((K_all := np.where(E_ > .5, 1., np.where(E_ > 0, C['c45'].get('inf', .15), 0)))[~tub].sum())*h**3*1.21e-3, 1), 'h', h, '칸', int((E_ > 0).sum()), '관 E', round(Et), flush=True); return e, ax, E_, tub, at
+    I_ = ((Yg[None]*0+(np.repeat((Zg[None]), len(ax[0]), 0)-at(ax[0])[:, None, None])**2)*tub)[len(ax[0])//3].sum()*h*h; Et = 70000*np.pi/64*((2*RT-.3)**4-24**4)/I_; E_[tub] = Et/2700; print('어림 g', round(float((K_all := np.where(E_ > .5, 1., np.where(E_ > 0, C['c45'].get('inf', .15), 0)))[~tub].sum())*h**3*1.21e-3, 1), 'h', h, '칸', int((E_ > 0).sum()), '관 E', round(Et), flush=True); return e, ax, E_, tub, at
 def go(h, glued=False, filled=False):      # glued: 볼을 옆판에 접착 (옆판은 안 휜다고 봄 → 가장자리에 더 몰림)
-    e, ax, E_, tub, at = rows(h); from scipy.ndimage import label; lb = label(E_ > 0)[0]; E_[lb != np.bincount(lb[tub]).argmax()] = 0; I, J_, K_ = np.nonzero(E_ > 0); em = E_[I, J_, K_].astype(float); em0 = em.copy(); cz_ = np.array([G.tube_z(q) for q in ax[0]]); rc = np.hypot(ax[1][J_], ax[2][K_]-cz_[I]); GL and em.__setitem__((~tub[I, J_, K_] & (rc < 14.15+h)) | (~tub[I, J_, K_] & (abs(ax[1][J_]) > np.where((ax[0][I] > 233) & (ax[0][I] < Q['front'][1]), Q['y_free'], Q['y_plate'])-h)), em[(~tub[I, J_, K_] & (rc < 14.15+h)) | (~tub[I, J_, K_] & (abs(ax[1][J_]) > np.where((ax[0][I] > 233) & (ax[0][I] < Q['front'][1]), Q['y_free'], Q['y_plate'])-h))]/(1+GL/h*2700/1000.-GL/h)); S = [len(a) for a in e]; n = np.stack([((I+a)*S[1]+J_+b)*S[2]+K_+c for a in (0, 1) for b in (0, 1) for c in (0, 1)], 1); us, n = np.unique(n, return_inverse=True); n = n.reshape(-1, 8); N = len(us); xyz = np.c_[e[0][us//(S[1]*S[2])], e[1][us//S[2] % S[1]], e[2][us % S[2]]]
+    e, ax, E_, tub, at = rows(h); from scipy.ndimage import label; lb = label(E_ > 0)[0]; E_[lb != np.bincount(lb[tub]).argmax()] = 0; I, J_, K_ = np.nonzero(E_ > 0); em = E_[I, J_, K_].astype(float); em0 = em.copy(); cz_ = np.array([G.tube_z(q) for q in ax[0]]); rc = np.hypot(ax[1][J_], ax[2][K_]-cz_[I]); GL and em.__setitem__((~tub[I, J_, K_] & (rc < RT+h)) | (~tub[I, J_, K_] & (abs(ax[1][J_]) > np.where((ax[0][I] > 233) & (ax[0][I] < Q['front'][1]), Q['y_free'], Q['y_plate'])-h)), em[(~tub[I, J_, K_] & (rc < RT+h)) | (~tub[I, J_, K_] & (abs(ax[1][J_]) > np.where((ax[0][I] > 233) & (ax[0][I] < Q['front'][1]), Q['y_free'], Q['y_plate'])-h))]/(1+GL/h*2700/1000.-GL/h)); S = [len(a) for a in e]; n = np.stack([((I+a)*S[1]+J_+b)*S[2]+K_+c for a in (0, 1) for b in (0, 1) for c in (0, 1)], 1); us, n = np.unique(n, return_inverse=True); n = n.reshape(-1, 8); N = len(us); xyz = np.c_[e[0][us//(S[1]*S[2])], e[1][us//S[2] % S[1]], e[2][us % S[2]]]
     gone = np.zeros(N, bool); fx = []
     for x, z in Q['screws']:
         for q in (1, -1): k = (np.hypot(xyz[:, 0]-x, xyz[:, 2]-z) < 2.+.75*h) & (xyz[:, 1]*q > 21.5) & (xyz[:, 1]*q < 29); gone |= k if not ('no320' in sys.argv and x == 320) else False; fx.append((x, z, q, k))
@@ -55,7 +56,7 @@ def go(h, glued=False, filled=False):      # glued: 볼을 옆판에 접착 (옆
                 ug = np.zeros((N, 3)); ug[Rk] = np.c_[xyz[Rk, 2]*0+(m_ == 0)+(m_ == 2)*(xyz[Rk, 2]-Z0)/50, 0*xyz[Rk, 0], (m_ == 1)*1.-(m_ == 2)*(xyz[Rk, 0]-X0)/50]*.1; ug = ug.ravel(); f_ = -react(ug); ug[act] = sv(f_[act]); w = react(ug).reshape(-1, 3)[Rk]; B_.append((ug, [w[:, 0].sum(), w[:, 2].sum(), (w[:, 0]*(xyz[Rk, 2]-Z0)-w[:, 2]*(xyz[Rk, 0]-X0)).sum()]))
             k_ = np.linalg.solve(np.array([b[1] for b in B_]).T, [0, 0, T0*1e3]); u = sum(a*b[0] for a, b in zip(k_, B_)); print('  비틀림 굳기 N m/도', round(T0/np.degrees(abs(k_[2])*.1/50), 1), flush=True)
         s = (u[d]@DB.T)*2700*em[:, None]; T = np.zeros((len(s), 3, 3)); T[:, 0, 0], T[:, 1, 1], T[:, 2, 2] = s[:, :3].T; T[:, 0, 1] = T[:, 1, 0] = s[:, 3]; T[:, 1, 2] = T[:, 2, 1] = s[:, 4]; T[:, 0, 2] = T[:, 2, 0] = s[:, 5]
-        g = ~isT & (rr < 14.15+1.1*h) & (cx < 334); tr = np.einsum('kij,kj->ki', T, nr); sn = (tr*nr).sum(1); ta = np.linalg.norm(tr-sn[:, None]*nr, axis=1); th = np.degrees(np.arctan2(cz-tz, cy)) % 360; best = []
+        g = ~isT & (rr < RT+1.1*h) & (cx < 334); tr = np.einsum('kij,kj->ki', T, nr); sn = (tr*nr).sum(1); ta = np.linalg.norm(tr-sn[:, None]*nr, axis=1); th = np.degrees(np.arctan2(cz-tz, cy)) % 360; best = []
         for x0 in range(222, 334, 8):
             for a in range(0, 360, 45):
                 k = g & (cx >= x0) & (cx < x0+8) & (th >= a) & (th < a+45)
