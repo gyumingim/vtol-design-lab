@@ -3,7 +3,7 @@ python c45_crack.py h 이름 [state=glue|crack|prog] [case=twist,up,down] [T=69]
   state=soft: 풀이 sig MPa 까지 버티다 gc J/m2 를 쓰며 물러짐 (두 줄 꼴, 되돌아오지 않음).  핀과 관 구멍은 늘 누름만
   case 는 twist69, twist44 처럼 힘을 붙여 쓸 수 있음. tie=두께: 관 위아래로 좌우를 잇는 PLA 살 (x 222~284)
   state: 꼬리관 풀. glue 붙어 있음, crack 다 떨어짐 (누름만, 마찰 mu), prog 풀 점이 sc MPa 를 넘으면 떨어지고 다시 풂.  cheek: 볼 (옆판) 풀도 같음
-옆판 두 장은 단단한 판. 왼쪽은 고정, 오른쪽은 6 방향 다 자유이고 짝힘 T 만 받음 (비틀림). 착지 (up, down) 는 두 장 다 고정, 꼬리관 끝에 힘과 휨.
+옆판 두 장은 단단한 판. 왼쪽은 고정, 오른쪽은 6 방향 다 자유이고 짝힘 T 만 받음 (비틀림). 착지 (up, down), 옆 (side, 같은 크기) 은 두 장 다 고정, 꼬리관 끝에 힘과 휨.
 관은 결 방향 굳기: 길이 E 70, 둘레 E 15, 전단 5 GPa (가정). 나사는 하나에 scr N/mm 로 옆판에 이어짐 (가정). 접착 넓이는 원기둥 면 넓이로 맞춤."""
 import os, sys, json, time; [os.environ.setdefault(a, '1') for a in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS')]
 ARG = sys.argv[1:]; kv = dict(a.split('=') for a in ARG if '=' in a); sys.argv = sys.argv[:1]+[f"gy={kv.get('gy', '.03')}"]
@@ -30,7 +30,7 @@ PINS = json.loads(kv.get('pins', '[]')); PM = np.zeros(E_.shape, bool); PEND = f
 for q in PINS:
     q[1] = q[1] or float(np.ravel(at(np.array([q[0]])))[0]); k = np.broadcast_to((np.hypot(ax[0][:, None, None]-q[0], ax[2][None, None, :]-q[1]) < q[2]/2) & (abs(ax[1])[None, :, None] < PEND), E_.shape); PM |= k; rq = np.hypot(ax[0][:, None, None]-q[0], ax[2][None, None, :]-q[1]); E_[(rq < q[2]/2+PB) & (E_ > 0)] = 1; E_[np.broadcast_to(rq < q[2]/2, E_.shape) | np.broadcast_to((rq < q[2]/2+RL) & (abs(ax[1])[None, :, None] > 26), E_.shape)] = 0; E_[k] = 0; tub |= k
     if CN: ya = abs(ax[1])[None, :, None]; E_[np.broadcast_to((ya < 13+1.6*CN) & (rq < q[2]/2+CN*(1-(ya-13)/(1.6*CN))), E_.shape)] = 0      # 관 옆에서 핀 구멍을 나팔꼴로 넓힘: 핀이 살 모서리를 누르지 않게
-if 'top' in kv: k = (abs(ax[1])[None, :, None] < 8) & (ax[0][:, None, None] < float(kv['top'])) & (ax[2][None, None, :]-at(ax[0])[:, None, None] > 11) & ~PM; E_[np.broadcast_to(k, E_.shape)] = 0      # 관 위 얇은 지붕도 이 x 까지 터 줌
+if 'top' in kv: k = (abs(ax[1])[None, :, None] < 8) & ((ax[0][:, None, None] < float(kv['top'])) | (np.hypot(ax[0][:, None, None]-float(kv['top']), ax[1][None, :, None]) < 8)) & (ax[2][None, None, :]-at(ax[0])[:, None, None] > 11) & ~PM; E_[np.broadcast_to(k, E_.shape)] = 0      # 관 위 얇은 지붕도 이 x 까지 터 줌
 if 'slit' in kv: k = (abs(ax[1])[None, :, None] < float(kv['slit'])) & (ax[0][:, None, None] < 284) & (at(ax[0])[:, None, None]-ax[2][None, None, :] > 11) & ~PM; E_[np.broadcast_to(k, E_.shape)] = 0      # 관 바로 밑 얇은 살을 터 줌
 P_ = (E_ > 0) & ~tub; lb = label(P_)[0]; P_ = lb == np.bincount(lb[P_]).argmax(); lb = label(tub)[0]; tub = lb == np.bincount(lb[tub]).argmax(); S = [len(a) for a in e]
 GR = round(float((np.where(P_ & ~PM, E_, 0) > .5).sum())*h**3*1.24e-3, 1)      # 꽉 찬 살 g (어림, 자이로이드 뺌)
@@ -90,15 +90,15 @@ def solve(case):
     global ml, T0; twist = case[:5] == 'twist'; T0 = float(case[5:] or T0) if twist else T0; f = np.zeros(nd); fixR = not twist
     if twist: f[3*N+4] = T0*1e3/50
     else:
-        P = M0*1e3/(895-334)*(1 if case == 'up' else -1); Mz = P*(895-xe); k = It == It.max(); a_ = ax[2][Kt[k]]-at(ax[0][It[k]]); q = Mz*a_/(a_**2).sum(); t = P/k.sum(); n = nt_[k]+N1
-        for a in range(8): np.add.at(f, 3*n[:, a], q/8); np.add.at(f, 3*n[:, a]+2, -t/8)
-    act = np.ones(nd, bool); act[3*N:] = twist; act = np.nonzero(act)[0]; bT = np.full(len(gi), ST == 'crack'); fT, fC = np.ones(len(gi)), np.ones(len(Ci)); cT, cC = np.zeros(len(gi), bool), np.zeros(len(Ci), bool); bC = np.full(len(Ci), CK == 'crack'); clT, clC = np.ones(len(gi), bool), np.ones(len(Ci), bool); u = np.zeros(nd); hist = []
+        P = M0*1e3/(895-334)*(1 if case == 'up' else -1); Mz = P*(895-xe); k = It == It.max(); a_ = ax[1][Jt[k]] if case == 'side' else ax[2][Kt[k]]-at(ax[0][It[k]]); q = Mz*a_/(a_**2).sum(); t = P/k.sum(); n = nt_[k]+N1
+        for a in range(8): np.add.at(f, 3*n[:, a], q/8); np.add.at(f, 3*n[:, a]+(1 if case == 'side' else 2), -t/8)
+    act = np.ones(nd, bool); act[3*N:] = twist; act = np.nonzero(act)[0]; bT = np.full(len(gi), ST == 'crack') | (~isT & (GAP > 0)); fT, fC = np.ones(len(gi)), np.ones(len(Ci)); cT, cC = np.zeros(len(gi), bool), np.zeros(len(Ci), bool); bC = np.full(len(Ci), CK == 'crack'); clT, clC = np.ones(len(gi), bool), np.ones(len(Ci), bool); u = np.zeros(nd); hist = []
     slT = np.zeros(len(gi), bool); trT = np.zeros((len(gi), 3))      # 마찰: 미끄러진 점은 정해진 힘
     for it in range(int(kv.get('nit', 45))):
         kn, kt = EG/tg, GG/tg; a = AT*kn*np.where(bT, clT, np.where(cT, 1, fT)); b = AT*kt*np.where(bT, (mu > 0) & clT & ~slT, fT); k3 = a[:, None, None]*nn+b[:, None, None]*(I3-nn); Kt_ = K+spring(a1, a2, k3)
         for q in (1, -1): m = Cq == q; aa = AC[m]*kn*np.where(bC[m], clC[m], np.where(cC[m], 1, fC[m])); bb = AC[m]*kt*np.where(bC[m], 0, fC[m]); Kt_ = Kt_+spring(Ci[m], 'R' if q > 0 else 'L', aa[:, None, None]*ny+bb[:, None, None]*(I3-ny))
         ff = f.copy()
-        ga = np.where(isT, 0, GAP)*a*~(~bT & ~cT & (fT < 1)); np.add.at(ff, (a2[:, None]*3+np.arange(3)).ravel(), (ga[:, None]*nrm).ravel()); np.add.at(ff, (a1[:, None]*3+np.arange(3)).ravel(), (-ga[:, None]*nrm).ravel())      # 헐거운 핀: 틈만큼 가야 닿음
+        ga = np.where(isT, 0, GAP)*a; np.add.at(ff, (a2[:, None]*3+np.arange(3)).ravel(), (ga[:, None]*nrm).ravel()); np.add.at(ff, (a1[:, None]*3+np.arange(3)).ravel(), (-ga[:, None]*nrm).ravel())      # 헐거운 핀: 틈만큼 가야 닿음
         if slT.any(): np.add.at(ff, (a1[:, None]*3+np.arange(3)).ravel(), trT.ravel()); np.add.at(ff, (a2[:, None]*3+np.arange(3)).ravel(), -trT.ravel())
         A_ = (Kt_+sp.eye(nd)*1e-3).tocsr()[act][:, act].tocsr(); t0 = time.time(); res = []
         if pyamg and twist is not None:

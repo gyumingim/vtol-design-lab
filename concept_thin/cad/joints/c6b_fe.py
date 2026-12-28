@@ -2,7 +2,7 @@
 python c6b_fe.py h [gp= gs= gt=] [stiff] [part=C6b_R] [land] [이름=값 ...]     land = 착지만, 살펴보기용. stiff = 풀이 안 늘어난다고 봄. 이름=값 은 params_c6b.json 의 gusset 값을 덮음"""
 import sys, json, pathlib
 A = sys.argv[1:]; kv = dict(a.split('=') for a in A if '=' in a); fl = {a for a in A[1:] if '=' not in a}; B = json.load(open('params_c6b.json', encoding='utf8'))['pod']; part = kv.pop('part', 'C6b_R'); G3 = [0, 0, 0] if 'stiff' in fl else [float(kv.pop(k, B['glue'][k])) for k in ('gp', 'gs', 'gt')]
-kv_dead = kv.pop('dead', None); SCK = float(kv.pop('kill', 0)); nm = kv.pop('nm', '_'.join(a.replace('=', '') for a in A)); ov = {k: json.loads(v) for k, v in kv.items()}; f = f'out/c6b_{nm}.json'; EX = []
+kv_dead = kv.pop('dead', None); GONE = kv.pop('gone', None); SCK = float(kv.pop('kill', 0)); nm = kv.pop('nm', '_'.join(a.replace('=', '') for a in A)); ov = {k: json.loads(v) for k, v in kv.items()}; f = f'out/c6b_{nm}.json'; EX = []
 src = pathlib.Path('c6_gusset.py').read_text(encoding='utf8')
 def rep(a, b, n=1):
     global src; assert src.count(a) == n, (a, src.count(a)); src = src.replace(a, b)
@@ -16,6 +16,7 @@ rep("(w < 47.2)).ravel()", "(w < 47.2) & TIP(v, w)).ravel()")      # 판 끝을 
 rep("em[nb_] /= 1+gl/hx*(em[nb_]*2.7-1); em[nr_] /= 1+gl/h*np.maximum(em[nr_]*2.7-1, 0)", "SOFT(globals())")
 rep("gl = q_('gl', 0)      #", "gl = sum(G3)      #")
 if 'land' in fl: rep("for g, cp in ((.15, 1.), (.25, .8)):", "for g, cp in ((.15, 1.),):"); rep("for sg in (1, -1):\n            sig = {}", "for sg in (-1,):\n            sig = {}"); rep("            for bc in 'SA': sig['손'", "            for bc in '': sig['손'"); rep("(('비행 대칭', sig['비행', 'S']), ('비행 반대칭 (러더)', sig['비행', 'A']), ('비행 한쪽만', (sig['비행', 'S']+sig['비행', 'A'])/2), ('착지 3.6 대칭', sig['착지', 'S']), ('손 50 N 한쪽', (sig['손', 'S']+sig['손', 'A'])/2), ('손 50 N 두 쪽', sig['손', 'S']))", "(('착지 3.6 대칭', sig['착지', 'S']),)"); rep("CS = {k: Case(k) for k in 'SA'}", "CS = {k: Case(k) for k in 'S'}")
+if 'rud' in fl: rep("for g, cp in ((.15, 1.), (.25, .8)):", "for g, cp in ((.15, 1.),):"); rep("for bc in 'SA': sig['손', bc], p1 = CS[bc].solve(50., 167., sg, g, cp); sig", "for bc in 'A': p1 = 0; sig"); rep("            sig['착지', 'S'], _ = CS['S'].solve(3.4e3/149, 197., sg, g, cp)\n", ''); rep("(('비행 대칭', sig['비행', 'S']), ('비행 반대칭 (러더)', sig['비행', 'A']), ('비행 한쪽만', (sig['비행', 'S']+sig['비행', 'A'])/2), ('착지 3.6 대칭', sig['착지', 'S']), ('손 50 N 한쪽', (sig['손', 'S']+sig['손', 'A'])/2), ('손 50 N 두 쪽', sig['손', 'S']))", "(('비행 반대칭 (러더)', sig['비행', 'A']),)"); rep("CS = {k: Case(k) for k in 'SA'}", "CS = {k: Case(k) for k in 'A'}")
 PG = json.load(open('params.json', encoding='utf8'))['pod']['gusset']
 def UPD(P): g = {} if part.startswith('C6_') else dict(B['gusset']); g.update({k: v for k, v in ov.items()}); P['gusset'].update(g); [P.__setitem__(k, v) for k, v in B.items() if k not in ('gusset', 'glue')]
 XC = lambda fr: 909.792+(-1 if fr else 1)*(lambda g: g['x0']+g['slot']/2)(dict(PG, **ov) if part.startswith('C6_') else dict(B['gusset'], **ov))
@@ -29,6 +30,8 @@ def SOFT(g):      # 풀 줄 하나마다 진짜 두께만큼: 칸 = 살 + 풀 (E
     import numpy as np; em, PL, I, J_, K_, GL, isP, isS, ax, h, hx = (g[k] for k in ('em', 'PL', 'I', 'J_', 'K_', 'GL', 'isP', 'isS', 'ax', 'h', 'hx')); gp, gs, gt = G3; P0 = np.pad(PL, 1); nb = (P0[:-2, 1:-1, 1:-1] | P0[2:, 1:-1, 1:-1])[I, J_, K_] & ~isP; rt = np.hypot(ax[1][J_], ax[2][K_]-np.array([g['G'].tube_z(q) for q in ax[0]])[I]); ns = NS(g); nt = (rt < 15.2+h) & (ax[0][I] < g['P_']['x_tube_end']+hx) & ~isP & ~isS & ~ns
     em[nb] /= 1+gp/hx*np.maximum(em[nb]*2.7-1, 0); em[ns] /= 1+gs/h*np.maximum(em[ns]*2.7-1, 0); em[nt] /= 1+gt/h*np.maximum(em[nt]*2.7-1, 0); dead = kv_dead and np.load(kv_dead); g['DEAD'] = np.zeros(len(em), bool)
     if kv_dead: key = lambda a: np.floor(a*20+1e-3).astype(np.int64)@np.array([1, 10**5, 10**10]); g['DEAD'] = np.isin(key(np.c_[ax[0][I], ax[1][J_], ax[2][K_]]), key(dead)); em[g['DEAD']] *= 1e-4      # 떨어진 풀 칸: 아무 힘도 못 넘김 (누름도 0 = 불리하게)
+    if GONE:      # 판 풀 없음: all 두 판 다, front 앞 판, outer 바깥 절반 (w > 24), inner 안쪽 절반
+        w_ = g['w'][I, J_, K_]; q = nb & {'all': w_ > -99, 'front': ax[0][I] < 909.8, 'outer': w_ > 24, 'inner': w_ <= 24}[GONE]; g['DEAD'] |= q; em[q] *= 1e-4; print('없앤 판 풀', GONE, int(q.sum()), '/', int(nb.sum()))
     print('풀 칸 (판, 덧관, 꼬리관)', int(nb.sum()), int(ns.sum()), int(nt.sum()), G3, flush=True)
 def patch(g, s, nm_, tau, out):
     import numpy as np; CX, T3, isP, h, hx = (g[k] for k in ('CX', 'T3', 'isP', 'h', 'hx'))
