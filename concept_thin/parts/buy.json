@@ -20,8 +20,8 @@
  "shipping_included": false,
  "blocks": {
   "1A": {
-   "total_krw": 543129,
-   "rows": 43,
+   "total_krw": 546968,
+   "rows": 44,
    "unpriced": 0
   },
   "1B": {
@@ -42,9 +42,9 @@
  },
  "totals": {
   "1": {
-   "total_krw": 1138010,
+   "total_krw": 1141849,
    "carbon_krw": 268332,
-   "rows": 67,
+   "rows": 68,
    "unpriced": 10
   },
   "2": {
@@ -54,7 +54,7 @@
    "unpriced": 5
   }
  },
- "grand_total_krw": 3753769,
+ "grand_total_krw": 3757608,
  "items": [
   {
    "id": "g1-01",
@@ -1703,6 +1703,31 @@
    "status": "집에 있는 것",
    "carbon_group": false,
    "note": "집에 있는 튼튼한 나무면 됨. 판은 체중계 밑에, 각목은 시편 위에 가로로 얹어 양 끝을 클램프로 조임",
+   "block": "1A",
+   "clear": ""
+  },
+  {
+   "id": "g1-67",
+   "group": 1,
+   "category": "나사",
+   "name": "얇은 와셔 M4 (소형)",
+   "dim": "바깥 8 이하, 두께 0.5, 강철",
+   "need": "4개 (쓰는 것 2)",
+   "seller": "나비엠알오",
+   "url": "https://www.navimro.com/g/1858975/",
+   "price": 3490,
+   "currency": "KRW",
+   "vat_excluded": true,
+   "packs": 1,
+   "unit_krw": 3839,
+   "total_krw": 3839,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "1/7 출하",
+   "status": "확인됨",
+   "carbon_group": false,
+   "note": "앞쪽 x 34 볼트 머리 밑. 이 크기는 1000개 묶음만 찾음. 반품 안 됨. 다리 시험용 M4 와셔 (바깥 9) 는 여기에 쓰지 않음",
    "block": "1A",
    "clear": ""
   },
