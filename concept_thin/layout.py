@@ -28,7 +28,7 @@ OLD_WING = sum(old(f'출력 날개 {i} ×2')['m'] for i in range(1, 6))+old('출
 _R = np.array(json.load(open(G.ROOT/'results_2m/page_2m.json', encoding='utf8'))[0]['rings']); _wet = np.trapezoid(2*(2*_R[:,2]+_R[:,1]/(2*_R[:,2])), _R[:,0])
 OLD_BODY = sum(old(n)['m'] for n in ('출력 몸통 1', '출력 몸통 2', '출력 몸통 3', '출력 몸통 4', '출력 뒤 뚜껑', '출력 배터리 윗뚜껑')); BODY_GSM = OLD_BODY/_wet      # g/mm2
 REAL = dict(wing=606.4, vfix=163.7, rud=49.6, hatch_w=10.2, hatch_t=10.1, C1=183.3, C2=429.4, C3=330.3, C4=28.6, C5=24.4, C45=71.0, C6=53.9, C7=2.3, C8=6.1, B4=30.2, B0=20.4, B1=102.6, B2=120.5, B3=28.4, CF=43.0, CR=33.2, HB=16.0, HA=4.8, B5=16.4, E=20.9)      # cad/*/out/slice.json (2026-12-27 07시까지 가장 새 것). C1·C2 는 새 핀에 맞춘 것
-FAIR = {'코': (48211, -21, 78, 36000), '등줄기': (37027, 371, 80, 21000), '안장': (58260, 194, 39, 22000), '허브': (31747, 226, 41, 0)}      # 매끈한 덮개 겉넓이 mm2, 가운데 x, z, 가려진 원래 겉넓이 (geom.f_center / f_hub 그물에서 잼, 가려진 몫은 나눈 어림)
+FAIR = {'코': (48211, -21, 78, 36000), '등줄기': (37027, 371, 80, 21000), '안장': (58260, 194, 39, 22000), '허브': (25330, 235, 46, 0)}      # 매끈한 덮개 겉넓이 mm2, 가운데 x, z, 가려진 원래 겉넓이 (geom.f_center / f_hub 그물에서 잼, 가려진 몫은 나눈 어림)
 # ---- 무게 표 ----
 def items(p, pk):
     I = []; T = p['tail']; g = np.radians(T['G']); xf, xr, by, bz = p['xf'], p['xr'], p['boom_y'], p['boom_z']; sx, sz = p['spar']; tb, pn, ou = p['tube'], p['pin'], p['outer']
@@ -170,7 +170,7 @@ def main():
     for V in (vc, 80/3.6, 95/3.6):
         CL = 2*W/1.225/S2/V**2; cmt = -W/11.*(p['thrust_z']-z)/(.5*1.225*V*V*S2*mac); t = aero.trim(p, (x, z), CL, cmt); TR.append(dict(kmh=round(V*3.6), CL=round(CL, 2), alpha=round(t['al'], 1), elevon=round(t['de'], 1)))
     mid = (p['xf']+p['xr'])/2; fr = (p['xr']-x)/(p['xr']-p['xf']); out = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), script='concept_thin/layout.py', inputs=p, offset_old_minus_sketch=OFF, geometry=dict(S_dm2=round(S/1e4, 2), mac=round(mac, 1), body_t=66.0, body_len=480), stations=G.ST.tolist(), foil=dict(U=G.U.round(5).tolist(), up=G.SDU.round(5).tolist(), lo=G.SDL.round(5).tolist()),
-        calibration=dict(old_wing_g=round(OLD_WING, 1), k_wing=round(K_WING, 3), old_body_g=round(OLD_BODY, 1), body_g_m2=round(BODY_GSM*1e6)), items=I, shape=dict(nose=G.NOSE, spine=G.SPINE, pod=G.POD, hub=G.HUB, spine_end=G.SPINE_END, saddle_y=G.SAD_Y),
+        calibration=dict(old_wing_g=round(OLD_WING, 1), k_wing=round(K_WING, 3), old_body_g=round(OLD_BODY, 1), body_g_m2=round(BODY_GSM*1e6)), items=I, shape=dict(nose=G.NOSE, spine=G.SPINE, pod=G.POD, hub=dict(x=G.HUB_X, y=G.HUB_Y), spine_end=G.SPINE_END, saddle_y=G.SAD_Y),
         result=dict(mass=round(M), est_pct=round(100*sum(q['m'] for q in I if q['kind'] == 'est')/M), cg=[round(x, 1), round(z, 1)], motor_mid=mid, mid_offset=round(mid-x, 1), hover_front_pct=round(fr*100, 1), hover_front_g=round(M*fr/2), hover_rear_g=round(M*(1-fr)/2), np=round(npd, 1), np_detail={k: round(float(q), 4) for k, q in nt.items()}, sm=round(sm(x), 1), margin=margin, errors10=err, mc_cg=[round(q, 1) for q in mc], mc_sm=[round(sm(q), 1) for q in mc[::-1]], mc_mass=[round(q) for q in mcm], reserve_to_max_g=round(p['wmax']-M),
             wing_loading_g_dm2=round(M/(S/1e4), 1), stall_kmh=round(v*3.6, 1), cruise_kmh=round(vc*3.6, 1), trim=TR), aileron=aileron(p, (x, z)), battery_cases=bat_cases(p), currents=perf.currents(M), wires=wire_mass(p), packing=PK, packing_info=pk, discs=discs(p), perf=perf.run(p, M, S/1e6), loads=loads(p, I))
     summary(out['loads']); return save(out)
