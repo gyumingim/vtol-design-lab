@@ -36,8 +36,8 @@
   },
   "2": {
    "total_krw": 2748286,
-   "rows": 68,
-   "unpriced": 5
+   "rows": 71,
+   "unpriced": 8
   }
  },
  "totals": {
@@ -50,8 +50,8 @@
   "2": {
    "total_krw": 2748286,
    "carbon_krw": 616900,
-   "rows": 68,
-   "unpriced": 5
+   "rows": 71,
+   "unpriced": 8
   }
  },
  "grand_total_krw": 3889695,
@@ -1827,7 +1827,7 @@
    "delivery": "",
    "status": "확인됨",
    "carbon_group": true,
-   "note": "",
+   "note": "이 관에 아직 구멍을 뚫지 않음: 꼬리관 받침 (C45) 의 핀 자리와 구멍 크기가 바뀌는 중",
    "block": "2",
    "clear": ""
   },
@@ -3152,9 +3152,9 @@
    "delivery": "12/28 출하",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "꼬리관 구멍용. 14 에서 멈추고, 나머지는 사포로 15.0~15.5 까지 넓힘. 16 까지 넓히지 않음. 홀쏘는 쓰지 않음",
+   "note": "꼬리관 구멍용. 구멍 크기를 다시 정하는 중이라 전에 적은 크기 (15.0~15.5) 는 쓰지 않음. 아직 뚫지 않음. 홀쏘는 쓰지 않음",
    "block": "2",
-   "clear": ""
+   "clear": "C45 검사가 끝나고 치수가 정해진 뒤에만 삼"
   },
   {
    "id": "g2-58",
@@ -3179,7 +3179,7 @@
    "carbon_group": false,
    "note": "꼬리관 구멍의 첫 구멍",
    "block": "2",
-   "clear": ""
+   "clear": "C45 검사가 끝나고 치수가 정해진 뒤에만 삼"
   },
   {
    "id": "g2-59",
@@ -3204,7 +3204,7 @@
    "carbon_group": false,
    "note": "나무 봉에 감아 꼬리관 구멍을 넓힘. 반품 안 됨",
    "block": "2",
-   "clear": ""
+   "clear": "C45 검사가 끝나고 치수가 정해진 뒤에만 삼"
   },
   {
    "id": "g2-60",
@@ -3455,6 +3455,81 @@
    "note": "고리마다 M3 두 개, 0.6 N·m 까지만. 렌치를 옆으로 눕히고 나사에서 100 mm 떨어진 곳에 600 g 을 매달면 0.6 N·m. 이보다 세게 조이지 않음. 사려면 베라 7400, 0.3~1.2 N·m, 137,489원 (나비엠알오 1861114, 반품 안 됨)",
    "block": "2",
    "clear": ""
+  },
+  {
+   "id": "g2-71",
+   "group": 2,
+   "category": "다리·관절",
+   "name": "꼬리관 받침 (C45) 앞 핀",
+   "dim": "속이 찬 알루미늄 봉 Ø12 (6061 급), 길이 약 56, 지름 ±0.05",
+   "need": "1개 (100 mm 쯤)",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "못 찾음",
+   "carbon_group": false,
+   "note": "x 241 자리. 관이나 카본 봉으로 바꾸지 않음. 6061 Ø12 를 짧게 파는 국내 가게를 아직 못 찾음",
+   "block": "2",
+   "clear": "C45 검사가 끝나고 치수가 정해진 뒤에만 삼"
+  },
+  {
+   "id": "g2-72",
+   "group": 2,
+   "category": "다리·관절",
+   "name": "꼬리관 받침 (C45) 뒤 핀",
+   "dim": "속이 찬 알루미늄 봉, Ø10 은 아직 안 정해짐, 길이 약 56",
+   "need": "1개 (100 mm 쯤)",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "못 찾음",
+   "carbon_group": false,
+   "note": "굵기가 바뀔 수 있음. 관이나 카본 봉으로 바꾸지 않음",
+   "block": "2",
+   "clear": "C45 검사가 끝나고 치수가 정해진 뒤에만 삼"
+  },
+  {
+   "id": "g2-73",
+   "group": 2,
+   "category": "다리·관절",
+   "name": "꼬리관 받침 (C45) 핀 부싱",
+   "dim": "알루미늄, 바깥 16, 안 12",
+   "need": "수와 길이는 정해지면 적음",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "못 찾음",
+   "carbon_group": false,
+   "note": "핀이 꼬리관을 지나는 자리에 끼움. 산화 피막을 입힌 파이프는 바깥 16, 벽 1 (안 14) 만 봤고 맞지 않음",
+   "block": "2",
+   "clear": "C45 검사가 끝나고 치수가 정해진 뒤에만 삼"
   }
  ],
  "leg_test": {
