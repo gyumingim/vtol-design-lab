@@ -1,14 +1,15 @@
 """PLA 와 접착 손 검산. 하중 = 착지 모든 경우 (3도까지, 스프링 ±10 %, 양쪽 날개, 휨 증폭) 에서 자리마다 가장 큰 값.
 세기 (가정, 시험 아님): PLA 20 MPa (층 사이 당김), 층 사이 전단 11.4, 에폭시-PLA 5. 접착은 50 % 만 붙고 가장자리 집중 2배로 봄. 관 두르는 고리는 자유 고리 휨 0.16 F R.
 합격선: PLA 평벽 1.5 / 뿌리 1.7 / 구멍 둘레 1.8 / 접착 2.0 / 카본 2.0."""
-import numpy as np, geom as G
+import json, numpy as np, geom as G
 PLA, SH, EP, TC = 20., 11.4, 5.*.5/2, 50.      # TC: 카본관 비틀림 전단 (가정)
+RING = json.load(open(G.HERE/'cad/joints/out/ring_load.json', encoding='utf8'))['3.6']      # 12-28 고침: 옛 108 N = 끝 휨 / 140 은 허브 끝 전단을 빼먹음. ring_load.py 가 착지 3.6 km/h 에서 떨림까지 넣어 구한 앞 206 / 뒤 204 N
 def checks(p, D, skin_in, skin_out):
     R = []; T, Fp = D['T']*1e3, D['T']*1e3/(p['pin']['x']-p['spar'][0]); Mb = D['boom']*1e3; Mt = D['tail']*1e3*1.03; Mo = D['outer']*1e3; dp = p['pin']['D']
     def a(part, what, load, s, lim, need): R.append(dict(part=part, check=what, load=load, MPa=round(float(s), 2), sf=round(float(lim/s), 1), need=need, ok=bool(lim/s >= need)))
     ring = lambda F, d, t, L: .16*F*(d+t)/2/(L*t*t/6)
     xs = np.arange(160, 331, 5.); h = np.array([G.zlim(x, p['boom_y'])[1]-G.zlim(x, p['boom_y'])[0] for x in xs]); A = np.trapezoid(h, xs); q = T/2/A; Lh = 170.
-    a('붐 허브', '붐관 Ø25 접착 (고리 28 mm 2개, 간격 140)', f'{Mb/1e3:.0f} N·m', Mb/140/(np.pi*25*28)*2*2, EP, 2.); a('붐 허브', '붐 고리 벽 3, 길이 28', f'{Mb/140:.0f} N', ring(Mb/140, 25, 3, 28), PLA, 1.8); a('붐 허브', '스파 고리 벽 3.2, 길이 26', f'{Mb/79+60:.0f} N', ring(Mb/79+60, 20, 3.2, 26), PLA, 1.8); a('붐 허브', '날개 모양 옆벽 2장 (각 1.6 mm) 전단', f'{T/1e3:.0f} N·m', q/2/1.6, SH, 1.7); a('붐 허브', '옆벽 턱 10 mm → 날개 껍질 접착', f'{T/1e3:.0f} N·m', q/2/10, EP, 2.)
+    [(a('붐 허브', f'붐관 Ø25 접착 ({w} 고리 28 mm)', f'{f:.0f} N', f/(np.pi*25*28)*2*2, EP, 2.), a('붐 허브', f'{w} 붐 고리 벽 3, 길이 28 (손 식. 진짜 모양의 입체 풀이는 cad/joints)', f'{f:.0f} N', ring(f, 25, 3, 28), PLA, 1.8)) for w, f in (('앞', RING['front_N']), ('뒤', RING['rear_N']))]; a('붐 허브', '스파 고리 벽 3.2, 길이 26', f'{Mb/79+60:.0f} N', ring(Mb/79+60, 20, 3.2, 26), PLA, 1.8); a('붐 허브', '날개 모양 옆벽 2장 (각 1.6 mm) 전단', f'{T/1e3:.0f} N·m', q/2/1.6, SH, 1.7); a('붐 허브', '옆벽 턱 10 mm → 날개 껍질 접착', f'{T/1e3:.0f} N·m', q/2/10, EP, 2.)
     for ys_, skin, nm in ((230, skin_in, 'y 110~230'), (p['boom_y'], skin_out, 'y 230~411')):      # 넓이가 가장 작은 바깥 끝에서 셈
         le, c, tc = G.at(ys_); u, v = G.foil(ys_, tc); Am = np.trapezoid(u-v, G.U)*c*c*.92; ts = T/(2*Am*skin); a('날개 뿌리 껍질 '+nm, f'두 줄 {skin:.1f} mm, 비틀림 전단', f'{T/1e3:.0f} N·m', ts, SH, 1.5); a('날개 뿌리 껍질 '+nm, '전단 접힘, 받침 간격 35 mm 이하일 때', f'{T/1e3:.0f} N·m', ts, 5.35*np.pi**2*2700/12/(1-.36**2)*(skin/35)**2, 1.5)
     a0, a1 = p['pin']['hold']; Mp = Fp*(a1-a0); Z_ = lambda d: np.pi/32*(dp**4-d**4)/dp; Fb = Fp      # 핀은 옆판 (y 31.5) 에 붙고 날개 리브 (y 115) 가 끼워짐
