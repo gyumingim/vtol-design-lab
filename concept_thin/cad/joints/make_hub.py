@@ -32,14 +32,15 @@ def tubes_real():      # 붐 가운데 관 + 덧관, 안쪽 옆 타원 구멍
 def ellip(x, a, b, y0, y1): return cyl((0, y0, 0), (0, y1, 0), 1.).scale([a, 1, b]).translate([x, 0, BZ])
 def jig():      # 붐 구멍 자르는 틀 두 개: 관에 씌우고 타원 창을 따라 그리고 갈아 냄 (비행기에 안 실림)
     x = H['slot_x'][0]; mk = lambda d, sz: ((cyl((x-39, BY, BZ), (x+39, BY, BZ), d+6)-cyl((x-40, BY, BZ), (x+40, BY, BZ), d+.4))^box((0, BY-30, 0), (500, BY-2, 100)))-ellip(x, *sz, BY-30, BY)
-    return mk(28, H['slot']), mk(25, H['esc_hole']['size'])
+    g = add(box((0, 0, 0), (5, 12, 5.5)), box((0, 12, -4), (5, 42, 9.5)), box((0, 42, -.75), (5, 54, 6.25)))-box((-1, 37, -5), (6, 39, -2))      # 잼쇠: 5.5 끝은 들어가야, 7.0 끝 (홈 있는 쪽) 은 안 들어가야 함
+    return mk(28, H['slot']), mk(25, H['esc_hole']['size']), g
 def turn(m, R):      # 바닥에서 돌려 가장 작게 (240 안)
     v = arr(m)[0]@R.T; b = None
     for a in np.radians(np.arange(30, 61, 1.)):
         c, s = np.cos(a), np.sin(a); K = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]); e = np.ptp(v@K.T, axis=0)[:2].max(); b = (e, K) if b is None or e < b[0] else b
     return b[1]@R
 if __name__ == '__main__':
-    if sys.argv[1] == 'JIG': [save(n, m, np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]), [], steptol=.02) for n, m in zip(('JIG_slot', 'JIG_oval'), jig())]; sys.exit()
+    if sys.argv[1] == 'JIG': [save(n, m, np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]), [], steptol=.02) for n, m in zip(('JIG_slot', 'JIG_oval', 'JIG_ovalgo'), jig())]; sys.exit()
     sd = sys.argv[1]; I, Q, mods, ref = parts(sd == 'R'); UP = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0.]]); DN = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0.]])
     if sd == 'L': I, Q = mir(I), mir(Q); mods = [(a, mir(b), c) for a, b, c in mods]; ref = {k: mir(v) for k, v in ref.items()}; UP, DN = DN, UP
     save(f'C3I_{sd}', I, turn(I, DN), mods, steptol=.06, ref={k: arr(v) for k, v in ref.items()}); save(f'C3O_{sd}', Q, turn(Q, UP), mods, steptol=.06)

@@ -1,5 +1,5 @@
 {
- "made": "2026-12-26T20:57:32",
+ "made": "2026-12-28T15:16:47",
  "adopted": "덧관 28/26 + 타원 22x7",
  "sleeve": {
   "OD": 28,
@@ -7,38 +7,38 @@
   "length": 78.0,
   "x": [
    [
-    69.0,
-    147.0
-   ],
-   [
-    266.0,
-    344.0
+    146.0,
+    224.0
    ]
   ],
   "g_each": 10.3,
-  "g_4": 41.0,
+  "g_all": 20.5,
   "bond_sf": 2.03,
+  "bond_sf_land": {
+   "3.6": 2.13,
+   "7.2": 0.83
+  },
   "glue_gap_per_side": 0.5
  },
  "cases": {
   "덧관 없음, 둥근 끝 홈 18x9": [
    {
     "case": "착지 3.6 km/h",
-    "Mv": 11.8,
-    "Ml": 1.2,
-    "T": 0.3,
-    "nominal_MPa": 13.9,
-    "sf_round": 1.79,
-    "sf_ellipse": 3.06
+    "Mv": 15.1,
+    "Ml": 1.5,
+    "T": 0.4,
+    "nominal_MPa": 17.7,
+    "sf_round": 1.41,
+    "sf_ellipse": 2.4
    },
    {
-    "case": "착지 7.2 km/h",
-    "Mv": 24.1,
-    "Ml": 3.2,
-    "T": 0.6,
-    "nominal_MPa": 30.9,
-    "sf_round": 0.82,
-    "sf_ellipse": 1.39
+    "case": "착지 7.2 km/h (부서져도 되는 경우)",
+    "Mv": 38.8,
+    "Ml": 5.2,
+    "T": 1.0,
+    "nominal_MPa": 49.9,
+    "sf_round": 0.51,
+    "sf_ellipse": 0.86
    },
    {
     "case": "앞 모터 100 %, 뒤 0",
@@ -89,21 +89,21 @@
   "덧관 없음, 타원 22x7": [
    {
     "case": "착지 3.6 km/h",
-    "Mv": 11.8,
-    "Ml": 1.2,
-    "T": 0.3,
-    "nominal_MPa": 11.3,
-    "sf_round": 2.31,
-    "sf_ellipse": 4.45
+    "Mv": 15.1,
+    "Ml": 1.5,
+    "T": 0.4,
+    "nominal_MPa": 14.4,
+    "sf_round": 1.81,
+    "sf_ellipse": 3.48
    },
    {
-    "case": "착지 7.2 km/h",
-    "Mv": 24.1,
-    "Ml": 3.2,
-    "T": 0.6,
-    "nominal_MPa": 25.4,
-    "sf_round": 1.04,
-    "sf_ellipse": 2.04
+    "case": "착지 7.2 km/h (부서져도 되는 경우)",
+    "Mv": 38.8,
+    "Ml": 5.2,
+    "T": 1.0,
+    "nominal_MPa": 41.0,
+    "sf_round": 0.65,
+    "sf_ellipse": 1.26
    },
    {
     "case": "앞 모터 100 %, 뒤 0",
@@ -154,21 +154,21 @@
   "채택: 덧관 28/26 + 타원 22x7": [
    {
     "case": "착지 3.6 km/h",
-    "Mv": 11.8,
-    "Ml": 1.2,
-    "T": 0.3,
-    "nominal_MPa": 4.8,
-    "sf_round": 5.67,
-    "sf_ellipse": 10.78
+    "Mv": 15.1,
+    "Ml": 1.5,
+    "T": 0.4,
+    "nominal_MPa": 6.1,
+    "sf_round": 4.45,
+    "sf_ellipse": 8.43
    },
    {
-    "case": "착지 7.2 km/h",
-    "Mv": 24.1,
-    "Ml": 3.2,
-    "T": 0.6,
-    "nominal_MPa": 10.9,
-    "sf_round": 2.55,
-    "sf_ellipse": 4.93
+    "case": "착지 7.2 km/h (부서져도 되는 경우)",
+    "Mv": 38.8,
+    "Ml": 5.2,
+    "T": 1.0,
+    "nominal_MPa": 17.6,
+    "sf_round": 1.58,
+    "sf_ellipse": 3.05
    },
    {
     "case": "앞 모터 100 %, 뒤 0",
