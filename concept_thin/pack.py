@@ -62,18 +62,19 @@ def parts(p):
     W('spar', '안쪽 스파 Ø20', 'str', (sx,-450,sz), (sx,450,sz), 10, 2, ['plate'])
     tz = lambda x: tb['z0']+(p['tail']['z']-tb['z0'])*(x-tb['x0'])/(tb['x1']-tb['x0']); W('tail', f"꼬리관 Ø{tb['D']:.0f} (껍질 속, x 222~275)", 'str', (tb['x0'], 0, tb['z0']), (275, 0, tz(275)), tb['D']/2, 2, ['plate']); return Q
 AWG = {10: (5.0, 70.), 12: (4.0, 45.), 14: (3.5, 28.), 16: (3.0, 19.), 20: (1.8, 8.5), 22: (1.5, 5.5), 24: (1.3, 3.7), 26: (1.2, 2.6), 28: (1.0, 1.8)}      # 바깥지름 mm, 무게 g/m (실리콘 전선, 어림)
+LEAD = 150     # MN501-S KV360 에 붙어 오는 선: 16 AWG 150 mm, 무게 175 g 에 들어 있음 (ligpower.com 제품 표, 12-28 확인)
 def routes(p):
-    """선 하나하나. t = power 전원 / signal 신호 / servo 서보 / tube 공기관. P = 지나는 점, n = 가닥 수, extra = 접힘·끼움 여유 mm, ends = 닿는 부품, own = 부품에 붙어 오는 선 (무게를 따로 안 셈)"""
+    """선 하나하나. t = power 전원 / signal 신호 / servo 서보 / tube 공기관. P = 지나는 점, n = 가닥 수, extra = 접힘·끼움 여유 mm, ends = 닿는 부품, own = 부품에 붙어 오는 선 (무게를 따로 안 셈), lead = 모터에 붙어 오는 선 mm (모터 무게 175 g 에 들어 있음)"""
     R = []; by, xf, xr = p['boom_y'], p['xf'], p['xr']; bx = p['bat_x']+p['bat'][0]/2; gx = p['gps_x']
-    def r(k, a, b, t, awg, n, P, con, ends=(), extra=20, r_=None, own=False, side=0, need=None): R.append(dict(k=k, frm=a, to=b, t=t, awg=awg, n=n, P=[[float(v) for v in q] for q in P], con=con, ends=list(ends), extra=extra, r=r_ or (AWG[awg][0]/2 if n < 2 else AWG[awg][0]), own=own))
+    def r(k, a, b, t, awg, n, P, con, ends=(), extra=20, r_=None, own=False, side=0, need=None, lead=0): R.append(dict(k=k, frm=a, to=b, t=t, awg=awg, n=n, P=[[float(v) for v in q] for q in P], con=con, ends=list(ends), extra=extra, lead=lead, r=r_ or (AWG[awg][0]/2 if n < 2 else AWG[awg][0]), own=own))
     r('bat', '배터리', '전원 플러그 AS150U', 'power', 10, 2, [(bx, -12, 90), (160, -12, 96.3), (160, -37, 96.3), (160, -42, 90)], 'AS150U (배터리 플러그를 바꿔 납땜)', ['battery', 'xt90', 'cap'], 10, own=True, r_=2.5)
     r('main', '전원 플러그 AS150U', '나눔판', 'power', 10, 2, [(163, -86, 86), (163, -98, 80), (163, -98, 68), (160, -88, 61), (160, -25, 61)], 'AS150U + 납땜', ['xt90', 'pdb', 'plate'])
     for s, n in ((-1, '왼쪽'), (1, '오른쪽')):
         r(f'wp{s}', '나눔판', f'날개 플러그 {n}', 'power', 12, 2, [(180, s*25, 61), (180, s*95, 61), (180, s*113, 67)], '납땜 + XT60H', ['pdb', 'plate'])
         r(f'wq{s}', f'날개 플러그 {n}', f'리프트 ESC 앞·뒤 {n}', 'power', 12, 2, [(178, s*152, 68), (178, s*300, 71), (181, s*355, 71), (181, s*367, 68.5), (182.5, s*373.5, 60), (185, s*375.6, 52), (196, s*375.6, 42), (205.5, s*376, 33), (209, s*386, 27)], 'XT60H + 납땜 갈래', extra=40)
         r(f'eb{s}', f'갈래 {n}', f'리프트 ESC 앞·뒤 {n}', 'power', 14, 4, [(199, s*by, 26.5), (215, s*by, 26.5)], '납땜', extra=30)
-        r(f'mf{s}', f'앞 리프트 ESC {n}', f'앞 리프트 모터 {n}', 'power', 16, 3, [(128, s*by, 26.5), (121, s*383, 28.5), (117, s*376, 35), (113, s*374.7, 44), (108, s*376.5, 48), (98, s*389, 48), (xf, s*by, 48), (xf, s*by, 78)], '3.5 mm 총알 플러그', extra=70)
-        r(f'mr{s}', f'뒤 리프트 ESC {n}', f'뒤 리프트 모터 {n}', 'power', 16, 3, [(286, s*by, 26.5), (293, s*383, 28.5), (296, s*376, 35), (300, s*374.7, 44), (305, s*376.5, 48), (315, s*389, 48), (xr, s*by, 48), (xr, s*by, 78)], '3.5 mm 총알 플러그', extra=70)
+        r(f'mf{s}', f'앞 리프트 ESC {n}', f'앞 리프트 모터 {n}', 'power', 16, 3, [(128, s*by, 26.5), (121, s*383, 28.5), (117, s*376, 35), (113, s*374.7, 44), (108, s*376.5, 48), (98, s*389, 48), (xf, s*by, 48), (xf, s*by, 78)], '3.5 mm 총알 플러그', extra=70, lead=LEAD)
+        r(f'mr{s}', f'뒤 리프트 ESC {n}', f'뒤 리프트 모터 {n}', 'power', 16, 3, [(286, s*by, 26.5), (293, s*383, 28.5), (296, s*376, 35), (300, s*374.7, 44), (305, s*376.5, 48), (315, s*389, 48), (xr, s*by, 48), (xr, s*by, 78)], '3.5 mm 총알 플러그', extra=70, lead=LEAD)
         P0 = [(188, 62, 82), (184, 84, 88), (165, 96, 80), (152, 113, 70)] if s > 0 else [(187, 54, 84), (188, 40, 96.6), (188, -40, 96.6), (181, -75, 92), (178, -100, 80), (152, -113, 70)]
         r(f'sg{s}', f"비행 컨트롤러 출력 {'7·6·1' if s < 0 else '5·8·2'}", f'날개 신호 플러그 {n}', 'signal', 26, 6, P0, '서보 플러그 + MPX 6핀', ['pixhawk', 'plate'], r_=2.5)
         r(f'es{s}', f'날개 신호 플러그 {n}', f'리프트 ESC 앞·뒤 {n}', 'signal', 26, 3, [(158, s*150, 67), (165, s*240, 70), (167, s*300, 71), (171, s*355, 69), (172, s*367, 67.5), (174.5, s*373.5, 60), (177, s*375.8, 52), (185, s*375.8, 42), (194, s*375.8, 34.5), (200, s*378, 30.5)], 'MPX 6핀 + 서보 플러그', extra=40, r_=1.8)
@@ -91,7 +92,7 @@ def routes(p):
     r('ns', '비행 컨트롤러 출력 3', '앞 모터 ESC', 'signal', 26, 2, [(187, 46, 84), (187, 37, 96), (187, -40, 96), (176, -46, 96), (140, -46, 96), (100, -50, 84), (82, -54, 77)], '서보 플러그 (빨간 선 뺌)', ['pixhawk', 'esc', 'plate'], r_=1.2)
     r('bz', '비행 컨트롤러 GPS1', '부저', 'signal', 28, 2, [(120, 80, 74), (100, 90, 74), (60, 80, 72), (30, 52, 72)], 'GPS1 갈래', ['pixhawk', 'buzzer', 'ant2', 'ant1'], r_=1)
     for q in R:
-        P = np.array(q['P']); q['len'] = int(round((np.linalg.norm(np.diff(P, axis=0), axis=1).sum()+q['extra'])/5)*5); q['g'] = 0. if q['own'] or not q['awg'] else round(q['len']/1e3*q['n']*AWG[q['awg']][1], 1)
+        P = np.array(q['P']); q['len'] = int(round((np.linalg.norm(np.diff(P, axis=0), axis=1).sum()+q['extra']-q['lead'])/5)*5); q['g'] = 0. if q['own'] or not q['awg'] else round(q['len']/1e3*q['n']*AWG[q['awg']][1], 1)
     return R
 def wing_check(p, st=1.5):
     """날개·허브 속 선 (y 112 바깥, 오른쪽) 을 1.5 mm 마다 겉면, 카본 관, ESC, 서로와 견줌. 돌려줌: 선마다 가장 좁은 곳 (mm). 전원 두 가닥은 앞뒤로 나란한 저마다의 선으로 셈"""
@@ -112,7 +113,7 @@ def wing_check(p, st=1.5):
 def wire_mass(p):      # 선 무게와 무게중심 x: 몸통 / 붐·날개 전원 / 에일러론 / 꼬리 서보
     o = {}; grp = lambda k: '붐' if k[:2] in ('wq', 'eb', 'mf', 'mr', 'es') else '날개' if k[:2] == 'as' else '꼬리' if k == 'ts' else '몸통'
     for r in routes(p):
-        P = np.array(r['P']); L = np.linalg.norm(np.diff(P, axis=0), axis=1); x = (L*(P[1:,0]+P[:-1,0])/2).sum()/L.sum(); m, mx = o.get(grp(r['k']), (0, 0)); o[grp(r['k'])] = (m+r['g'], mx+r['g']*x)
+        P = np.array(r['P']); L = np.linalg.norm(np.diff(P, axis=0), axis=1); s_ = np.linspace(0, L.sum()-r['lead'], 200); x = float(np.interp(s_, np.r_[0, np.cumsum(L)], P[:,0]).mean()); m, mx = o.get(grp(r['k']), (0, 0)); o[grp(r['k'])] = (m+r['g'], mx+r['g']*x)
     return {k: (m, mx/m) for k, (m, mx) in o.items()}
 def route_check(p, Q):
     """몸통 속 (|y| < 105) 선이 부품·뼈대·껍질과 부딪히나. 전원선은 전장에서 3 mm, 나머지는 닿지만 않으면 됨. 옆판은 창이나 윗변 위로만 지남"""
