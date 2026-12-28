@@ -22,7 +22,7 @@ def fe(S, sgn, RD=35., glued=False, h=.125, nu=.36, E=2700., c0=(BY, BZ), r0_=14
     zc = z.mean(); a = np.maximum(1-((z-zc)/(np.ptp(z)/2))**2, 0); fz = fz-a/a.sum()*fz.sum(); m0 = (y*fz-z*fy).sum(); r2 = (y-y.mean())**2+(z-zc)**2; fy += m0*(z-zc)/r2.sum(); fz -= m0*(y-y.mean())/r2.sum()
     f = np.zeros(2*N); [np.add.at(f, 2*q[:, k], fy/4) or np.add.at(f, 2*q[:, k]+1, fz/4) for k in range(4)]; L_ = np.argmin(us); M_ = np.argmax(us); fx = np.array([2*L_, 2*L_+1, 2*M_+1]); fr = np.setdiff1d(np.arange(2*N), fx); u = np.zeros(2*N); u[fr] = sl.spsolve(A[fr][:, fr], f[fr]); s = (D@B(0, 0)@u[d].T).T*em[:, None]; mm, dd = (s[:, 0]+s[:, 1])/2, np.hypot((s[:, 0]-s[:, 1])/2, s[:, 2]); v = np.maximum(abs(mm+dd), abs(mm-dd)); k = (rr > r0_+1.5*h) & (rr < rmax); i = np.argmax(v*k); fe.comp = float(f@u); return float(v[i]), [round(float(y[i]+c0[0]), 1), round(float(z[i]+c0[1]), 1)], round(float(np.percentile(v[k], 99.5)), 2)
 if __name__ == '__main__' and sys.argv[-1] != 'c6':
-    A, B_ = load('C3I_R'), load('C3O_R'); o = []; opt = [(None, None)] if len(sys.argv) < 2 else [(None, 35.), (31., 35.), (31., 37.), (30.6, 38.)]; from shapely.geometry import box as sb
+    A, B_ = load('C3I_R'), load('C3O_R'); o = []; opt = [(None, None)] if len(sys.argv) < 2 else [(None, float(v)) for v in sys.argv[1].split(',')]; from shapely.geometry import box as sb
     for nm, (a, b) in (('앞', r0), ('뒤', r1)):
         for x in np.linspace(a+.6, b-.6, 5):
             Lr = b-a
