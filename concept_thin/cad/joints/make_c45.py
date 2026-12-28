@@ -3,10 +3,11 @@
 import sys; from jcom import *; Q, F = C['c45'], C['fit']; ax = lambda x: np.array([x, 0., G.tube_z(x)]); PX, PZ = 286., 72.; TD = 28+F['glue']
 PN = Q.get('pins') if 'old' not in sys.argv else None; NAME = next((q[5:] for q in sys.argv if q.startswith('name=')), 'C45')
 def c45():
-    a, b, Y0, Y1 = Q['front'], Q['rear'], Q['y_free'], Q['y_plate']; (z0, z1), (w0, w1) = Q['front_z'], Q['rear_z']; r = Q['ring']/2; k = 2.; n = Q['notch']; cr = [(Y1, w0), (Y1, 80), (18, w1-1.5), (13, w1), (-13, w1), (-18, w1-1.5), (-Y1, 80), (-Y1, w0)]
+    a, b, Y0, Y1 = Q['front'], Q['rear'], Q['y_free'], Q['y_plate']; (z0, z1), (w0, w1) = Q['front_z'], Q['rear_z']; r = Q['ring']/2; k = 2.; n = Q['notch']; cr = [(Y1, w0), (Y1, Q['shoulder']), (18, w1-1.5), (13, w1), (-13, w1), (-18, w1-1.5), (-Y1, Q['shoulder']), (-Y1, w0)]
     fr = [(Y0-k, z0), (Y0, z0+k), (Y0, z1-k), (Y0-k, z1), (k-Y0, z1), (-Y0, z1-k), (-Y0, z0+k), (k-Y0, z0)];
     s = L.fuse(L.prism([(a[0], y, z) for y, z in fr], (a[1]-a[0], 0, 0)), L.prism([(b[0], y, z) for y, z in cr], (b[1]-b[0], 0, 0)))
     t = [L.cyl(ax(a[0]-9), ax(b[1]+9), TD), L.box((Q['slot_x'], -Q['slot'], 0), (b[1]+1, Q['slot'], G.tube_z(309.))), L.cyl((PX, -40, PZ), (PX, 40, PZ), Q['pin_d'])]
+    if w1 > 90.8: t.append(L.box((323, -8, 90.8), (b[1]+1, 8, 99)))      # B2 뒤 뚜껑 나사 기둥 (334, 0) 자리
     for m in (1, -1): t += [L.prism([(a[0]-1, m*Y1, 0), (n, m*Y1, 0), (n+2.4, m*(Y0+.3), 0), (a[0]-1, m*(Y0+.3), 0)], (0, 0, 200))]+[L.cyl((x, m*(Y0+1), z), (x, m*yt, z), F['insert']) for (x, z), yt in zip(Q['screws'], Q['tip'])]
     if PN:      # 가로 핀 (관·속관을 꿰뚫음, 끝은 옆판이 막음) + 관 앞쪽 위아래 얇은 살을 터서 좌우를 가름
         for x in PN['x']: c = ax(x)[2]; t.append(L.cyl((x, -40, c), (x, 40, c), PN['hole']))

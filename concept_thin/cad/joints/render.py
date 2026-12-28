@@ -30,11 +30,11 @@ def root():
     draw(a+c7+tubes+s, (.35, -.8, .5), (0, 0, 1), 'root', 'C1 뿌리 (앞·뒤 조각) 와 카본 리브, 스파, 핀'); draw([A('C1F_R'), A('C1A_R', PL2)], (0, 1, .15), (0, 0, 1), 'root_155', 'C1 의 y 155 면 (바닥에 놓이는 면)')
 def wing(): draw([A('C2_R')], (0, -1, .15), (0, 0, 1), 'c2_155', 'C2 의 y 155 면'); draw([A('C2_R')], (.2, 1, .3), (0, 0, 1), 'c2_355', 'C2 의 y 355 면')
 def hub():
-    a = [A('C3I_R'), A('C3O_R', PL2), A('C3H_R', WI)]; r = ld('C3I_R')['meta']['ref']; bm = near((*r['boom'], CB), (30, 300, 0), (420, 500, 200)); w = [near(A('C2_R'), (0, 315, 0), (500, 356, 200))]
-    draw(w+a+[bm], (-.6, .6, .55), (0, 0, 1), 'hub', 'C3 붐 허브 (안쪽·바깥쪽 조각, ESC 뚜껑)'); draw(w+a+[bm], (-.5, -.75, -.55), (0, 0, 1), 'hub_below', 'C3 아래·안쪽에서'); draw([A('C3I_R'), bm, (*r['esc'], AL), (*r['screws'], SC)], (0, 1, .1), (0, 0, 1), 'hub_inI', 'C3 안쪽 조각의 붙임면 (y 391), 붐·ESC'); draw([A('C3O_R')], (0, -1, .1), (0, 0, 1), 'hub_inO', 'C3 바깥 조각의 붙임면'); draw([A('C3I_R')], (-.2, -1, .1), (0, 0, 1), 'hub_355', 'C3 안쪽 조각의 y 355 면'); draw([A('C3H_R', WI)], (.3, .5, .8), (0, 0, 1), 'hub_hatch', 'ESC 뚜껑 안쪽')
-    draw(a+[bm, (*r['esc'], AL)], (-1, 0, 0), (0, 0, 1), 'hub_sec', 'C3 단면 x 164', clip=lambda p: p[:, 0] > 164, box=[(164, 353, 10), (164, 413, 92)])
+    a = [A('C3I_R'), A('C3O_R', PL2)]; r = ld('C3I_R')['meta']['ref']; bm = near((*r['boom'], CB), (30, 300, 0), (420, 500, 200)); w = [near(A('C2_R'), (0, 315, 0), (500, 356, 200))]
+    draw(w+a+[bm], (-.6, .6, .55), (0, 0, 1), 'hub', 'C3 붐 허브 (안쪽·바깥쪽 조각)'); draw(w+a+[bm], (-.5, -.75, -.55), (0, 0, 1), 'hub_below', 'C3 아래·안쪽에서'); draw([A('C3I_R'), bm], (0, 1, .1), (0, 0, 1), 'hub_inI', 'C3 안쪽 조각의 붙임면 (y 391), 붐'); draw([A('C3O_R')], (0, -1, .1), (0, 0, 1), 'hub_inO', 'C3 바깥 조각의 붙임면'); draw([A('C3I_R')], (-.2, -1, .1), (0, 0, 1), 'hub_355', 'C3 안쪽 조각의 y 355 면')
+    draw(a+[bm], (-1, 0, 0), (0, 0, 1), 'hub_sec', 'C3 단면 x 184', clip=lambda p: p[:, 0] > 184, box=[(184, 353, 26), (184, 413, 92)])
 def allr():
-    a = [A(n, c) for n, c in (('C1F_R', PLA), ('C1A_R', PL2), ('C2_R', PLA), ('C3I_R', PL2), ('C3O_R', PLA), ('C3H_R', WI), ('C45', AL))]; draw(a+[near((*ld('C3I_R')['meta']['ref']['boom'], CB), (0, 300, 0), (450, 500, 200))]+[tb('SPAR'), tb('PIN'), near(tb('TAIL'), (0, -50, 0), (450, 50, 200))], (-.5, -.35, .8), (0, 0, 1), 'all', '모듈 C 오른쪽 날개 안쪽 전체')
+    a = [A(n, c) for n, c in (('C1F_R', PLA), ('C1A_R', PL2), ('C2_R', PLA), ('C3I_R', PL2), ('C3O_R', PLA), ('C45', AL))]; draw(a+[near((*ld('C3I_R')['meta']['ref']['boom'], CB), (0, 300, 0), (450, 500, 200))]+[tb('SPAR'), tb('PIN'), near(tb('TAIL'), (0, -50, 0), (450, 50, 200))], (-.5, -.35, .8), (0, 0, 1), 'all', '모듈 C 오른쪽 날개 안쪽 전체')
 def layer(pl, z0, name, title):
     x = y = z = 0.; feat = ''; S = []
     for l in zipfile.ZipFile(HERE/f'3mf/{pl}.3mf').read('Metadata/plate_1.gcode').decode('utf8', 'replace').splitlines():

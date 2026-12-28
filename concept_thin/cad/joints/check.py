@@ -1,13 +1,13 @@
 """저장된 STL 과 비행기 자리 그물을 다시 읽어 검사 -> check.json. python check.py [stl shape over face fold driver iface] (나눠 돌려도 결과는 합쳐짐)"""
 import sys; from jcom import *; from make_hub import tubes_real, ellip, H, BY, BZ; from make_pod import bump; f = HERE/'check.json'; OUT = json.load(open(f, encoding='utf8')) if f.exists() else {}; ld = lambda n: pickle.load(open(HERE/f'out/{n}.pkl', 'rb')); R = []
-PARTS = ['C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R', 'C45', 'C6_R', 'C6_L']; A = lambda n: man(ld(n)['air']); ov = lambda a, b: float((a^b).volume())
+PARTS = ['C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C45', 'C6_R', 'C6_L']; A = lambda n: man(ld(n)['air']); ov = lambda a, b: float((a^b).volume())
 def rec(n, v, ok, lim=''): R.append(dict(name=n, value=v, limit=lim, ok=None if ok is None else bool(ok))); print('  ' if ok is None else 'ok' if ok else '!!', n, '|', v, '|', lim, flush=True)
 def stl():
     for p in sorted((HERE/'stl').glob('*.stl')):
         t = trimesh.load(p); m = man(t); n = len(m.decompose()); fc, nz = t.triangles_center[:, 2], t.face_normals[:, 2]; fl = trimesh.Trimesh(t.vertices, t.faces[(nz < -.985) & (fc > .3)], process=True); big = max([round(float(q.area)) for q in fl.split(only_watertight=False)] or [0]) if len(fl.faces) else 0
         rec(p.stem, dict(size=t.extents.round(1).tolist(), cm3=round(t.volume/1e3, 1), bodies=n, closed=bool(t.is_watertight), winding=bool(t.is_winding_consistent), bed_mm2=round(float(t.area_faces[(fc < .02) & (nz < -.99)].sum())), flat_ceiling_mm2=big), t.is_watertight and t.is_winding_consistent and n == 1 and t.extents.max() <= 240, '닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장')
 def shape():
-    for n, fn, w in (('C3I_R', G.f_hub, 1.), ('C3O_R', G.f_hub, 1.), ('C6_R', lambda p: J.f_pod(p, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')})-bump(p), 1.)):      # C6 는 geom.f_pod 보다 짧고 가늘게 다시 그린 것 (jgeom.f_pod) 과 비교
+    for n, fn, w in (('C3I_R', J.f_hub2, 1.), ('C3O_R', J.f_hub2, 1.), ('C6_R', lambda p: J.f_pod(p, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')})-bump(p), 1.)):      # C6 는 geom.f_pod 보다 짧고 가늘게 다시 그린 것 (jgeom.f_pod) 과 비교
         v, t = ld(n)['air']; k = trimesh.Trimesh(v, t, process=False); p, i = trimesh.sample.sample_surface(k, 60000, seed=0)
         try: d = np.asarray(fn(p), float)
         except Exception as e: rec(n+' 겉모양', f'못 잼: {e}', None); continue
@@ -23,7 +23,7 @@ def carbon():
     o = {}
     for t in IF['tubes']:
         if t['k'] in ('SPAR', 'OSPAR', 'PIN', 'TAIL', 'VROD') : o[t['k']] = cyl(t['a'], t['b'], t['OD'])
-    o['붐+덧관'] = tubes_real(); o['ESC'] = add(*[box((x-34, BY-12.5, H['esc_z']-4.35), (x+34, BY+12.5, H['esc_z']+4.35)) for x in H['esc_x']]); return o
+    o['붐+덧관'] = tubes_real(); return o
 def inside():      # 새 C6 겉이 배치표 겉모양보다 밖으로 나가지 않나
     v, t = ld('C6_R')['air']; v = np.asarray(v, float); g = np.radians(IF['vtail']['G']); v = v[np.abs(v[:, 1])*np.cos(g)+(v[:, 2]-IF['vtail']['z'])*np.sin(g) < 46]; d = G.f_pod(v, {k: IF['vtail'][k] for k in ('G', 'xr', 'cr', 'xt', 'ct', 'b', 'z', 'inc')})-bump(v); rec('C6 겉이 geom.f_pod 밖으로 나간 양 mm (봉 입구를 일부러 키운 mouth_up 것은 뺌)', round(float(d.max()), 2), d.max() < .3, '0.3 이하 (짧고 가늘기만 해야 함). V 판과 맞닿는 면 2 mm 는 뺌, 거기는 face 검사')
 def over():
@@ -34,7 +34,7 @@ def over():
     rec('부품끼리 겹침 mm3', b or 0, not b, '0.5 이하'); b = {}
     for n, m in M.items():
         for k, q in T.items(): v = ov(m, q); v > .5 and b.update({f'{n}+{k}': round(v, 1)})
-    rec('부품 ↔ 관·ESC 겹침 mm3', b or 0, not b, '0.5 이하'); rib = [man(pickle.load(open(HERE/'out/rib.pkl', 'rb'))['WING_RIB_carbon2']['mesh']).translate([0, y, 0]) for y in (114.05,)]; b = {n: round(ov(m, rib[0]), 1) for n, m in M.items() if ov(m, rib[0]) > .5}; rec('리브 (y 115) ↔ 부품', b or 0, not b, '0.5 이하')
+    rec('부품 ↔ 관 겹침 mm3', b or 0, not b, '0.5 이하'); rib = [man(pickle.load(open(HERE/'out/rib.pkl', 'rb'))['WING_RIB_carbon2']['mesh']).translate([0, y, 0]) for y in (114.05,)]; b = {n: round(ov(m, rib[0]), 1) for n, m in M.items() if ov(m, rib[0]) > .5}; rec('리브 (y 115) ↔ 부품', b or 0, not b, '0.5 이하')
     sc = {}
     for n in PARTS:
         for k, q in ld(n)['meta'].get('ref', {}).items():
@@ -61,7 +61,7 @@ def face():
 def seg(l): d = np.linalg.norm(np.diff(l, axis=0), axis=1); return np.vstack([a+(b-a)*np.linspace(0, 1, max(2, int(k/.2)+1))[:, None] for a, b, k in zip(l[:-1], l[1:], d)])
 def dense(m, y): s = trimesh.Trimesh(*m, process=False).section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0]); return np.vstack([seg(l) for l in s.discrete])
 def fold():
-    M = add(*[A(n) for n in ('C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C3H_R')]); Fq = C['fold']; PR = {}; T = {t['k']: t for t in IF['tubes']}; legs = add(*[cyl(T[k]['a'], T[k]['b'], T[k]['OD']) for k in T if k.startswith(('HLEG', 'HROD', 'HBAR'))])
+    M = add(*[A(n) for n in ('C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R')]); Fq = C['fold']; PR = {}; T = {t['k']: t for t in IF['tubes']}; legs = add(*[cyl(T[k]['a'], T[k]['b'], T[k]['OD']) for k in T if k.startswith(('HLEG', 'HROD', 'HBAR'))])
     for nm, xj, xe, s, mot in (('앞', Fq['x'][0], -240., -1, -210.), ('뒤', Fq['x'][1], 655., 1, 625.)):
         B = add(cyl((xj, BY, BZ), (xe, BY, BZ), 28), cyl((xj, BY, BZ), (xj+s*52, BY, BZ), 40), cyl((mot, BY, 64), (mot, BY, 97), 56)); pv = np.array([xj, BY-Fq['pin'], 0]); w = [1e9, 0]; g = [1e9, 0]
         for a in range(0, 91, 3): q = B.translate(list(-pv)).rotate([0, 0, float(-s*a)]).translate(list(pv)); d1, d2 = q.min_gap(M, 60.), q.min_gap(legs, 60.); w = min(w, [d1, a]); g = min(g, [d2, a])
@@ -70,8 +70,6 @@ def fold():
             c = np.array([xj+s*(BY-Fq['pin']-BY), BY-Fq['pin']-abs(mot-xj), 0.]); c[0] = xj+s*Fq['pin']; pr = m3.Manifold.cube([457., 45., 15.], True).rotate([0, 0, da]).translate([c[0], c[1], 104.5]); bd = np.stack(np.meshgrid(np.linspace(-228, 228, 60), np.linspace(-22, 22, 7), [97.]), -1).reshape(-1, 3); bd = bd[:, [1, 0, 2]] if da else bd; bd = bd+c; f = float(G.f_center(bd).min()); d = [round(float(pr.min_gap(M, 60.)), 1), round(f, 1)]; PR[nm, da] = pr; rec(f'{nm} 접은 뒤 프롭 {t}: 날개 / 몸통까지 mm', d, min(d) > 3 if da == 0 else None, '가로로 놓을 때 3 이상')
     for da in (0., 90.): o = min(float(PR['앞', da].min_gap(PR['뒤', da], 60.)), *[float(PR[a, da].min_gap(mir(PR[b, da]), 60.)) for a in ('앞', '뒤') for b in ('앞', '뒤')]); rec('접은 프롭끼리 mm, '+('가로로' if da == 0 else '나란히'), round(o, 1), o > 3 if da == 0 else None, '3 이상')
 def driver():
-    D = [('C3H_R', (x, BY+y, H['seat_z']-.1), (x, BY+y, H['seat_z']-80)) for x, y in H['screws']]
-    for n, a, b in D: m = add(*[A(k) for k in PARTS]); v = ov(cyl(a, b, 5.8), m); rec(f'드라이버 길 {n} x {a[0]:g}', round(v, 1), v < .5, 'Ø5.8 곧은 길, 0')
     v = ov(man(ld('C6_R')['meta']['ref']['driver_R']), A('C6_R')); rec('드라이버 길 C6 (M3x20)', round(v, 1), v < .5, '0'); rec('C45 나사는 몸통 옆판 밖에서 옆으로', None, None, '몸통 (모듈 B) 구멍에 달림')
 def iface():
     M = {n: A(n) for n in PARTS}; T = {t['k']: t for t in IF['tubes']}; p = cyl(T['PIN']['a'], T['PIN']['b'], 14); [rec(f'뿌리 핀 ↔ {n} 틈 mm (안 닿아야 함)', round(float(M[n].min_gap(p, 9.)), 2), M[n].min_gap(p, 9.) > .8, '0.8 이상') for n in ('C1A_R', 'C1F_R', 'C2_R', 'C45')]; exp = dict(C1F_R=['SPAR'], C2_R=['SPAR', 'OSPAR'], C3I_R=['SPAR', 'OSPAR'], C45=['TAIL'], C6_R=['TAIL', 'VROD'])

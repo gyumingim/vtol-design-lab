@@ -26,11 +26,11 @@ if __name__ == '__main__' and sys.argv[-1] != 'c6':
     for nm, (a, b) in (('앞', r0), ('뒤', r1)):
         for x in np.linspace(a+.6, b-.6, 5):
             Lr = b-a
-            S0 = unary_union([cut(A, x).buffer(.01), cut(B_, x).buffer(.01)]); hull = Polygon(max([S0] if S0.geom_type == 'Polygon' else S0.geoms, key=lambda q: q.area).exterior); S0 = S0.difference(sb(BY-13.3, 20, BY+13.1, 21.3))
+            S0 = unary_union([cut(A, x).buffer(.01), cut(B_, x).buffer(.01)]); hull = Polygon(max([S0] if S0.geom_type == 'Polygon' else S0.geoms, key=lambda q: q.area).exterior)
             for zt, RD in opt:
                 RD = RD or H['ring_D'][nm == '뒤']
                 S = S0 if zt is None else S0.union(sb(BY-14, zt, BY+14, 34.5).intersection(hull).difference(shapely.Point(BY, BZ).buffer(14.15, 64))); S = S if S.geom_type == 'Polygon' else max(S.geoms, key=lambda q: q.area)
                 for gl in (False, True):
-                    q = max((fe(S, s, RD, gl, h=.2)+(s,) for s in (1, -1)), key=lambda q: q[0]); v = q[0]*F/Lr; o.append(dict(ring=nm, x=round(x, 1), bay_top=zt or H['bay_z'][1], ring_D=RD, glued=gl, dir=q[3], F=round(F, 1), peak=round(v, 2), p995=round(q[2]*F/Lr, 2), at=q[1], sf=round(20/v, 2))); print(*o[-1].values(), flush=True)
+                    q = max((fe(S, s, RD, gl, h=.2)+(s,) for s in (1, -1)), key=lambda q: q[0]); v = q[0]*F/Lr; o.append(dict(ring=nm, x=round(x, 1), ring_D=RD, glued=gl, dir=q[3], F=round(F, 1), peak=round(v, 2), p995=round(q[2]*F/Lr, 2), at=q[1], sf=round(20/v, 2))); print(*o[-1].values(), flush=True)
     len(sys.argv) < 2 and (HERE/'out/hub_ring.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=o), ensure_ascii=False, indent=1), encoding='utf8')
 

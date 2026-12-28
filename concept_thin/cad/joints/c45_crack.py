@@ -10,6 +10,7 @@ ARG = sys.argv[1:]; kv = dict(a.split('=') for a in ARG if '=' in a); sys.argv =
 import numpy as np, scipy.sparse as sp, c45_fe as F; from c45_fe import G, Q, HERE, M0, ke; from scipy.spatial import cKDTree; from scipy.ndimage import label
 try: import pyamg
 except ImportError: pyamg = None
+if 'jac' in kv: pyamg = None      # 메모리 아낌
 h = float(ARG[0]); nm = ARG[1]; T0 = float(kv.get('T', 69)); tg = float(kv.get('t', .15)); mu = float(kv.get('mu', 0)); SC = float(kv.get('sc', 10)); KS = float(kv.get('scr', 20000)); ST = kv.get('state', 'crack'); CK = kv.get('cheek', 'glue'); SIG = float(kv.get('sig', 5)); GC = float(kv.get('gc', 100)); EG, GG = 2000., 740.
 def tubeC():      # 관 재료 (x 길이, 둘레, 반지름) -> 각도마다 돌림
     Ex, Et, Er, Gs, nu = 70e3, 15e3, 8e3, 5e3, .3; S = np.zeros((6, 6)); S[0, 0], S[1, 1], S[2, 2] = 1/Ex, 1/Et, 1/Er; S[0, 1] = S[1, 0] = -nu/Ex; S[0, 2] = S[2, 0] = -nu/Ex; S[1, 2] = S[2, 1] = -nu/Et; S[3, 3] = 1/Gs; S[4, 4] = 1/3e3; S[5, 5] = 1/3e3; return np.linalg.inv(S)      # 순서 xx tt rr xt tr xr
@@ -66,10 +67,14 @@ for q in PINS:      # 핀과 살
 isT = np.arange(len(gi)) < nT0; print('관 접착 넓이 mm2', round(AT.sum()), '점', len(gi), '모든 점', N, flush=True)
 # 볼 = 옆판 면, 나사
 XQ = np.array([272., 0, 73.]); CH = []
+_o = np.array(json.load(open(HERE.parent/'iface.json', encoding='utf8'))['keel']['outline'], float); _i = int(np.argmax(_o[:, 0])); _t = _o[:_i+1]; _b = _o[_i+1:][::-1]; _b = _b[_b[:, 0] > 200]; _t = _t[_t[:, 0] > 200]
+PT_ = lambda x: np.interp(x, _t[:, 0], _t[:, 1])      # 옆판 위 끝: x 308 뒤는 볼 (z 82) 보다 낮음. 풀과 닿음은 판이 있는 데만
+PB_ = lambda x: np.interp(x, _b[:, 0], _b[:, 1])
 for q in (1, -1):
     k = np.zeros(N1, bool); Xp = X[:N1]
-    for x0, x1, Yc, z0_, z1_ in ((222, 232.4, Q['y_plate'], *Q['front_z']), (235, Q['front'][1], Q['y_free'], *Q['front_z']), (Q['rear'][0]+1, 334, Q['y_plate'], Q['rear_z'][0], 90.)): k |= (abs(Xp[:, 1]*q-Yc) < .8*h) & (Xp[:, 1]*q > Yc-.8*h) & (Xp[:, 0] > x0-.1) & (Xp[:, 0] < x1+.1) & (Xp[:, 2] > z0_) & (Xp[:, 2] < z1_)
+    for x0, x1, Yc, z0_, z1_ in ((222, 232.4, Q['y_plate'], *Q['front_z']), (235, Q['front'][1], Q['y_free'], *Q['front_z']), (Q['rear'][0]+1, 334, Q['y_plate'], Q['rear_z'][0], float(kv.get('ztop', Q['shoulder']+.2)))): k |= (abs(Xp[:, 1]*q-Yc) < .8*h) & (Xp[:, 1]*q > Yc-.8*h) & (Xp[:, 0] > x0-.1) & (Xp[:, 0] < x1+.1) & (Xp[:, 2] > z0_) & (Xp[:, 2] < z1_)
     for t in PINS: k &= np.hypot(X[:N1, 0]-t[0], X[:N1, 2]-t[1]) > t[2]/2+.2*h
+    if 'fullcheek' not in kv: k &= (Xp[:, 2] < PT_(Xp[:, 0])+.2) & (Xp[:, 2] > PB_(Xp[:, 0])-.2)
     ii = np.nonzero(k)[0]; id_ = -np.ones(N1, int); id_[ii] = np.arange(len(ii)); CH.append((q, ii))
 def carea(q, ii):      # 볼 면 점 넓이: 그 점이 든 살 칸의 바깥 면
     id_ = np.zeros(N1, bool); id_[ii] = True; m = id_[np_]; f_ = m.sum(1) == 4; A = np.zeros(N1); np.add.at(A, np_[f_][m[f_]], h*h/4); return A[ii]
