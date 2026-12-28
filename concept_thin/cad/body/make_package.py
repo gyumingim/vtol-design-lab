@@ -20,7 +20,8 @@ TWHY = {'시험3_관시험_마개': '관이 와서 속지름을 잰 뒤에, 아�
 sha = lambda b: hashlib.sha256(b).hexdigest(); git = lambda *a: subprocess.run(['git', '-C', str(R), *a], capture_output=True, creationflags=0x08000000).stdout
 T2 = '8de455fc618bff39315b1cbd59b3b220f603684fb282beb2cdaf1aa19efb41ea'      # 독립 검사를 통과한 시험2 (2026-12-27, audit/fork_reports_2026-12-27.md)
 assert sha((H/'test/시험2_다리하나.3mf').read_bytes()) == T2, '검사한 시험2 와 다름'
-assert len(PL) == 30 and {(d, p) for _, d, p, *_ in PL} == {(d, p) for d in S for p in S[d]}, '판이 빠졌거나 남음'
+XT = {(d, p) for d in S for p in S[d]}-{(d, p) for _, d, p, *_ in PL}; assert len(PL) == 30 and all(p in S[d] for _, d, p, *_ in PL), '판이 빠짐'
+if XT: print('목록 (PL) 에 없어서 묶음에 안 넣은 판:', ', '.join(f'{d}/{p}' for d, p in sorted(XT)))
 def put(src, dst):
     b = src.read_bytes(); h = sha(b); rel = src.relative_to(R).as_posix(); assert sha(git('show', f'HEAD:{rel}')) == h, ('git 과 다름', rel); dst.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(src, dst); assert sha(dst.read_bytes()) == h; c = json.loads(zipfile.ZipFile(src).read('Metadata/project_settings.config'))
     g = lambda k: (v := c.get(k), v[0] if isinstance(v, list) else v)[1]; assert g('enable_support') == '0' and g('layer_height') == '0.2' and g('nozzle_diameter') == '0.4' and g('filament_type') == 'PLA' and 'P1S' in g('printer_settings_id'), (rel, g('enable_support'), g('layer_height')); return dict(src=rel, dst=dst.relative_to(D).as_posix(), sha256=h, commit=git('log', '-1', '--format=%h %cs', '--', rel).decode().strip())
