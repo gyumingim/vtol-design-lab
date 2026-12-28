@@ -1,0 +1,104 @@
+runjob: waiting, commit free 18.3 GB
+runjob: waiting, commit free 18.1 GB
+runjob: waiting, commit free 17.3 GB
+runjob: waiting, commit free 18.1 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.6 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 16.1 GB
+runjob: waiting, commit free 16.5 GB
+runjob: waiting, commit free 17.4 GB
+##### test.py
+clamped plate w ratio 1.0055740152938768 edge stress ratio 0.802159811864831
+in-plane tip 0.0027947079672807217 theory ~ 0.0026814814814814817
+buckle ratio 0.9977603559179212
+##### uns.py+3mf/p2.3mf
+arcs 141226
+===== 3mf/p2.3mf
+  free length 223.5 z 10.8 longest run 88.3 max distance 3.13 at [87.6, 107.8] {'Outer wall': 197.8, 'Overhang wall': 25.7}
+  free length 192.6 z 11.6 longest run 8.8 max distance 0.89 at [77.2, 126.9] {'Inner wall': 2.3, 'Outer wall': 14.7, 'Overhang wall': 175.6}
+  free length 86.2 z 106.4 longest run 17.7 max distance 5.0 at [38.3, 136.9] {'Bridge': 11.2, 'Inner wall': 0.1, 'Outer wall': 8.0, 'Overhang wall': 66.9}
+  free length 59.2 z 106.8 longest run 11.4 max distance 1.75 at [223.3, 141.2] {'Bridge': 31.4, 'Inner wall': 0.1, 'Outer wall': 0.3, 'Overhang wall': 27.4}
+  free length 56.5 z 152.4 longest run 12.6 max distance 4.91 at [219.8, 146.0] {'Bridge': 6.6, 'Inner wall': 0.2, 'Outer wall': 5.6, 'Overhang wall': 44.1}
+  free length 54.1 z 65.6 longest run 9.3 max distance 1.69 at [190.4, 142.3] {'Bridge': 43.0, 'Inner wall': 0.1, 'Outer wall': 0.3, 'Overhang wall': 10.8}
+  free length 52.1 z 7.2 longest run 1.0 max distance 0.84 at [87.5, 114.0] {'Bridge': 37.8, 'Inner wall': 0.4, 'Outer wall': 0.4, 'Overhang wall': 13.5}
+  free length 51.5 z 7.0 longest run 6.5 max distance 0.43 at [161.2, 135.4] {'Outer wall': 51.5}
+  free length 46.5 z 35.6 longest run 11.3 max distance 3.64 at [143.8, 98.1] {'Bridge': 4.6, 'Inner wall': 0.3, 'Outer wall': 7.1, 'Overhang wall': 34.6}
+  worst by distance:
+    (86.2, 106.4, 17.7, 5.0, [38.3, 136.9], {'Bridge': 11.2, 'Inner wall': 0.1, 'Outer wall': 8.0, 'Overhang wall': 66.9})
+    (223.5, 10.8, 88.3, 3.13, [87.6, 107.8], {'Outer wall': 197.8, 'Overhang wall': 25.7})
+    (56.5, 152.4, 12.6, 4.91, [219.8, 146.0], {'Bridge': 6.6, 'Inner wall': 0.2, 'Outer wall': 5.6, 'Overhang wall': 44.1})
+    (25.5, 184.4, 11.0, 4.02, [219.8, 148.4], {'Bridge': 4.9, 'Inner wall': 0.1, 'Outer wall': 1.8, 'Overhang wall': 18.8})
+##### gt.py
+arcs 95643
+items 1 bbox [ 18.2  101.54   0.  ] [237.8  154.46 239.  ]
+x 240 side -1  y:gcode/cad vertical mm  74:0.0/0.0 76:0.0/0.0 78:0.0/0.0 80:0.0/0.0 82:0.0/0.0 84:0.0/0.0 86:0.0/0.0 88:0.83/0.99 90:1.4/1.5 92:1.4/1.5 94:1.37/1.5 96:1.39/1.5 98:2.09/2.1 100:1.86/1.99 102:0.93/2.42 104:7.4/6.75 106:0.9/1.01
+x 240 side 1  y:gcode/cad vertical mm  74:0.0/0.0 76:0.0/0.0 78:0.0/0.0 80:0.0/0.0 82:0.0/0.0 84:0.0/0.0 86:0.0/0.0 88:0.82/1.0 90:1.45/1.54 92:1.43/1.53 94:1.4/1.52 96:1.4/1.52 98:2.13/2.11 100:1.89/2.0 102:0.93/2.42 104:7.39/6.75 106:0.9/1.01
+x 246 side -1  y:gcode/cad vertical mm  74:0.0/0.0 76:0.0/0.0 78:0.0/0.0 80:0.0/0.0 82:0.32/0.46 84:2.89/2.78 86:1.45/1.65 88:1.37/1.51 90:1.43/1.52 92:1.39/1.52 94:1.41/1.51 96:2.08/2.08 98:2.14/2.26 100:0.9/1.01 102:0.92/2.42 104:7.11/6.75 106:0.91/1.01
+x 246 side 1  y:gcode/cad vertical mm  74:0.0/0.0 76:0.0/0.0 78:0.0/0.0 80:0.0/0.0 82:0.31/0.48 84:3.05/2.92 86:1.52/1.69 88:1.41/1.53 90:1.39/1.52 92:1.42/1.52 94:1.4/1.52 96:2.13/2.09 98:2.17/2.26 100:0.91/1.01 102:0.92/2.42 104:7.11/6.74 106:0.89/1.0
+x 250 side -1  y:gcode/cad vertical mm  74:0.0/0.0 76:0.0/0.0 78:0.3/0.63 80:4.88/4.88 82:2.66/2.83 84:3.35/3.54 86:2.66/2.83 88:4.56/4.42 90:1.42/1.79 92:1.42/1.58 94:2.79/2.68 96:1.54/1.75 98:0.91/1.01 100:0.91/1.01 102:0.92/2.42 104:6.89/6.76 106:0.9/1.01
+x 250 side 1  y:gcode/cad vertical mm  74:0.0/0.0 76:0.0/0.0 78:0.29/0.64 80:4.9/4.89 82:2.71/2.9 84:3.41/3.66 86:2.75/2.9 88:4.55/4.43 90:1.49/1.8 92:1.41/1.59 94:2.72/2.68 96:1.65/1.75 98:0.9/1.01 100:0.92/1.01 102:0.92/2.43 104:6.88/6.76 106:0.89/1.01
+x 254 side -1  y:gcode/cad vertical mm  74:0.29/0.3 76:1.32/1.52 78:3.82/3.9 80:5.6/5.64 82:3.05/3.51 84:0.0/0.0 86:3.05/3.51 88:5.6/5.64 90:4.05/4.43 92:1.76/1.83 94:0.9/1.01 96:0.92/1.01 98:0.9/1.01 100:0.9/1.01 102:0.92/2.42 104:6.64/6.76 106:0.89/1.01
+x 254 side 1  y:gcode/cad vertical mm  74:0.29/0.3 76:1.32/1.51 78:3.79/3.89 80:5.6/5.64 82:3.05/3.51 84:0.0/0.0 86:3.05/3.51 88:5.6/5.64 90:4.04/4.43 92:1.78/1.83 94:0.91/1.01 96:0.91/1.01 98:0.91/1.01 100:0.91/1.01 102:0.92/2.43 104:6.64/6.77 106:0.89/1.01
+x 257 side -1  y:gcode/cad vertical mm  74:1.41/1.52 76:1.39/1.52 78:2.72/2.87 80:3.7/3.74 82:6.76/7.0 84:6.75/7.0 86:6.8/7.0 88:3.97/3.94 90:2.53/2.8 92:0.9/1.01 94:0.93/1.01 96:0.92/1.01 98:0.89/1.01 100:0.91/1.01 102:0.93/2.41 104:6.49/6.71 106:0.91/1.01
+x 257 side 1  y:gcode/cad vertical mm  74:1.38/1.51 76:1.41/1.51 78:2.64/2.87 80:3.72/3.74 82:6.8/7.0 84:6.75/7.0 86:6.76/7.0 88:3.98/3.94 90:2.52/2.81 92:0.93/1.01 94:0.91/1.01 96:0.91/1.02 98:0.91/1.02 100:0.91/1.02 102:0.92/2.41 104:6.46/6.7 106:0.92/1.01
+x 261 side -1  y:gcode/cad vertical mm  74:1.39/1.5 76:1.37/1.5 78:1.4/1.5 80:1.39/1.5 82:2.06/2.16 84:2.39/2.41 86:1.1/1.27 88:0.92/1.01 90:0.93/1.01 92:0.92/1.01 94:0.92/1.01 96:0.94/1.01 98:0.9/1.01 100:0.92/1.01 102:0.95/2.36 104:6.22/6.47 106:0.91/1.01
+x 261 side 1  y:gcode/cad vertical mm  74:1.41/1.52 76:1.4/1.52 78:1.42/1.52 80:1.39/1.52 82:2.09/2.16 84:2.39/2.41 86:1.14/1.27 88:0.93/1.02 90:0.92/1.02 92:0.92/1.02 94:0.92/1.01 96:0.92/1.01 98:0.92/1.01 100:0.93/1.01 102:0.93/2.36 104:6.21/6.47 106:0.91/1.01
+x 264 side -1  y:gcode/cad vertical mm  74:1.4/1.51 76:1.38/1.51 78:1.4/1.57 80:2.63/2.68 82:1.75/1.83 84:0.93/1.0 86:0.93/1.0 88:0.95/1.0 90:0.92/1.01 92:0.93/1.01 94:0.94/1.01 96:0.93/1.01 98:0.93/1.01 100:0.95/1.01 102:0.93/2.31 104:6.04/6.29 106:0.91/1.01
+x 264 side 1  y:gcode/cad vertical mm  74:1.41/1.53 76:1.44/1.54 78:1.46/1.61 80:2.63/2.69 82:1.79/1.84 84:0.9/1.01 86:0.93/1.02 88:0.9/1.02 90:0.94/1.03 92:0.93/1.02 94:0.91/1.01 96:0.91/1.01 98:0.92/1.01 100:0.91/1.01 102:0.93/2.31 104:6.01/6.3 106:0.92/1.01
+x 268 side -1  y:gcode/cad vertical mm  74:1.4/1.59 76:2.65/2.68 78:1.79/1.84 80:0.93/1.01 82:0.92/1.01 84:0.96/1.01 86:0.96/1.01 88:0.94/1.02 90:0.95/1.01 92:0.95/1.01 94:0.94/1.01 96:0.94/1.01 98:0.93/1.01 100:0.95/1.01 102:0.92/2.25 104:5.77/6.05 106:0.91/1.01
+x 268 side 1  y:gcode/cad vertical mm  74:1.45/1.6 76:2.65/2.69 78:1.8/1.83 80:0.9/1.01 82:0.93/1.01 84:0.92/1.01 86:0.9/1.02 88:0.92/1.01 90:0.9/1.01 92:0.89/1.0 94:0.9/1.01 96:0.9/1.01 98:0.9/1.01 100:0.91/1.01 102:0.93/2.25 104:5.74/6.05 106:0.91/1.01
+x 275 side -1  y:gcode/cad vertical mm  74:0.9/1.02 76:0.91/1.02 78:0.93/1.01 80:0.9/1.02 82:0.91/1.02 84:0.93/1.01 86:0.9/1.01 88:0.91/1.02 90:0.92/1.02 92:0.92/1.02 94:0.91/1.02 96:0.91/1.02 98:0.92/1.01 100:0.9/1.01 102:0.9/1.01 104:0.91/1.01 106:0.92/1.01
+x 275 side 1  y:gcode/cad vertical mm  74:0.91/1.02 76:0.91/1.01 78:0.91/1.02 80:0.92/1.02 82:0.9/1.02 84:0.9/1.02 86:0.94/1.02 88:0.91/1.02 90:0.93/1.02 92:0.92/1.02 94:0.92/1.01 96:0.92/1.01 98:0.92/1.01 100:0.92/1.01 102:0.91/1.01 104:0.91/1.02 106:0.91/1.02
+x 285 side -1  y:gcode/cad vertical mm  74:0.91/1.01 76:0.93/1.01 78:0.93/1.01 80:0.93/1.01 82:0.95/1.02 84:0.95/1.02 86:0.91/1.02 88:0.94/1.02 90:0.92/1.02 92:0.93/1.01 94:0.89/1.0 96:0.9/1.01 98:0.91/1.01 100:0.93/1.01 102:0.89/1.01 104:0.92/1.01 106:0.91/1.01
+x 285 side 1  y:gcode/cad vertical mm  74:0.93/1.02 76:0.91/1.02 78:0.92/1.02 80:0.91/1.02 82:0.9/1.02 84:0.94/1.02 86:0.9/1.02 88:0.94/1.02 90:0.9/1.01 92:0.91/1.01 94:0.9/1.02 96:0.91/1.02 98:0.92/1.01 100:0.89/1.02 102:0.92/1.02 104:0.89/1.02 106:0.92/1.02
+x 296 side -1  y:gcode/cad vertical mm  74:0.91/1.02 76:0.91/1.01 78:0.91/1.02 80:0.92/1.02 82:0.92/1.02 84:0.91/1.02 86:0.91/1.02 88:0.91/1.02 90:0.91/1.02 92:0.92/1.02 94:0.92/1.02 96:0.91/1.02 98:0.91/1.02 100:0.91/1.01 102:0.91/1.01 104:0.92/1.01 106:0.91/1.02
+x 296 side 1  y:gcode/cad vertical mm  74:0.88/1.02 76:0.88/1.02 78:0.86/1.02 80:0.88/1.02 82:0.89/1.02 84:0.85/1.02 86:0.88/1.02 88:0.86/1.01 90:0.86/1.02 92:0.86/1.02 94:0.85/1.02 96:0.88/1.02 98:0.88/1.01 100:0.9/1.01 102:0.88/1.02 104:0.92/1.02 106:0.91/1.01
+##### run.py+4
+Traceback (most recent call last):
+  File "C:\Users\a3162\vtol_cad\audit_body\sh\run.py", line 3, in <module>
+    if not os.path.exists(f): V,Q,th,tc,N=mesh(h,x0); np.savez(f,V=V,Q=Q,th=th,tc=tc,N=N)
+                                          ^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\audit_body\sh\ms.py", line 32, in mesh
+    l=LineString(c); top=l.project(shapely.geometry.Point(0,200) if False else l.intersection(LineString([(0,70),(0,200)])) if not l.intersection(LineString([(0,70),(0,200)])).is_empty else shapely.geometry.Point(0,c[:,1].max())); bot=l.project(max((g for g in getattr(l.intersection(LineString([(0,70),(0,-50)])),'geoms',[l.intersection(LineString([(0,70),(0,-50)]))])),key=lambda g:-g.y)); T=l.length
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\decorators.py", line 173, in wrapper
+    result = func(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\geometry\base.py", line 923, in project
+    shapely.line_locate_point(self, other, normalized=normalized)
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\decorators.py", line 173, in wrapper
+    result = func(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\decorators.py", line 88, in wrapped
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\linear.py", line 115, in line_locate_point
+    return lib.line_locate_point(line, other)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+shapely.errors.GEOSException: third argument of GEOSProject_r must be Point
+##### run.py+3
+Traceback (most recent call last):
+  File "C:\Users\a3162\vtol_cad\audit_body\sh\run.py", line 3, in <module>
+    if not os.path.exists(f): V,Q,th,tc,N=mesh(h,x0); np.savez(f,V=V,Q=Q,th=th,tc=tc,N=N)
+                                          ^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\audit_body\sh\ms.py", line 32, in mesh
+    l=LineString(c); top=l.project(shapely.geometry.Point(0,200) if False else l.intersection(LineString([(0,70),(0,200)])) if not l.intersection(LineString([(0,70),(0,200)])).is_empty else shapely.geometry.Point(0,c[:,1].max())); bot=l.project(max((g for g in getattr(l.intersection(LineString([(0,70),(0,-50)])),'geoms',[l.intersection(LineString([(0,70),(0,-50)]))])),key=lambda g:-g.y)); T=l.length
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\decorators.py", line 173, in wrapper
+    result = func(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\geometry\base.py", line 923, in project
+    shapely.line_locate_point(self, other, normalized=normalized)
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\decorators.py", line 173, in wrapper
+    result = func(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\decorators.py", line 88, in wrapped
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a3162\vtol_cad\venv\Lib\site-packages\shapely\linear.py", line 115, in line_locate_point
+    return lib.line_locate_point(line, other)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+shapely.errors.GEOSException: third argument of GEOSProject_r must be Point
+runjob: exit 0, peak 1.12 of 2.8 GB

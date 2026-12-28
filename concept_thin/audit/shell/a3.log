@@ -1,0 +1,140 @@
+runjob: waiting, commit free 16.5 GB
+runjob: waiting, commit free 17.6 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 16.5 GB
+##### run.py+4
+dropped 34 of 8557
+h 4.0 x0 -37.2 [] 9108 nodes 8523 quads th [0.95 0.99 1.   1.49] 21 s
+fixed 232 204 tail 162 tie 55
+-- as skin_fe: rib to 298, side hold
+suck Cp1 +17N move 0.71 | B1 pull 5.32 SF 3.76 [137, 104, 96] t1.00 | B2 pull 3.84 SF 5.21 [173, 104, 96] t1.00 | B1 layer 5.31 SF 2.15 [137, 104, 96] t1.00 | B2 layer 3.79 SF 3.01 [173, 104, 96] t1.00 | SPOT pull 2.91 layer 1.29 | min membrane -1.32 22s
+press Cp1 -17N move 0.71 | B1 pull 2.39 SF 8.37 [137, -104, 96] t1.00 | B2 pull 3.31 SF 6.03 [265, -83, 88] t0.98 | B1 layer 2.09 SF 5.46 [137, -104, 96] t1.00 | B2 layer 2.73 SF 4.18 [297, 104, 82] t1.00 | SPOT pull 3.31 layer 0.51 | min membrane -2.39 22s
+suck Cp1 +45N on covers move 1.54 | B1 pull 11.97 SF 1.67 [137, 104, 96] t1.00 | B2 pull 8.31 SF 2.41 [173, 104, 96] t1.00 | B1 layer 11.95 SF 0.95 [137, 104, 96] t1.00 | B2 layer 8.26 SF 1.38 [173, 104, 96] t1.00 | SPOT pull 7.16 layer 3.32 | min membrane -3.42 22s
+-- rib to 274, side hold
+suck Cp1 +17N move 0.81 | B1 pull 5.32 SF 3.76 [137, 104, 96] t1.00 | B2 pull 5.38 SF 3.72 [269, -101, 86] t1.00 | B1 layer 5.31 SF 2.15 [137, 104, 96] t1.00 | B2 layer 4.31 SF 2.65 [273, -104, 86] t0.99 | SPOT pull 3.54 layer 1.22 | min membrane -1.44 23s
+press Cp1 -17N move 0.81 | B1 pull 2.39 SF 8.37 [137, -104, 96] t1.00 | B2 pull 4.55 SF 4.40 [273, -106, 60] t1.00 | B1 layer 2.09 SF 5.46 [137, -104, 96] t1.00 | B2 layer 4.41 SF 2.58 [273, -100, 86] t0.99 | SPOT pull 4.14 layer 1.28 | min membrane -2.13 23s
+suck Cp1 +45N on covers move 1.54 | B1 pull 11.97 SF 1.67 [137, 104, 96] t1.00 | B2 pull 10.28 SF 1.95 [269, -97, 87] t1.00 | B1 layer 11.95 SF 0.95 [137, 104, 96] t1.00 | B2 layer 8.26 SF 1.38 [173, 104, 96] t1.00 | SPOT pull 8.49 layer 2.94 | min membrane -3.42 23s
+landing self 7.5g move 0.18 | B1 pull 0.56 SF 36.02 [-23, 33, 46] t1.51 | B2 pull 0.76 SF 26.30 [273, -106, 60] t1.00 | B1 layer 0.40 SF 28.86 [149, 105, 51] t1.00 | B2 layer 0.72 SF 15.84 [273, -102, 60] t0.99 | SPOT pull 0.22 layer 0.16 | min membrane -0.25 23s
+landing: rib moves +-0.6 mm with the spar move 0.6 | B1 pull 1.31 SF 15.22 [137, -54, 50] t1.00 | B2 pull 3.54 SF 5.65 [269, 102, 59] t1.00 | B1 layer 1.30 SF 8.79 [137, -104, 96] t1.00 | B2 layer 3.06 SF 3.73 [185, -104, 53] t1.00 | SPOT pull 1.34 layer 0.56 | min membrane -1.79 23s
+10 N down at 254,79 move 2.07 | B1 pull 0.00 SF 10732.44 [133, 104, 96] t1.00 | B2 pull 20.12 SF 0.99 [265, 83, 88] t1.00 | B1 layer 0.00 SF 14794.03 [125, 100, 96] t1.00 | B2 layer 7.59 SF 1.50 [265, 79, 88] t1.00 | SPOT pull 20.12 layer 7.59 | min membrane -5.83 23s
+10 N down at 254,84 move 0.88 | B1 pull 0.00 SF 13552.28 [133, 104, 96] t1.00 | B2 pull 7.19 SF 2.78 [257, 91, 89] t1.00 | B1 layer 0.00 SF 19982.40 [137, 100, 96] t1.00 | B2 layer 4.26 SF 2.68 [261, 98, 88] t1.00 | SPOT pull 7.19 layer 2.88 | min membrane -4.98 23s
+10 N down at 254,-84 move 0.89 | B1 pull 0.00 SF 14666.76 [149, -100, 96] t1.00 | B2 pull 7.16 SF 2.79 [257, -91, 89] t1.00 | B1 layer 0.00 SF 10656.78 [149, -100, 96] t1.00 | B2 layer 4.28 SF 2.66 [261, -98, 88] t0.99 | SPOT pull 7.16 layer 2.94 | min membrane -5.00 23s
+10 N down at 272,67 move 1.45 | B1 pull 0.00 SF 23198.88 [133, 104, 96] t1.00 | B2 pull 12.44 SF 1.61 [265, 83, 88] t1.00 | B1 layer 0.00 SF 31972.60 [125, 100, 96] t1.00 | B2 layer 6.41 SF 1.78 [269, 97, 87] t1.00 | SPOT pull 12.44 layer 2.32 | min membrane -7.88 23s
+10 N down at 177,94 move 0.83 | B1 pull 1.30 SF 15.37 [137, 104, 96] t1.00 | B2 pull 14.33 SF 1.40 [193, 103, 95] t1.00 | B1 layer 1.28 SF 8.92 [137, 104, 96] t1.00 | B2 layer 11.52 SF 0.99 [193, 103, 95] t1.00 | SPOT pull 0.08 layer 0.02 | min membrane -2.97 23s
+10 N down at 190,-94 move 0.21 | B1 pull 0.07 SF 303.57 [149, -100, 96] t1.00 | B2 pull 13.42 SF 1.49 [197, -99, 94] t1.00 | B1 layer 0.03 SF 368.96 [137, -100, 96] t1.00 | B2 layer 4.27 SF 2.67 [201, -103, 95] t1.00 | SPOT pull 0.04 layer 0.01 | min membrane -1.51 23s
+10 N down at 98,94 move 5.07 | B1 pull 39.15 SF 0.51 [105, 99, 94] t1.00 | B2 pull 3.96 SF 5.05 [165, 100, 96] t1.00 | B1 layer 17.30 SF 0.66 [101, 107, 93] t1.00 | B2 layer 3.96 SF 2.88 [165, 100, 96] t1.00 | SPOT pull 0.02 layer 0.01 | min membrane -10.98 23s
+10 N down at 130,94 move 6.68 | B1 pull 33.83 SF 0.59 [137, 104, 96] t1.00 | B2 pull 18.21 SF 1.10 [173, 104, 96] t1.00 | B1 layer 31.79 SF 0.36 [137, 104, 96] t1.00 | B2 layer 17.02 SF 0.67 [173, 104, 96] t1.00 | SPOT pull 0.02 layer 0.01 | min membrane -12.51 23s
+-- rib to 274, no side hold
+suck Cp1 +17N move 1.45 | B1 pull 6.97 SF 2.87 [137, 104, 96] t1.00 | B2 pull 6.34 SF 3.15 [269, -101, 86] t1.00 | B1 layer 6.88 SF 1.66 [137, 104, 96] t1.00 | B2 layer 5.54 SF 2.06 [173, -104, 96] t1.00 | SPOT pull 4.69 layer 2.06 | min membrane -2.07 24s
+press Cp1 -17N move 1.45 | B1 pull 4.31 SF 4.64 [137, -104, 96] t1.00 | B2 pull 6.39 SF 3.13 [273, -100, 86] t0.99 | B1 layer 4.23 SF 2.70 [137, -104, 96] t1.00 | B2 layer 4.89 SF 2.33 [273, -104, 86] t0.99 | SPOT pull 5.91 layer 1.69 | min membrane -2.22 24s
+suck Cp1 +45N on covers move 3.49 | B1 pull 16.14 SF 1.24 [137, 104, 96] t1.00 | B2 pull 13.14 SF 1.52 [173, -104, 96] t1.00 | B1 layer 15.88 SF 0.72 [137, 104, 96] t1.00 | B2 layer 13.01 SF 0.88 [173, -104, 96] t1.00 | SPOT pull 10.96 layer 4.68 | min membrane -4.80 24s
+landing self 7.5g move 0.22 | B1 pull 0.71 SF 28.19 [-23, 33, 46] t1.51 | B2 pull 0.77 SF 26.00 [273, -104, 86] t0.99 | B1 layer 0.58 SF 19.64 [137, -104, 96] t1.00 | B2 layer 0.76 SF 15.07 [273, -104, 86] t0.99 | SPOT pull 0.30 layer 0.18 | min membrane -0.33 24s
+landing: rib moves +-0.6 mm with the spar move 0.6 | B1 pull 1.31 SF 15.22 [137, -54, 50] t1.00 | B2 pull 3.54 SF 5.65 [269, 102, 59] t1.00 | B1 layer 0.97 SF 11.70 [137, -77, 50] t1.00 | B2 layer 3.05 SF 3.74 [185, -104, 53] t1.00 | SPOT pull 1.30 layer 0.59 | min membrane -1.79 24s
+10 N down at 254,79 move 2.53 | B1 pull 0.00 SF 6379.03 [137, 104, 96] t1.00 | B2 pull 25.65 SF 0.78 [265, 83, 88] t1.00 | B1 layer 0.00 SF 4536.06 [121, 104, 95] t1.00 | B2 layer 9.61 SF 1.19 [261, 79, 88] t1.49 | SPOT pull 25.65 layer 9.61 | min membrane -6.38 24s
+10 N down at 254,84 move 1.13 | B1 pull 0.00 SF 12080.93 [137, 104, 96] t1.00 | B2 pull 10.60 SF 1.89 [265, 83, 88] t1.00 | B1 layer 0.00 SF 7690.88 [121, 104, 95] t1.00 | B2 layer 5.24 SF 2.18 [261, 98, 88] t1.00 | SPOT pull 10.60 layer 4.02 | min membrane -3.54 24s
+10 N down at 254,-84 move 1.14 | B1 pull 0.00 SF 15026.26 [149, -104, 96] t1.00 | B2 pull 10.73 SF 1.86 [265, -83, 88] t0.98 | B1 layer 0.00 SF 10416.41 [149, -104, 96] t1.00 | B2 layer 5.27 SF 2.16 [261, -98, 88] t0.99 | SPOT pull 10.73 layer 4.04 | min membrane -3.57 24s
+10 N down at 272,67 move 2.31 | B1 pull 0.00 SF 9347.43 [137, 104, 96] t1.00 | B2 pull 15.64 SF 1.28 [265, 83, 88] t1.00 | B1 layer 0.00 SF 6674.68 [121, 104, 95] t1.00 | B2 layer 8.15 SF 1.40 [277, 74, 87] t1.00 | SPOT pull 15.64 layer 3.37 | min membrane -4.28 24s
+10 N down at 177,94 move 1.25 | B1 pull 0.76 SF 26.33 [137, 104, 96] t1.00 | B2 pull 15.55 SF 1.29 [193, 103, 95] t1.00 | B1 layer 0.74 SF 15.47 [137, 104, 96] t1.00 | B2 layer 12.74 SF 0.90 [193, 103, 95] t1.00 | SPOT pull 0.02 layer 0.00 | min membrane -4.70 24s
+10 N down at 190,-94 move 0.69 | B1 pull 0.15 SF 137.81 [149, -104, 96] t1.00 | B2 pull 26.14 SF 0.77 [197, -99, 94] t1.00 | B1 layer 0.11 SF 100.75 [149, -104, 96] t1.00 | B2 layer 8.18 SF 1.39 [197, -99, 94] t1.00 | SPOT pull 0.02 layer 0.01 | min membrane -2.40 25s
+10 N down at 98,94 move 10.47 | B1 pull 35.81 SF 0.56 [105, 99, 94] t1.00 | B2 pull 19.83 SF 1.01 [173, 104, 96] t1.00 | B1 layer 25.81 SF 0.44 [101, 107, 93] t1.00 | B2 layer 19.48 SF 0.59 [173, 104, 96] t1.00 | SPOT pull 0.00 layer 0.00 | min membrane -13.28 25s
+10 N down at 130,94 move 11.46 | B1 pull 39.46 SF 0.51 [137, 104, 96] t1.00 | B2 pull 36.96 SF 0.54 [173, 104, 96] t1.00 | B1 layer 37.61 SF 0.30 [137, 104, 96] t1.00 | B2 layer 35.70 SF 0.32 [173, 104, 96] t1.00 | SPOT pull 0.01 layer 0.00 | min membrane -14.99 25s
+-- no rib hold, side hold
+suck Cp1 +17N move 4.59 | B1 pull 6.08 SF 3.29 [101, -103, 93] t1.00 | B2 pull 13.55 SF 1.48 [281, -63, 86] t1.00 | B1 layer 6.08 SF 1.87 [101, -103, 93] t1.00 | B2 layer 6.92 SF 1.65 [273, 78, 88] t1.00 | SPOT pull 5.46 layer 1.75 | min membrane -6.72 26s
+press Cp1 -17N move 4.59 | B1 pull 5.71 SF 3.50 [45, -98, 81] t1.01 | B2 pull 14.56 SF 1.37 [277, 59, 86] t1.49 | B1 layer 4.74 SF 2.40 [45, -98, 81] t1.01 | B2 layer 9.49 SF 1.20 [273, 74, 87] t1.00 | SPOT pull 4.10 layer 3.70 | min membrane -6.94 26s
+suck Cp1 +45N on covers move 9.85 | B1 pull 13.25 SF 1.51 [101, -103, 93] t1.00 | B2 pull 27.88 SF 0.72 [281, -63, 86] t1.00 | B1 layer 13.25 SF 0.86 [101, -103, 93] t1.00 | B2 layer 16.78 SF 0.68 [273, 78, 88] t1.00 | SPOT pull 10.44 layer 3.94 | min membrane -14.26 26s
+##### run.py+3+-37.2+g93+buck
+dropped 60 of 15336
+h 3.0 x0 -37.2 ['g93', 'buck'] 16067 nodes 15276 quads th [0.87 0.9  0.91 1.37] 36 s
+fixed 338 344 tail 312 tie 98
+-- as skin_fe: rib to 298, side hold
+suck Cp1 +17N move 0.73 | B1 pull 4.65 SF 4.30 [6, -67, 88] t0.36 | B2 pull 4.75 SF 4.21 [195, -101, 95] t0.91 | B1 layer 4.51 SF 2.53 [45, 101, 81] t0.92 | B2 layer 4.70 SF 2.42 [195, -101, 95] t0.91 | SPOT pull 3.57 layer 2.26 | min membrane -2.02 38s
+   buckling 1 [26.14 26.22 32.79 32.86] [[308.0, 76.0, 62.0], [308.0, -76.0, 62.0], [320.0, 59.0, 62.0], [320.0, -59.0, 62.0]]
+   buckling -1 [4.49 6.04 6.38 7.53] [[170.0, 89.0, 96.0], [137.0, 107.0, 95.0], [131.0, -107.0, 95.0], [155.0, -107.0, 96.0]]
+press Cp1 -17N move 0.73 | B1 pull 4.46 SF 4.49 [123, 99, 96] t0.29 | B2 pull 4.33 SF 4.62 [297, 106, 62] t0.91 | B1 layer 3.75 SF 3.04 [45, 98, 82] t0.94 | B2 layer 3.98 SF 2.86 [297, 106, 62] t0.91 | SPOT pull 2.96 layer 2.52 | min membrane -2.32 50s
+suck Cp1 +45N on covers move 1.65 | B1 pull 12.14 SF 1.65 [6, -67, 88] t0.36 | B2 pull 10.32 SF 1.94 [195, -101, 95] t0.91 | B1 layer 10.85 SF 1.05 [45, 101, 81] t0.92 | B2 layer 10.22 SF 1.12 [195, -101, 95] t0.91 | SPOT pull 8.70 layer 5.66 | min membrane -4.88 50s
+-- rib to 274, side hold
+suck Cp1 +17N move 1.01 | B1 pull 4.65 SF 4.30 [6, -67, 88] t0.36 | B2 pull 6.43 SF 3.11 [273, -106, 86] t0.90 | B1 layer 4.51 SF 2.53 [45, 101, 81] t0.92 | B2 layer 5.47 SF 2.08 [273, -106, 86] t0.90 | SPOT pull 3.86 layer 1.99 | min membrane -2.44 52s
+   buckling 1 [19.63 19.71 26.49 26.56] [[305.0, -88.0, 62.0], [305.0, 88.0, 62.0], [317.0, 65.0, 62.0], [317.0, -65.0, 62.0]]
+   buckling -1 [4.49 6.04 6.38 7.53] [[170.0, 89.0, 96.0], [137.0, 107.0, 95.0], [131.0, -107.0, 95.0], [155.0, -107.0, 96.0]]
+press Cp1 -17N move 1.01 | B1 pull 4.46 SF 4.49 [123, 99, 96] t0.29 | B2 pull 4.85 SF 4.12 [273, -103, 86] t0.90 | B1 layer 3.75 SF 3.04 [45, 98, 82] t0.94 | B2 layer 4.85 SF 2.35 [273, -103, 86] t0.90 | SPOT pull 3.40 layer 2.90 | min membrane -2.33 64s
+suck Cp1 +45N on covers move 1.65 | B1 pull 12.14 SF 1.65 [6, -67, 88] t0.36 | B2 pull 10.32 SF 1.94 [195, -101, 95] t0.91 | B1 layer 10.85 SF 1.05 [45, 101, 81] t0.92 | B2 layer 10.22 SF 1.12 [195, -101, 95] t0.91 | SPOT pull 9.25 layer 4.82 | min membrane -5.55 64s
+landing self 7.5g move 0.21 | B1 pull 0.77 SF 25.82 [-24, -34, 46] t1.37 | B2 pull 1.20 SF 16.65 [273, -102, 60] t0.91 | B1 layer 0.53 SF 21.55 [6, -67, 88] t0.36 | B2 layer 1.11 SF 10.27 [273, -102, 60] t0.91 | SPOT pull 0.25 layer 0.25 | min membrane -0.32 65s
+landing: rib moves +-0.6 mm with the spar move 0.62 | B1 pull 1.34 SF 14.90 [126, 106, 95] t0.91 | B2 pull 4.30 SF 4.65 [192, 102, 54] t0.90 | B1 layer 1.26 SF 9.08 [126, 106, 95] t0.91 | B2 layer 3.64 SF 3.13 [192, 102, 54] t0.90 | SPOT pull 1.26 layer 0.78 | min membrane -2.01 65s
+10 N down at 254,79 move 1.84 | B1 pull 0.00 SF 5582.87 [126, 106, 95] t0.91 | B2 pull 18.78 SF 1.06 [261, 91, 89] t0.91 | B1 layer 0.00 SF 3381.18 [126, 106, 95] t0.91 | B2 layer 18.78 SF 0.61 [261, 91, 89] t0.91 | SPOT pull 18.78 layer 18.78 | min membrane -8.44 65s
+10 N down at 254,84 move 1.1 | B1 pull 0.00 SF 6589.90 [126, 106, 95] t0.91 | B2 pull 12.59 SF 1.59 [261, 88, 88] t0.91 | B1 layer 0.00 SF 3990.58 [126, 106, 95] t0.91 | B2 layer 11.89 SF 0.96 [261, 91, 89] t0.91 | SPOT pull 12.59 layer 11.89 | min membrane -7.55 65s
+10 N down at 254,-84 move 1.11 | B1 pull 0.00 SF 11705.55 [147, -100, 96] t2.14 | B2 pull 12.74 SF 1.57 [261, -88, 88] t0.89 | B1 layer 0.00 SF 10207.26 [147, -100, 96] t2.14 | B2 layer 12.03 SF 0.95 [261, -91, 89] t0.90 | SPOT pull 12.74 layer 12.03 | min membrane -7.54 65s
+10 N down at 272,67 move 1.47 | B1 pull 0.00 SF 12041.22 [126, 106, 95] t0.91 | B2 pull 11.44 SF 1.75 [261, 88, 88] t0.91 | B1 layer 0.00 SF 7292.39 [126, 106, 95] t0.91 | B2 layer 9.08 SF 1.26 [261, 91, 89] t0.91 | SPOT pull 11.44 layer 9.08 | min membrane -9.85 65s
+10 N down at 177,94 move 1.69 | B1 pull 5.80 SF 3.45 [135, 103, 96] t0.91 | B2 pull 28.02 SF 0.71 [195, 104, 95] t0.91 | B1 layer 5.02 SF 2.27 [135, 103, 96] t0.91 | B2 layer 27.96 SF 0.41 [195, 104, 95] t0.91 | SPOT pull 0.06 layer 0.04 | min membrane -5.77 65s
+10 N down at 190,-94 move 0.82 | B1 pull 1.74 SF 11.52 [135, -100, 96] t0.91 | B2 pull 17.07 SF 1.17 [195, -104, 95] t0.90 | B1 layer 1.49 SF 7.67 [135, -100, 96] t0.91 | B2 layer 16.27 SF 0.70 [195, -104, 95] t0.90 | SPOT pull 0.03 layer 0.02 | min membrane -5.47 65s
+10 N down at 98,94 move 2.94 | B1 pull 13.98 SF 1.43 [99, 107, 92] t0.90 | B2 pull 5.71 SF 3.50 [162, 97, 96] t0.66 | B1 layer 13.98 SF 0.82 [99, 107, 92] t0.90 | B2 layer 5.65 SF 2.02 [162, 97, 96] t0.66 | SPOT pull 0.03 layer 0.02 | min membrane -10.19 65s
+10 N down at 130,94 move 4.17 | B1 pull 81.66 SF 0.24 [123, 99, 96] t0.29 | B2 pull 11.40 SF 1.76 [162, 97, 96] t0.66 | B1 layer 47.63 SF 0.24 [123, 99, 96] t0.29 | B2 layer 11.02 SF 1.03 [165, 91, 96] t1.36 | SPOT pull 0.04 layer 0.03 | min membrane -13.11 65s
+-- rib to 274, no side hold
+suck Cp1 +17N move 2.02 | B1 pull 7.45 SF 2.68 [135, 103, 96] t0.91 | B2 pull 8.13 SF 2.46 [195, 107, 95] t0.91 | B1 layer 7.22 SF 1.58 [135, 103, 96] t0.91 | B2 layer 8.03 SF 1.42 [195, 107, 95] t0.91 | SPOT pull 3.83 layer 1.76 | min membrane -2.63 68s
+   buckling 1 [19.63 19.71 22.2  22.98] [[305.0, -88.0, 62.0], [305.0, 88.0, 62.0], [59.0, 109.0, 81.0], [59.0, -109.0, 81.0]]
+   buckling -1 [5.53 6.81 7.24 8.22] [[125.0, 109.0, 90.0], [125.0, -109.0, 90.0], [155.0, 107.0, 96.0], [155.0, 107.0, 96.0]]
+press Cp1 -17N move 2.02 | B1 pull 4.80 SF 4.17 [45, 107, 57] t0.90 | B2 pull 7.19 SF 2.78 [195, 104, 95] t0.91 | B1 layer 3.66 SF 3.11 [135, 100, 96] t0.91 | B2 layer 7.19 SF 1.59 [195, 104, 95] t0.91 | SPOT pull 2.52 layer 2.13 | min membrane -3.97 80s
+suck Cp1 +45N on covers move 5.0 | B1 pull 17.97 SF 1.11 [135, 103, 96] t0.91 | B2 pull 19.34 SF 1.03 [195, 107, 95] t0.91 | B1 layer 17.34 SF 0.66 [135, 103, 96] t0.91 | B2 layer 19.09 SF 0.60 [195, 107, 95] t0.91 | SPOT pull 8.88 layer 4.01 | min membrane -6.47 80s
+landing self 7.5g move 0.24 | B1 pull 0.96 SF 20.76 [-24, 34, 46] t1.37 | B2 pull 1.20 SF 16.65 [273, -102, 60] t0.91 | B1 layer 0.47 SF 24.14 [-24, 34, 46] t1.37 | B2 layer 1.11 SF 10.27 [273, -102, 60] t0.91 | SPOT pull 0.26 layer 0.25 | min membrane -0.49 80s
+landing: rib moves +-0.6 mm with the spar move 0.62 | B1 pull 1.07 SF 18.61 [135, -70, 50] t0.90 | B2 pull 4.30 SF 4.65 [192, 102, 54] t0.90 | B1 layer 0.88 SF 12.97 [126, 103, 96] t0.91 | B2 layer 3.63 SF 3.14 [192, 102, 54] t0.90 | SPOT pull 0.87 layer 0.69 | min membrane -2.01 80s
+10 N down at 254,79 move 2.53 | B1 pull 0.01 SF 1962.60 [126, 106, 95] t0.91 | B2 pull 17.56 SF 1.14 [261, 88, 88] t0.91 | B1 layer 0.01 SF 1149.59 [126, 106, 95] t0.91 | B2 layer 13.29 SF 0.86 [261, 91, 89] t0.91 | SPOT pull 17.56 layer 13.29 | min membrane -8.97 80s
+10 N down at 254,84 move 1.49 | B1 pull 0.01 SF 2356.31 [126, 106, 95] t0.91 | B2 pull 13.60 SF 1.47 [261, 99, 88] t0.91 | B1 layer 0.01 SF 1381.14 [126, 106, 95] t0.91 | B2 layer 8.92 SF 1.28 [261, 91, 89] t0.91 | SPOT pull 8.95 layer 8.92 | min membrane -6.59 80s
+10 N down at 254,-84 move 1.5 | B1 pull 0.01 SF 3728.76 [135, -106, 96] t0.91 | B2 pull 13.62 SF 1.47 [261, -99, 88] t0.91 | B1 layer 0.01 SF 2130.31 [135, -106, 96] t0.91 | B2 layer 8.99 SF 1.27 [261, -91, 89] t0.90 | SPOT pull 9.01 layer 8.99 | min membrane -6.59 80s
+10 N down at 272,67 move 2.13 | B1 pull 0.01 SF 3032.41 [126, 106, 95] t0.91 | B2 pull 17.08 SF 1.17 [279, 72, 87] t0.91 | B1 layer 0.01 SF 1775.97 [126, 106, 95] t0.91 | B2 layer 8.81 SF 1.29 [276, 75, 87] t0.91 | SPOT pull 7.68 layer 5.70 | min membrane -5.57 80s
+10 N down at 177,94 move 2.47 | B1 pull 4.84 SF 4.13 [126, 106, 95] t0.91 | B2 pull 33.59 SF 0.60 [195, 104, 95] t0.91 | B1 layer 4.74 SF 2.41 [126, 106, 95] t0.91 | B2 layer 33.38 SF 0.34 [195, 104, 95] t0.91 | SPOT pull 0.02 layer 0.01 | min membrane -8.27 80s
+10 N down at 190,-94 move 1.0 | B1 pull 1.49 SF 13.41 [135, -100, 96] t0.91 | B2 pull 18.38 SF 1.09 [195, -104, 95] t0.90 | B1 layer 1.49 SF 7.65 [135, -100, 96] t0.91 | B2 layer 17.87 SF 0.64 [195, -104, 95] t0.90 | SPOT pull 0.03 layer 0.03 | min membrane -5.58 80s
+10 N down at 98,94 move 8.39 | B1 pull 17.88 SF 1.12 [99, 107, 92] t0.90 | B2 pull 14.73 SF 1.36 [168, 102, 96] t0.90 | B1 layer 17.87 SF 0.64 [99, 107, 92] t0.90 | B2 layer 14.22 SF 0.80 [168, 102, 96] t0.90 | SPOT pull 0.03 layer 0.03 | min membrane -15.41 80s
+10 N down at 130,94 move 8.69 | B1 pull 81.86 SF 0.24 [123, 99, 96] t0.29 | B2 pull 22.80 SF 0.88 [195, 104, 95] t0.91 | B1 layer 51.90 SF 0.22 [123, 99, 96] t0.29 | B2 layer 22.74 SF 0.50 [195, 104, 95] t0.91 | SPOT pull 0.02 layer 0.02 | min membrane -14.51 80s
+-- no rib hold, side hold
+suck Cp1 +17N move 5.4 | B1 pull 9.17 SF 2.18 [99, 104, 93] t0.91 | B2 pull 16.49 SF 1.21 [279, -69, 86] t0.91 | B1 layer 9.16 SF 1.24 [99, 104, 93] t0.91 | B2 layer 8.92 SF 1.28 [192, -105, 95] t0.90 | SPOT pull 3.82 layer 2.88 | min membrane -7.65 83s
+   buckling 1 [ 7.52  7.8  10.13 10.71] [[254.0, -76.0, 89.0], [254.0, 76.0, 89.0], [275.0, -77.0, 87.0], [275.0, 79.0, 87.0]]
+   buckling -1 [5.61 5.62 6.87 6.96] [[137.0, -108.0, 51.0], [137.0, 108.0, 51.0], [320.0, -109.0, 77.0], [116.0, -108.0, 50.0]]
+press Cp1 -17N move 5.4 | B1 pull 8.69 SF 2.30 [45, 98, 82] t0.94 | B2 pull 14.44 SF 1.38 [270, -76, 88] t0.91 | B1 layer 8.27 SF 1.38 [45, 98, 82] t0.94 | B2 layer 14.13 SF 0.81 [270, -76, 88] t0.91 | SPOT pull 7.55 layer 7.54 | min membrane -12.43 94s
+suck Cp1 +45N on covers move 11.92 | B1 pull 20.73 SF 0.96 [99, 104, 93] t0.91 | B2 pull 33.24 SF 0.60 [279, -69, 86] t0.91 | B1 layer 20.70 SF 0.55 [99, 104, 93] t0.91 | B2 layer 21.72 SF 0.52 [192, -105, 95] t0.90 | SPOT pull 7.71 layer 7.13 | min membrane -15.00 94s
+##### run.py+3
+h 3.0 x0 -37.2 [] 16067 nodes 15276 quads th [0.95 0.99 1.   1.5 ] 8 s
+fixed 338 344 tail 312 tie 98
+-- as skin_fe: rib to 298, side hold
+suck Cp1 +17N move 0.63 | B1 pull 4.25 SF 4.71 [6, -67, 88] t0.39 | B2 pull 4.32 SF 4.63 [195, -101, 95] t0.99 | B1 layer 3.87 SF 2.94 [45, 101, 81] t1.01 | B2 layer 4.29 SF 2.66 [195, -101, 95] t0.99 | SPOT pull 3.14 layer 1.93 | min membrane -1.82 10s
+press Cp1 -17N move 0.63 | B1 pull 3.71 SF 5.39 [123, 99, 96] t0.32 | B2 pull 3.75 SF 5.34 [297, 106, 62] t1.00 | B1 layer 3.26 SF 3.49 [6, -67, 88] t0.39 | B2 layer 3.48 SF 3.28 [297, 106, 82] t1.00 | SPOT pull 2.55 layer 2.15 | min membrane -2.02 10s
+suck Cp1 +45N on covers move 1.43 | B1 pull 11.08 SF 1.81 [6, -67, 88] t0.39 | B2 pull 9.39 SF 2.13 [195, -101, 95] t0.99 | B1 layer 9.33 SF 1.22 [45, 101, 81] t1.01 | B2 layer 9.31 SF 1.22 [195, -101, 95] t0.99 | SPOT pull 7.65 layer 4.84 | min membrane -4.39 11s
+-- rib to 274, side hold
+suck Cp1 +17N move 0.84 | B1 pull 4.25 SF 4.71 [6, -67, 88] t0.39 | B2 pull 5.48 SF 3.65 [273, -106, 86] t0.99 | B1 layer 3.87 SF 2.94 [45, 101, 81] t1.01 | B2 layer 4.63 SF 2.46 [273, -106, 86] t0.99 | SPOT pull 3.34 layer 1.65 | min membrane -2.17 13s
+press Cp1 -17N move 0.84 | B1 pull 3.71 SF 5.39 [123, 99, 96] t0.32 | B2 pull 4.15 SF 4.81 [273, -103, 86] t0.99 | B1 layer 3.26 SF 3.49 [6, -67, 88] t0.39 | B2 layer 4.14 SF 2.75 [273, -103, 86] t0.99 | SPOT pull 2.92 layer 2.42 | min membrane -2.02 13s
+suck Cp1 +45N on covers move 1.43 | B1 pull 11.08 SF 1.81 [6, -67, 88] t0.39 | B2 pull 9.39 SF 2.13 [195, -101, 95] t0.99 | B1 layer 9.33 SF 1.22 [45, 101, 81] t1.01 | B2 layer 9.31 SF 1.22 [195, -101, 95] t0.99 | SPOT pull 8.06 layer 3.97 | min membrane -4.95 13s
+landing self 7.5g move 0.18 | B1 pull 0.67 SF 30.05 [-24, -34, 46] t1.51 | B2 pull 1.03 SF 19.42 [273, -102, 60] t0.99 | B1 layer 0.48 SF 23.52 [6, -67, 88] t0.39 | B2 layer 0.96 SF 11.89 [273, -102, 60] t0.99 | SPOT pull 0.21 layer 0.21 | min membrane -0.28 13s
+landing: rib moves +-0.6 mm with the spar move 0.62 | B1 pull 1.38 SF 14.46 [126, 106, 95] t1.00 | B2 pull 4.37 SF 4.57 [192, 102, 54] t0.99 | B1 layer 1.30 SF 8.78 [126, 106, 95] t1.00 | B2 layer 3.68 SF 3.10 [192, 102, 54] t0.99 | SPOT pull 1.27 layer 0.75 | min membrane -2.04 13s
+10 N down at 254,79 move 1.57 | B1 pull 0.00 SF 7534.96 [123, 99, 96] t0.32 | B2 pull 16.12 SF 1.24 [261, 85, 88] t1.00 | B1 layer 0.00 SF 4315.90 [123, 99, 96] t0.32 | B2 layer 16.04 SF 0.71 [261, 91, 89] t1.00 | SPOT pull 16.12 layer 16.04 | min membrane -7.22 13s
+10 N down at 254,84 move 0.94 | B1 pull 0.00 SF 9031.78 [123, 99, 96] t0.32 | B2 pull 10.75 SF 1.86 [261, 88, 88] t1.00 | B1 layer 0.00 SF 5178.55 [123, 99, 96] t0.32 | B2 layer 10.17 SF 1.12 [261, 91, 89] t1.00 | SPOT pull 10.75 layer 10.17 | min membrane -6.54 13s
+10 N down at 254,-84 move 0.95 | B1 pull 0.00 SF 14320.83 [147, -100, 96] t2.35 | B2 pull 10.88 SF 1.84 [261, -88, 88] t0.98 | B1 layer 0.00 SF 12752.13 [147, -100, 96] t2.35 | B2 layer 10.29 SF 1.11 [261, -91, 89] t0.99 | SPOT pull 10.88 layer 10.29 | min membrane -6.53 13s
+10 N down at 272,67 move 1.26 | B1 pull 0.00 SF 16361.52 [123, 99, 96] t0.32 | B2 pull 9.89 SF 2.02 [261, 88, 88] t1.00 | B1 layer 0.00 SF 9372.25 [123, 99, 96] t0.32 | B2 layer 7.66 SF 1.49 [261, 91, 89] t1.00 | SPOT pull 9.89 layer 7.66 | min membrane -8.60 13s
+10 N down at 177,94 move 1.46 | B1 pull 4.77 SF 4.19 [135, 103, 96] t1.00 | B2 pull 24.82 SF 0.81 [195, 104, 95] t1.00 | B1 layer 4.13 SF 2.76 [135, 103, 96] t1.00 | B2 layer 24.73 SF 0.46 [195, 104, 95] t1.00 | SPOT pull 0.05 layer 0.03 | min membrane -4.89 13s
+10 N down at 190,-94 move 0.71 | B1 pull 1.57 SF 12.70 [135, -100, 96] t1.00 | B2 pull 15.34 SF 1.30 [195, -104, 95] t0.99 | B1 layer 1.27 SF 8.98 [135, -100, 96] t1.00 | B2 layer 14.58 SF 0.78 [195, -104, 95] t0.99 | SPOT pull 0.02 layer 0.02 | min membrane -4.63 13s
+10 N down at 98,94 move 2.57 | B1 pull 12.64 SF 1.58 [99, 107, 92] t0.99 | B2 pull 5.08 SF 3.94 [162, 97, 96] t0.73 | B1 layer 12.64 SF 0.90 [99, 107, 92] t0.99 | B2 layer 5.00 SF 2.28 [162, 97, 96] t0.73 | SPOT pull 0.03 layer 0.02 | min membrane -8.97 13s
+10 N down at 130,94 move 3.55 | B1 pull 67.42 SF 0.30 [123, 99, 96] t0.32 | B2 pull 10.02 SF 2.00 [162, 97, 96] t0.73 | B1 layer 39.51 SF 0.29 [123, 99, 96] t0.32 | B2 layer 9.54 SF 1.20 [165, 91, 96] t1.49 | SPOT pull 0.03 layer 0.02 | min membrane -11.46 14s
+-- rib to 274, no side hold
+suck Cp1 +17N move 1.74 | B1 pull 6.49 SF 3.08 [135, 103, 96] t1.00 | B2 pull 7.26 SF 2.76 [195, 107, 95] t1.00 | B1 layer 6.30 SF 1.81 [135, 103, 96] t1.00 | B2 layer 7.17 SF 1.59 [195, 107, 95] t1.00 | SPOT pull 3.35 layer 1.44 | min membrane -2.33 16s
+press Cp1 -17N move 1.74 | B1 pull 4.16 SF 4.80 [45, 107, 57] t0.99 | B2 pull 6.41 SF 3.12 [195, 104, 95] t1.00 | B1 layer 3.08 SF 3.70 [135, 100, 96] t1.00 | B2 layer 6.41 SF 1.78 [195, 104, 95] t1.00 | SPOT pull 2.27 layer 1.68 | min membrane -3.51 16s
+suck Cp1 +45N on covers move 4.29 | B1 pull 15.62 SF 1.28 [135, 103, 96] t1.00 | B2 pull 17.27 SF 1.16 [195, 107, 95] t1.00 | B1 layer 15.10 SF 0.75 [135, 103, 96] t1.00 | B2 layer 17.06 SF 0.67 [195, 107, 95] t1.00 | SPOT pull 7.72 layer 3.28 | min membrane -5.72 16s
+landing self 7.5g move 0.2 | B1 pull 0.84 SF 23.87 [-24, 34, 46] t1.51 | B2 pull 1.03 SF 19.42 [273, -102, 60] t0.99 | B1 layer 0.41 SF 27.98 [-24, 34, 46] t1.51 | B2 layer 0.96 SF 11.89 [273, -102, 60] t0.99 | SPOT pull 0.23 layer 0.22 | min membrane -0.44 16s
+landing: rib moves +-0.6 mm with the spar move 0.62 | B1 pull 1.08 SF 18.59 [135, -70, 50] t0.99 | B2 pull 4.37 SF 4.58 [192, 102, 54] t0.99 | B1 layer 0.89 SF 12.78 [126, 103, 96] t1.00 | B2 layer 3.67 SF 3.10 [192, 102, 54] t0.99 | SPOT pull 0.92 layer 0.72 | min membrane -2.04 16s
+10 N down at 254,79 move 2.16 | B1 pull 0.01 SF 2366.63 [126, 106, 95] t1.00 | B2 pull 16.08 SF 1.24 [261, 88, 88] t1.00 | B1 layer 0.01 SF 1381.91 [126, 106, 95] t1.00 | B2 layer 11.10 SF 1.03 [261, 91, 89] t1.00 | SPOT pull 16.08 layer 11.10 | min membrane -7.73 16s
+10 N down at 254,84 move 1.27 | B1 pull 0.01 SF 2873.01 [126, 106, 95] t1.00 | B2 pull 11.97 SF 1.67 [261, 99, 88] t1.00 | B1 layer 0.01 SF 1678.85 [126, 106, 95] t1.00 | B2 layer 7.45 SF 1.53 [261, 91, 89] t1.00 | SPOT pull 7.82 layer 7.45 | min membrane -5.72 16s
+10 N down at 254,-84 move 1.28 | B1 pull 0.00 SF 4484.31 [135, -106, 96] t1.00 | B2 pull 11.99 SF 1.67 [261, -99, 88] t1.00 | B1 layer 0.00 SF 2566.70 [135, -106, 96] t1.00 | B2 layer 7.51 SF 1.52 [261, -91, 89] t0.99 | SPOT pull 7.99 layer 7.51 | min membrane -5.72 16s
+10 N down at 272,67 move 1.8 | B1 pull 0.01 SF 3665.26 [126, 106, 95] t1.00 | B2 pull 14.89 SF 1.34 [279, 72, 87] t1.00 | B1 layer 0.01 SF 2139.80 [126, 106, 95] t1.00 | B2 layer 7.80 SF 1.46 [276, 75, 87] t1.00 | SPOT pull 6.95 layer 4.53 | min membrane -4.83 16s
+10 N down at 177,94 move 2.04 | B1 pull 4.14 SF 4.83 [126, 106, 95] t1.00 | B2 pull 29.61 SF 0.68 [195, 104, 95] t1.00 | B1 layer 4.04 SF 2.82 [126, 106, 95] t1.00 | B2 layer 29.36 SF 0.39 [195, 104, 95] t1.00 | SPOT pull 0.02 layer 0.01 | min membrane -7.10 16s
+10 N down at 190,-94 move 0.86 | B1 pull 1.25 SF 15.97 [135, -100, 96] t1.00 | B2 pull 16.46 SF 1.21 [195, -104, 95] t0.99 | B1 layer 1.25 SF 9.11 [135, -100, 96] t1.00 | B2 layer 15.96 SF 0.71 [195, -104, 95] t0.99 | SPOT pull 0.03 layer 0.02 | min membrane -4.71 16s
+10 N down at 98,94 move 7.25 | B1 pull 16.33 SF 1.22 [99, 107, 92] t0.99 | B2 pull 13.05 SF 1.53 [168, 102, 96] t0.99 | B1 layer 16.33 SF 0.70 [99, 107, 92] t0.99 | B2 layer 12.63 SF 0.90 [168, 102, 96] t0.99 | SPOT pull 0.03 layer 0.03 | min membrane -13.54 17s
+10 N down at 130,94 move 7.41 | B1 pull 67.51 SF 0.30 [123, 99, 96] t0.32 | B2 pull 20.66 SF 0.97 [195, 104, 95] t1.00 | B1 layer 43.00 SF 0.27 [123, 99, 96] t0.32 | B2 layer 20.63 SF 0.55 [195, 104, 95] t1.00 | SPOT pull 0.02 layer 0.02 | min membrane -12.80 17s
+-- no rib hold, side hold
+suck Cp1 +17N move 4.69 | B1 pull 8.27 SF 2.42 [99, 104, 93] t1.00 | B2 pull 14.30 SF 1.40 [279, -69, 86] t1.00 | B1 layer 8.25 SF 1.38 [99, 104, 93] t1.00 | B2 layer 7.98 SF 1.43 [192, -105, 95] t0.99 | SPOT pull 3.29 layer 2.56 | min membrane -6.55 19s
+press Cp1 -17N move 4.69 | B1 pull 7.77 SF 2.57 [48, 100, 82] t1.01 | B2 pull 12.43 SF 1.61 [270, -76, 88] t1.00 | B1 layer 7.09 SF 1.61 [45, -98, 82] t1.02 | B2 layer 12.14 SF 0.94 [270, -76, 88] t1.00 | SPOT pull 6.74 layer 6.73 | min membrane -11.11 19s
+suck Cp1 +45N on covers move 10.35 | B1 pull 18.70 SF 1.07 [99, 104, 93] t1.00 | B2 pull 28.74 SF 0.70 [279, -69, 86] t1.00 | B1 layer 18.67 SF 0.61 [99, 104, 93] t1.00 | B2 layer 19.38 SF 0.59 [192, -105, 95] t0.99 | SPOT pull 6.70 layer 6.44 | min membrane -12.85 19s
+##### run.py+2+170+g93
+h 2.0 x0 170.0 ['g93'] 12345 nodes 12088 quads th [0.89 0.91 0.91 0.95] 6 s
+fixed 264 390 tail 201 tie 0
+Traceback (most recent call last):
+  File "C:\Users\a3162\vtol_cad\audit_body\sh\run.py", line 29, in <module>
+    Tz=np.zeros_like(P); Tz[tie,2]=1/len(tie)
+                                   ~^~~~~~~~~
+ZeroDivisionError: division by zero
+runjob: exit 0, peak 3.30 of 2.8 GB
