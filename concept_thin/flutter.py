@@ -57,10 +57,10 @@ def wingsys(p, bc, freeB=False, phone=0., balance=0.):
     dist(.115, .355, .328, cf(.42), .27); dist(.355, .411, .166, lambda q: .224, .055, 3, False)
     for a, b, m in ((.411, .645, .1328), (.645, .82, .072), (.82, 1., .0635)): dist(a, b, m, cf(.40 if a < .5 else .37), .23)
     ou = p_['outer']; dist(.115, .45, .079*.75, lambda q: X0, .007, rel=False); dist(.301, .904, .0442, lambda q: (ou['a'][0]+(q*1e3-ou['a'][1])/(ou['b'][1]-ou['a'][1])*(ou['b'][0]-ou['a'][0]))/1e3, .006, rel=False); dist(.115, .237, .02, lambda q: .286, .005, 4, False); lump(.0236, .289, .62, .01); lump(.0195, .19, .66, .01)      # 피토는 오른쪽만이라 반
-    wb, tb = B.rows(BY); EIb = 62e9*Ip(25, 23)*1e-12; hub = (.137, .307); tip = (p_['xf']/1e3, p_['xr']/1e3); jx = [q/1e3 for q in p_['joint']]; S.m(.115, wb, .05*tb)      # ESC, 덧관, 허브 쪽 선
+    wb, tb = B.rows(BY); EIb = 62e9*Ip(25, 23)*1e-12; hub = (.137, .307); tip = (p_['xf']/1e3, p_['xr']/1e3); jx = [q/1e3 for q in p_['joint']]; S.m(.0665, wb, .05*tb)      # 덧관, 허브 쪽 선 (ESC 는 붐 밖, 12-28)
     for k, (iq, sg) in enumerate(((i1, -1), (i2, 1))):      # 붐 팔 하나 = 휨 자유도 하나 (끝 처짐)
         Lb = abs(tip[k]-hub[k]); a = abs(jx[k]-hub[k]); kj = p['붐관절스프링']; fl = Lb**3/3/EIb+(Lb-a)**2/kj; shp = lambda s: ((s*s*(3*Lb-s)/6/EIb)+max(s-a, 0)*(Lb-a)/kj)/fl; S.k(1/fl, E[iq])
-        for m, s in [(.2437, Lb), (.082, a)]+[((.113*Lb+.034)/6, Lb*(u+.5)/6) for u in range(6)]: S.m(m*p['붐무게'], wb+(hub[k]+sg*s-X0)*tb+shp(s)*E[iq], (.02 if s == Lb else 0)*tb)
+        for m, s in [(.2437, Lb), (.0365, Lb-(.07, .085)[k]), (.082, a)]+[((.113*Lb+.034)/6, Lb*(u+.5)/6) for u in range(6)]: S.m(m*p['붐무게'], wb+(hub[k]+sg*s-X0)*tb+shp(s)*E[iq], (.02 if s == Lb else 0)*tb)
     rc = p['에일러론무게중심']
     for q in np.linspace(.57, .95, 9): w, t = rows(q); h = ch(q)[0]+.75*ch(q)[1]-xe(q); S.m(ma/9, w+(h+rc)*t+rc*E[ib], .012*(t+E[ib])); S.m(ma*rc*balance/.015/9, w+(h-.015)*t-.015*E[ib])
     S.k(1e-3 if freeB else p['에일러론스프링'], E[ib])
@@ -149,7 +149,7 @@ def boom_modes(n=200):      # 붐 팔 하나 (허브 고정) 위아래 = 옆
         E, kj = rs.uniform(55, 75), np.exp(rs.uniform(np.log(400), np.log(5000)))
         for k in (0, 1):
             hub = (.137, .307)[k]; Lb = abs((p_['xf'], p_['xr'])[k]/1e3-hub); a = abs(p_['joint'][k]/1e3-hub); B = F.Beam(np.linspace(0, Lb, 9), 0); S = B.S; [B.el(e, E*1e9*Ip(25, 23)*1e-12, 1e3) for e in range(8)]; J_ = lambda y: max(y-a, 0.); kp = [3*e+d for e in range(1, 9) for d in (0, 1)]; n0 = len(kp); M = np.zeros((n0+1, n0+1))
-            for m, y, k_ in [(.2437, Lb, .02), (.082, a, .01)]+[((.113*Lb+.034)/16, q, 0) for q in (np.arange(16)+.5)/16*Lb]: v = np.r_[B.rows(y)[0][kp], J_(y)]; M += m*np.outer(v, v)
+            for m, y, k_ in [(.2437, Lb, .02), (.0365, Lb-(.07, .085)[k], .03), (.082, a, .01)]+[((.113*Lb+.034)/16, q, 0) for q in (np.arange(16)+.5)/16*Lb]: v = np.r_[B.rows(y)[0][kp], J_(y)]; M += m*np.outer(v, v)
             K = np.zeros_like(M); K[:n0, :n0] = S.K[np.ix_(kp, kp)]; K[n0, n0] = kj; f[k].append(np.sqrt(eigh(K, M+1e-9*np.eye(n0+1), eigvals_only=True)[:2])/2/PI)
     return {nm: dict(first_Hz=Q3(np.array(f[k])[:,0]), second_Hz=Q3(np.array(f[k])[:,1])) for k, nm in ((0, '앞 붐'), (1, '뒤 붐'))}
 def main():
