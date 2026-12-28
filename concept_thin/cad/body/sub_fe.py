@@ -8,7 +8,7 @@ class Cut:      # grid 가 x 범위를 부품 상자에서 읽으므로 상자�
     def __init__(s, m): s.m = m
     def bounding_box(s): b = list(s.m.bounding_box()); b[0], b[3] = X0-.4, X1+.4; return b
     def __getattr__(s, k): return getattr(s.m, k)
-m0 = load('B2'); real = K.Slab; K.part = lambda q: Cut(m0); K.Slab = lambda m: real(getattr(m, 'm', m)); K.ALL = True; f = OUT/f'_sube_{h:g}_{X0:g}_{X1:g}_{Y0*SIDE:g}_{m0.volume():.2f}.npz'
+m0 = load('B2'); real = K.Slab; K.part = lambda q: Cut(m0); K.Slab = lambda m: real(getattr(m, 'm', m)); K.ALL = True; f = OUT/f'_subf_{h:g}_{X0:g}_{X1:g}_{Y0*SIDE:g}_{m0.volume():.2f}.npz'
 win = lambda y, z: (y*SIDE > Y0) & (z > 66)
 if not f.exists():
     one_f = K.F; V, T, th, g, Tn, ns = K.grid('B12', h); k = win(V[T][:, :, 1], V[T][:, :, 2]).all(1); sk = (np.arange(len(T)) < ns)[k]; T, th = T[k], th[k]; u, inv = np.unique(T, return_inverse=True); np.savez(f, V=V[u], T=inv.reshape(-1, 3), th=th, g=g[u], Tn=Tn[u], sk=sk)

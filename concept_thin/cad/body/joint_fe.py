@@ -7,7 +7,7 @@ import sys, skin_fe as K; from skin_fe import *; from pypardiso import PyPardiso
 h = float(sys.argv[1]); name = sys.argv[2] if len(sys.argv) > 2 else ''; OPT = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}; PART = ['B12', 'CF', 'CR', 'HB', 'HA']; t0 = time.time(); CUT = OPT.get('cut', .10)
 say = lambda *a: print(*a, f'{time.time()-t0:.0f}s', flush=True)
 def mesh(n):
-    use = OPT.get('use', {}).get(n); K.part = lambda q: load('B1')+load('B2') if q == 'B12' else load(use or q); hh = OPT.get('hh', {}).get(n, h); f = OUT/f'_skin13_{n}{use or ""}_{hh:g}_{K.part(n).volume():.2f}.npz'
+    use = OPT.get('use', {}).get(n); K.part = lambda q: load('B1')+load('B2') if q == 'B12' else load(use or q); hh = OPT.get('hh', {}).get(n, h); f = OUT/f'_skin15_{n}{use or ""}_{hh:g}_{K.part(n).volume():.2f}.npz'
     if n in ('HA', 'HB') and use and OPT.get('lids'): K.RIB[n] = tuple(sorted({(float(q[0]), 1) for q in OPT['lids'][n]['ribs']} | ({(-12., 1), (12., 1)} if n == 'HB' else set())))
     if not f.exists(): np.savez(f, **dict(zip('VTtgns', grid(n, hh))))
     z = np.load(f); return [z[k] for k in 'VTtgn']+[int(z['s'])]

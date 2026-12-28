@@ -35,7 +35,7 @@ class Slab:      # x 40 mm 토막마다 근처 세모만 봄 (빠르게)
 RT = ''      # 겉모양 F 를 바꿔 쓸 때 (B3: body.ridge_f) 저장 이름
 ALL = False      # 잘라 낸 자리 풀이 (sub_fe.py): 떨어진 조각도 둠
 IDX = {}; BLK = [((k[2:] or [k[0]])[0], k[1]) for k in json.load(open(HERE/'params.json', encoding='utf8'))['body']['cross_cf']['at'] if [(k[2:] or [k[0]])[0], k[1]*94] in [[a, b] for a, b in BO.B['cover_screws']]]
-HALF = lambda T: np.where(T > 3., .5, T/2)      # 겉에서 점까지 깊이. 두꺼운 나사 자리 (3 mm 넘음) 는 얇은 판과 같은 높이에 점을 둠: 판은 단단한 덩어리 옆면에 제 높이 그대로 붙음 (가운데에 두면 판이 비스듬히 꺾여 가짜 응력이 생김)
+HALF = lambda T: np.where(T > 3.3, .5, T/2)      # 겉에서 점까지 깊이. 두꺼운 나사 자리 (3.3 mm 넘음; 어깨 띠의 가장 두꺼운 살 3.2 는 얇은 판으로 봄) 는 얇은 판과 같은 높이에 점을 둠: 판은 단단한 덩어리 옆면에 제 높이 그대로 붙음 (가운데에 두면 판이 비스듬히 꺾여 가짜 응력이 생김)
 def grid(n, h):
     m = part(n); b = m.bounding_box(); xs = np.arange(b[0]+.4, b[3]-.3, h); xs = xs[(xs > (-37.6 if n in ('B1', 'B12') else -99))]; xi = {}
     for x_, t_ in XR.get(n, ()): i = int(np.abs(xs-(x_-.65)).argmin()); xs[i] = x_-.65; xi[i] = t_      # 깊이 d 에서 살대 가운데 x = x_-1.15+d
@@ -79,8 +79,8 @@ def grid(n, h):
     for (i, y), (k, q, d_) in rb.items():
         if (i+1, y) in rb and k in used and rb[i+1, y][0] in used:
             a, b = (k, *lo[i, y]), (rb[i+1, y][0], *lo[i+1, y])
-            rl = BO.B['rib_lead']; w_ = rl[2]-.2 if n == 'B12' and abs(abs(y[0])-103.4) < .1 and V[k][0] < BO.B['rib_x'][0]+rl[3] else 1.      # 살대 폭 (뿌리 리브 앞 이음 살: 위 rl[1] mm 만 두꺼움)
-            for c in (0, 1): w2 = w_ if c == 0 or V[k][0] < BO.B['rib_x'][0] else 1.; ex += [(a[c], b[c], b[c+1]), (a[c], b[c+1], a[c+1])]; et += [w2, w2]
+            rl = BO.B['rib_lead']; w_ = rl[2]-.2 if n == 'B12' and abs(abs(y[0])-103.4) < .1 and V[k][0] < BO.B['rib_x'][0]+6 else 1.      # 살대 폭. 뿌리 리브 앞 이음 살: B2 를 실제로 잘라 재면 깊이 9 까지 다 2.0~2.2 이고 x 202 부터 1.0 (12-28 잼)
+            for c in (0, 1): w2 = w_; ex += [(a[c], b[c], b[c+1]), (a[c], b[c+1], a[c+1])]; et += [w2, w2]
     for (i, j), (k, q, d_, t_) in xb.items(): lo['x', i, j] = (len(V), len(V)+1); V += [V[k]-d_*q/2, V[k]-d_*q]
     for (i, j), (k, q, d_, t_) in xb.items():
         k2 = (i, (j+1) % na)

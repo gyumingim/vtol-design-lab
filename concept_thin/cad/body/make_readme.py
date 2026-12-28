@@ -5,7 +5,7 @@ g = {k: v for p in S.values() for k, v in p['parts'].items()}
 def grp(*b): return sum(v for k, v in g.items() if k.split('_')[0] in b)
 SH = ('B0', 'B1', 'B2', 'B3', 'CF', 'CR', 'HB', 'HA'); EL = tuple(f'E{i}' for i in range(1, 8)); LG = ('B7F', 'B7R', 'B8F', 'B8R', 'B9F', 'B9R', 'B10', 'B11')
 N = dict(B0='코 덮개 (모터 뺄 때 이것만 뺌)', B1='몸통 앞', B2='몸통 뒤', B3='등줄기 끝 (GPS 문)', CF='윗덮개 앞', CR='윗덮개 뒤', HB='배터리 뚜껑 (혀 + M3 1개)', HA='전원 플러그 뚜껑 (혀 + M3 1개)', B4='모터 받침', B5='배터리 받침', E1='앞 ESC 받침', E2='비행 컨트롤러 받침', E3='수신기 받침', E4='BEC 받침', E5='속도 센서 받침', E6='GPS 받침', E7='전원 플러그 받침', B7F='앞 안장', B7R='뒤 안장', B8F='앞 안장 블록 ×2', B8R='뒤 안장 블록 ×2', B9F='앞 꺾쇠 ×2', B9R='뒤 꺾쇠 ×2', B10='발 ×4', B11='다리관 끝 마개 ×4')
-_o = [J(f'out/joint_open{h}.json')['res'] for h in (3, 2)]; FG = {p: min(v[p]['SF'] for j_ in _o for k, v in j_.items() if k.startswith('누름')) for p in ('CF', 'CR')}; _j = [J(f'out/joint_final{h}.json')['res'] for h in (4, 3, 2)]; FL = {p: min(v[p]['SF'] for j_ in _j for k, v in j_.items() if k.startswith(('손가락', '누름'))) for p in ('CF', 'CR', 'HB', 'HA')}
+_o = [J(f'out/joint_{h}.json')['res'] for h in ('lipQ3', 'open2')]; FG = {p: min(v[p]['SF'] for j_ in _o for k, v in j_.items() if k.startswith('누름')) for p in ('CF', 'CR')}; _j = [J(f'out/joint_{h}.json')['res'] for h in ('final4', 'lipN3', 'final2')]; FL = {p: min(v[p]['SF'] for j_ in _j for k, v in j_.items() if k.startswith(('손가락', '누름'))) for p in ('CF', 'CR', 'HB', 'HA')}
 st = [q for q in T['rows'] if q['need'] > 0]; bad = [f"{w}: {r['check']} {r['value']}" for w in ('static', 'motion', 'legs') for r in C[w]['rows'] if not r['ok']]+[f"{q['part']} {q['check']} SF {q['sf']}" for q in st if not q['ok']]; n = sum(len(C[w]['rows']) for w in ('static', 'motion', 'legs')); W = sorted(st, key=lambda q: q['sf']/q['need'])[:5]
 def tab(h, r): return '|'+'|'.join(h)+'|\n|'+'---|'*len(h)+'\n'+'\n'.join('|'+'|'.join(map(str, q))+'|' for q in r)+'\n'
 o = f"""# 몸통 (B 모듈): 출력용 부품
@@ -82,7 +82,7 @@ o += '## 무게\n\n'+tab(['부품', '이름', 'g (슬라이서)'], [[k, N[k], f'
 ## 가정
 
 - **나눔판 (PDB) 을 먼저 잰다**: 납땜과 선까지 폭 59 로 잡았는데 덧판 사이는 57 이다. 실물이 57 을 넘으면 선을 앞뒤로 뺀다.
-- 끼움 틈 (붙임 0.3, 미끄럼 0.4, 혀 0.15), PLA 20 MPa, 에폭시 1.25 MPa, 손힘 118 N 과 50 N, 나일론 볼트 510 N.
+- 끼움 틈 (붙임 0.3, 미끄럼 0.4, 혀 0.15), PLA 20 MPa, 에폭시 1.25 MPa, 손힘 118 N 과 50 N, 나일론 볼트 510 N, 뚜껑 나사를 조일 때 렌치로 누르는 힘 10 N (1 kg, 잰 값 아님). 몸통 리브가 스파에 붙는지는 정한 문서가 없어서, B2 는 리브가 도는 것과 안 도는 것 둘 다 1.5 를 넘게 만들었다.
 - 착지 3.6 km/h 는 제안 값이다. 7.2 km/h 에서는 다리와 날개 스파가 합격선에 못 미친다 (`../../layout.json`). 약 5.6 km/h 에서 다리의 눌리는 길이가 다 된다 (계산): 그 위는 충격이 그대로 온다.
 - **3.6 km/h 보다 세게 내렸으면** 다음 비행 전에 안장 (윗면, 볼트 둘레, 관 바로 위) 과 꺾쇠 (두 입구의 선, 겉면) 에 금, 하얗게 변한 줄, 풀 떨어짐이 없는지 본다. 하나라도 있으면 바꾼다.
 - 보강 자리가 정말 찼는지는 G-code 에서 확인했다 (`out/gcode.json`). 허공에서 시작하는 자리는 `out/overhang.json` 에 있다: 남은 것은 구멍 윗면과 폭 10 mm 안팎의 짧은 다리뿐이다. G-code 에서도 다시 찾았다 (`out/gcode_islands.json`).
