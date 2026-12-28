@@ -28,7 +28,7 @@ OLD_WING = sum(old(f'출력 날개 {i} ×2')['m'] for i in range(1, 6))+old('출
 _R = np.array(json.load(open(G.ROOT/'results_2m/page_2m.json', encoding='utf8'))[0]['rings']); _wet = np.trapezoid(2*(2*_R[:,2]+_R[:,1]/(2*_R[:,2])), _R[:,0])
 OLD_BODY = sum(old(n)['m'] for n in ('출력 몸통 1', '출력 몸통 2', '출력 몸통 3', '출력 몸통 4', '출력 뒤 뚜껑', '출력 배터리 윗뚜껑')); BODY_GSM = OLD_BODY/_wet      # g/mm2
 REAL = dict(wing=606.4, vfix=163.7, rud=49.6, hatch_w=10.2, hatch_t=10.1, C1=183.3, C2=429.4, C3=330.3, C4=28.6, C5=24.4, C45=71.0, C6=53.9, C7=2.3, C8=6.1, B4=30.2, B0=20.4, B1=102.6, B2=120.5, B3=28.4, CF=43.0, CR=33.2, HB=16.0, HA=4.8, B5=16.4, E=20.9)      # cad/*/out/slice.json (2026-12-27 07시까지 가장 새 것). C1·C2 는 새 핀에 맞춘 것
-FAIR = {'코': (48211, -21, 78, 36000), '등줄기': (37027, 371, 80, 21000), '안장': (58260, 194, 39, 22000), '허브': (25330, 235, 46, 0)}      # 매끈한 덮개 겉넓이 mm2, 가운데 x, z, 가려진 원래 겉넓이 (geom.f_center / f_hub 그물에서 잼, 가려진 몫은 나눈 어림)
+FAIR = {'코': (48211, -21, 78, 36000), '등줄기': (37027, 371, 80, 21000), '안장': (58260, 194, 39, 22000), '허브': (25740, 236, 46, 0)}      # 매끈한 덮개 겉넓이 mm2, 가운데 x, z, 가려진 원래 겉넓이 (geom.f_center / f_hub 그물에서 잼, 가려진 몫은 나눈 어림)
 # ---- 무게 표 ----
 def items(p, pk):
     I = []; T = p['tail']; g = np.radians(T['G']); xf, xr, by, bz = p['xf'], p['xr'], p['boom_y'], p['boom_z']; sx, sz = p['spar']; tb, pn, ou = p['tube'], p['pin'], p['outer']

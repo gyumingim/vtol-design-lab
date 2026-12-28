@@ -82,8 +82,8 @@ def f_wing(p, rng=(-300., 300.)):      # 날개·몸통 겉면까지 거리 (밖
 HUB_X, HUB_Y = (120., 344.), (355., 411.)      # 허브 소매 앞뒤 끝 (12-28: ESC 배를 빼서 94~356 에서 줄임), 날개에서 떼어 내는 두 면
 def f_hub(p, by=391., eps=0.):
     """붐 허브 겉면 (오른쪽, 밖 +): 붐관을 감싼 소매 + 날개로 잇는 등뼈 (n) + 날개. ESC 는 밖에 있어 배가 없음. 안쪽 볼은 선이 내려가는 x 185 둘레만. y 411 부터 밖은 날개 그대로 (고정). cad/joints/jgeom.f_hub2 와 같은 식 (joints 가 만든 것)"""
-    a0, a1 = HUB_X; x, y, z = np.asarray(p, float).T; w = f_wing(p, (338., 426.))+eps; st = lambda u: (lambda q: q*q*(3-2*q))(np.clip(u, 0, 1)); rs = 15.2+1.4*st(np.minimum((x-a0)/45, (a1-x)/60)); g = st(np.minimum((x-148)/30, (226-x)/30)); d = y-by; d = np.where(d < 0, d/(1+.62*g), d)
-    s = smax(np.hypot(d, z-48)-rs, np.maximum(a0-x, x-a1), 1.2); n = np.maximum(np.maximum(np.abs(d)-(rs-1.6), np.abs(z-49)-19), np.maximum(np.maximum(158-x, x-312), 0)*.45); c = smax(smin(s, n, 10.), np.maximum(a0-x, x-a1), 1.)
+    a0, a1 = HUB_X; x, y, z = np.asarray(p, float).T; w = f_wing(p, (338., 426.))+eps; st = lambda u: (lambda q: q*q*(3-2*q))(np.clip(u, 0, 1)); rs = 15.2+1.4*st(np.minimum((x-a0)/45, (a1-x)/60)); g = st(np.minimum((x-134)/42, (262-x)/64)); d = y-by; d = np.where(d < 0, d/(1+.62*g), d)
+    s = smax(np.hypot(d, z-48)-rs, np.maximum(a0-x, x-a1), 1.2); n = smax(np.maximum(np.abs(d)-(rs-1.6), np.abs(z-49)-19), np.maximum(158-x, x-318)*.35, 9.); c = smax(smin(s, n, 10.), np.maximum(a0-x, x-a1), 1.)
     m = np.minimum(w, c); t = np.clip((411-y)/8, 0, 1)*np.clip((y-HUB_Y[0])/8, 0, 1); return m+(smin(w, c, 16.)-m)*t*t*(3-2*t)
 def f_loft(p, tab, zc=None):
     if zc is None: a, z, h, b = tab(p[:,0])
