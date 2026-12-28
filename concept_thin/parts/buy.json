@@ -35,8 +35,8 @@
    "unpriced": 2
   },
   "2": {
-   "total_krw": 2755326,
-   "rows": 68,
+   "total_krw": 2748286,
+   "rows": 67,
    "unpriced": 5
   }
  },
@@ -48,13 +48,13 @@
    "unpriced": 10
   },
   "2": {
-   "total_krw": 2755326,
+   "total_krw": 2748286,
    "carbon_krw": 616900,
-   "rows": 68,
+   "rows": 67,
    "unpriced": 5
   }
  },
- "grand_total_krw": 3897175,
+ "grand_total_krw": 3890135,
  "items": [
   {
    "id": "g1-01",
@@ -2562,7 +2562,7 @@
    "category": "전선·플러그",
    "name": "실리콘 전선 16AWG",
    "dim": "빨강 1 m + 검정 1 m",
-   "need": "3.2 m (2묶음)",
+   "need": "3.3 m (2묶음)",
    "seller": "알씨뱅크",
    "url": "https://www.rcbank.co.kr/shop/goods/goods_view.php?goodsno=4828",
    "price": 3400,
@@ -2577,7 +2577,7 @@
    "delivery": "",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "나눔판 쪽에서 붐 속을 지나 변속기까지 가는 전원선. 빨강 1.6 m, 검정 1.6 m. 모터 선 연장은 없어짐",
+   "note": "나눔판 쪽에서 붐 속을 지나 변속기까지 가는 전원선. 빨강, 검정 반씩. 모터 선 연장은 없어짐",
    "block": "2",
    "clear": "변속기를 붐 밖으로 빼는 안의 검사가 끝난 뒤에만 삼"
   },
@@ -3382,31 +3382,6 @@
    "clear": "변속기를 붐 밖으로 빼는 안의 검사가 끝난 뒤에만 삼"
   },
   {
-   "id": "g2-67",
-   "group": 2,
-   "category": "전선·플러그",
-   "name": "고무 고리 (그로메트) KD-82-NG-D",
-   "dim": "바깥 13, 안 7",
-   "need": "4개 (예비 4)",
-   "seller": "나비엠알오",
-   "url": "https://www.navimro.com/g/313876/",
-   "price": 800,
-   "currency": "KRW",
-   "vat_excluded": true,
-   "packs": 8,
-   "unit_krw": 880,
-   "total_krw": 7040,
-   "converted": false,
-   "estimated": false,
-   "weight": "",
-   "delivery": "12/28 출하",
-   "status": "가격 미확인",
-   "carbon_group": false,
-   "note": "붐의 Ø9 구멍용. 홈 지름 9 와 판 두께 1 이 맞는지 페이지에 없음: 사기 전에 물어볼 것. 원하는 안지름은 6.5. 반품 안 됨",
-   "block": "2",
-   "clear": "변속기를 붐 밖으로 빼는 안의 검사가 끝난 뒤에만 삼"
-  },
-  {
    "id": "g2-68",
    "group": 2,
    "category": "전선·플러그",
@@ -3452,7 +3427,7 @@
    "delivery": "12/30 출하",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "고무 고리를 붙임. 중성이라는 말은 다른 판매처 (Silmid, TSE397) 설명에서 봄. 식초 냄새 나는 욕실용은 쓰지 않음",
+   "note": "붐의 선 구멍 (16 × 6 타원) 가장자리에 발라 선이 쓸리지 않게 함. 선에는 수축관도 씌움. 중성이라는 말은 다른 판매처 (Silmid, TSE397) 설명에서 봄. 식초 냄새 나는 욕실용은 쓰지 않음",
    "block": "2",
    "clear": "변속기를 붐 밖으로 빼는 안의 검사가 끝난 뒤에만 삼"
   }
