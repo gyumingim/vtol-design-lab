@@ -51,7 +51,7 @@ for c in 'FR':
     cg = load('B9'+c).volume()*RHO; ks = {h: FE.get(f'최종 {c} {h}') for h in ('0.666667', '0.5')}; assert all(k and k['M_Nm'] == Q_['elbow'] for k in ks.values()); fresh('B9'+c, cg, ks['0.5']['cad_g'], .1); fresh('B9'+c, cg, ks['0.666667']['cad_g'], .1); tk = thin(f'B9{c}.가로관 벽', f'B9{c}.다리관 벽', f'B9{c}.가로관 온 둘레', f'B9{c}.관 사이 살')
     for pre, need, ds in (('', 1.7, '정확히 2.0 mm 평균'), ('칸 하나: ', 1.2, '가장 센 칸 하나')):
         w = max((r[(pre+n).replace(': 가장 센', ':')]['MPa']/lim, f'{d}, 칸 {h}', n, r[(pre+n).replace(': 가장 센', ':')]['MPa'], lim) for h, k in ks.items() for d, r in k['res'].items() for n, lim in (('가장 센 당김', 20.), ('층 사이 당김', 11.4), ('층 사이 미끄럼', 11.4))); a('B9'+c, f"꺾쇠 3차원 풀이 {Q_['elbow']} N.m ({w[1]}): {w[2]}, {ds}", w[3]*tk, w[4], need, nm+f". 벽: 가로관 둘레 {V[f'B9{c}.가로관 벽']['v']}, 다리관 둘레 {V[f'B9{c}.다리관 벽']['v']} mm")
-    for sf, what in ((' 무름', '무른 풀'), (' 마른입구', '입구 5 mm 에 풀이 안 묻음'), (' 빈지붕', '위쪽과 관 끝 틈에 풀이 하나도 안 참')):      # 풀이 나쁠 때도 같은 합격선
+    for sf, what in ((' 무름', '무른 풀'), (' 마른입구', '입구 5 mm 에 풀이 안 묻음'), (' 끝면붙음', '관 끝면까지 붙음 (바닥 모서리에 풀을 두를 때)'), (' 빈지붕', '위쪽과 관 끝 틈에 풀이 하나도 안 참')):      # 풀이 나쁠 때도 같은 합격선
         kv = {h: FE.get(f'최종 {c} {h}{sf}') for h in ks}; assert all(k and k['M_Nm'] == Q_['elbow'] for k in kv.values()), sf; [fresh('B9'+c, cg, k['cad_g'], .1) for k in kv.values()]
         for pre, need, ds in (('', 1.7, '정확히 2.0 mm 평균'), ('칸 하나: ', 1.2, '가장 센 칸 하나')):
             w = max((r[(pre+n).replace(': 가장 센', ':')]['MPa']/lim, f'{d}, 칸 {h}', n, r[(pre+n).replace(': 가장 센', ':')]['MPa'], lim) for h, k in kv.items() for d, r in k['res'].items() for n, lim in (('가장 센 당김', 20.), ('층 사이 당김', 11.4), ('층 사이 미끄럼', 11.4))); a('B9'+c, f"같음, {what} ({w[1]}): {w[2]}, {ds}", w[3]*tk, w[4], need, '풀이 조건만 다름')
