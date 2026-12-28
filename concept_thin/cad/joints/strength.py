@@ -74,6 +74,16 @@ N, mu = 500., .15; slip = mu*N*2*4*12.5/1e3
 for c, m in (('손으로 옆으로 50 N, 프롭 높이 48', 50*.048), ('착지 7.2 km/h 14.1 g', .19*9.81*14.1*.048), ('자이로', .95)): a('모터 받침', '클램프가 관에서 도는 미끄럼 (마찰만, N·m): '+c, lambda D, m=m: m, slip, 2., f'볼트 {N:.0f} N, 마찰 {mu} 가정. 에폭시 막은 덤')
 a('모터 받침', '카본 판 3 mm 휨 (추력 38 N + 손 2.4 N·m)', lambda D: (38/2*4.5+2400/34*4.5)/(41*9/6), CB, 2.); a('접이 관절', '휨 (N·m), 27 N·m 매달기 시험을 통과한다고 볼 때', lambda D: 5.9 if D is JL['3.6'] else 12.2, 27., 2., '27 은 시험할 값이지 제품 세기가 아님')
 b = json.load(open(H/'out/boom_slot.json', encoding='utf8')); [R.append(dict(part='붐 선 구멍', check=q['case'], load=q['nominal_MPa'], limit=200., sf=q['sf_ellipse'], need=2., ok=q['sf_ellipse'] >= 2, sf72=None, note=f"5.8 을 그대로 곱하면 {q['sf_round']}")) for q in b['cases']['채택: 덧관 28/26 + 타원 22x7'] if '7.2' not in q['case']]; R.append(dict(part='붐 덧관', check='접착 (한쪽 28 mm), 손 50 N', load=None, limit=None, sf=b['sleeve']['bond_sf'], need=2., ok=b['sleeve']['bond_sf'] >= 2, sf72=b['sleeve']['bond_sf_land']['7.2'], note='7.2 km/h 착지는 부서져도 되는 경우: 덧관 풀이 떨어질 수 있음')); R.append(dict(part='붐 덧관', check='접착, 착지 3.6 km/h', load=None, limit=None, sf=b['sleeve']['bond_sf_land']['3.6'], need=2., ok=b['sleeve']['bond_sf_land']['3.6'] >= 2, sf72=None, note=''))
+def _sec(T_, d):      # 가로 구멍 (y 쪽 두 벽) 을 뺀 관들의 면적 모멘트: 위아래, 옆
+    th = np.linspace(-np.pi, np.pi, 20001)[:-1]; o = np.zeros(2)
+    for D, di in T_: r = (D+di)/4; w = (D-di)/2*r*2*np.pi/len(th)*(abs(r*np.sin(th)) > d/2); o += [((r*np.sin(th))**2*w).sum(), ((r*np.cos(th))**2*w).sum()]
+    return o
+for wh, T_, d, Mv, Ms in (('앞 핀 (x 235, 바깥 관만 셈)', [(28, 26)], 12., 8.8, 4.3), ('뒤 핀 (x 310)', [(28, 26), (26, 24), (24, 22)], 10., 51., 0.)):      # 앞: 관 앞 끝에서 13 mm 라 휨이 작음 (받는 힘 680 N x 13 mm, 옆 330 N x 13 mm: 위쪽 한계)
+    Iv, Is = _sec(T_, d); fe_('꼬리관', f'{wh} 구멍 Ø{d:g} 가장자리, 휨 {Mv:g} N·m', 200/(5.8*Mv*1e3*d/2/Iv), 2., '집중 5.8 (가정, 나쁜 쪽)')
+    if Ms: fe_('꼬리관', f'{wh} 구멍 Ø{d:g} 가장자리, 옆 휨 {Ms:g} N·m', 200/(5.8*Ms*1e3*(14**2-(d/2)**2)**.5/Is), 2., '집중 5.8 (가정, 나쁜 쪽). 꼬리 끝 옆 50 N')
+for fs, wh, rq in ((('n1', 'n2', 'n3'), '53 N·m', 1.), (('m1', 'm2', 'm3'), '69 N·m (적어만 둠)', 0.)):      # 앞 핀 구멍 둘레만 둥근 그물로 (pin_local.py)
+    L_ = [json.load(open(H/f'out/pin_local_{q}.json', encoding='utf8')) for q in fs if (H/f'out/pin_local_{q}.json').exists()]
+    if L_: v_ = [q['sf_avg'] for q in L_]; fe_('C45', f'풀이 다 떨어지고 틈 0.1, {wh}: 앞 핀 구멍 둘레 2 mm 평균 (둥근 그물)', min(v_), rq, f"그물 {len(v_)}가지 {' / '.join(map(str, v_))}, 가장 센 한 칸 {min(q['sf_cell'] for q in L_)}")
 json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=R, walls=USED), open(H/'out/strength.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 for q in R: print('  ' if q['ok'] else '!!', q['part'], '|', q['check'], '|', q['load'], '/', q['limit'], '| SF', q['sf'], '>=', q['need'], '| 7.2:', q['sf72'])
 
