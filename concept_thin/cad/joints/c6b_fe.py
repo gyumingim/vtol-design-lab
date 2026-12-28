@@ -28,7 +28,7 @@ def NS(g):      # 덧관 둘레 풀 칸 = 덧관 칸과 면으로 닿는 살 칸
 def SOFT(g):      # 풀 줄 하나마다 진짜 두께만큼: 칸 = 살 + 풀 (E 1000) 이 이어진 용수철
     import numpy as np; em, PL, I, J_, K_, GL, isP, isS, ax, h, hx = (g[k] for k in ('em', 'PL', 'I', 'J_', 'K_', 'GL', 'isP', 'isS', 'ax', 'h', 'hx')); gp, gs, gt = G3; P0 = np.pad(PL, 1); nb = (P0[:-2, 1:-1, 1:-1] | P0[2:, 1:-1, 1:-1])[I, J_, K_] & ~isP; rt = np.hypot(ax[1][J_], ax[2][K_]-np.array([g['G'].tube_z(q) for q in ax[0]])[I]); ns = NS(g); nt = (rt < 15.2+h) & (ax[0][I] < g['P_']['x_tube_end']+hx) & ~isP & ~isS & ~ns
     em[nb] /= 1+gp/hx*np.maximum(em[nb]*2.7-1, 0); em[ns] /= 1+gs/h*np.maximum(em[ns]*2.7-1, 0); em[nt] /= 1+gt/h*np.maximum(em[nt]*2.7-1, 0); dead = kv_dead and np.load(kv_dead); g['DEAD'] = np.zeros(len(em), bool)
-    if kv_dead: key = lambda a: np.round(a*100).astype(np.int64)@np.array([1, 10**5, 10**10]); g['DEAD'] = np.isin(key(np.c_[ax[0][I], ax[1][J_], ax[2][K_]]), key(dead)); em[g['DEAD']] *= 1e-4      # 떨어진 풀 칸: 아무 힘도 못 넘김 (누름도 0 = 불리하게)
+    if kv_dead: key = lambda a: np.floor(a*20+1e-3).astype(np.int64)@np.array([1, 10**5, 10**10]); g['DEAD'] = np.isin(key(np.c_[ax[0][I], ax[1][J_], ax[2][K_]]), key(dead)); em[g['DEAD']] *= 1e-4      # 떨어진 풀 칸: 아무 힘도 못 넘김 (누름도 0 = 불리하게)
     print('풀 칸 (판, 덧관, 꼬리관)', int(nb.sum()), int(ns.sum()), int(nt.sum()), G3, flush=True)
 def patch(g, s, nm_, tau, out):
     import numpy as np; CX, T3, isP, h, hx = (g[k] for k in ('CX', 'T3', 'isP', 'h', 'hx'))
@@ -51,7 +51,8 @@ def patch(g, s, nm_, tau, out):
     I, J, K = g['I'], g['J_'], g['K_']; k = np.nonzero(NS(g))[0]; TM = g['TM_']; n = (g['px'][I, J, K][k]/g['r'][I, J, K][k])[:, None]*TM[:, 0]+(g['v'][I, J, K][k]/g['r'][I, J, K][k])[:, None]*TM[:, 1]; S_ = s[k]; t = np.stack([S_[:, 0]*n[:, 0]+S_[:, 3]*n[:, 1]+S_[:, 5]*n[:, 2], S_[:, 3]*n[:, 0]+S_[:, 1]*n[:, 1]+S_[:, 4]*n[:, 2], S_[:, 5]*n[:, 0]+S_[:, 4]*n[:, 1]+S_[:, 2]*n[:, 2]], 1); sn = (t*n).sum(1); ts = np.hypot(np.linalg.norm(t-sn[:, None]*n, axis=1), np.maximum(sn, 0)); T_ = __import__('scipy.spatial', fromlist=['cKDTree']).cKDTree(CX[k]); Wk = (CX[k]-TM[:, 3])@TM[:, :3]; o['덧관1칸'] = round(2.5/float(ts.max()), 2)      # 덧관 풀: 반지름 면의 전단 + 당김
     for A_ in (5.6, 25., 88.):
         b = max((float(ts[q].mean()), int(j)) for j in np.argsort(-ts)[:1500] for q in [T_.query_ball_point(CX[k][j], (A_/np.pi)**.5)]); o[f'덧관{A_:g}'] = round(2.5/b[0], 2); o[f'덧관{A_:g}_at'] = Wk[b[1]].round(1).tolist()
-    if SCK: g.setdefault('KILL', []).append(np.r_[CX[nr][tau[nr] > SCK], CX[k][ts > SCK], CX[g['DEAD']]])
+    if SCK < 0: g.setdefault('KILL', []).append(np.r_[CX[nr], CX[k][(sn > 0) & ~g['DEAD'][k]], CX[g['DEAD']]])      # kill=-1: 판 풀 모두, 덧관 풀은 당기는 쪽 모두
+    elif SCK: g.setdefault('KILL', []).append(np.r_[CX[nr][tau[nr] > SCK], CX[k][ts > SCK], CX[g['DEAD']]])
     out['patch'] = o; EX.append(dict(case=nm_, **o))
 sys.argv = ['c6_gusset.py', A[0], f'out={f}']; g = {'__name__': '__main__', '__file__': str(pathlib.Path('c6_gusset.py').resolve()), 'patch': patch, 'UPD': UPD, 'TIP': TIP, 'SOFT': SOFT, 'XC': XC, 'G3': G3}
 if pathlib.Path(f).exists(): pathlib.Path(f).unlink()

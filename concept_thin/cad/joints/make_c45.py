@@ -1,15 +1,19 @@
 """C45 꼬리관 받침 한 덩어리 (옆판 사이, x 222~334) 와 꼬리관 구멍 틀. python make_c45.py C45|JIG
 관을 감싸는 상자, x 284 부터는 밑이 트인 U. 볼 전체를 옆판에 접착: 옆판 두 장이 거꾸로 비틀리는 것 (대각 모터 100/0) 을 이 상자가 막음. x 222 면을 바닥에 세워 뽑음. 뿌리 핀 관이 x 286 을 가로지름 (구멍 Ø16, 안 닿음)."""
 import sys; from jcom import *; Q, F = C['c45'], C['fit']; ax = lambda x: np.array([x, 0., G.tube_z(x)]); PX, PZ = 286., 72.; TD = 28+F['glue']
+PN = Q.get('pins') if 'old' not in sys.argv else None; NAME = next((q[5:] for q in sys.argv if q.startswith('name=')), 'C45')
 def c45():
     a, b, Y0, Y1 = Q['front'], Q['rear'], Q['y_free'], Q['y_plate']; (z0, z1), (w0, w1) = Q['front_z'], Q['rear_z']; r = Q['ring']/2; k = 2.; n = Q['notch']; cr = [(Y1, w0), (Y1, 80), (18, w1-1.5), (13, w1), (-13, w1), (-18, w1-1.5), (-Y1, 80), (-Y1, w0)]
     fr = [(Y0-k, z0), (Y0, z0+k), (Y0, z1-k), (Y0-k, z1), (k-Y0, z1), (-Y0, z1-k), (-Y0, z0+k), (k-Y0, z0)];
     s = L.fuse(L.prism([(a[0], y, z) for y, z in fr], (a[1]-a[0], 0, 0)), L.prism([(b[0], y, z) for y, z in cr], (b[1]-b[0], 0, 0)))
     t = [L.cyl(ax(a[0]-9), ax(b[1]+9), TD), L.box((Q['slot_x'], -Q['slot'], 0), (b[1]+1, Q['slot'], G.tube_z(309.))), L.cyl((PX, -40, PZ), (PX, 40, PZ), Q['pin_d'])]
     for m in (1, -1): t += [L.prism([(a[0]-1, m*Y1, 0), (n, m*Y1, 0), (n+2.4, m*(Y0+.3), 0), (a[0]-1, m*(Y0+.3), 0)], (0, 0, 200))]+[L.cyl((x, m*(Y0+1), z), (x, m*yt, z), F['insert']) for (x, z), yt in zip(Q['screws'], Q['tip'])]
+    if PN:      # 가로 핀 (관·속관을 꿰뚫음, 끝은 옆판이 막음) + 관 앞쪽 위아래 얇은 살을 터서 좌우를 가름
+        for x in PN['x']: c = ax(x)[2]; t.append(L.cyl((x, -40, c), (x, 40, c), PN['hole']))
+        t += [L.box((a[0]-1, -PN['slit'], 0), (Q['slot_x']+1, PN['slit'], ax(253.)[2])), L.box((a[0]-1, -PN['slit'], ax(253.)[2]), (PN['top_x'], PN['slit'], 200))]
     s = L.one(L.cut(s, *t)); assert L.valid(s); m = brep(s); v, _ = arr(m); d = -G.f_center(v); print('몸통 겉까지 mm (x 앞에서부터 14 씩)', [(x0, round(float(d[(v[:, 0] >= x0-.1) & (v[:, 0] < x0+14)].min()), 2)) for x0 in range(222, 334, 14) if ((v[:, 0] >= x0-.1) & (v[:, 0] < x0+14)).any()], flush=True)
     mods = [('ring', cyl(ax(a[0]-1), ax(b[1]+1), TD+2*Q['ring_wall']), 'solid')]+[(f'boss{j}{"LR"[q > 0]}', cyl((x, q*32, z), (x, q*Q['boss_in'], z), Q['boss'][j]), 'solid') for j, (x, z) in enumerate(Q['screws']) for q in (1, -1)]+[(f'blend{j}{"LR"[q > 0]}', box((bx[0], min(q*by[0], q*by[1]), bz[0]), (bx[1], max(q*by[0], q*by[1]), bz[1])), 'solid') for j, (bx, by, bz) in enumerate(Q.get('blend', [])) for q in (1, -1)]
-    scr = {f's{j}{"LR"[q > 0]}': cyl((x, q*(Y1-9.5), z), (x, q*(Y1+3), z), 3) for j, (x, z) in enumerate(Q['screws']) for q in (1, -1)}; save('C45', m, np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]), mods, step=s, ref={k_: arr(q) for k_, q in scr.items()})
+    scr = {f's{j}{"LR"[q > 0]}': cyl((x, q*(Y1-9.5), z), (x, q*(Y1+3), z), 3) for j, (x, z) in enumerate(Q['screws']) for q in (1, -1)}; mods += [(f'pin{j}', cyl((x, -40, ax(x)[2]), (x, 40, ax(x)[2]), PN['hole']+2*PN['wall']), 'solid') for j, x in enumerate(PN['x'])] if PN else []; save(NAME, m, np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]), mods, step=s, ref={k_: arr(q) for k_, q in scr.items()})
 def jig():      # 꼬리관 핀 구멍 틀 네 가지. 관 축 = x', 관 앞 끝 = 0, 구멍은 축에서 dz 만큼 (밑이 -). 구멍 틀: 밑이 트여 M3 두 개로 조임, 앞 끝 위의 2 mm 금 = 위, 속 덧관의 터진 쪽을 맞춤
     u = ax(PX)-ax(222.); u /= np.linalg.norm(u); w = np.array([PX, 0, PZ])-ax(222.); d, dz = float(w@u), float(w@np.array([-u[2], 0, u[0]])); J_ = Q['jig']; R = J_['D']/2; X1 = d+J_['tail']; xs = (10., X1-10.); Yp = R+4; print('구멍 틀: 관 앞 끝에서', round(d, 2), '축에서', round(dz, 2), flush=True)
     m = add(cyl((-3, 0, 0), (X1, 0, 0), 2*R), box((d-13, -Yp, dz-12), (d+13, Yp, dz+12)), *[box((x-6, -10, -R-9), (x+6, 10, -R+3)) for x in xs])-add(cyl((0, 0, 0), (X1+1, 0, 0), J_['d']), cyl((-4, 0, 0), (1, 0, 0), 20.), cyl((d, -60, dz), (d, 60, dz), J_['side']), box((-4, -1.5, -60), (X1+1, 1.5, 0)), box((-4, -1, 0), (6, 1, 60)), *[cyl((x, -20, -R-4.5), (x, 0, -R-4.5), 3.4) for x in xs], *[cyl((x, 0, -R-4.5), (x, 20, -R-4.5), 4.) for x in xs])
