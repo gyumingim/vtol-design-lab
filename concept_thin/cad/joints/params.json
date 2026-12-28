@@ -10,6 +10,7 @@
   "insert_L": 5.7
  },
  "pod": {
+  "fe": {"glue": ["rBf", "rC_land", "rC_rud"], "gone": ["rBall", "rC_landall", "rC_rudall"]},
   "mouth_up": 0.45,
   "mouth_x": 26.0,
   "gusset": {
@@ -495,6 +496,7 @@
   "pad411_t": 6.0
  },
  "c45": {
+  "fe": {"soft": ["d2_s125", "d2_s1"], "crack": ["d2_cc125", "d2_cc1"]},
   "front": [
    222.0,
    273.0

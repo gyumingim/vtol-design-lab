@@ -5,7 +5,7 @@ import os; [os.environ.setdefault(a, "1") for a in ("OPENBLAS_NUM_THREADS", "OMP
 from spar_hub3d import *; import gc; Q = C['c45']; 'BLEND' in os.environ and Q.__setitem__('blend', json.loads(os.environ['BLEND'])); M0 = 1.03*JLT if (JLT := json.load(open(HERE.parents[1]/'layout.json', encoding='utf8'))['loads']['joint_loads']['3.6']['tail']) else 0; PLA, SH, T0 = 20., 11.4, 69.; GL = float(dict(a.split('=') for a in sys.argv if '=' in a).get('gl', 0)); GY = float(dict(a.split('=') for a in sys.argv if '=' in a).get('gy', .03))      # 성긴 속 굳기 배수
 def rows(h):
     D = pickle.load(open(HERE/'out/C45.pkl', 'rb')); v, f = D['air']; m = trimesh.Trimesh(v[:, [2, 0, 1]]*[1, 1, 1], f, process=False)      # 단면은 cut() 이 둘째 축에서 자름 -> (z, x, y)
-    xs = np.arange(222, 346+h/2, h); ny_ = int(np.ceil(31/h-1e-6)); ys = np.arange(-ny_, ny_+1)*h; zs = np.arange(54, 94+h/2, h); e = (xs, ys, zs); ax = [q[:-1]+h/2 for q in e]; Yg, Zg = np.meshgrid(ax[1], ax[2], indexing='ij'); E_ = np.zeros([len(a) for a in ax], np.float32); tub = np.zeros(E_.shape, bool); at = lambda x: np.array([G.tube_z(q) for q in np.atleast_1d(x)])
+    xs = np.arange(222, 346+h/2, h); ny_ = int(np.ceil(float(os.environ.get('YMAX', 31))/h-1e-6)); ys = np.arange(-ny_, ny_+1)*h; zs = np.arange(54, 94+h/2, h); e = (xs, ys, zs); ax = [q[:-1]+h/2 for q in e]; Yg, Zg = np.meshgrid(ax[1], ax[2], indexing='ij'); E_ = np.zeros([len(a) for a in ax], np.float32); tub = np.zeros(E_.shape, bool); at = lambda x: np.array([G.tube_z(q) for q in np.atleast_1d(x)])
     for i, x in enumerate(ax[0]):
         r = np.hypot(Yg, Zg-G.tube_z(x)); tub[i] = (r < 14.15) & (r > 12) & (np.hypot(x-286, Zg-72.) > 7.5)
         if x < 334:

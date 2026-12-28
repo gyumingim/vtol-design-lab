@@ -1,0 +1,56 @@
+{
+ "C6b_V블록": {
+  "ok": true,
+  "made": "2026-12-28T10:13:39",
+  "plate_g": 56.57,
+  "net_g": 55.52,
+  "h": 3.25,
+  "warn": [
+   "bed_temperature_too_high_than_filament"
+  ],
+  "parts": {
+   "C6b_L": 27.87,
+   "C6b_R": 27.65
+  },
+  "feature_g": {
+   "Custom": 0.3,
+   "Brim": 1.2,
+   "Outer wall": 30.2,
+   "Bottom surface": 1.4,
+   "Internal solid infill": 2.2,
+   "Sparse infill": 36.7,
+   "Floating vertical shell": 6.4,
+   "Top surface": 2.9,
+   "Gap infill": 3.9,
+   "Bridge": 1.5,
+   "Overhang wall": 0.3
+  }
+ },
+ "C6_V블록": {
+  "ok": true,
+  "made": "2026-12-28T13:39:34",
+  "plate_g": 56.57,
+  "net_g": 55.52,
+  "h": 3.25,
+  "warn": [
+   "bed_temperature_too_high_than_filament"
+  ],
+  "parts": {
+   "C6_L": 27.87,
+   "C6_R": 27.65
+  },
+  "feature_g": {
+   "Custom": 0.3,
+   "Brim": 1.2,
+   "Outer wall": 30.2,
+   "Bottom surface": 1.4,
+   "Internal solid infill": 2.2,
+   "Sparse infill": 36.7,
+   "Floating vertical shell": 6.4,
+   "Top surface": 2.9,
+   "Gap infill": 3.9,
+   "Bridge": 1.5,
+   "Overhang wall": 0.3
+  }
+ }
+}
