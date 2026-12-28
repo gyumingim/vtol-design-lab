@@ -93,7 +93,7 @@ def tail(p, bc='대칭', freeB=False, balance=0.):
     dist(.048, .204, .0507, .915, .03); dist(.204, .36, .0341, .930, .028); dist(.048, .239, .0149, .910, .003); lump(.104, .013, .945, .006); dist(.05, .355, .0055, .9735, .001); mr = .0263; rc = p['러더무게중심']; hx = .9765
     for s in np.linspace(.065, .345, 10):
         w, t = B.rows(s); n, tt, a = rig(hx+rc, s); S.m(mr/10, w+(hx+rc-XL-ea)*t+rc*e_[ib]-n, tt, .012*(t+a+e_[ib])); n, tt, a = rig(hx-.015, s); S.m(mr*rc*balance/.015/10, w+(hx-.015-XL-ea)*t-.015*e_[ib]-n, tt)
-    L1, L2 = .130, .435; E1 = p['E관']*1e9*Ip(28, 24)*1e-12; E2 = p['E관']*1e9*Ip(28, 26)*1e-12; Fx = np.zeros((2, 2))      # 관: x 330~460 두 겹, 460~895
+    L1, L2 = .130, .435; E1 = p['E관']*1e9*Ip(28, 24)*1e-12; E2 = p['E관']*1e9*Ip(28, 26)*1e-12; Fx = np.zeros((2, 2))      # 관: x 330~460 두 겹, 460~895. 겉 덧관 (x 230~335) 은 물린 자리 앞이라 여기 안 들어감 (330~335 5 mm 는 안 셈)
     for a, b, EI in ((0, L1, E1), (L1, L1+L2, E2)): q = np.linspace(a, b, 60); r = np.c_[L1+L2-q, np.ones(60)]; Fx += np.trapezoid(r[:,:,None]*r[:,None,:], q, axis=0)/EI
     r = np.array([L1+L2, 1.]); Fx += np.outer(r, r)/p['몸통굽힘스프링']; Kt = np.linalg.inv(Fx)/2; sgn = -1 if bc == '대칭' else 1; Qd = np.diag([1., sgn]); S.K[np.ix_([iz, ith], [iz, ith])] += Qd@Kt@Qd
     for m, x, k in ((.0564/2+.0056, .917, .035), (.0885/2*.3+.005, .85, .03)): S.m(m, e_[iz]+sgn*(x-xr)*e_[ith], k*e_[ith])
