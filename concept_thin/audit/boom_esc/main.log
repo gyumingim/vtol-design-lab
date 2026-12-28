@@ -1,0 +1,134 @@
+runjob: waiting, commit free 17.9 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 16.8 GB
+runjob: waiting, commit free 16.4 GB
+runjob: waiting, commit free 16.4 GB
+runjob: waiting, commit free 17.1 GB
+runjob: waiting, commit free 17.8 GB
+dof 44697 tip (3, 7)
+== front 0/90 slot 16x6 ring gap 29.0 els 1338
+   c=side +50 nom=13.2 tau_nom=2.9 sx=94.1 sx1=40.2 t=16.2 t1=7.6 hoop=27.0 hoopc=-12.1 hoop1=13.4 SF=2.02 SF1=4.44 at=(5.3, 3.0) ringSF=4.84
+   c=side -50 nom=13.2 tau_nom=2.9 sx=94.1 sx1=40.2 t=16.2 t1=7.6 hoop=12.1 hoopc=-27.0 hoop1=11.1 SF=2.02 SF1=4.44 at=(5.3, 3.0) ringSF=4.84
+   c=up 50 nom=13.2 tau_nom=0.0 sx=29.4 sx1=13.6 t=5.2 t1=2.6 hoop=7.8 hoopc=-7.8 hoop1=5.4 SF=6.45 SF1=13.13 at=(-5.3, 3.0) ringSF=5.26
+   c=diag ++ nom=13.2 tau_nom=2.1 sx=53.6 sx1=25.0 t=8.9 t1=4.0 hoop=15.9 hoopc=-5.2 hoop1=6.5 SF=3.59 SF1=7.43 at=(5.3, 3.0) ringSF=4.92
+   c=diag +- nom=13.2 tau_nom=2.1 sx=81.6 sx1=35.1 t=14.1 t1=6.7 hoop=23.2 hoopc=-12.8 hoop1=13.2 SF=2.32 SF1=5.07 at=(-5.3, -3.0) ringSF=4.9
+   c=thrust 45.5+yaw .95 nom=12.2 tau_nom=0.0 sx=33.0 sx1=14.7 t=5.7 t1=2.7 hoop=6.2 hoopc=-8.5 hoop1=4.8 SF=5.75 SF1=12.15 at=(-5.3, -3.0) ringSF=5.73
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=74.1 sx1=32.8 t=12.9 t1=6.3 hoop=19.2 hoopc=-16.1 hoop1=12.9 SF=2.56 SF1=5.34 at=(-5.3, 3.0) ringSF=2.81
+dof 36777 tip (3, 7)
+== rear 0/90 slot 16x6 ring gap 2.0 els 1118
+   c=side +50 nom=14.4 tau_nom=2.9 sx=79.8 sx1=73.7 t=13.8 t1=7.1 hoop=18.5 hoopc=-13.0 hoop1=12.4 SF=2.38 SF1=2.59 at=(-5.3, -3.0) ringSF=2.59
+   c=side -50 nom=14.4 tau_nom=2.9 sx=79.8 sx1=73.7 t=13.8 t1=7.1 hoop=13.0 hoopc=-18.5 hoop1=11.5 SF=2.38 SF1=2.59 at=(-5.3, -3.0) ringSF=2.59
+   c=up 50 nom=14.4 tau_nom=0.0 sx=32.8 sx1=32.8 t=4.4 t1=2.3 hoop=5.7 hoopc=-5.7 hoop1=5.0 SF=6.08 SF1=6.08 at=(10.0, 10.2) ringSF=4.79
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=56.2 sx1=56.2 t=7.5 t1=4.0 hoop=10.6 hoopc=-5.4 hoop1=5.3 SF=3.47 SF1=3.47 at=(10.0, 4.7) ringSF=3.5
+   c=diag +- nom=14.4 tau_nom=2.1 sx=73.8 sx1=51.8 t=12.8 t1=6.1 hoop=16.3 hoopc=-13.0 hoop1=12.3 SF=2.57 SF1=3.6 at=(-5.3, -3.0) ringSF=3.65
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=34.5 sx1=34.5 t=5.0 t1=2.4 hoop=4.9 hoopc=-6.0 hoop1=4.5 SF=5.78 SF1=5.78 at=(10.0, -10.2) ringSF=5.14
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=65.8 sx1=65.8 t=11.0 t1=5.6 hoop=14.5 hoopc=-13.0 hoop1=12.0 SF=3.01 SF1=3.01 at=(10.0, 10.2) ringSF=2.65
+dof 44697 tip (3, 7)
+== front UD slot 16x6 ring gap 29.0 els 1338
+   c=side +50 nom=13.2 tau_nom=2.9 sx=111.4 sx1=48.6 t=17.8 t1=7.2 hoop=11.5 hoopc=-8.8 hoop1=7.0 SF=1.71 SF1=3.85 at=(5.3, 3.0) ringSF=4.66
+   c=side -50 nom=13.2 tau_nom=2.9 sx=111.4 sx1=48.6 t=17.8 t1=7.2 hoop=8.8 hoopc=-11.5 hoop1=5.9 SF=1.71 SF1=3.85 at=(5.3, 3.0) ringSF=4.66
+   c=up 50 nom=13.2 tau_nom=0.0 sx=36.1 sx1=16.2 t=5.9 t1=2.7 hoop=4.5 hoopc=-4.5 hoop1=2.9 SF=5.27 SF1=11.29 at=(-5.3, 3.0) ringSF=5.05
+   c=diag ++ nom=13.2 tau_nom=2.1 sx=62.2 sx1=27.4 t=9.4 t1=3.5 hoop=5.5 hoopc=-3.6 hoop1=3.3 SF=3.14 SF1=6.97 at=(5.3, 3.0) ringSF=4.71
+   c=diag +- nom=13.2 tau_nom=2.1 sx=97.5 sx1=42.6 t=15.7 t1=6.6 hoop=11.2 hoopc=-8.9 hoop1=6.7 SF=1.95 SF1=4.37 at=(-5.3, -3.0) ringSF=4.77
+   c=thrust 45.5+yaw .95 nom=12.2 tau_nom=0.0 sx=39.6 sx1=17.7 t=6.4 t1=2.7 hoop=3.8 hoopc=-4.5 hoop1=2.6 SF=4.81 SF1=10.49 at=(-5.3, -3.0) ringSF=5.49
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=89.9 sx1=40.0 t=14.6 t1=6.4 hoop=10.7 hoopc=-9.6 hoop1=6.7 SF=2.12 SF1=4.6 at=(-5.3, 3.0) ringSF=2.69
+dof 36777 tip (3, 7)
+== rear UD slot 16x6 ring gap 2.0 els 1118
+   c=side +50 nom=14.4 tau_nom=2.9 sx=93.9 sx1=72.2 t=15.2 t1=7.0 hoop=8.8 hoopc=-8.7 hoop1=6.1 SF=2.03 SF1=2.64 at=(-5.3, -3.0) ringSF=2.64
+   c=side -50 nom=14.4 tau_nom=2.9 sx=93.9 sx1=72.2 t=15.2 t1=7.0 hoop=8.7 hoopc=-8.8 hoop1=6.6 SF=2.03 SF1=2.64 at=(-5.3, -3.0) ringSF=2.64
+   c=up 50 nom=14.4 tau_nom=0.0 sx=34.8 sx1=34.8 t=5.0 t1=2.3 hoop=3.4 hoopc=-3.4 hoop1=2.8 SF=5.69 SF1=5.69 at=(10.0, 10.2) ringSF=4.81
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=55.1 sx1=55.1 t=8.0 t1=3.9 hoop=4.0 hoopc=-3.8 hoop1=2.5 SF=3.54 SF1=3.54 at=(10.0, 4.7) ringSF=3.63
+   c=diag +- nom=14.4 tau_nom=2.1 sx=87.5 sx1=56.7 t=14.2 t1=6.2 hoop=8.4 hoopc=-8.5 hoop1=6.2 SF=2.17 SF1=3.41 at=(-5.3, -3.0) ringSF=3.41
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=36.3 sx1=36.3 t=5.5 t1=2.5 hoop=3.3 hoopc=-3.1 hoop1=2.6 SF=5.47 SF1=5.47 at=(10.0, -10.2) ringSF=5.1
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=75.1 sx1=70.6 t=12.4 t1=5.6 hoop=7.8 hoopc=-8.2 hoop1=6.4 SF=2.53 SF1=2.79 at=(-5.3, 3.0) ringSF=2.62
+dof 44697 tip (3, 7)
+== front 0/90/45 slot 16x6 ring gap 29.0 els 1338
+   c=side +50 nom=13.2 tau_nom=2.9 sx=77.9 sx1=39.9 t=22.6 t1=10.1 hoop=22.7 hoopc=-14.2 hoop1=12.8 SF=2.09 SF1=4.4 at=(5.7, 2.9) ringSF=4.89
+   c=side -50 nom=13.2 tau_nom=2.9 sx=77.9 sx1=39.9 t=22.6 t1=10.1 hoop=14.2 hoopc=-22.7 hoop1=10.4 SF=2.09 SF1=4.4 at=(5.7, 2.9) ringSF=4.89
+   c=up 50 nom=13.2 tau_nom=0.0 sx=24.6 sx1=13.1 t=7.5 t1=3.9 hoop=7.5 hoopc=-7.5 hoop1=4.7 SF=6.56 SF1=13.12 at=(-6.1, -2.8) ringSF=5.45
+   c=diag ++ nom=13.2 tau_nom=2.1 sx=43.6 sx1=26.1 t=11.4 t1=5.5 hoop=12.9 hoopc=-6.0 hoop1=6.5 SF=3.72 SF1=7.16 at=(5.7, 2.9) ringSF=5.14
+   c=diag +- nom=13.2 tau_nom=2.1 sx=67.9 sx1=34.8 t=20.5 t1=8.8 hoop=20.5 hoopc=-14.2 hoop1=12.0 SF=2.39 SF1=5.01 at=(-5.7, -2.9) ringSF=5.04
+   c=thrust 45.5+yaw .95 nom=12.2 tau_nom=0.0 sx=27.4 sx1=14.6 t=7.9 t1=3.6 hoop=6.2 hoopc=-8.1 hoop1=4.1 SF=5.91 SF1=11.98 at=(-5.7, -2.9) ringSF=5.93
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=61.8 sx1=31.5 t=18.5 t1=8.8 hoop=18.5 hoopc=-15.7 hoop1=11.2 SF=2.63 SF1=5.34 at=(-5.7, 2.9) ringSF=2.9
+dof 36777 tip (3, 7)
+== rear 0/90/45 slot 16x6 ring gap 2.0 els 1118
+   c=side +50 nom=14.4 tau_nom=2.9 sx=67.7 sx1=66.1 t=20.0 t1=10.5 hoop=16.8 hoopc=-13.5 hoop1=10.5 SF=2.4 SF1=2.8 at=(-5.7, -2.9) ringSF=2.8
+   c=side -50 nom=14.4 tau_nom=2.9 sx=67.7 sx1=66.1 t=20.0 t1=10.5 hoop=13.5 hoopc=-16.8 hoop1=10.1 SF=2.4 SF1=2.8 at=(-5.7, -2.9) ringSF=2.8
+   c=up 50 nom=14.4 tau_nom=0.0 sx=31.7 sx1=31.7 t=6.4 t1=2.7 hoop=4.8 hoopc=-4.8 hoop1=4.2 SF=6.28 SF1=6.28 at=(10.0, -10.2) ringSF=4.98
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=52.9 sx1=52.9 t=9.6 t1=6.3 hoop=9.7 hoopc=-7.1 hoop1=4.8 SF=3.62 SF1=3.62 at=(10.0, 5.5) ringSF=3.62
+   c=diag +- nom=14.4 tau_nom=2.1 sx=62.5 sx1=51.0 t=18.6 t1=8.6 hoop=14.5 hoopc=-12.9 hoop1=10.0 SF=2.6 SF1=3.73 at=(-5.7, -2.9) ringSF=3.73
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=34.1 sx1=34.1 t=7.0 t1=2.9 hoop=4.9 hoopc=-4.7 hoop1=4.6 SF=5.83 SF1=5.83 at=(10.0, -10.2) ringSF=5.26
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=64.1 sx1=64.1 t=16.0 t1=6.6 hoop=11.6 hoopc=-11.8 hoop1=9.8 SF=3.07 SF1=3.08 at=(-6.1, 2.8) ringSF=2.73
+dof 36777 tip (3, 7)
+== rear 0/90 oval 16x6 ring gap 2.0 els 1118
+   c=side +50 nom=14.4 tau_nom=2.9 sx=67.4 sx1=67.4 t=9.0 t1=7.2 hoop=19.5 hoopc=-10.7 hoop1=10.6 SF=2.8 SF1=2.8 at=(10.0, 3.9) ringSF=2.8
+   c=side -50 nom=14.4 tau_nom=2.9 sx=67.4 sx1=67.4 t=9.0 t1=7.2 hoop=10.7 hoopc=-19.5 hoop1=8.9 SF=2.8 SF1=2.8 at=(10.0, 3.9) ringSF=2.8
+   c=up 50 nom=14.4 tau_nom=0.0 sx=27.2 sx1=27.2 t=2.9 t1=2.4 hoop=4.5 hoopc=-4.5 hoop1=4.0 SF=7.32 SF1=7.32 at=(9.8, 8.8) ringSF=4.73
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=54.2 sx1=54.2 t=4.5 t1=4.2 hoop=11.7 hoopc=-5.8 hoop1=4.8 SF=3.58 SF1=3.58 at=(10.0, 5.5) ringSF=3.58
+   c=diag +- nom=14.4 tau_nom=2.1 sx=50.7 sx1=50.7 t=8.4 t1=6.4 hoop=16.6 hoopc=-9.3 hoop1=10.3 SF=3.78 SF1=3.78 at=(10.0, -7.9) ringSF=3.7
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=30.1 sx1=30.1 t=3.2 t1=2.5 hoop=3.7 hoopc=-5.4 hoop1=3.5 SF=6.6 SF1=6.6 at=(10.0, -7.9) ringSF=4.87
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=56.2 sx1=56.2 t=7.4 t1=5.9 hoop=12.1 hoopc=-10.0 hoop1=9.7 SF=3.49 SF1=3.49 at=(10.0, 7.9) ringSF=2.52
+dof 36777 tip (3, 7)
+== rear 0/90 slot 16x7.0 ring gap 2.0 els 1118
+   c=side +50 nom=14.4 tau_nom=2.9 sx=99.3 sx1=76.4 t=14.8 t1=7.3 hoop=19.4 hoopc=-15.1 hoop1=13.5 SF=1.96 SF1=2.5 at=(-4.8, -3.5) ringSF=2.63
+   c=side -50 nom=14.4 tau_nom=2.9 sx=99.3 sx1=76.4 t=14.8 t1=7.3 hoop=15.1 hoopc=-19.4 hoop1=12.7 SF=1.96 SF1=2.5 at=(-4.8, -3.5) ringSF=2.63
+   c=up 50 nom=14.4 tau_nom=0.0 sx=35.2 sx1=35.2 t=4.9 t1=2.5 hoop=6.1 hoopc=-6.1 hoop1=5.5 SF=5.66 SF1=5.66 at=(10.0, 11.0) ringSF=4.76
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=59.1 sx1=59.1 t=7.5 t1=4.1 hoop=10.9 hoopc=-6.3 hoop1=5.9 SF=3.3 SF1=3.3 at=(10.0, 5.5) ringSF=3.3
+   c=diag +- nom=14.4 tau_nom=2.1 sx=92.1 sx1=53.4 t=13.9 t1=6.6 hoop=16.8 hoopc=-15.0 hoop1=13.4 SF=2.11 SF1=3.61 at=(-4.8, -3.5) ringSF=3.61
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=36.7 sx1=36.7 t=5.4 t1=2.6 hoop=5.7 hoopc=-5.9 hoop1=4.9 SF=5.36 SF1=5.44 at=(-4.8, -3.5) ringSF=5.02
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=78.1 sx1=70.3 t=12.2 t1=6.1 hoop=14.5 hoopc=-14.7 hoop1=13.1 SF=2.49 SF1=2.82 at=(-4.8, 3.5) ringSF=2.59
+dof 36777 tip (3, 7)
+== rear UD slot 16x8 ring gap 2.0 els 1118
+   c=side +50 nom=14.4 tau_nom=2.9 sx=114.0 sx1=74.2 t=16.3 t1=7.5 hoop=9.3 hoopc=-9.5 hoop1=7.5 SF=1.7 SF1=2.56 at=(-4.3, -4.0) ringSF=2.6
+   c=side -50 nom=14.4 tau_nom=2.9 sx=114.0 sx1=74.2 t=16.3 t1=7.5 hoop=9.5 hoopc=-9.3 hoop1=7.8 SF=1.7 SF1=2.56 at=(-4.3, -4.0) ringSF=2.6
+   c=up 50 nom=14.4 tau_nom=0.0 sx=38.2 sx1=38.2 t=5.5 t1=2.8 hoop=3.8 hoopc=-3.8 hoop1=3.2 SF=5.19 SF1=5.19 at=(10.0, 11.0) ringSF=4.72
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=66.3 sx1=59.4 t=8.1 t1=4.1 hoop=4.6 hoopc=-4.1 hoop1=3.2 SF=3.01 SF1=3.28 at=(4.0, 4.0) ringSF=3.28
+   c=diag +- nom=14.4 tau_nom=2.1 sx=106.3 sx1=63.6 t=15.5 t1=7.3 hoop=9.2 hoopc=-9.4 hoop1=7.6 SF=1.82 SF1=3.05 at=(-4.3, -4.0) ringSF=3.05
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=42.2 sx1=39.8 t=6.1 t1=2.9 hoop=3.5 hoopc=-3.5 hoop1=2.9 SF=4.59 SF1=5.0 at=(-4.3, -4.0) ringSF=4.82
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=91.4 sx1=77.7 t=13.7 t1=6.8 hoop=9.1 hoopc=-9.1 hoop1=7.5 SF=2.12 SF1=2.54 at=(-4.3, 4.0) ringSF=2.46
+dof 39153 tip (3, 7)
+== rear 0/90 oval 9.0x9.0 ring gap 5.5 els 1184
+   c=side +50 nom=14.4 tau_nom=2.9 sx=88.9 sx1=64.4 t=14.1 t1=8.3 hoop=21.3 hoopc=-12.1 hoop1=12.1 SF=2.19 SF1=2.85 at=(0.4, 4.5) ringSF=2.85
+   c=side -50 nom=14.4 tau_nom=2.9 sx=88.9 sx1=64.4 t=14.1 t1=8.3 hoop=12.1 hoopc=-21.3 hoop1=10.7 SF=2.19 SF1=2.85 at=(0.4, 4.5) ringSF=2.85
+   c=up 50 nom=14.4 tau_nom=0.0 sx=28.9 sx1=28.9 t=4.2 t1=2.7 hoop=5.3 hoopc=-5.3 hoop1=4.1 SF=6.86 SF1=6.86 at=(10.0, -8.6) ringSF=4.33
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=70.6 sx1=58.2 t=9.0 t1=4.9 hoop=12.6 hoopc=-5.5 hoop1=5.9 SF=2.82 SF1=3.31 at=(0.2, 4.5) ringSF=3.31
+   c=diag +- nom=14.4 tau_nom=2.1 sx=72.7 sx1=53.3 t=12.9 t1=7.6 hoop=17.6 hoopc=-11.6 hoop1=11.4 SF=2.65 SF1=3.57 at=(-0.5, -4.5) ringSF=3.5
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=32.6 sx1=32.6 t=5.1 t1=3.0 hoop=4.3 hoopc=-5.4 hoop1=3.8 SF=6.08 SF1=6.08 at=(10.0, -8.6) ringSF=4.57
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=60.3 sx1=60.3 t=10.7 t1=6.7 hoop=12.7 hoopc=-11.6 hoop1=10.2 SF=3.24 SF1=3.24 at=(10.0, 8.6) ringSF=2.37
+dof 39153 tip (3, 7)
+== rear UD oval 9.0x9.0 ring gap 5.5 els 1184
+   c=side +50 nom=14.4 tau_nom=2.9 sx=99.4 sx1=65.2 t=14.2 t1=8.4 hoop=9.4 hoopc=-8.4 hoop1=6.6 SF=1.97 SF1=2.82 at=(0.4, 4.5) ringSF=2.82
+   c=side -50 nom=14.4 tau_nom=2.9 sx=99.4 sx1=65.2 t=14.2 t1=8.4 hoop=8.4 hoopc=-9.4 hoop1=6.5 SF=1.97 SF1=2.82 at=(0.4, 4.5) ringSF=2.82
+   c=up 50 nom=14.4 tau_nom=0.0 sx=31.4 sx1=31.4 t=4.4 t1=2.7 hoop=3.2 hoopc=-3.2 hoop1=2.5 SF=6.26 SF1=6.26 at=(10.0, -8.6) ringSF=4.41
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=77.4 sx1=58.4 t=8.6 t1=4.7 hoop=4.8 hoopc=-3.7 hoop1=3.1 SF=2.57 SF1=3.32 at=(0.2, 4.5) ringSF=3.34
+   c=diag +- nom=14.4 tau_nom=2.1 sx=80.0 sx1=60.6 t=13.2 t1=7.4 hoop=8.8 hoopc=-8.3 hoop1=6.3 SF=2.41 SF1=3.16 at=(-0.5, -4.5) ringSF=3.16
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=35.2 sx1=35.2 t=5.2 t1=2.9 hoop=3.0 hoopc=-3.0 hoop1=2.3 SF=5.61 SF1=5.61 at=(10.0, -8.6) ringSF=4.62
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=66.7 sx1=66.7 t=11.1 t1=6.6 hoop=7.8 hoopc=-7.8 hoop1=6.0 SF=2.92 SF1=2.92 at=(10.0, 8.6) ringSF=2.39
+dof 39153 tip (3, 7)
+== rear 0/90 slot 16x6 ring gap 17.0 els 1162
+   c=side +50 nom=14.4 tau_nom=2.9 sx=94.2 sx1=40.7 t=16.1 t1=7.4 hoop=25.9 hoopc=-12.0 hoop1=13.4 SF=2.02 SF1=4.43 at=(5.3, 3.0) ringSF=4.47
+   c=side -50 nom=14.4 tau_nom=2.9 sx=94.2 sx1=40.7 t=16.1 t1=7.4 hoop=12.0 hoopc=-25.9 hoop1=10.7 SF=2.02 SF1=4.43 at=(5.3, 3.0) ringSF=4.47
+   c=up 50 nom=14.4 tau_nom=0.0 sx=29.0 sx1=14.4 t=5.1 t1=2.6 hoop=7.5 hoopc=-7.5 hoop1=5.2 SF=6.54 SF1=13.32 at=(-5.3, 3.0) ringSF=5.18
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=54.5 sx1=26.0 t=9.0 t1=3.9 hoop=15.3 hoopc=-4.9 hoop1=6.4 SF=3.53 SF1=7.25 at=(5.3, 3.0) ringSF=4.7
+   c=diag +- nom=14.4 tau_nom=2.1 sx=82.1 sx1=35.1 t=14.1 t1=6.6 hoop=22.0 hoopc=-12.3 hoop1=13.0 SF=2.31 SF1=5.06 at=(-5.3, -3.0) ringSF=4.86
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=32.5 sx1=14.5 t=5.6 t1=2.7 hoop=6.0 hoopc=-8.0 hoop1=4.5 SF=5.83 SF1=12.29 at=(-5.3, -3.0) ringSF=5.61
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=72.1 sx1=31.7 t=12.6 t1=6.1 hoop=18.0 hoopc=-15.2 hoop1=12.4 SF=2.63 SF1=5.5 at=(-5.3, 3.0) ringSF=2.91
+dof 39153 tip (3, 7)
+== rear UD slot 16x6 ring gap 17.0 els 1162
+   c=side +50 nom=14.4 tau_nom=2.9 sx=110.7 sx1=49.1 t=17.5 t1=6.9 hoop=11.0 hoopc=-8.4 hoop1=6.8 SF=1.73 SF1=3.84 at=(5.3, 3.0) ringSF=4.02
+   c=side -50 nom=14.4 tau_nom=2.9 sx=110.7 sx1=49.1 t=17.5 t1=6.9 hoop=8.4 hoopc=-11.0 hoop1=5.9 SF=1.73 SF1=3.84 at=(5.3, 3.0) ringSF=4.02
+   c=up 50 nom=14.4 tau_nom=0.0 sx=35.1 sx1=15.7 t=5.7 t1=2.6 hoop=4.1 hoopc=-4.1 hoop1=2.8 SF=5.42 SF1=11.63 at=(-5.3, 3.0) ringSF=5.01
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=62.7 sx1=28.1 t=9.4 t1=3.4 hoop=5.6 hoopc=-3.5 hoop1=3.2 SF=3.12 SF1=6.83 at=(5.3, 3.0) ringSF=4.48
+   c=diag +- nom=14.4 tau_nom=2.1 sx=96.7 sx1=42.0 t=15.5 t1=6.4 hoop=10.2 hoopc=-8.5 hoop1=6.5 SF=1.97 SF1=4.43 at=(-5.3, -3.0) ringSF=4.8
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=38.6 sx1=17.2 t=6.2 t1=2.7 hoop=3.6 hoopc=-4.2 hoop1=2.5 SF=4.93 SF1=10.77 at=(-5.3, -3.0) ringSF=5.4
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=86.5 sx1=38.2 t=14.1 t1=6.2 hoop=9.7 hoopc=-8.9 hoop1=6.4 SF=2.2 SF1=4.81 at=(-5.3, 3.0) ringSF=2.79
+dof 68643 tip (3, 7)
+== rear UD slot 16x6 ring gap 2.0 els 2396
+   c=side +50 nom=14.4 tau_nom=2.9 sx=94.5 sx1=91.8 t=15.5 t1=7.5 hoop=9.0 hoopc=-9.0 hoop1=6.2 SF=2.01 SF1=2.1 at=(-5.3, -3.0) ringSF=2.1
+   c=side -50 nom=14.4 tau_nom=2.9 sx=94.5 sx1=91.8 t=15.5 t1=7.5 hoop=9.0 hoopc=-9.0 hoop1=7.0 SF=2.01 SF1=2.1 at=(-5.3, -3.0) ringSF=2.1
+   c=up 50 nom=14.4 tau_nom=0.0 sx=42.1 sx1=42.1 t=5.1 t1=2.4 hoop=3.5 hoopc=-3.5 hoop1=2.9 SF=4.72 SF1=4.72 at=(10.0, -10.2) ringSF=4.11
+   c=diag ++ nom=14.4 tau_nom=2.1 sx=70.0 sx1=70.0 t=8.0 t1=4.0 hoop=4.1 hoopc=-3.9 hoop1=2.6 SF=2.81 SF1=2.81 at=(10.0, 4.7) ringSF=2.88
+   c=diag +- nom=14.4 tau_nom=2.1 sx=88.1 sx1=70.1 t=14.6 t1=6.6 hoop=8.6 hoopc=-8.8 hoop1=6.4 SF=2.16 SF1=2.78 at=(-5.3, -3.0) ringSF=2.78
+   c=thrust 45.5+yaw .95 nom=13.3 tau_nom=0.0 sx=44.0 sx1=44.0 t=5.7 t1=2.6 hoop=3.4 hoopc=-3.2 hoop1=2.7 SF=4.52 SF1=4.52 at=(10.0, -10.2) ringSF=4.34
+   c=land7.2+twist nom=25.0 tau_nom=0.7 sx=85.6 sx1=85.6 t=12.8 t1=6.0 hoop=8.0 hoopc=-8.4 hoop1=6.7 SF=2.31 SF1=2.31 at=(10.0, 10.2) ringSF=2.23
+runjob: exit 0, peak 3.37 of 2.8 GB
