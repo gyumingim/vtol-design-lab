@@ -21,8 +21,8 @@ def f_hub(p, by=391.):      # geom.f_hub 와 글자까지 같은 식, 날개 거
     finally: G.f_wing = k
 HX = (120., 344.)      # 허브 소매 앞뒤 끝 (ESC 가 밖으로 나가 geom.HUB_X 94~356 보다 짧음)
 def f_hub2(p, by=391.):      # ESC 배가 없는 허브: 붐관 소매 + 날개로 잇는 등뼈 (n) + 날개. 안쪽 볼은 선이 내려가는 x 185 둘레만. 나머지 식은 geom.f_hub 와 같음
-    x, y, z = np.asarray(p, float).T; w = f_wing(p); (a0, a1) = HX; st = lambda u: (lambda q: q*q*(3-2*q))(np.clip(u, 0, 1)); rs = 15.2+1.4*st(np.minimum((x-a0)/45, (a1-x)/60)); g = st(np.minimum((x-148)/30, (226-x)/30)); d = y-by; d = np.where(d < 0, d/(1+.62*g), d)
-    s = G.smax(np.hypot(d, z-48)-rs, np.maximum(a0-x, x-a1), 1.2); n = np.maximum(np.maximum(np.abs(d)-(rs-1.6), np.abs(z-49)-19), np.maximum(np.maximum(158-x, x-312), 0)*.45); c = G.smax(G.smin(s, n, 10.), np.maximum(a0-x, x-a1), 1.)
+    x, y, z = np.asarray(p, float).T; w = f_wing(p); (a0, a1) = HX; st = lambda u: (lambda q: q*q*(3-2*q))(np.clip(u, 0, 1)); rs = 15.2+1.4*st(np.minimum((x-a0)/45, (a1-x)/60)); g = st(np.minimum((x-134)/42, (262-x)/64)); d = y-by; d = np.where(d < 0, d/(1+.62*g), d)
+    s = G.smax(np.hypot(d, z-48)-rs, np.maximum(a0-x, x-a1), 1.2); n = G.smax(np.maximum(np.abs(d)-(rs-1.6), np.abs(z-49)-19), np.maximum(158-x, x-318)*.35, 9.); c = G.smax(G.smin(s, n, 10.), np.maximum(a0-x, x-a1), 1.)
     m = np.minimum(w, c); t = np.clip((411-y)/8, 0, 1)*np.clip((y-G.HUB_Y[0])/8, 0, 1); return m+(G.smin(w, c, 16.)-m)*t*t*(3-2*t)
 def f_pod(p, T, cap=False):      # geom.f_pod 와 같은 식. V 판 단면 거리 표를 곱게, w 48 자르기는 나중에 (모서리를 날카롭게)
     if 'pod' not in _D:

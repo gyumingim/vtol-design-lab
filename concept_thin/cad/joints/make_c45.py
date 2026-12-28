@@ -7,6 +7,13 @@ def c45():
     fr = [(Y0-k, z0), (Y0, z0+k), (Y0, z1-k), (Y0-k, z1), (k-Y0, z1), (-Y0, z1-k), (-Y0, z0+k), (k-Y0, z0)];
     s = L.fuse(L.prism([(a[0], y, z) for y, z in fr], (a[1]-a[0], 0, 0)), L.prism([(b[0], y, z) for y, z in cr], (b[1]-b[0], 0, 0)))
     t = [L.cyl(ax(a[0]-9), ax(b[1]+9), TD), L.box((Q['slot_x'], -Q['slot'], 0), (b[1]+1, Q['slot'], G.tube_z(309.))), L.cyl((PX, -40, PZ), (PX, 40, PZ), Q['pin_d'])]
+    if Q.get('bevel'):      # 옆판 위 끝선을 따라 볼을 0.6 깎아 풀이 두꺼워지게 (판 모서리가 살을 찍지 않게)
+        from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections; from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon; from OCP.gp import gp_Pnt; o = np.array(IF['keel']['outline'], float); o = o[:int(np.argmax(o[:, 0]))+1]; bd, bw = Q['bevel']
+        for m in (1, -1):
+            u = BRepOffsetAPI_ThruSections(True, True, 1e-5)
+            for x in (290., 335.):
+                T_ = float(np.interp(min(x, 334.), o[:, 0], o[:, 1])); w_ = BRepBuilderAPI_MakePolygon(); [w_.Add(gp_Pnt(x, m*y, z)) for y, z in ((Y1, T_-bw), (Y1-bd, T_), (Y1-bd, 95.), (Y1+2, 95.), (Y1+2, T_-bw))]; w_.Close(); u.AddWire(w_.Wire())
+            u.Build(); q = L.solids(u.Shape())[0]; L.vol(q) < 0 and q.Reverse(); t.append(q)
     if w1 > 90.8: t.append(L.box((323, -8, 90.8), (b[1]+1, 8, 99)))      # B2 뒤 뚜껑 나사 기둥 (334, 0) 자리
     for m in (1, -1): t += [L.prism([(a[0]-1, m*Y1, 0), (n, m*Y1, 0), (n+2.4, m*(Y0+.3), 0), (a[0]-1, m*(Y0+.3), 0)], (0, 0, 200))]+[L.cyl((x, m*(Y0+1), z), (x, m*yt, z), F['insert']) for (x, z), yt in zip(Q['screws'], Q['tip'])]
     if PN:      # 가로 핀 (관·속관을 꿰뚫음, 끝은 옆판이 막음) + 관 앞쪽 위아래 얇은 살을 터서 좌우를 가름

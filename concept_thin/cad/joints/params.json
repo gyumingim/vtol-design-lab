@@ -409,7 +409,7 @@
   "smooth": 2.6, "puff": 0.12, "band411": 4.1, "pad411": 18.0, "pad411_t": 8.0
  },
  "c45": {
-  "fe": {"soft": ["d2_s125", "d2_s1"], "crack": ["d2_cc125", "d2_cc1", "d2_ccup1"], "loose": ["d2_gap125", "d2_gap1"]},
+  "fe": {"soft": ["f_s125", "f_s1"], "crack": ["f_c125", "f_c1"], "loose": ["f_g125", "f_g1"], "info": ["f_gg125"]},
   "front": [
    222.0,
    273.0
@@ -432,7 +432,7 @@
   "ring_wall": 2.55,
   "flare_s": 0.57,
   "notch": 232.4,
-  "shoulder": 82.0, "pin_d": 16.0,
+  "shoulder": 82.0, "bevel": [0.6, 4.0], "pin_d": 16.0,
   "screws": [
    [
     229,
