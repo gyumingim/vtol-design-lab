@@ -78,7 +78,7 @@ used('B8R.M3'); used('B8R.두께'); cl = used('B8R.핀 빈틈'); a('B8R', f'뿌�
 F3 = max(np.hypot(*r['나사힘_xz']['x 337']) for h in ('0.666667', '0.5') for r in BF[f'R {h}']['res'].values()); a('덧판 (핀 밖)', f'x 337 구멍을 나사가 누름 {F3:.0f} N, 두께 2', F3/6, 300., 2., '카본 눌림 300 MPa 가정'); import keel as KL_; qs, HS_, ts, _, _ = KL_.shapes()['덧판_핀밖_2.0']; cut_ = lambda x: (qs^CrossSection.square((.05, 300)).translate((x, 0))).bounds()[1::2]; ed = min(abs(v-71.) for v in cut_(337.))-1.7
 zl, zh = cut_(320.); hh = next(h for h in HS_ if h['x'] == 320.); A1, A2 = zh-zl, hh['d']; c1 = (zl+zh)/2; cc = (A1*c1-A2*hh['z'])/(A1-A2); I_s = A1**3/12+A1*(c1-cc)**2-A2**3/12-A2*(hh['z']-cc)**2; Ws = ts*I_s/max(zh-cc, cc-zl)      # 도면 모양의 진짜 단면 (구멍이 가운데에서 비켜 있는 것까지)
 a('덧판 (핀 밖)', f'같음, 구멍에서 가장 가까운 끝까지 살 {ed:.1f} 뜯김 두 면', F3/(2*ed*2), 70., 2., '판 안 전단 70 MPa 가정'); a('덧판 (핀 밖)', 'x 320 나사가 덧판을 누름: x 300, 320 두 나사가 지렛대로 버팀 (풀은 안 셈)', F3*37/20/6, 300., 2., '손 계산'); a('덧판 (핀 밖)', f'x 320 구멍 자리의 휨, 도면 높이 {zh-zl:.2f} (구멍 3.4 뺌), 두께 2, 덧판 혼자', F3*17/Ws, 200., 2., '옆판의 도움은 안 셈')
-JF = {'칸 4': 'haN4', '칸 3': 'haN3', '뚜껑 HA 칸 2': 'haN2', '덮개와 뚜껑 칸 2': 'final2'}; JT = {h: json.load(open(OUT/f'joint_{f}.json', encoding='utf8')) for h, f in {**JF, '붙은 리브, 칸 3': 'slvG3'}.items()}      # 몸통 + 덮개 + 뚜껑을 이어 붙인 얇은 판 풀이 (joint_fe.py). OLD = final2 는 B2 의 어깨 띠를 두껍게 하고 HA 앞 가장자리를 바꾸기 전의 풀이라 B2 와 HA 는 안 셈. 몸통 리브 (y 105) 가 스파 둘레로 도는 것과 안 도는 것 둘 다 합격해야 함 (스파와 리브의 풀은 정해진 것이 없음). 안 도는 것도 풂
+JF = {'칸 4': 'haN4', '칸 3': 'haN3', '뚜껑 HA 칸 2': 'haN2', '덮개와 뚜껑 칸 2': 'final2'}; JT = {h: json.load(open(OUT/f'joint_{f}.json', encoding='utf8')) for h, f in {**JF, '붙은 리브, 칸 3': 'slvG3', '붙은 리브, 칸 4': 'slvG4'}.items()}      # 몸통 + 덮개 + 뚜껑을 이어 붙인 얇은 판 풀이 (joint_fe.py). OLD = final2 는 B2 의 어깨 띠를 두껍게 하고 HA 앞 가장자리를 바꾸기 전의 풀이라 B2 와 HA 는 안 셈. 몸통 리브 (y 105) 가 스파 둘레로 도는 것과 안 도는 것 둘 다 합격해야 함 (스파와 리브의 풀은 정해진 것이 없음). 안 도는 것도 풂
 OLD = ('덮개와 뚜껑 칸 2',); now = {k: v*RHO for k, v in dict(B12=load('B1').volume()+load('B2').volume(), **{k: load(k).volume() for k in ('CF', 'CR', 'HB', 'HA')}).items()}
 for k, v in now.items(): fresh('B1+B2' if k == 'B12' else k, v, max((j_['cad_g'][k] for h_, j_ in JT.items() if k not in ('B12', 'HA') or h_ not in OLD), key=lambda g: abs(g-v)), .1)
 for h, j_ in JT.items():
@@ -97,7 +97,7 @@ for h, f_ in (('칸 3', 'lipQ3'), ('덮개 칸 2', 'open2')):      # 뚜껑 두 
     J_ = json.load(open(OUT/f'joint_{f_}.json', encoding='utf8')); fg = {k: v for k, v in J_['res'].items() if k.startswith('누름')}; assert len(fg) > 40
     for n in [q for q in ('B1', 'B2', 'CF', 'CR') if q != 'B2' or f_ != 'open2']:
         k, v = min(((k, v[n]) for k, v in fg.items()), key=lambda t: t[1]['SF']); n in ('CF', 'CR') and fresh(n, load(n).volume()*RHO, J_['cad_g'][n], .1); a(n, f"뚜껑을 뗀 채 덮개를 1 kg 으로 누름 ({h}): {k}, 자리 {v['at']}", 1/v['SF'], 1., 1., '손으로 다루는 하중, 바닥 값 1.0 (총괄 2026-12-28). 누르지 말 것')
-for g_, w_ in (('lipM3', '붙은 리브'), ('lipN3', '도는 리브')):      # B2 어깨 띠 (x 163~209, 나사 x 177 / 190 둘레): 그 자리만 잔 칸으로. 자른 끝은 전체 풀이의 옮김
+for g_, w_ in (('slvG3', '붙은 리브'), ('haN3', '도는 리브')):      # B2 어깨 띠 (x 163~209, 나사 x 177 / 190 둘레): 그 자리만 잔 칸으로. 자른 끝은 전체 풀이의 옮김
     for h_ in ('2', '1.5', '1.25', '1'):
         for s_ in ('1', '-1'):
             J_ = json.load(open(OUT/f'sub_{g_}_{h_}_{s_}_158.json', encoding='utf8')); fresh('B2', load('B2').volume()*RHO, J_['b2_g'], .1); k = J_['res'][0]; t_ = f"어깨 띠만 잔 칸으로 ({w_}, 칸 {h_}, {'오른' if s_ == '1' else '왼'}쪽): {k['how']}, 자리 {k['at']}"
