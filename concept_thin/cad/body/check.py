@@ -15,6 +15,7 @@ def carbon():
     o = {}
     for t in IF['tubes']:
         if t['k'] in ('SPAR', 'PIN', 'TAIL', 'HBAR_F', 'HBAR_R'): m = cyl(t['a'], t['b'], t['OD']); o[t['k']] = both(m) if t['mirror'] else m
+    import body as BO_; o['꼬리관 겉 덧관'] = BO_.sleeve()
     for k, m in keel.solids().items(): o[k] = both(m)
     r = IF['root_rib']; c = keel.cs(r['outline']); y = min(r['y']); c = c^CrossSection.square((78, 200)).translate((196, 0)); o['뿌리 리브'] = both(c.extrude(2).transform(np.array([[1, 0, 0, 0], [0, 0, -1, y+1], [0, 1, 0, 0]], float))); return o
 def comps(): return {q['k']: pbox(q) for q in LAY['packing'] if 'c' in q and q['kind'] in ('elec', 'plug') and not q['k'].startswith(('servo', 'xt60', 'mpx'))}
@@ -31,6 +32,7 @@ def static():
     import body; pr = 0; ar = 0      # B3 는 끝을 고리로 넓힌 제 겉모양 (body.ridge_f) 과 견줌
     for n in BODY:
         q = L[n].to_mesh(); v, t = q.vert_properties[:, :3].astype(float), q.tri_verts; c = v[t].mean(1); a = np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]], v[t[:,2]]-v[t[:,0]]), axis=1)/2; F_ = body.ridge_f if n == 'B3' else F; f = F_(c); pr = max(pr, float(F_(v).max())); ar += a[np.abs(f) < .1].sum()
+    x0, x1 = body.B['sleeve'][3], body.B['sleeve'][1]; v = ov(body.sleeve(33.-.06)^box((x0, -99, 0), (x1, 99, 200)), L['B2']); ck(f'겉 덧관과 배 껍질 사이 1.5 mm (x {x0}~{x1})', round(v, 2), '0', v < .5)
     o = outer()^box((-200, -109.8, 0), (600, 109.8, 200)); ck('겉면보다 튀어나온 곳 (mm)', round(pr, 3), '<=0.12', pr <= .12); ck('겉면을 덮은 넓이 비율', round(float(ar/(o.surface_area())), 3), '참고 (모터 구멍·옆 끝·나사·바람 구멍 빼고 약 1)', True)
     L.update({n: leg(n) for n in LEG}); N = list(L); bad = [(a, b, round(v, 2), where(L[a], L[b])) for i, a in enumerate(N) for b in N[i+1:] if (v := ov(L[a], L[b])) > .5]; ck('부품끼리 겹침', bad, '없음', not bad)
     WI = wires()
@@ -69,7 +71,7 @@ def motion():
             v = ov(m.transform(M), b1)
             if v > 1.: bad.append((np.round(q, 1).tolist(), k, round(v, 1), where(m.transform(M), b1)[0]))
     ck('뼈대를 B1 에 넣기 (dx, dz, 기울임) '+str(S), bad[:8], '겹침 없음', not bad); bad = []
-    b2 = load('B2'); T = carbon()['TAIL']; C_ = cparts(); still = dict(Fr, B1=b1, TAIL=T, C45=C_['C45'])
+    b2 = load('B2'); T = carbon(); T = T['TAIL']+T['꼬리관 겉 덧관']; C_ = cparts(); still = dict(Fr, B1=b1, TAIL=T, C45=C_['C45'])
     for dx in (0, 2, 5, 10, 15, 25, 40, 60, 80, 110, 140, 170, 200, 240): bad += [(dx, k, round(v, 1), where(b2.translate((dx, 0, -.0371*max(dx-13, 0))), m)[0]) for k, m in still.items() if (v := ov(b2.translate((dx, 0, -.0371*max(dx-13, 0))), m)) > 1.]
     ck('B2 를 꼬리관을 따라 앞으로 끼우기', bad[:8], '겹침 없음', not bad); bad = []
     b3 = load('B3'); g_ = comps()['gps']
