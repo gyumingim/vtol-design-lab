@@ -1,0 +1,15 @@
+"""등줄기 끝 B3 (겉모양 body.ridge_f, 벽 1.0) 를 얇은 판으로 풂 -> out/ridge_fe_H.json.  python ridge_fe.py 칸mm
+잡음: 옆 나사 2개는 다 잡고, B2 혀에 끼인 x 389 까지는 옆으로만 (앞뒤로는 자유). 뒤 끝의 가운데 잡는 날개가 관에 닿는 도움은 안 셈 (안전한 쪽). 압력은 넉넉한 값 (가정): 밖 -1.0 안 +0.5 / 밖 +0.5 안 -0.5. 두께 CAD -0.10, 응력은 겉면 4 mm2 평균, 나사 둘레 6.5 뺌, 세기 가정: 당김 20, 층 사이 11.4 MPa"""
+import sys, skin_fe as K; from skin_fe import *; from pypardiso import spsolve; from scipy.spatial import cKDTree; import body as BO
+K.F = BO.ridge_f; K.RT = 'B3'; h = float(sys.argv[1]); V, T, th, g, Tn, ns = grid('B3', h); nn = len(V); c = V[T].mean(1); S = Shell(V, T, np.maximum(th-.10, .25)); x, y, z = BO.tail_screw(); sc = np.array([(x, s*y, z) for s in (1, -1)]); q0 = .5*1.225*(100/3.6)**2*1e-6
+fix = (np.linalg.norm(V[:, None]-sc[None], axis=2) < max(5., 1.3*h)).any(1); lap = V[:, 0] < 389; kd = np.full(6*nn, 1e-6); kd[(6*np.flatnonzero(fix)[:, None]+np.arange(3)).ravel()] = 1e6; kd[(6*np.flatnonzero(lap & ~fix)[:, None]+[1, 2]).ravel()] = 1e4; A = (S.K+sp.diags(kd)).tocsr(); A = (A+A.T)*.5; print('점', nn, '세모', len(T), '나사 점', int(fix.sum()), '두께', np.percentile(th, [1, 50, 99]).round(2))
+S.M = np.zeros((len(T), 2, 3, 18)); ed = np.array([d[0] for d in S.d])
+for e, (_, Q, B, Bb) in enumerate(S.d): S.M[e, 0] = S.D@B@Q[S.im]; S.M[e, 1] = S.D@Bb@Q[S.ib]*S.th[e]/2
+p = cKDTree(c).query_ball_point(c, 1.13); a, b = np.repeat(np.arange(len(p)), [len(q) for q in p]), np.concatenate(p).astype(int); m = (S.n[a]*S.n[b]).sum(1) > .8; w = sp.csr_matrix((S.A[b][m], (a[m], b[m])), (len(p),)*2); w = sp.diags(1/np.asarray(w.sum(1)).ravel())@w; far = (np.linalg.norm(c[:, None]-sc[None], axis=2) > 6.5).all(1); pr = lambda z: np.stack([((z[..., 0]+z[..., 1])/2+np.hypot((z[..., 0]-z[..., 1])/2, z[..., 2])).max(1), z[..., 0].max(1)], 1); R = {}; out = np.sign((S.n*g[T].mean(1)).sum(1))[:, None]*S.n
+def put(nm, f):
+    U = spsolve(A, f.ravel()); q = np.einsum('ekij,ej->eki', S.M, U[ed]); sf = np.stack([q[:, 0]+q[:, 1], q[:, 0]-q[:, 1]], 1); r = pr((w@sf.reshape(len(sf), 6)).reshape(-1, 2, 3))/[20., 11.4]*far[:, None]; i, j = np.unravel_index(r.argmax(), r.shape); R[nm] = dict(SF=round(float(1/r[i, j]), 2), how=('당김', '층 사이')[j], at=c[i].round(0).tolist(), move=round(float(np.linalg.norm(U.reshape(-1, 6)[:, :3], axis=1).max()), 2)); print(nm, R[nm], flush=True)
+def pl(p): f = np.zeros((nn, 6)); [np.add.at(f[:, :3], T[:, a], out*S.A[:, None]*p*q0/3) for a in range(3)]; return f
+put('빨림 1.5', pl(1.5)); put('눌림 1.0', pl(-1.))
+for x_, a_ in ((510, 0), (510, 90), (510, 180), (470, 0), (470, 90), (430, 0), (430, 180), (405, 0)):
+    t = np.radians(a_); i = np.argmin(np.linalg.norm(V-[x_, 21*np.sin(t), 68+21*np.cos(t)], axis=1)); k = np.flatnonzero(np.linalg.norm(V-V[i], axis=1) < 7); f = np.zeros((nn, 6)); f[k, :3] = -10*g[i]/len(k); put(f'손가락 1 kg {V[i].round(0).tolist()}', f)
+json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), h=h, cad_g=round(load('B3').volume()*RHO, 2), res=R), open(OUT/f'ridge_fe_{h:g}.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

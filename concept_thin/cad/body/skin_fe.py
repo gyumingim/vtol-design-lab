@@ -10,7 +10,7 @@ def sections(xs, h, ribs=()):
     """x 마다 겉면 한 바퀴를 같은 간격 n 점으로. 가운데 (0, zc) 에서 본 각도로 찾음"""
     a = np.linspace(0, 2*np.pi, 721)[:-1]; o = []; L = 0
     for x in xs:
-        fc = CACHE/f'ring_{x:.3f}.npy'
+        fc = CACHE/f'ring{RT}_{x:.3f}.npy'
         if fc.exists(): q = np.load(fc); o.append(q); L = max(L, np.linalg.norm(np.diff(np.r_[q, q[:1]], axis=0), axis=1).sum()); continue
         zt, zb = zskin(x, 0.), zskin(x, 0., False); zc = (zt+zb)/2; lo, hi = np.zeros(720), np.full(720, 140.)
         r = np.linspace(2, 135, 134); P = np.stack([np.full((720, 134), x), np.sin(a)[:, None]*r, zc+np.cos(a)[:, None]*r], -1); f = evalf(F, P.reshape(-1, 3)).reshape(720, 134) <= 0; k = np.where(f.any(1), 133-np.argmax(f[:, ::-1], 1), 0); lo, hi = r[k], r[np.minimum(k+1, 133)]
@@ -32,6 +32,8 @@ class Slab:      # x 40 mm 토막마다 근처 세모만 봄 (빠르게)
         k = int(p[0]//40)
         if k not in s.k: q = object.__new__(W.Ray); R_ = s.m; x = R_.c[:, 0]; r = np.sqrt(R_.r2); i = (x+r > k*40-25) & (x-r < k*40+65); [setattr(q, a, getattr(R_, a)[i]) for a in ('a', 'e1', 'e2', 'c', 'r2', 'c2')]; s.k[k] = q
         return s.k[k].walls(p, d)
+RT = ''      # 겉모양 F 를 바꿔 쓸 때 (B3: body.ridge_f) 저장 이름
+ALL = False      # 잘라 낸 자리 풀이 (sub_fe.py): 떨어진 조각도 둠
 IDX = {}; BLK = [((k[2:] or [k[0]])[0], k[1]) for k in json.load(open(HERE/'params.json', encoding='utf8'))['body']['cross_cf']['at'] if [(k[2:] or [k[0]])[0], k[1]*94] in [[a, b] for a, b in BO.B['cover_screws']]]
 HALF = lambda T: np.where(T > 3., .5, T/2)      # 겉에서 점까지 깊이. 두꺼운 나사 자리 (3 mm 넘음) 는 얇은 판과 같은 높이에 점을 둠: 판은 단단한 덩어리 옆면에 제 높이 그대로 붙음 (가운데에 두면 판이 비스듬히 꺾여 가짜 응력이 생김)
 def grid(n, h):
@@ -43,7 +45,7 @@ def grid(n, h):
     T, D = np.zeros(len(P)), np.zeros(len(P))
     def one(p, d):
         w = hit(p, d)
-        w = [k for k in w if k[0]-2 < (14 if near(p) else 1.6)]      # 덮개 턱의 얇은 부리가 먼저 맞는 자리가 있어 (0.3 mm) 첫 벽이 아니라 가장 두꺼운 벽
+        w = [k for k in w if k[0]-2 < (14 if near(p) else 2.5)]      # 덮개 턱의 얇은 부리가 먼저 맞는 자리가 있어 (0.3 mm) 첫 벽이 아니라 가장 두꺼운 벽
         if not w: return 0., 0.
         k = max(w, key=lambda k: k[1]-max(k[0], 0)) if not near(p) else w[0]; return k[1]-max(k[0], 0), k[0]-2
     for i in range(len(P)): T[i], D[i] = one(P[i], g[i])
@@ -51,7 +53,10 @@ def grid(n, h):
     for y in RIB.get(n, ()):
         for i in range(nx):
             k = i*na+IDX[(na, *y)] % na; d_ = g[k]*[1, 0, 1]; d_ /= np.linalg.norm(d_); T[k] = one(P[k], d_)[0]
-            if abs(P[k, 1]-y[0]) < .3 and T[k] > 1.5 and one(P[k]+[0, 1.5, 0], d_)[0] < T[k]-.5 and one(P[k]-[0, 1.5, 0], d_)[0] < T[k]-.5: rb[i, y] = (k, min(T[k], 9.)-1., d_); T[k] = 1.      # 살대 높이. 점은 껍질에 둠
+            e1 = e2 = 1.5; s_ = np.sign(y[0])      # 살대 양옆을 재는 거리. 뿌리 리브 앞 이음 살은 폭이 rib_lead[2] 라 안쪽은 더 멀리 (1.5 면 살 안이라 살대로 안 세었음)
+            if n == 'B12' and abs(abs(y[0])-103.4) < .1 and P[k, 0] < BO.B['rib_x'][0]+BO.B['rib_lead'][3]+.5: e1 = BO.B['rib_lead'][2]+.4
+            q1, q2 = one(P[k]-[0, s_*e1, 0], d_)[0], one(P[k]+[0, s_*e2, 0], d_)[0]
+            if abs(P[k, 1]-y[0]) < .3 and T[k] > 1.5 and q1 < T[k]-.5 and q2 < T[k]-.5: rb[i, y] = (k, min(T[k], 9.)-1., d_); T[k] = max(1., min(q1, q2))      # 살대 높이. 점은 껍질에 둠
     V = P-g*(D+HALF(T))[:, None]; ok = T > .3; xb = {}
     for i, t_ in xi.items():
         for j in range(na):
@@ -65,16 +70,17 @@ def grid(n, h):
             for t in (((q[0], q[1], q[2]), (q[0], q[2], q[3])) if (i+j) % 2 else ((q[0], q[1], q[3]), (q[1], q[2], q[3]))):
                 if ok[list(t)].all():
                     c = P[list(t)].mean(0); d = g[list(t)].mean(0); d /= np.linalg.norm(d); tc, _ = one(c, d)
-                    if tc > .3: tri.append(t); th.append(tc if n == 'CF' and any(-8.2 < c[0]-sx < 4.2 and 78 < a_*c[1] < 94 for sx, a_ in BLK) else min(tc, *T[list(t)]))      # 가로 살대 끝의 45도로 두꺼워지는 덩어리는 가운데 두께 (꼭짓점 최솟값은 첫 칸을 통째로 1.4 로 보게 됨)
+                    if tc > .3: tri.append(t); th.append(tc if n == 'CF' and any(-8.2 < c[0]-sx < 4.2 and 78 < a_*c[1] < 94 for sx, a_ in BLK) else min([tc]+[T[q_] if T[q_] > .7*tc else max(T[q_], one(P[q_]+.35*(c-P[q_]), d)[0]) for q_ in t]))      # 가로 살대 끝의 45도로 두꺼워지는 덩어리는 가운데 두께 (꼭짓점 최솟값은 첫 칸을 통째로 1.4 로 보게 됨)
     tri = np.array(tri); th = np.array(th)
-    from scipy.sparse.csgraph import connected_components as cc; A = sp.coo_matrix((np.ones(2*len(tri)), (np.r_[tri[:, 0], tri[:, 0]], np.r_[tri[:, 1], tri[:, 2]])), (len(P), len(P))); l = cc(A, False)[1]; k = l[tri[:, 0]]; keep = k == np.bincount(k).argmax(); print(n, '삼각형', len(tri), '떨어진 조각에서 버림', int((~keep).sum())); tri, th = tri[keep], th[keep]
+    from scipy.sparse.csgraph import connected_components as cc; A = sp.coo_matrix((np.ones(2*len(tri)), (np.r_[tri[:, 0], tri[:, 0]], np.r_[tri[:, 1], tri[:, 2]])), (len(P), len(P))); l = cc(A, False)[1]; k = l[tri[:, 0]]; keep = (k == np.bincount(k).argmax()) | ALL; print(n, '삼각형', len(tri), '떨어진 조각에서 버림', int((~keep).sum())); tri, th = tri[keep], th[keep]
     ex = []; et = []; V = list(V); lo = {}
     for (i, y), (k, q, d_) in rb.items(): lo[i, y] = (len(V), len(V)+1); V += [V[k]-d_*(.5+q/2), V[k]-d_*(.5+q)]
     used = set(tri.ravel().tolist())
     for (i, y), (k, q, d_) in rb.items():
         if (i+1, y) in rb and k in used and rb[i+1, y][0] in used:
             a, b = (k, *lo[i, y]), (rb[i+1, y][0], *lo[i+1, y])
-            for c in (0, 1): ex += [(a[c], b[c], b[c+1]), (a[c], b[c+1], a[c+1])]; et += [1., 1.]
+            rl = BO.B['rib_lead']; w_ = rl[2]-.2 if n == 'B12' and abs(abs(y[0])-103.4) < .1 and V[k][0] < BO.B['rib_x'][0]+rl[3] else 1.      # 살대 폭 (뿌리 리브 앞 이음 살: 위 rl[1] mm 만 두꺼움)
+            for c in (0, 1): w2 = w_ if c == 0 or V[k][0] < BO.B['rib_x'][0] else 1.; ex += [(a[c], b[c], b[c+1]), (a[c], b[c+1], a[c+1])]; et += [w2, w2]
     for (i, j), (k, q, d_, t_) in xb.items(): lo['x', i, j] = (len(V), len(V)+1); V += [V[k]-d_*q/2, V[k]-d_*q]
     for (i, j), (k, q, d_, t_) in xb.items():
         k2 = (i, (j+1) % na)
@@ -113,7 +119,7 @@ class Shell:
         pr = lambda z: np.stack([((z[..., 0]+z[..., 1])/2+np.hypot((z[..., 0]-z[..., 1])/2, z[..., 2])).max(1), z[..., 0].max(1)], 1)
         s.cell = pr(sf); return U, pr((s.W@sf.reshape(len(sf), 6)).reshape(-1, 2, 3)), it
 def run(n, h):
-    t0 = time.time(); key = f'_skin8a_{n}{TAG}_{h:g}_{part(n).volume():.2f}.npz'; pz = OUT/key
+    t0 = time.time(); key = f'_skin13a_{n}{TAG}_{h:g}_{part(n).volume():.2f}.npz'; pz = OUT/key
     if not pz.exists(): np.savez(pz, **dict(zip('VTtgns', grid(n, h))))
     z_ = np.load(pz); V, T, th, g, Tn = (z_[k] for k in 'VTtgn'); ns = int(z_['s']); S = Shell(V, T, th); print(n, h, len(V), '점', len(T), '삼각형', '두께', np.percentile(th, [1, 10, 50, 90]).round(2), f'{time.time()-t0:.0f} s', flush=True); nn = len(V); con = np.zeros(nn); scr = []
     sc = BO.bodyscrews()

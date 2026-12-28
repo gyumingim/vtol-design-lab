@@ -21,12 +21,6 @@ for g, nm in ((G1, f'착지 3.6 km/h {G1} g'), (G2, f'참고: 착지 7.2 km/h {G
 a('B5', '멈춤턱 2.5 mm 휨 (배터리 앞뒤 3 g, 턱 두 개 11 mm, 높이 7)', 6*W*3/2*(1+used('B5.턱 높이')/2)/(used('B5.턱 폭')*used('B5.턱')**2), PLA, 1.7, '3 g 가정. 끈은 안 셈')
 Mb = H*(150+108); a('B1-B2', '이음 혀 접착: 배와 옆 둘레 233, 폭 12, 앞을 118 N 으로 듦, 높이 45', Mb/45/(used('이음.둘레')*used('이음.길이')/2), EP, 2., '옆판이 없다고 본 값 (실제로는 옆판이 대부분 받음)')
 q = .5*1.225*(100/3.6)**2; cp = 1.; w = q*cp*1e-6
-def beam(b, n, h, L, v=1.): A1, A2 = b*1., n*h*v; c = (A1*.5+A2*(1+h/2))/(A1+A2); I = b/12+A1*(c-.5)**2+n*v*h**3/12+A2*(1+h/2-c)**2; Mm = w*b*L*L/8; return Mm*(1+h-c)/I, 5*w*b*L**4/384/2700/I
-s, d = beam(66.*used('HB.판', 1.), 2, used('HB.살대'), 170., used('HB.살대 폭')); a('HB', f'100 km/h 에서 빨려 올라감 (Cp -{cp} 가정), 앞 나사와 뒤 혀로만 잡힘. 가운데 {d:.1f} mm 뜸', s, PLA, 1.5, '굽은 모양의 도움은 안 셈'); s, d = beam(35.*used('CF.판', 1.), 1, used('CF.살대'), 170.); a('CF', f'참고: 옆 나사가 하나도 없고 살대 하나만으로 170 mm 를 건넌다고 보면 (살대는 가장 낮은 끝 자리). 가운데 {d:.1f} mm', s, PLA, 0., '실제와 다름: 옆 나사가 46 mm 마다 있음. 예전에는 살대를 3 mm 로 가정해 이 줄로 합격시켰음')
-CV = json.load(open(OUT/'cover_fe.json', encoding='utf8'))['최종 3']; cg = load('CF').volume()*RHO; a('CF', '얇은 판 풀이가 지금 모양과 같은가 (무게 차이 g). 다르면 다시 풀 것', max(abs(CV['cad_g']-cg), 1e-3), .1, 1.)
-rx, ry = [min(1., used(k)/DS.get(k, 1e9)) for k in ('CF.단면 x', 'CF.단면 y')]; cut = max(min(rx, ry), 1e-6)      # 판에 홈이 나면 그만큼 나쁘게
-for nm_, ok_, nd in (('빨림', lambda k: k.startswith('빨림'), 1.5), ('손가락, x 120 까지', lambda k: k.startswith('손') and '(145' not in k, 1.5), ('참고: 뚜껑을 연 채 뒤 안쪽 모서리를 1 kg 으로 누름 (누르지 말 것)', lambda k: '(145' in k, 0.)):
-    k_, v_ = max(((k, v) for k, v in CV['res'].items() if ok_(k)), key=lambda q: q[1]['MPa']); a('CF', f"얇은 판 풀이 (cover_fe.py) {nm_}: {k_}, 가장 센 곳 {v_['at']} {v_['where']}, {v_['move']} mm 움직임", v_['MPa']/cut**2, PLA, nd, '나사 자리 4.8 mm 안은 뺌. 구멍 턱의 도움은 안 셈')
 n = 8; A = .185*.2
 for k in ('CF', 'CR'): a(k, '나사 머리 밑 뜯김 (나사 8개, 하나에 두 배 몰림)', 2*q*A/n/(np.pi*6.6*used(k+'.머리 밑')), SH, 1.8, f'덮개 전체 {q*A:.0f} N')
 for k in ('HB', 'HA'): a(k, '나사 하나가 반을 받음: 머리 밑 뜯김', q*.066*.17/2/(np.pi*6.6*used(k+'.머리 밑')), SH, 1.8)
@@ -71,7 +65,7 @@ for c in 'FR':      # 블록: 진짜 G-code 벽의 입체 풀이 (block_fe.py). 
     v, d, r = max(((max(r['눌림_평균_MPa'].values()), d, r) for d, r in rs), key=lambda q: q[0]); a('B8'+c, f'옆판 나사가 구멍을 누름, 나사마다 평균 ({d}, 나사 힘 {max(np.hypot(*q) for q in r["나사힘_xz"].values()):.0f} N)', v, PLA, 1.8, nm+', 입체 풀이의 나사 힘'); v, d = max((max(r['눌림_MPa'].values()), d) for d, r in rs); a('B8'+c, f'같음, 가장 센 깊이 2.0 mm 만 ({d})', v, PLA, 1.8, '눌림 한계 20 MPa (당김과 같은 값, 안전한 쪽 가정)')
     for pre, need, ds in (('', 1.7, '2 mm 평균'), ('칸 하나: ', 1.2, '가장 센 칸 하나')):
         for n in ('가장 센 당김', '층 사이 당김', '층 사이 미끄럼'): v, d = max((r[(pre+n).replace(': 가장 센', ':')]['MPa'], d) for d, r in rs); a('B8'+c, f'입체 풀이 {n} ({d}), {ds}', v, PLA if n == '가장 센 당김' else SH, need, nm+'. 너트 홈은 에폭시로 채운 것으로 봄')
-SA_ = json.load(open(OUT/'saddle_audit.json', encoding='utf8')); import hashlib; a('CF', '1 kg 손가락, x 120 까지, 더 잔 칸 2 mm (검사 담당)', 1/SA_['덮개 CF 2 mm']['손가락, x 120 까지'], 1., 1.5, '한계에 대한 비율. 칸을 줄이면 아직 조금씩 내려가므로 합격선에 걸린 값으로 볼 것')
+SA_ = json.load(open(OUT/'saddle_audit.json', encoding='utf8')); import hashlib
 same = hashlib.sha256((HERE/'3mf/8_안장.3mf').read_bytes()).hexdigest() == SA_['sha256']; a('B7', '안장 2 mm 평균 풀이가 끝난 값인가', 1. if SA_['상태'].startswith('2 mm 평균은 확정') else 1e6, 1., 1.); a('B7', '검사 담당이 푼 안장 파일과 지금 3mf 가 같은가', 1. if same else 1e6, 1., 1.)
 for c in 'FR':
     for n, v in SA_['res']['B7'+c].items(): a('B7'+c, f"안장 입체 풀이 (검사 담당, 진짜 G-code 0.6 과 0.5 mm 가운데 나쁜 것) {n} ({v['하중']})", 1/v['SF'], 1., 1.7, nm+'. 한계에 대한 비율')
@@ -84,13 +78,25 @@ used('B8R.M3'); used('B8R.두께'); cl = used('B8R.핀 빈틈'); a('B8R', f'뿌�
 F3 = max(np.hypot(*r['나사힘_xz']['x 337']) for h in ('0.666667', '0.5') for r in BF[f'R {h}']['res'].values()); a('덧판 (핀 밖)', f'x 337 구멍을 나사가 누름 {F3:.0f} N, 두께 2', F3/6, 300., 2., '카본 눌림 300 MPa 가정'); import keel as KL_; qs, HS_, ts, _, _ = KL_.shapes()['덧판_핀밖_2.0']; cut_ = lambda x: (qs^CrossSection.square((.05, 300)).translate((x, 0))).bounds()[1::2]; ed = min(abs(v-71.) for v in cut_(337.))-1.7
 zl, zh = cut_(320.); hh = next(h for h in HS_ if h['x'] == 320.); A1, A2 = zh-zl, hh['d']; c1 = (zl+zh)/2; cc = (A1*c1-A2*hh['z'])/(A1-A2); I_s = A1**3/12+A1*(c1-cc)**2-A2**3/12-A2*(hh['z']-cc)**2; Ws = ts*I_s/max(zh-cc, cc-zl)      # 도면 모양의 진짜 단면 (구멍이 가운데에서 비켜 있는 것까지)
 a('덧판 (핀 밖)', f'같음, 구멍에서 가장 가까운 끝까지 살 {ed:.1f} 뜯김 두 면', F3/(2*ed*2), 70., 2., '판 안 전단 70 MPa 가정'); a('덧판 (핀 밖)', 'x 320 나사가 덧판을 누름: x 300, 320 두 나사가 지렛대로 버팀 (풀은 안 셈)', F3*37/20/6, 300., 2., '손 계산'); a('덧판 (핀 밖)', f'x 320 구멍 자리의 휨, 도면 높이 {zh-zl:.2f} (구멍 3.4 뺌), 두께 2, 덧판 혼자', F3*17/Ws, 200., 2., '옆판의 도움은 안 셈')
-for n, hs in (('B12', '4'), ('B3', '3'), ('CR', '3'), ('HA', '2'), ('HB', '2')):      # 껍질과 덮개: 얇은 판 풀이 (skin_fe.py)
-    J_ = json.load(open(OUT/f'skin_{n}_{hs}.json', encoding='utf8')); fresh('B1+B2' if n == 'B12' else n, (load('B1')+load('B2') if n == 'B12' else load(n)).volume()*RHO, J_['cad_g'], .1); fs = J_['res'].pop('손가락 안전율 (낮은 것부터)')[0]; J_['res'].pop('손가락 자리 수'); J_['res'].pop('덮개 뺀 몸통, 손가락 안전율', None)
-    for d, q in J_['res'].items():
-        if d.startswith('손가락'): continue
-        for m_ in (('B1', 'B2') if n == 'B12' else (n,)):
-            v = {k: q[m_][k][0] if n == 'B12' else q[k]['SF'] for k in ('당김', '층 사이')}; k = min(v, key=v.get); a(m_, f'얇은 판 풀이 (skin_fe.py) {d}: {k}', 1/v[k], 1., 1.5, '한계 (당김 20, 층 사이 11.4 MPa) 에 대한 비율')
-    hand = n in ('CR', 'HA', 'HB'); a('B1+B2' if n == 'B12' else n, ('' if hand else '참고: ')+f'얇은 판 풀이 1 kg 손가락, 가장 약한 곳 {fs[1]}'+(' **누르지 말 것**' if fs[0] < 1.5 else ''), 1/max(fs[0], .01), 1., 1.5 if hand else 0., '한계에 대한 비율. 지름 14 mm 자리에 10 N')
+JF = {'칸 4': 'final4', '칸 3': 'final3', '덮개와 뚜껑 칸 2': 'final2'}; JT = {h: json.load(open(OUT/f'joint_{f}.json', encoding='utf8')) for h, f in {**JF, '붙은 리브, 칸 4': 'held4', '붙은 리브, 칸 3': 'held3'}.items()}      # 몸통 + 덮개 + 뚜껑을 이어 붙인 얇은 판 풀이 (joint_fe.py). 합격은 몸통 리브 (y 105) 가 스파 둘레로 도는 것으로 봄 (스파와 리브의 풀은 정해진 것이 없음). 안 도는 것도 풂
+now = {k: v*RHO for k, v in dict(B12=load('B1').volume()+load('B2').volume(), **{k: load(k).volume() for k in ('CF', 'CR', 'HB', 'HA')}).items()}
+for k, v in now.items(): fresh('B1+B2' if k == 'B12' else k, v, max((j_['cad_g'][k] for j_ in JT.values()), key=lambda g: abs(g-v)), .1)
+for h, j_ in JT.items():
+    ca = {k: v for k, v in j_['res'].items() if k.startswith(('실제 양', '착지'))}; assert any('위 돌풍' in k and '안 높음' in k for k in ca); inf = {k: v for k, v in j_['res'].items() if k.startswith(('2차원', '참고'))}; low = lambda q, p_, w='SF': min(((k, v[p_]) for k, v in q.items()), key=lambda t: t[1][w])
+    for p_ in ('B1', 'B2', 'CF', 'CR', 'HB', 'HA'):
+        k, v = low(ca, p_); a(p_, f"이어 붙인 풀이 ({h}) 비행과 착지: {k}, {v['how']}, 자리 {v['at']}", 1/v['SF'], 1., 1.5, '한계 (당김 20, 층 사이 11.4 MPa) 에 대한 비율, 2 mm 평균. 압력 = 그 자리 실제 양력에 맞춘 XFOIL x 1.1')
+        k, v = low(ca, p_, '칸하나'); a(p_, f"같음, 가장 센 칸 하나 ({h}): {k}", 1/v['칸하나'], 1., 1.2, '한계에 대한 비율')
+        if inf: k, v = low(inf, p_); a(p_, f'참고: 2차원 압력 그대로나 고른 Cp 1 ({h}): {k}', 1/v['SF'], 1., 0., '실제 양력보다 크게 잡은 하중')
+        if '붙은' in h: continue
+        fg = {k: v for k, v in j_['res'].items() if k.startswith(('손가락', '누름'))}; assert len(fg) > 60; k, v = low(fg, p_); a(p_, f"뚜껑을 닫고 1 kg 으로 누름 ({h}): {k}, 자리 {v['at']}", 1/v['SF'], 1., 1., '손으로 다루는 하중. 바닥 값 1.0 은 1.5 에 못 미친 뒤에 총괄이 정한 것 (2026-12-28). 누르지 말 것')
+        if p_ in ('HB', 'HA'): a(p_, f'**열린 미달** 같음, 원래 합격선 1.5 ({h})', 1/v['SF'], 1., 1.5, '비행 하중이 아니라 손 하중이라 보강하지 않음. 뚜껑에 누르지 말 것 이라고 적음')
+        sc_ = {k: v for k, v in j_['res'].items() if k.startswith('나사')}; k, v = low(sc_, p_); a(p_, f'뚜껑 나사를 10 N 으로 누르며 조임 ({h}): {k}', 1/v['SF'], 1., 1.5, '육각 렌치로 누르는 힘은 가정')
+for n, fs_ in (('B0', ('nose_fe_3', 'nose_fe_2')), ('B3', ('ridge_fe_3', 'ridge_fe_2'))):
+    for f_ in fs_: J_ = json.load(open(OUT/f'{f_}.json', encoding='utf8')); 'cad_g' in J_ and fresh(n, load(n).volume()*RHO, J_['cad_g'], .1); k, v = min(((k, v) for k, v in J_['res'].items() if isinstance(v, dict)), key=lambda q: q[1]['SF']); a(n, f"얇은 판 풀이 ({f_}): 가장 낮은 것 {k}", 1/v['SF'], 1., 1.5, '한계에 대한 비율')
+for h, f_ in (('칸 3', 'open3'), ('덮개 칸 2', 'open2')):      # 뚜껑 두 개를 뗀 채 덮개를 1 kg 으로 (배터리 갈 때)
+    J_ = json.load(open(OUT/f'joint_{f_}.json', encoding='utf8')); fg = {k: v for k, v in J_['res'].items() if k.startswith('누름')}; assert len(fg) > 40
+    for n in ('B1', 'B2', 'CF', 'CR'):
+        k, v = min(((k, v[n]) for k, v in fg.items()), key=lambda t: t[1]['SF']); n in ('CF', 'CR') and fresh(n, load(n).volume()*RHO, J_['cad_g'][n], .1); a(n, f"뚜껑을 뗀 채 덮개를 1 kg 으로 누름 ({h}): {k}, 자리 {v['at']}", 1/v['SF'], 1., 1., '손으로 다루는 하중, 바닥 값 1.0 (총괄 2026-12-28). 누르지 말 것')
 OUT.mkdir(exist_ok=True); json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), rows=R, walls=USED), open(OUT/'strength.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 for k in R: print('  ' if k['ok'] else '!!', k['part'], '|', k['check'], '|', k['load'], '/', k['limit'], '| SF', k['sf'], '>=', k['need'])
 bad = [k for k in USED if not k['ok']]; old = walls.stl_same(); ng = [k['part'] for k in R if not k['ok']]; [print('!! 살', k['wall'], '| 정해 둔 값', k['design'], '| 잰 값', k['measured'], '| 비율', round(k['measured']/k['design'], 2) if k['design'] else '정해 둔 값 없음') for k in bad]; print('쓴 살 두께', len(USED), '개, 정해 둔 값보다 나쁜 것:', len(bad)); print('옛 STL:', old); print('합격선 아래:', ng); import approve; ap = approve.bad(); [print('!! 승인 목록과 다름 |', q) for q in ap]; sys.exit(1 if bad or old or ng or ap else 0)

@@ -46,12 +46,14 @@ def boltholes(): y = IF['saddles']['y']; return both(union([cyl((float(x), y, 30
 def shell_all():
     """B1+B2 공통: 껍질, 윗구멍, 턱, 옆 끝 테, 뿌리 리브 턱, 나사 컵"""
     q = rim(layer(0, T0), OPEN, COV); r0, r1 = B['rib_x']
+    for z, d in deep(): q = (q+(layer(FL1-.1, FL1+d)^plan(off(COV, 2.)-OPEN)^z))-((plan(off(COV, .3))-lev(FL0+d))^z)
     ring = layer(T0-.1, T0+8)^(YY(YE-1.2, YE)+YY(-YE, -YE+1.2)); q = q+(ring^X(-60, r0-1))+((ring^X(r1+1, 400))-ramp(r1+1))
     q = q+((layer(T0-.1, T0+14)^both(box((r0, B['rib_y']-1.2, -100), (B['rib_end'], B['rib_y'], 300))))-ramp(r0)); in_ = lev(FL0)
-    if 'rib_lead' in B: d, h = B['rib_lead']; q = q+(((layer(T0-.1, T0+h)^TOP^both(box((r0-d, B['rib_y']-1.2, 0), (r0+h, B['rib_y'], 300))))-ramp(r0-d)))      # 옆 끝 테 (x 193 에서 끊김) 와 겹치게 이어 줌
+    if 'rib_lead' in B: d, h, w_, d2 = B['rib_lead']; q = q+(((layer(T0-.1, T0+h)^TOP^both(box((r0-d, B['rib_y']-w_, 0), (r0+d2, B['rib_y'], 300))))-ramp(r0-d)))      # 옆 끝 테 (x 193 에서 끊김) 와 겹치게 이어 줌
     for x0, x1, y0, y1, t in B.get('shoulder', []): q = q+(((layer(T0-.1, t)^TOP^both(box((x0, y0, 0), (x1, y1, 300))))-ramp(x0))-plan(off(COV, .3)))      # 어깨 띠의 안쪽을 두껍게 (joint_fe.py 가 요구한 자리만)
     if 'tip' in B: x0, x1, y1, t = B['tip']; q = q+(((layer(T0-.1, t)^TOP^box((x0, -y1, 0), (x1, y1, 300)))-ramp(x0))-(plan(off(COV, .3))-lev(FL0))-plan(OPEN))      # 구멍의 뾰족한 뒤 끝 (나사 x 334) 둘레
     for s in bodyscrews(): q = q+s.cup(in_, OPEN, FL1-.1)-s.cup_cut()
+    for z, d in deep(): q = q-((plan(off(COV, .3))-lev(FL0+d))^z)      # 나사 컵 둘레도 두꺼운 덮개만큼 다시 낮춤
     return clear(q^YY(-YE, YE))-boltholes()
 def barpocket():
     """앞 가로관이 배 껍질을 파고든 만큼 안으로 들인 홈. 옆은 45도 (받침 없이 인쇄). (바깥 모양, 빈 속)"""
@@ -61,7 +63,8 @@ def B1():
     q = q+(((((layer(T0-.1, FL0+B['tongue_t'])^X(S2-14, S2))-ramp(S2-14))+(layer(FL0, FL0+B['tongue_t'])^X(S2-.5, S2+B['tongue_L'])))^YY(-YE+1.6, YE-1.6))-plan(off(COV, 3.1)))      # 뒤 혀
     if B['vent']: v = C_.circle(1., 64).scale((B['vent'][2]/2, B['vent'][3]/2)); q = q-both(v.extrude(20).translate((B['vent'][0], B['vent'][1], 36)))
     a_, b_ = barpocket(); q = q+(a_^outer())-b_; front = nose.bevel(0.)
-    for x0, x1, y0, y1, t in B.get('keel_pad', []): q = q+(layer(T0-.1, t)^BOT^both(box((x0, y0, -100), (x1, y1, 300))))      # 옆판 앞 끝 옆의 배 껍질
+    for x0, x1, y0, y1, t in B.get('keel_pad', []): q = q+((layer(T0-.1, t)^BOT^both(box((x0, y0, -100), (x1, y1, 300))))-ramp(x0))      # 앞턱 둘레 배 껍질
+    if 'keel_seat' in B: x0, x1, t = B['keel_seat']; k_ = np.array(IF['keel']['outline']); k_ = k_[k_[:, 0].argmax()+1:]; k_ = k_[np.argsort(k_[:, 0])]; x = np.r_[x0, k_[(k_[:, 0] > x0) & (k_[:, 0] < x1), 0], x1]; z = np.interp(x, *k_.T)-.2; y = IF['keel']['y']; q = q+((both(prism([*zip(x, z), (x1, 30), (x0, 30)], 'y', y-t/2, y+t/2))^lev(T0-.1))-ramp(x0))      # 옆판 앞쪽 밑변이 앉는 턱 (풀 틈 0.2). 이것이 없으면 몸통 앞이 블록 B8F 에만 매달림
     q = (q^X(S1+3, 400))+(q^X(S1-3, S1+3)^front)+nose.tongue()+nose.shelf(); return q-union([s.tear(10.4, s.zt, s.z+9) for s in bodyscrews() if s.x < 0])
 def tail_screw(): x = S3+4.5; z = B['b3_screw_z']; y = np.linspace(8, 60, 2601); f = F(np.c_[np.full(2601, x), y, np.full(2601, z)]); return x, float(y[np.where(f <= 0)[0].max()]), z
 def tail_tube(): t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); return t['a'], t['b'], t['OD']
@@ -87,11 +90,13 @@ def rest(a, b):
     """덮개 받침살: 옆판 (y +-31.5) 바로 위까지 내려온 앞뒤 살. 손으로 누르면 옆판에 얹힘 (평소 틈 gap)"""
     R_ = B['rest']; x = np.unique(np.r_[a, _kt[(_kt[:, 0] > a) & (_kt[:, 0] < b), 0], b]); z = np.interp(x, *_kt.T)+R_['gap']; q = prism([*zip(x, z), (b, 130), (a, 130)], 'y', R_['y']-R_['t']/2, R_['y']+R_['t']/2); return (both(q)^lev(T0-.1))-ramp(a)
 def bands(k): return union([Manifold()]+[(((layer(T0-.1, t)^TOP^X(x0, x1))^plan(off(OPEN, -.6)-off(OPEN, -.6-w)))-ramp(x0)) for x0, x1, w, t in B.get('bands', {}).get(k, [])])      # 덮개가 몸통 턱에서 막 벗어난 자리의 띠를 안으로 두껍게 [x0, x1, 폭, 두께]
-def cov_base(): return layer(0, T0)^plan(COV)
+def deep(e=0.): return [(TOP^both(box((x0+e, y0, 0), (x1-e, y1, 300))), d) for x0, x1, y0, y1, d in B.get('deep', [])]      # 덮개를 턱 위까지 d 두껍게 하는 자리. 몸통 턱은 그만큼 내려감
+def cov_base(): return union([layer(0, T0)^plan(COV)]+[layer(T0-.1, T0+d)^plan(COV)^z for z, d in deep(.3)])
 HX = B['hb'][0]-12.      # 배터리 뚜껑 앞 끝: 나사 자리가 이보다 앞으로 나오면 뚜껑이 바닥에서 뜬다
 def hb_screw(): return Screw(B['hb'][0]-6, 0.)
 def ha_screw(): return Screw(*HAs)
-def lap(y0, y1): return ((((layer(T0-.1, FL0+1.2)^X(S2-10, S2))-ramp(S2-10))+(layer(FL0, FL0+1.2)^X(S2-1, S2+8)))^YY(y0, y1))^TOP      # 뒤로 나온 혀 (뒤 덮개 밑으로)
+HT = B.get('ha_tongue', 0.)      # 플러그 뚜껑 앞 혀를 이만큼 더 깊이 넣고 그 위의 앞 덮개를 그만큼 두껍게
+def lap(y0, y1, t=1.2): return ((((layer(T0-.1, FL0+t)^X(S2-10, S2))-ramp(S2-10))+(layer(FL0, FL0+t)^X(S2-1, S2+8)))^YY(y0, y1))^TOP      # 뒤로 나온 혀 (뒤 덮개 밑으로)
 def cross():      # 가로 살대: 45도로 누운 살 (서서 인쇄, 받침 없음). 나사 자리에 있는 것은 그 자리까지 이어짐
     k = B['cross_cf']; o = []; R_ = {(round(s.x), np.sign(s.y)): s for s in bodyscrews()}
     for x, a, *n in k['at']:
@@ -100,17 +105,19 @@ def cross():      # 가로 살대: 45도로 누운 살 (서서 인쇄, 받침 �
     if not k['edge']: return union(o)^TOP
     y, x0, h = k['edge']; return (union(o)^TOP)+ribs((-y, y), x0, S2-1, h=h, half=TOP, t=1.2)      # 배터리 구멍 옆 가장자리 살대
 def CF():
-    q = cov_base()^X(-60, S2-.1); q = q+(ribs(B['rib_cf'], B['opening'][0][0]-4, S2-1, half=TOP)^plan(off(OPEN, -.6))); q = q+cross()+rest(*B['rest']['cf'])+bands('CF'); q = rim(q, HBo, HBp, X(-60, S2-.1)^plan(off(OPEN, -.4))); s = hb_screw(); q = q+(s.cup(lev(FL0), HBo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0))-(s.cup_cut()^X(HX-.3, 400)); q = q-(lev(T0+.05)^union([t.tear(13.8, t.zt-9, t.z+9) for t in bodyscrews() if t.x < 0]))
-    q = q+lap(B['hb'][2]+7, 86.5); y0, y1 = HAp.bounds()[1], HAp.bounds()[3]; q = q-(lev(FL0-.3)^box((S2-9, y0-1, 0), (S2+1, y1+1, 300)))-(bev(S2-.2)^box((S2-4, y0-.3, 0), (S2+1, y1+.3, 300)))      # 왼쪽은 전원 플러그 뚜껑 혀 자리
+    q = cov_base()^X(-60, S2-.1); q = q+(ribs(B['rib_cf'], B['opening'][0][0]-4, S2-1, half=TOP)^plan(off(OPEN, -.6))); q = q+cross()+rest(*B['rest']['cf'])+bands('CF')+union([Manifold()]+[(layer(T0-.1, t)^TOP^both(box((a, y0, 0), (b, y1, 300)))^plan(off(OPEN, -.6)))-ramp(a) for a, b, y0, y1, t in B.get('cf_pad', [])]); q = rim(q, HBo, HBp, X(-60, S2-.1)^plan(off(OPEN, -.4))); s = hb_screw(); q = q+(s.cup(lev(FL0), HBo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0))-(s.cup_cut()^X(HX-.3, 400)); q = q-(lev(T0+.05)^union([t.tear(13.8, t.zt-9, t.z+9) for t in bodyscrews() if t.x < 0]))
+    q = q+lap(B['hb'][2]+7, 86.5); y0, y1 = HAp.bounds()[1], HAp.bounds()[3]; q = q+((layer(T0-.1, FL0-.3+HT)^TOP^box((S2-21, y0-1, 0), (S2-.1, y1+1, 300))^plan(off(OPEN, -.6)))-ramp(S2-21)-plan(off(HBp, .3))); q = q-(lev(FL0-.3+HT)^box((S2-9, y0-1, 0), (S2+1, y1+1, 300)))-(bev(S2-.2)^box((S2-4, y0-.3, 0), (S2+1, y1+.3, 300)))      # 왼쪽은 전원 플러그 뚜껑 혀 자리
     for s in bodyscrews():
         if s.x < S2: q = q+s.pad(outer())-s.pad_cut()
     return q
 def CR():
-    q = cov_base()^X(S2+.1, 400); q = q+(ribs(B['rib_cr'], S2+10, 316, half=TOP)^plan(off(OPEN, -.6)))+rest(*B['rest']['cr'])+bands('CR'); q = rim(q, HAo, HAp, X(S2+.1, 400)^plan(off(OPEN, -.4))); s = ha_screw(); q = q+s.cup(lev(FL0), HAo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0)-s.cup_cut();
+    q = cov_base()^X(S2+.1, 400); q = q+((ribs([y for y in B['rib_cr'] if abs(y) < 33], S2+1, 316, half=TOP)+ribs([y for y in B['rib_cr'] if abs(y) > 33], S2+10, 316, half=TOP))^plan(off(OPEN, -.6)))+rest(*B['rest']['cr'])+bands('CR')+union([Manifold()]+[(layer(T0-.1, t)^TOP^box((a, y0, 0), (b, y1, 300)))-(ramp(a) if a > S2+2 else Manifold()) for a, b, y0, y1, t in B.get('cr_pad', [])]); q = rim(q, HAo, HAp, X(S2+.1, 400)^plan(off(OPEN, -.4))); s = ha_screw(); q = q+s.cup(lev(FL0), HAo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0)-s.cup_cut();
     for s in bodyscrews():
         if s.x > S2: q = q+(s.pad(outer())^plan(COV))-s.pad_cut()
     q = q-prism([(170, -88.1), (180.4, -88.1), (268.5+_a['y'], _a['y']), (170, _a['y'])], 'z', 60, 120)      # 플러그 구멍 턱의 끝이 허공에서 시작하지 않게: 판에 이어진 곳에서 45도로 넓어짐
+    for z, d in ha_deep(): q = (q+(layer(FL1-.1, FL1+d)^plan(off(HAp, 2.)-HAo)^z))-((plan(off(HAp, .3))-lev(FL0+d))^z)      # 플러그 뚜껑 모서리를 두껍게 하는 만큼 턱을 낮춤
     return clear(q)
+def ha_deep(): return [(TOP^box((x0, y0, 0), (x1, y1, 300)), d) for x0, x1, y0, y1, d in B.get('ha_deep', [])]
 def stiff(k, op, x0, y0, y1):
     """뚜껑 안쪽 보강 (구멍 op 안쪽에만). ribs = [y, x 시작, x 끝, 높이, 폭] 앞뒤 살대, bar = [x 시작, x 끝, 두께] 앞이나 뒤 끝을 가로지르는 두꺼운 띠"""
     L = B.get('lids', {}).get(k, {}); o = Manifold(); lim = plan(off(op, -.5))
@@ -120,9 +127,9 @@ def stiff(k, op, x0, y0, y1):
         t, w = L['diag']; c = _a['y']; free = lambda e: C_([[(150, -200), (268.5+c-e+(-200-c), -200), (268.5+c-e, c), (150, c)]]); q = (off(HAp, -.5)^free(.8))-off(HAp, -.5-w); q = q^C_([[(172, -87.4), (260, -87.4), (260, c), (172, c)]]); return (o^lim)+((layer(T0-.1, t)^TOP^plan(q))-ramp(174))
     return o^lim
 def HB():
-    q = layer(0, T0)^plan(HBp)^X(-60, S2-.1); q = q+(ribs((-12, 12), B['hb'][0]+2, S2-1, h=5., half=TOP)); q = q+lap(-B['hb'][2]+1, B['hb'][2]-1)+stiff('HB', HBo, S2, -40, 40); s = hb_screw(); return q+(s.pad(outer())^X(HX, 400))-s.pad_cut()
+    q = layer(0, T0)^plan(HBp)^X(-60, S2-.1); q = q+(ribs((-12, 12), B['hb'][0]+2, S2-1, h=5., half=TOP)); q = q+lap(-B['hb'][2]+1, B['hb'][2]-1, B.get('hb_lap', 1.2))+stiff('HB', HBo, S2, -40, 40); s = hb_screw(); return q+(s.pad(outer())^X(HX, 400))-s.pad_cut()
 def HA():
-    y0, y1 = _a['y']-_a['hw']+.5, _a['y']+_a['hw']-.5; yp0, yp1 = HAp.bounds()[1], HAp.bounds()[3]; q = (layer(0, T0)^plan(HAp)^X(S2, 400))+(layer(0, T0)^bev(S2)^box((S2-3, yp0, ZM), (S2+.1, yp1, 300))); q = q+(layer(FL0, FL0+1.2)^box((S2-8, y0, ZM), (S2+6, y1, 300)))+(layer(T0-.1, FL0+.1)^box((S2+.5, y0, ZM), (S2+6, y1, 300))); s = ha_screw(); q = q+stiff('HA', HAo, S2, -200, 0); return q+s.pad(outer())-s.pad_cut()
+    y0, y1 = _a['y']-_a['hw']+.5, _a['y']+_a['hw']-.5; yp0, yp1 = HAp.bounds()[1], HAp.bounds()[3]; q = (layer(0, T0)^plan(HAp)^X(S2, 400))+(layer(0, T0)^bev(S2)^box((S2-3, yp0, ZM), (S2+.1, yp1, 300))); q = q+(layer(FL0+HT, FL0+HT+1.2)^box((S2-8, y0, ZM), (S2+6, y1, 300)))+(layer(T0-.1, FL0+HT+.1)^box((S2+.5, y0, ZM), (S2+6, y1, 300))); s = ha_screw(); q = q+stiff('HA', HAo, S2, -200, 0)+union([layer(T0-.1, T0+d)^plan(HAp)^z for z, d in ha_deep()]); return q+s.pad(outer())-s.pad_cut()
 def solid(n, m): save(n, max(m.decompose(), key=lambda d: d.volume()))      # 저장·읽기를 되풀이하면 그물이 조금씩 뭉개지므로 한 번만
 if __name__ == '__main__':
     import time
