@@ -45,9 +45,11 @@ K45 = lambda kind: [q for n in Q45['fe'][kind] for q in json.load(open(H/f'out/c
 for ca, nm, mk in (('up', '착지 51 N·m', (1.7, 1.2, 1.5, 1.8)), ('down', '아래로 51 N·m', (1.7, 1.2, 1.5, 1.8)), ('side', '옆으로', (1.7, 1.2, 1.5, 1.8)), ('twist44', '비틀림 44 N·m', (1.7, 1.2, 1.5, 1.8)), ('twist69', '비틀림 69 N·m (정적인 끝값)', (1.2,)*4)):
     G2 = [q for q in soft if q['case'] == ca]
     for (k, at, wh), m in zip((('pla2', 'pla2_at', '살 2 mm 평균'), ('pla_cell', 'pla_at', '살 가장 센 한 칸'), ('layer2', None, '층 사이 2 mm 평균'), ('insert', None, '가장 센 나사의 인서트')), mk): v, t = low(G2, k, at); fe_('C45', f'{nm}, 물러지는 풀: {wh}', v, m, t)
-for ca, nm in (('up', '착지 51 N·m'), ('twist69', '비틀림 69 N·m')):
+for ca, nm, f_, rq in (('up', '착지 51 N·m', 1., 1.), ('twist69', '비틀림 44 N·m', 69/44, 1.), ('twist69', '비틀림 60 N·m (적어만 둠)', 69/60, 0.), ('twist69', '비틀림 69 N·m (적어만 둠)', 1., 0.)):      # 누름만 닿는 문제는 힘에 비례하므로 69 의 풀이에서 옮김 (틈이 없을 때 정확)
     G2 = [q for q in crk if q['case'] == ca]
-    for k, at, wh, m in (('pla2', 'pla2_at', '살 2 mm 평균', 1.), ('layer2', None, '층 사이 2 mm 평균', 1.), ('insert', None, '가장 센 나사의 인서트', 1.), ('pla_cell', 'pla_at', '(살펴볼 자리) 살 한 칸', 0.), ('layer_cell', None, '(살펴볼 자리) 층 사이 한 칸', 0.)): v, t = low(G2, k, at); fe_('C45', f'{nm}, 풀이 다 떨어짐: {wh}', v, m, t)
+    for k, at, wh, m in (('pla2', 'pla2_at', '살 2 mm 평균', rq), ('layer2', None, '층 사이 2 mm 평균', rq), ('insert', None, '가장 센 나사의 인서트', rq), ('pla_cell', 'pla_at', '(살펴볼 자리) 살 한 칸', 0.), ('layer_cell', None, '(살펴볼 자리) 층 사이 한 칸', 0.)): v, t = low(G2, k, at); fe_('C45', f'{nm}, 풀이 다 떨어짐: {wh}', v*f_, m, t)
+for q in K45('loose'):
+    for k, wh in (('pla2', '살 2 mm 평균'), ('layer2', '층 사이 2 mm 평균'), ('insert', '가장 센 나사의 인서트')): fe_('C45', f"{'착지 51 N·m' if q['case'] == 'up' else '비틀림 44 N·m'}, 풀이 다 떨어지고 핀이 0.2 헐거움, 격자 {q['h']}: {wh}", q[k], 1.)
 PN = [p_ for q in soft+crk for p_ in q['pins']]; wl = max(max(p_['wall_N']) for p_ in PN); mm_ = max(p_['M_Nm'] for p_ in PN); vv = max(p_['V'] for p_ in PN)
 fe_('C45 핀', f'꼬리관 구멍 눌림 (관 벽 1 mm 만, {wl:.0f} N / (10 × 1))', 200/(wl/10), 2., '카본 눌림 세기 200 은 가정'); fe_('C45 핀', f'핀 휨 {mm_:.1f} N·m (Ø10/8)', 200/(mm_*1e3/(np.pi/32*(1e4-4096)/10)), 2.); fe_('C45 핀', f'핀 전단 {vv:.0f} N', 40/(2*vv/(np.pi/4*36)), 2., '카본 층 사이 전단 40 은 가정')
 M = 50*140.; a('C6', '꼬리관 접착 (길이 61) 비틀림', lambda D: 2*50*130/(np.pi*28**2/2*61), EP, 2., '손 50 N'); a('C6', '두 쪽 붙임면 (잰 넓이 3260 가운데 절반만 셈)', lambda D: 2*(M/42*1.5)/1630, EP, 2., '손 50 N'); a('C6', '꼬리관 접착 (길이 61) 휨: 미끄럼 관에 89 N + 마찰', lambda D: 6*(89*120+53.4*53)/61**2/(np.pi*14), EP, 2., '관 끝에서 고리 전단으로 넘어감'); a('C6', '맞춤 핀 Ø4 돌림 눌림 (팔 30, 물림 20)', lambda D: 50*100/30/(4*20)*2, PLA, 1.8, '손 50 N'); a('C6', 'V 판 빠짐: M3 구멍 눌림', lambda D: 50/(2*8*3), PLA, 1.8, '손 50 N')

@@ -496,7 +496,7 @@
   "pad411_t": 6.0
  },
  "c45": {
-  "fe": {"soft": ["d2_s125", "d2_s1"], "crack": ["d2_cc125", "d2_cc1"]},
+  "fe": {"soft": ["d2_s125", "d2_s1"], "crack": ["d2_cc125", "d2_cc1", "d2_ccup1"], "loose": ["d2_gap125", "d2_gap1"]},
   "front": [
    222.0,
    273.0

@@ -52,5 +52,59 @@
    "Bridge": 1.5,
    "Overhang wall": 0.3
   }
+ },
+ "C45_받침": {
+  "ok": true,
+  "made": "2026-12-28T14:18:25",
+  "plate_g": 78.29,
+  "net_g": 77.74,
+  "h": 3.01,
+  "warn": [
+   "bed_temperature_too_high_than_filament"
+  ],
+  "parts": {
+   "PIN_plug": 1.36,
+   "C45": 72.3
+  },
+  "feature_g": {
+   "Custom": 0.3,
+   "Brim": 0.3,
+   "Inner wall": 13.3,
+   "Outer wall": 18.8,
+   "Bottom surface": 0.2,
+   "Internal solid infill": 0.7,
+   "Sparse infill": 59.6,
+   "Floating vertical shell": 2.0,
+   "Top surface": 0.6,
+   "Gap infill": 0.2,
+   "Bridge": 0.7
+  }
+ },
+ "시편_풀": {
+  "ok": true,
+  "made": "2026-12-28T14:18:34",
+  "plate_g": 34.48,
+  "net_g": 33.73,
+  "h": 1.24,
+  "warn": [
+   "bed_temperature_too_high_than_filament"
+  ],
+  "parts": {
+   "JIG_bush10": 2.54,
+   "TEST_glue": 31.19
+  },
+  "feature_g": {
+   "Custom": 0.3,
+   "Brim": 0.4,
+   "Inner wall": 9.9,
+   "Outer wall": 4.6,
+   "Bottom surface": 1.4,
+   "Internal solid infill": 1.5,
+   "Sparse infill": 15.2,
+   "Floating vertical shell": 0.1,
+   "Top surface": 1.6,
+   "Gap infill": 0.1,
+   "Bridge": 2.1
+  }
  }
 }
