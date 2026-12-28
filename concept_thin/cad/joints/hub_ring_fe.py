@@ -1,5 +1,5 @@
 """붐 고리 (C3 앞·뒤) 를 진짜 단면으로 푼 평면 응력 (사각 요소 0.2 mm). 두 쪽 (C3I, C3O) 은 y 391 에서 붙은 한 덩어리로 봄. python hub_ring_fe.py -> out/hub_ring.json
-단면은 저장된 STEP 을 x 로 자름. 꽉 찬 자리만 살로 셈: 보강 고리 (params hub.ring_D) 안 + 겉껍질 0.8 (자이로이드는 안 셈). 조립 전에 떼는 0.5 살은 뺌. 힘은 덧관이 누르는 반쪽에 cos 꼴 (풀 없음 = 반대쪽 접착도 관의 굳기도 안 셈). 풀 있음 = 덧관 28/26 이 온 둘레에 붙어 함께 버팀 (둘레 방향 8 GPa 가정), 되받는 힘은 겉껍질을 따라 흐르는 전단처럼 단면 전체에 나눔 (높이 가운데가 가장 큼)."""
+단면은 저장된 STEP 을 x 로 자름. 꽉 찬 자리만 살로 셈: 보강 고리 (params hub.ring_D) 와 그 둘레 네모 (hub.ring_box) 안 + 겉껍질 0.8 (자이로이드는 안 셈). 조립 전에 떼는 0.5 살은 뺌. 힘은 덧관이 누르는 반쪽에 cos 꼴 (풀 없음 = 반대쪽 접착도 관의 굳기도 안 셈). 풀 있음 = 덧관 28/26 이 온 둘레에 붙어 함께 버팀 (둘레 방향 8 GPa 가정), 되받는 힘은 겉껍질을 따라 흐르는 전단처럼 단면 전체에 나눔 (높이 가운데가 가장 큼)."""
 from wall_check import *; import shapely, scipy.sparse as sp, scipy.sparse.linalg as sl
 from shapely.ops import unary_union
 from shapely.geometry import Polygon
@@ -13,7 +13,7 @@ def cut(m, x):
 def fe(S, sgn, RD=35., glued=False, h=.125, nu=.36, E=2700., c0=(BY, BZ), r0_=14.15, sh=.8, rmax=22.):
     if glued: S = S.union(shapely.Point(BY, BZ).buffer(14.3, 64).difference(shapely.Point(BY, BZ).buffer(13., 64)))
     rin = 13. if glued else r0_
-    S0 = S; x0, z0, x1, z1 = S.bounds; xs, zs = np.arange(x0, x1, h)+h/2, np.arange(z0, z1, h)+h/2; X, Z = np.meshgrid(xs, zs, indexing='ij'); r = np.hypot(X-c0[0], Z-c0[1]); I_ = shapely.contains_xy(S0, X, Z); K = I_ & ((r < RD/2) | ~shapely.contains_xy(S0.buffer(-sh), X, Z)); from scipy.ndimage import label; lb, n_ = label(K); K = lb == np.bincount(lb[(r < r0_+.85) & K]).argmax()
+    S0 = S; x0, z0, x1, z1 = S.bounds; xs, zs = np.arange(x0, x1, h)+h/2, np.arange(z0, z1, h)+h/2; X, Z = np.meshgrid(xs, zs, indexing='ij'); r = np.hypot(X-c0[0], Z-c0[1]); I_ = shapely.contains_xy(S0, X, Z); K = I_ & ((r < RD/2) | ((X > H['ring_box'][0]) & (Z < H['ring_box'][1]) & ('noring' not in sys.argv) & (abs(c0[0]-BY) < 1e-6)) | ~shapely.contains_xy(S0.buffer(-sh), X, Z)); from scipy.ndimage import label; lb, n_ = label(K); K = lb == np.bincount(lb[(r < r0_+.85) & K]).argmax()
     I, J = np.nonzero(K); ny, nz = K.shape; g = 1/np.sqrt(3); D = E/(1-nu**2)*np.array([[1, nu, 0], [nu, 1, 0], [0, 0, (1-nu)/2]])
     def B(a, b): dx = np.array([-(1-b), (1-b), (1+b), -(1+b)])/2/h; dz = np.array([-(1-a), -(1+a), (1+a), (1-a)])/2/h; M = np.zeros((3, 8)); M[0, ::2] = dx; M[1, 1::2] = dz; M[2, ::2] = dz; M[2, 1::2] = dx; return M
     ke = sum(B(a, b).T@D@B(a, b) for a in (-g, g) for b in (-g, g))*h*h/4; q = np.c_[I*(nz+1)+J, (I+1)*(nz+1)+J, (I+1)*(nz+1)+J+1, I*(nz+1)+J+1]; us, q = np.unique(q, return_inverse=True); q = q.reshape(-1, 4); N = len(us); d = np.stack([2*q, 2*q+1], -1).reshape(-1, 8)

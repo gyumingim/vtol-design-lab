@@ -51,8 +51,10 @@ for ca, nm, f_, rq in (('up', '착지 51 N·m', 1., 1.), ('twist69', '비틀림 
 for kd, gp, rq in (('loose', '한쪽 0.1', 1.), ('info', '한쪽 0.2 (적어만 둠)', 0.)):
     for q in K45(kd):
         for k, wh, m in (('pla2', '살 2 mm 평균', rq), ('layer2', '층 사이 2 mm 평균', rq), ('insert', '가장 센 나사의 인서트', rq), ('pla_cell', '(살펴볼 자리) 살 한 칸', 0.)): fe_('C45', f"{'착지 51 N·m' if q['case'] == 'up' else '비틀림 53 N·m'}, 풀이 다 떨어지고 핀이 {gp} mm 헐거움, 격자 {q['h']}: {wh}", q[k], m, f"자리 {q['pla2_at' if k == 'pla2' else 'pla_at']}" if k in ('pla2', 'pla_cell') else '')
-PN = [p_ for q in soft+crk for p_ in q['pins']]; wl = max(max(p_['wall_N']) for p_ in PN); mm_ = max(p_['M_Nm'] for p_ in PN); vv = max(p_['V'] for p_ in PN)
-fe_('C45 핀', f'꼬리관 구멍 눌림 (관 벽 1 mm 만, {wl:.0f} N / (10 × 1))', 200/(wl/10), 2., '카본 눌림 세기 200 은 가정'); fe_('C45 핀', f'핀 휨 {mm_:.1f} N·m (Ø10/8)', 200/(mm_*1e3/(np.pi/32*(1e4-4096)/10)), 2.); fe_('C45 핀', f'핀 전단 {vv:.0f} N', 40/(2*vv/(np.pi/4*36)), 2., '카본 층 사이 전단 40 은 가정')
+PN = [p_ for q in soft+crk for p_ in q['pins']]
+for d_, nm_ in ((12., '앞'), (10., '뒤')):      # 속 찬 알루미늄 핀. 항복 240 (6061-T6, 가정), 합격은 카본과 같은 2
+    p1 = [p_ for p_ in PN if p_['pin'][2] == d_]; wl, mm_, vv = max(max(p_['wall_N']) for p_ in p1), max(p_['M_Nm'] for p_ in p1), max(p_['V'] for p_ in p1)
+    fe_('C45 핀', f'{nm_} 핀 Ø{d_:g}: 꼬리관 구멍 눌림 (바깥 관 벽 1 mm 만, {wl:.0f} N)', 200/(wl/d_), 2., '카본 눌림 세기 200 은 가정'); fe_('C45 핀', f'{nm_} 핀 Ø{d_:g} 휨 {mm_:.1f} N·m', 240/(mm_*1e3/(np.pi/32*d_**3)), 2.); fe_('C45 핀', f'{nm_} 핀 Ø{d_:g} 전단 {vv:.0f} N', 138/(4/3*vv/(np.pi/4*d_**2)), 2.)
 M = 50*140.; a('C6', '꼬리관 접착 (길이 61) 비틀림', lambda D: 2*50*130/(np.pi*28**2/2*61), EP, 2., '손 50 N'); a('C6', '두 쪽 붙임면 (잰 넓이 3260 가운데 절반만 셈)', lambda D: 2*(M/42*1.5)/1630, EP, 2., '손 50 N'); a('C6', '꼬리관 접착 (길이 61) 휨: 미끄럼 관에 89 N + 마찰', lambda D: 6*(89*120+53.4*53)/61**2/(np.pi*14), EP, 2., '관 끝에서 고리 전단으로 넘어감'); a('C6', '맞춤 핀 Ø4 돌림 눌림 (팔 30, 물림 20)', lambda D: 50*100/30/(4*20)*2, PLA, 1.8, '손 50 N'); a('C6', 'V 판 빠짐: M3 구멍 눌림', lambda D: 50/(2*8*3), PLA, 1.8, '손 50 N')
 # V 판 봉 소켓: 카본 가셋 두 장이 좌우 휨을 이음 (c6_gusset.py, 두 격자·두 방향·틈 두 가지 가운데 가장 나쁜 값)
 K6 = lambda kind: [q for n in C['pod']['fe'][kind] for q in json.load(open(H/f'out/c6b_{n}.json', encoding='utf8'))['rows']]; full, gone = K6('glue'), K6('gone')
