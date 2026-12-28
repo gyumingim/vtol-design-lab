@@ -8,6 +8,13 @@ def c45():
     a, b, Y0, Y1 = Q['front'], Q['rear'], Q['y_free'], Q['y_plate']; (z0, z1), (w0, w1) = Q['front_z'], Q['rear_z']; r = Q['ring']/2; k = 2.; n = Q['notch']; cr = [(Y1, w0), (Y1, Q['shoulder']), (18, w1-1.5), (13, w1), (-13, w1), (-18, w1-1.5), (-Y1, Q['shoulder']), (-Y1, w0)]
     fr = [(Y0-k, z0), (Y0, z0+k), (Y0, z1-k), (Y0-k, z1), (k-Y0, z1), (-Y0, z1-k), (-Y0, z0+k), (k-Y0, z0)];
     s = L.fuse(L.prism([(a[0], y, z) for y, z in fr], (a[1]-a[0], 0, 0)), L.prism([(b[0], y, z) for y, z in cr], (b[1]-b[0], 0, 0)))
+    XT = next((float(q[4:]) for q in sys.argv if q.startswith('tap=')), Q.get('taper'))
+    if XT:      # x 273 의 바깥 턱 (윗모서리 90.5 -> 82) 을 x XT 까지 비탈로: 층을 벌리는 힘이 턱 한 줄에 몰리지 않게
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace, BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid; from OCP.TopoDS import TopoDS
+        for m in (1, -1):
+            x0 = b[0]-1.; A, C_, B = (x0, m*Y1, 81.), (x0, m*17.9, z1), (x0, m*Y1, z1); A1, C1 = (XT, m*Y1, 81.), (XT, m*17.9, z1); w = BRepBuilderAPI_Sewing(1e-5)
+            for g in ((A, B, C_), (B, C1, C_), (B, A1, C1), (A, A1, B), (A, C_, C1, A1)): w.Add(BRepBuilderAPI_MakeFace(BRepBuilderAPI_MakePolygon(*[L.P3(q) for q in g[:3]], True).Wire() if len(g) == 3 else BRepBuilderAPI_MakePolygon(*[L.P3(q) for q in g], True).Wire(), True).Face())
+            w.Perform(); q = BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(w.SewedShape())).Solid(); L.vol(q) < 0 and q.Reverse(); s = L.fuse(s, q)
     t = [L.cyl(ax(a[0]-9), ax(b[1]+9), TD), L.box((Q['slot_x'], -Q['slot'], 0), (b[1]+1, Q['slot'], G.tube_z(309.))), L.cyl((PX, -40, PZ), (PX, 40, PZ), Q['pin_d'])]
     if Q.get('bevel'):      # 옆판 위 끝선을 따라 볼을 0.6 깎아 풀이 두꺼워지게 (판 모서리가 살을 찍지 않게)
         from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections; from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon; from OCP.gp import gp_Pnt; o = np.array(IF['keel']['outline'], float); o = o[:int(np.argmax(o[:, 0]))+1]; bd, bw = Q['bevel']
