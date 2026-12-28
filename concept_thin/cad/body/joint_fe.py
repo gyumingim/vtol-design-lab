@@ -1,0 +1,87 @@
+"""몸통 B1+B2, 윗덮개 CF·CR, 빠른 뚜껑 HB·HA 를 한꺼번에 푼 얇은 판 풀이 (요소와 두께 재기는 skin_fe.py) -> out/joint_H.json
+  GB=2.8 python ../runjob.py 13 joint_fe.py 칸mm [이름] ['{"add": [[x0,x1,|y|0,|y|1,두께]...], "use": {"HA":"HA_v10"}}']
+이음: 덮개 나사 17 + 뚜껑 나사 2 는 옮김과 돌림을 함께 이음. 겹친 턱과 혀는 한쪽으로만 미는 접촉 (틈 0, 마찰 없음). 잡음: 옆판 밑변, 뿌리 리브 x 194~274.5 는 위아래만, 꼬리 끝은 B3 가 위아래·좌우.
+두께: CAD 보다 0.10 얇게 (슬라이서가 낸 플라스틱을 재면 1.01 -> 0.91, 1.52 -> 1.41). 하중: out/pressure.json 의 압력 (x1.0), 안쪽 압력은 구멍 자리 압력의 가장 높은 값과 덮개 둘레 평균 가운데 나쁜 쪽. Cp 1 고른 값은 참고.
+세기는 가정: 당김 20, 층 사이 11.4 MPa. 응력 = 겉면 4 mm2 (2.0 mm 네모 넓이) 평균, 나사 둘레 6.5 뺌"""
+import sys, skin_fe as K; from skin_fe import *; from pypardiso import PyPardisoSolver
+h = float(sys.argv[1]); name = sys.argv[2] if len(sys.argv) > 2 else ''; OPT = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}; PART = ['B12', 'CF', 'CR', 'HB', 'HA']; t0 = time.time(); CUT = OPT.get('cut', .10)
+say = lambda *a: print(*a, f'{time.time()-t0:.0f}s', flush=True)
+def mesh(n):
+    use = OPT.get('use', {}).get(n); K.part = lambda q: load('B1')+load('B2') if q == 'B12' else load(use or q); hh = OPT.get('hh', {}).get(n, h); f = OUT/f'_skin9_{n}{use or ""}_{hh:g}_{K.part(n).volume():.2f}.npz'
+    if n in ('HA', 'HB') and use and OPT.get('lids'): K.RIB[n] = tuple(sorted({(float(q[0]), 1) for q in OPT['lids'][n]['ribs']} | ({(-12., 1), (12., 1)} if n == 'HB' else set())))
+    if not f.exists(): np.savez(f, **dict(zip('VTtgns', grid(n, hh))))
+    z = np.load(f); return [z[k] for k in 'VTtgn']+[int(z['s'])]
+M = [mesh(n) for n in PART]; say('그물', [(n, len(m[0]), len(m[1])) for n, m in zip(PART, M)]); o = np.cumsum([0]+[len(m[0]) for m in M]); V = np.concatenate([m[0] for m in M]); T = np.concatenate([m[1]+a for m, a in zip(M, o)]); th = np.concatenate([m[2] for m in M]); g = np.concatenate([m[3] for m in M]); Tn = np.concatenate([m[4] for m in M]); pn = np.repeat(np.arange(5), [len(m[0]) for m in M]); pe = np.repeat(np.arange(5), [len(m[1]) for m in M]); skin = np.concatenate([np.arange(len(m[1])) < m[5] for m in M]); nn = len(V); c = V[T].mean(1); top = c[:, 2] > 66
+for x0, x1, y0, y1, t in OPT.get('add', []): k = (pe == 0) & skin & top & (c[:, 0] > x0) & (c[:, 0] < x1) & (np.abs(c[:, 1]) > y0) & (np.abs(c[:, 1]) < y1) & (th < t); print('  두껍게', (x0, x1, y0, y1, t)); th[k] = t; OPT.setdefault('add_g', []).append(round(float((sum(np.linalg.norm(np.cross(V[q[1]]-V[q[0]], V[q[2]]-V[q[0]]))/2*(t-1.01) for q in T[k]))*RHO), 2))
+S = Shell(V, T, np.maximum(th-CUT, .25)); q0 = .5*1.225*(100/3.6)**2*1e-6; up = V[:, 2] > 66
+# 나사
+sc = [(s.x, s.y, s.z, 1 if s.x < BO.S2 else 2, (0,)) for s in BO.bodyscrews()]; a = BO.hb_screw(); b = BO.ha_screw(); sc += [(a.x, a.y, a.z, 3, (1,)), (b.x, b.y, b.z, 4, (2,))]; I, J, W_ = [], [], []; info = []
+def row(ix, w, k): I.append(np.repeat(ix, len(ix))); J.append(np.tile(ix, len(ix))); W_.append(k*np.outer(w, w).ravel())
+eps = np.zeros((3, 3, 3)); eps[0, 1, 2] = eps[1, 2, 0] = eps[2, 0, 1] = 1; eps[0, 2, 1] = eps[2, 1, 0] = eps[1, 0, 2] = -1
+for x, y, z, pc, pr_ in sc:
+    d = np.hypot(V[:, 0]-x, V[:, 1]-y); A = np.flatnonzero((pn == pc) & up & (d < max(5., 1.6*h)) & (Tn > 0)); B = np.flatnonzero(np.isin(pn, pr_) & up & (Tn > 0) & (d < 14)); B = B[np.argsort(d[B])[:max(6, len(A))]]; r = V[A]-V[B].mean(0); info.append((len(A), len(B), round(float(d[B].max()), 1)))
+    for i, ri in zip(A, r):
+        for t in range(3): row(np.r_[6*i+t, 6*B+t, *(6*B+3+m for m in range(3))], np.r_[1., -np.ones(len(B))/len(B), *(-np.ones(len(B))/len(B)*float(eps[t, m]@ri) for m in range(3))], 2e3/len(A))
+print('  나사 (덮개 점, 몸통 점, 먼 거리)', info)
+# 잡음
+b0 = pn == 0; keel = b0 & (np.abs(np.abs(V[:, 1])-YP) < max(1.6, h*.55)) & (V[:, 2] < 66) & (V[:, 0] < 334); rib = b0 & (np.abs(V[:, 1]) > 102.5) & (V[:, 0] > 194) & (V[:, 0] < 274.5) & ~keel; tail = b0 & (V[:, 0] > 373) & (np.abs(V[:, 1]) < 40) & ~keel; kd = np.zeros(6*nn); kd[(6*np.flatnonzero(keel)[:, None]+np.arange(3)).ravel()] = 1e5
+for a in OPT.get('ribdof', [2]): kd[6*np.flatnonzero(rib)+a] = 1e5
+kd[(6*np.flatnonzero(tail)[:, None]+[1, 2]).ravel()] = 1e5
+# 접촉: 덮개 점 i 와 바로 밑/위 받는 쪽 판
+CP = []; near = {}; from scipy.spatial import cKDTree
+def pair(n, rs):
+    for r in rs:
+        rn = 0 if r in ('B1', 'B2') else PART.index(r); ry = Slab(load(OPT.get('use', {}).get(r) or r)); idx = np.flatnonzero((pn == rn) & (Tn > 0) & up); tr = cKDTree(V[idx])
+        for i in np.flatnonzero((pn == PART.index(n)) & (Tn > 0) & up & (g[:, 2] > .3)):
+            if any(np.hypot(V[i, 0]-q[0], V[i, 1]-q[1]) < 5.5 for q in sc): continue
+            s = 0
+            for a, b in ry.walls(tuple(V[i]+3*g[i]), tuple(-g[i])):
+                if 0 < a-(3+Tn[i]-HALF(Tn[i])) < .7: s = 1       # 받는 쪽이 밑: 덮개가 더 못 내려감
+                elif 0 < (3-HALF(Tn[i]))-b < .7: s = -1
+            if s: d, k = tr.query(V[i], 4); k = k[d < 2.2*h+1]; d = d[d < 2.2*h+1]; (len(k) >= 2) and CP.append((i, idx[k], (1/(d+.1))/(1/(d+.1)).sum(), s))
+for n, rs in (('CF', ['B1']), ('CR', ['B2', 'CF']), ('HB', ['CF', 'CR']), ('HA', ['CR', 'CF', 'B2'])): a = len(CP); pair(n, rs); print('  접촉 후보', n, len(CP)-a)
+# 덮개 받침살과 옆판 윗변: 틈 (rest.gap 과 그 자리 실제 높이) 만큼 내려오면 닿음. 옆판은 안 휜다고 봄
+GAP = np.zeros(len(CP)); r_ = BO.B.get('rest'); nk = 0
+if r_:
+    m = np.flatnonzero(np.isin(pn, (1, 2)) & (np.abs(np.abs(V[:, 1])-r_['y']) < .4) & (Tn == 0)); m = np.intersect1d(m, np.unique(T)); zt = np.interp(V[m, 0], *BO._kt.T); k = (V[m, 2]-zt < 1.6) & (V[m, 0] > 0) & (V[m, 0] < 264); CP += [(i, np.zeros(0, int), np.zeros(0), 1) for i in m[k]]; GAP = np.r_[GAP, np.maximum(V[m, 2]-zt, .3)[k]]; nk = int(k.sum()); print('  옆판에 닿을 점', nk, '틈', np.percentile(GAP[-nk:], [0, 50, 100]).round(2) if nk else '')
+G_ = sp.csr_matrix((np.concatenate([[s, *(-s*w)] for _, _, w, s in CP]), (np.repeat(np.arange(len(CP)), [1+len(k) for _, k, _, _ in CP]), np.concatenate([[6*i+2, *(6*k+2)] for i, k, _, _ in CP]))), (len(CP), 6*nn)); nc = len(CP)
+A = S.K+sp.csc_matrix((np.concatenate(W_), (np.concatenate(I), np.concatenate(J))), S.K.shape)+sp.diags(kd+1e-6); A = sp.triu((A+A.T)*.5, format='csr'); A.sort_indices(); del I, J, W_; S.K = None; lu = PyPardisoSolver(mtype=2); lu.factorize(A); say('분해', A.shape[0]); X_ = lambda b: lu.solve(A, np.asfortranarray(b))
+C = np.zeros((nc, nc)); Gd = G_.T.tocsc()
+for a in range(0, nc, 64): C[:, a:a+64] = G_@X_(Gd[:, a:a+64].toarray())
+from scipy.optimize import nnls; from scipy.linalg import cholesky, solve_triangular; C = (C+C.T)/2; L = cholesky(C+1e-4*np.eye(nc), lower=True); say('접촉 무름', nc)
+def solve(f): U = X_(f.ravel()[:, None])[:, 0]; q = nnls(L.T, solve_triangular(L, -(G_@U+GAP), lower=True), maxiter=30*nc)[0]; U = X_((f.ravel()+G_.T@q)[:, None])[:, 0]; return U, int((q > 0).sum()), int((G_@U+GAP < -2e-4*np.maximum(q, 1)-1e-5).sum())
+# 응력
+D = S.D; S.M = np.zeros((len(T), 2, 3, 18))
+for e, (ed, Q, B, Bb) in enumerate(S.d): S.M[e, 0] = D@B@Q[S.im]; S.M[e, 1] = D@Bb@Q[S.ib]*S.th[e]/2
+ed = np.array([d[0] for d in S.d]); S.d = None; p = cKDTree(c).query_ball_point(c, 1.13); a, b = np.repeat(np.arange(len(p)), [len(q) for q in p]), np.concatenate(p).astype(int); m = ((S.n[a]*S.n[b]).sum(1) > .8) & (pe[a] == pe[b]); w = sp.csr_matrix((S.A[b][m], (a[m], b[m])), (len(p),)*2); w = sp.diags(1/np.asarray(w.sum(1)).ravel())@w
+far = ~((np.hypot(c[:, None, 0]-np.array([q[0] for q in sc]), c[:, None, 1]-np.array([q[1] for q in sc])) < 6.5).any(1) & top); far &= ~((pe == 0) & (np.hypot(c[:, 0]-0, c[:, 1]-0) < 0)); pr = lambda z: np.stack([((z[..., 0]+z[..., 1])/2+np.hypot((z[..., 0]-z[..., 1])/2, z[..., 2])).max(1), z[..., 0].max(1)], 1)
+GR = [('B1', (pe == 0) & (c[:, 0] < BO.S2)), ('B2', (pe == 0) & (c[:, 0] >= BO.S2)), *((n, pe == i) for i, n in enumerate(PART) if i)]; RES = {}
+def put(nm, f):
+    U, it, bad = solve(f); q = np.einsum('ekij,ej->eki', S.M, U[ed]); sf = np.stack([q[:, 0]+q[:, 1], q[:, 0]-q[:, 1]], 1); ce = pr(sf); av = pr((w@sf.reshape(len(sf), 6)).reshape(-1, 2, 3)); o = {}
+    for n, b in GR:
+        k = b & far; r = (av/[20., 11.4])*k[:, None]; i, j = np.unravel_index(r.argmax(), r.shape); r2 = r.max(1)*(np.linalg.norm(c-c[i], axis=1) > 20); i2 = int(r2.argmax()); u = np.linalg.norm(U.reshape(-1, 6)[np.unique(T[b]), :3], axis=1).max(); o[n] = dict(SF=round(float(1/r[i, j]), 2), how=('당김', '층 사이')[j], at=c[i].round(0).tolist(), t=round(float(th[i]), 2), 칸하나=round(float(1/((ce/[20., 11.4])*k[:, None]).max()), 2), 둘째=[round(float(1/r2[i2]), 2), c[i2].round(0).tolist()], move=round(float(u), 2))
+    RES[nm] = dict(o, 닿은_점=it, 안_맞음=bad); say(nm, '|', ' | '.join(f"{n} {v['SF']} {v['how']} {[int(a) for a in v['at']]} t{v['t']} (칸 {v['칸하나']}, 둘째 {v['둘째']}, {v['move']} mm)" for n, v in o.items()), '|', it, bad); return o
+out = np.sign((S.n*g[T].mean(1)).sum(1))[:, None]*S.n; dep = -F(c)-th/2; ex = skin & (dep < .7)      # ex = 바람에 닿는 겉 (덮개 밑의 턱과 혀는 뺌)
+def pload(p): f = np.zeros((nn, 6)); [np.add.at(f[:, :3], T[:, a], out*(S.A*p*ex)[:, None]*q0/3) for a in range(3)]; return f
+PR = json.load(open(OUT/'pressure.json', encoding='utf8')); from scipy.interpolate import RegularGridInterpolator as RG
+if __name__ == '__main__':
+    print('  덮개 넓이 mm2', [round(float((S.A*out[:, 2]*ex*(pe == i)).sum())) for i in range(1, 5)]); from scipy.optimize import brentq; xe = np.arange(-30, 330, 10.)
+    RING = OPT.get('ring', 530.); EX = [tuple(q) for q in OPT.get('ex', [])]      # EX = 더 뚫는 곳 [넓이, 바깥 Cp]
+    def inside(vent, seam):      # 안쪽 Cp. 바람은 앞 고리 295 mm2 로 들어와 등줄기 끝의 관 둘레 고리 (RING mm2) 로 나감 (배 구멍은 막음). 높음 = 앞 1.0, 끝 +0.1, 새는 곳 없음. 낮음 = 앞 0.2, 끝 0, 덮개 틈 220 mm2 로도 샘 (끝의 압력과 틈은 가정). 옛 모양 (oldvent) 은 배 구멍 347 mm2
+        L = ([(295, 1.), (347, vent)], [(295, .2), (347, vent), (220, seam)]) if OPT.get('oldvent') else ([(295, 1.), (RING, .1), *EX], [(295, .2), (RING, 0.), (220, seam), *EX])
+        fl = lambda ci, L: sum(a*np.sign(p-ci)*abs(p-ci)**.5 for a, p in L); return [brentq(fl, -8, 2, args=(l,)) for l in L]
+    nm0 = ''
+    for mode, cs in PR['cases'].items():
+        for k, q in cs.items():
+            if OPT.get('fast') and not k.startswith('위'): continue
+            ft, fb = (RG((PR['y'], PR['x']), np.array(q[a]), bounds_error=False, fill_value=None) for a in ('top', 'bot')); at = lambda f, x, y: f(np.c_[np.clip(np.abs(y), 40, 100), np.clip(x, -40, 390)]); hi, lo = inside(float(at(fb, -22.5, 17)[0]), float(np.mean(at(ft, xe, np.full(len(xe), 88.))))); edge = np.clip((c[:, 2]-56)/20, 0, 1); cp = (at(ft, c[:, 0], c[:, 1])*edge+at(fb, c[:, 0], c[:, 1])*(1-edge))*(1.1 if mode[0] == '실' else 1.)
+            if nm0 != k+mode: nm0 = k+mode; b = c[:, 0] < 390; print(f'  {mode[:4]} {k}: 겉 압력이 몸통 (y 110 안쪽) 을 드는 힘 {-(S.A*cp*ex*out[:, 2])[b].sum()*q0:.1f} N')
+            for nm, ci in (('안 높음', hi), ('안 낮음', lo), *([('안 -0.4', -.4)] if OPT.get('slot') else [])): f = pload(ci-cp); t = f'{mode[:4].strip(", ")} | {k}, 받음각 {q["alpha"]}, {nm} Cp {ci:.2f}'; put(t, f); RES[t]['덮개를 드는 힘 N'] = [round(float(f[pn == i, 2].sum()), 1) for i in range(1, 5)]
+    put('참고: 고른 Cp 1 빨림', pload(np.ones(len(T)))); put('참고: 고른 Cp 1 눌림', pload(-np.ones(len(T))))
+    gz = np.zeros((nn, 6)); [np.add.at(gz[:, 2], T[:, a], -S.A*th*1.24e-6*9.81*7.5/3) for a in range(3)]
+    for x, y, w_, m_ in ((142.8, 58, 30, .100), (246, -56.5, 16, .035), (246, 57, 10, .020)): k = np.flatnonzero(b0 & (np.abs(V[:, 0]-x) < w_) & (np.abs(V[:, 1]-y) < 18) & ~up); gz[k, 2] -= m_*9.81*7.5/len(k)
+    put('착지 7.5 g', gz)
+    for pi, pts in ((3, ((148, 13), (148, -13), (72, 13), (135, 0), (0, 14))), (4, ((184, -78), (152, -78), (152, -46), (192, -70), (184, -54), (168, -46)))):
+        for x, y in pts:
+            k = np.flatnonzero((pn == pi) & (Tn > 0) & (np.hypot(V[:, 0]-x, V[:, 1]-y) < 7) & ((V[:, 0] < BO.S2) == (pi == 3))); f = np.zeros((nn, 6)); f[k, :3] = -10*g[k].mean(0)/len(k); put(f'손가락 1 kg {PART[pi]} ({x}, {y})', f)
+    json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), h=h, opt=OPT, cad_g={n: round(K.part(n).volume()*RHO, 2) for n in PART if n not in OPT.get('use', {})}, res=RES), open(OUT/f'joint_{name or format(h, "g")}.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

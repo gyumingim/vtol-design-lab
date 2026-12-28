@@ -1,0 +1,3 @@
+"""뚜껑 보강 고르기: 모양을 바꿔 만들고 (out/HA_이름.npz) 풀어 봄.  python lid_try.py HA|HB 칸 이름 '{"ribs": [...], "bar": [...]}'"""
+import sys, json; n, h, tag, L = sys.argv[1], float(sys.argv[2]), sys.argv[3], json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
+import body as BO; from body_lib import *; BO.B['lids'] = {n: L}; import skin_fe as K; m = max(getattr(BO, n)().decompose(), key=lambda d: d.volume()); print(tag, L, 'g', round(m.volume()*RHO, 2), '원래', round(load(n).volume()*RHO, 2)); save(f'{n}_{tag}', m); K.TAG = tag; r = K.run(n, h); json.dump(dict(part=n, h=h, tag=tag, lids=L, cad_g=round(m.volume()*RHO, 2), res=r), open(OUT/f'try_{n}_{tag}_{h:g}.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

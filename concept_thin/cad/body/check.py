@@ -28,9 +28,9 @@ def static():
     L = {n: load(n) for n in BODY+INNER}
     for n, m in L.items(): D = [d for d in m.decompose() if abs(d.volume()) > .02]; e = np.ptp(np.array(bb(m.transform(SA.POSE[n]))), axis=0); ck(f'{n} 한 덩어리·크기', [len(D), *np.round(e, 1).tolist(), round(m.volume()*RHO, 1)], '1, <=240', len(D) == 1 and e.max() <= 240)
     for n in LEG+['B10', 'B11']: m = load(n); D = [d for d in m.decompose() if abs(d.volume()) > .02]; q = SA.posed(n); e = np.ptp(np.array(bb(q)), axis=0); ck(f'{n} 한 덩어리·크기', [len(D), *np.round(e, 1).tolist(), round(m.volume()*RHO, 1)], '1, <=240', len(D) == 1 and e.max() <= 240)
-    pr = 0; ar = 0
+    import body; pr = 0; ar = 0      # B3 는 끝을 고리로 넓힌 제 겉모양 (body.ridge_f) 과 견줌
     for n in BODY:
-        q = L[n].to_mesh(); v, t = q.vert_properties[:, :3].astype(float), q.tri_verts; c = v[t].mean(1); a = np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]], v[t[:,2]]-v[t[:,0]]), axis=1)/2; f = F(c); pr = max(pr, float(F(v).max())); ar += a[np.abs(f) < .1].sum()
+        q = L[n].to_mesh(); v, t = q.vert_properties[:, :3].astype(float), q.tri_verts; c = v[t].mean(1); a = np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]], v[t[:,2]]-v[t[:,0]]), axis=1)/2; F_ = body.ridge_f if n == 'B3' else F; f = F_(c); pr = max(pr, float(F_(v).max())); ar += a[np.abs(f) < .1].sum()
     o = outer()^box((-200, -109.8, 0), (600, 109.8, 200)); ck('겉면보다 튀어나온 곳 (mm)', round(pr, 3), '<=0.12', pr <= .12); ck('겉면을 덮은 넓이 비율', round(float(ar/(o.surface_area())), 3), '참고 (모터 구멍·옆 끝·나사·바람 구멍 빼고 약 1)', True)
     L.update({n: leg(n) for n in LEG}); N = list(L); bad = [(a, b, round(v, 2), where(L[a], L[b])) for i, a in enumerate(N) for b in N[i+1:] if (v := ov(L[a], L[b])) > .5]; ck('부품끼리 겹침', bad, '없음', not bad)
     WI = wires()
