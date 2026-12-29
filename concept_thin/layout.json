@@ -1780,13 +1780,24 @@
    }
   ],
   "estimate_now": {
-   "mass": 7279,
-   "reserve_to_max_g": 1,
-   "lead_g": 13,
+   "mass": 7252,
+   "reserve_to_max_g": 28,
+   "lead_g": 8,
    "sm_pct": 8.0,
    "made": "2026-12-30",
    "kind": "추정",
-   "note": "손으로 더한 값. C45 줄을 119 g 으로 보고 겉 덧관 18 과 속 덧관 8 은 따로 센 가장 나쁜 경우. joints 의 낱개 무게표가 오면 고침. result.mass 7245 는 하중과 떨림을 푼 옛 배치의 값"
+   "light": {
+    "mass": 7241,
+    "reserve_to_max_g": 39,
+    "lead_g": 5.5,
+    "what": "C45 고리 없는 모양 60.3 g"
+   },
+   "if_screws_apart": {
+    "mass": 7271,
+    "reserve_to_max_g": 9,
+    "what": "C45 나사·인서트 16 g 이 나사 줄에 안 들어 있을 때"
+   },
+   "note": "손으로 더한 값. joints 낱개 (12-30): C45 반쪽 둘 68.5, 겉 덧관 18.3, 속 덧관 10.2, 라이너 10.2, 핀 둘 10.4, 띠 1, 풀 3, 속관 +1. C45 나사·인서트는 나사 줄 46 g (사는 목록의 수) 에 이미 듦. result.mass 7245 는 하중과 떨림을 푼 옛 배치의 값"
   }
  },
  "aileron": {
