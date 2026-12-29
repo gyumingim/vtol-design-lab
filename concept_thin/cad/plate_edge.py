@@ -68,7 +68,7 @@ else:
     V=sys.argv[3:]; J=dict(PL=dict(R=(38,703),F=(-32,-686)) if 'pf236' in V else dict(R=(41,753),F=(-34,-735)))      # joints 12-29: 풀 없이 53 N·m, 오른쪽 판 (임시)
     if 'land' in V:      # 착지 나쁜 쪽 56 N·m, 기준 2.0. ft<두께>
         ft=next((float(a[2:]) for a in V if a[:2]=='ft'),2.); B_=dict(odz=90.,fw=234,fz=(60.5,90.),ft=ft); q=56/53; print('R',RR,'덧판',ft,'아랫변이 전보다 내려간 가장 큰 깊이',round(max(Polygon(keel['outline']).intersection(sb(x,40,x+.01,70)).bounds[1]-OUT.intersection(sb(x,40,x+.01,70)).bounds[1] for x in np.arange(250,300,.5)),2))
-P9=lambda F:dict(R=(0,F),F=(0,-F))
+        P9=lambda F:dict(R=(0,F),F=(0,-F))
         run('착지 56 핀 760 N, 풀 없음 (기준 2.0)',PL=P9(760),**B_); run('시험 69 핀 930 N, 풀 없음 (기준 1.2)',PL=P9(930),**B_); run('착지 56, 옆면 풀로 (기준 2.0)',glue=56.,**B_); run('착지 56, 나사 6개로만 (기준 2.0)',glue=56.,scr=1,**B_); run('시험 69, 옆면 풀로 (기준 1.2)',glue=69.,**B_)
     if 'j0' in V: run('joints 755 N, 지금 모양',**J)
     if 'j1' in V: run('joints 755 N, 바깥 덧판 판 윗변까지',odz=90.,**J)
