@@ -46,12 +46,12 @@ else:
     keel=IF['keel']; ol=keel['outline']
     if 'smooth' in sys.argv: ol=[{(273.5,60.5):[281.,60.5],(298.5,60.5):[291.,60.5]}.get(tuple(q),q) for q in ol]      # 아랫변 턱의 45도 비탈을 길게, 오목한 모서리는 R15
     OUT=Polygon(ol).intersection(sb(196,0,342,200)); RR=next((float(a[1:]) for a in sys.argv if a[0]=='R'),15.); OUT=OUT.union(OUT.buffer(RR,quad_segs=96).buffer(-RR,quad_segs=96).intersection(sb(250,50,330,72))) if 'smooth' in sys.argv else OUT; PF=(236.,76.48,4.1) if 'pf236' in sys.argv else (241.,76.29,6.1); PR=(310.,73.73,4.1); PZ=73.; H=[(q['x'],q['z'],q['d']/2) for q in keel['holes'] if q['k']!='뿌리 핀' and q['x']>200]+[(286.,PZ,7.2),PF,PR]
-    def run(tag,out=None,odz=None,F=540.,dirs=(0,),t2=0.,fw=276,fz=(60.5,84.),ft=2.,PL=None,glue=0.,scr=0):      # fw = 바깥 덧판 앞 끝 x, PL = 핀 힘 {'R': (Fx, Fz), 'F': (Fx, Fz)} N
+    def run(tag,out=None,odz=None,F=540.,dirs=(0,),t2=0.,fw=276,fz=(60.5,84.),ft=2.,PL=None,glue=0.,scr=0,inn=0.):      # fw = 바깥 덧판 앞 끝 x, PL = 핀 힘 {'R': (Fx, Fz), 'F': (Fx, Fz)} N
         O=out or OUT; tl=O.intersection(sb(274,60.5,334,90)); t_=keel['pin_doubler']['tail']['z']; p1=O.intersection(sb(276,60.5,300,84)).union(O.intersection(sb(fw,fz[0],277,fz[1])) if fw<276 else Polygon()); p2=sb(300,t_[0],342,odz or t_[1])
         if odz: p2=p2.intersection(O.union(sb(334,t_[0],342,t_[1])))
         fd=O.intersection(sb(200,58,232,95)); S=O.union(p1).union(p2).intersection(sb(196,0,342,200)); fwd=O.intersection(sb(fw,fz[0],276,fz[1])) if fw<276 else Polygon(); print('   앞으로 늘린 덧판 2장 g',round(2*fwd.area*ft*1.55e-3,1))
         for x,z,r in H: S=S.difference(Point(x,z).buffer(r,48))
-        et=lambda X,Z: 55000*(2.*shapely.contains_xy(O,X,Z)+(2.+t2)*shapely.contains_xy(tl,X,Z)+2.*shapely.contains_xy(p1.union(p2),X,Z)+(ft-2.)*shapely.contains_xy(fwd,X,Z)+4.5*shapely.contains_xy(fd,X,Z))
+        et=lambda X,Z: 55000*(2.*shapely.contains_xy(O,X,Z)+(inn*shapely.contains_xy(O.intersection(sb(232,58,334,95)),X,Z) if inn else (2.+t2)*shapely.contains_xy(tl,X,Z))+2.*shapely.contains_xy(p1.union(p2),X,Z)+(ft-2.)*shapely.contains_xy(fwd,X,Z)+4.5*shapely.contains_xy(fd,X,Z))
         for dg in dirs:
             for sg in (1,-1):
                 f=F*sg; L=[(*PR,abs(f),dg if sg>0 else dg+180)]
@@ -67,7 +67,8 @@ else:
                 o=fe(S,et,L,h,lambda x,z:np.hypot(x-207,z-73.5)<10.2+1.2*h,body=bd,lims=lambda X,Z:np.all([np.hypot(X-x,Z-z)>r+1.5*h for x,z,r in H],0),report=[('뒤 핀 310',*PR,11),('앞 핀',*PF,14),('뿌리 핀',286.,PZ,7.2,12),('M3 300',300,73,1.7,4.5),('M3 320',320,71.6,1.7,4.5),('M3 256',256,75.5,1.7,4.5),('M3 272',272,69,1.7,4.5),('판 어디서나 (x 230~312, 가장자리까지)',271,75,-9,41),('M3 229',229,86,1.7,4.)]); print(tag,'h',h,'방향',dg if sg>0 else dg+180,{k:v for k,v in o.items() if dg==0 or '310' in k},flush=True)
     V=sys.argv[3:]; J=dict(PL=dict(R=(38,703),F=(-32,-686)) if 'pf236' in V else dict(R=(41,753),F=(-34,-735)))      # joints 12-29: 풀 없이 53 N·m, 오른쪽 판 (임시)
     if 'land' in V:      # 착지 나쁜 쪽 56 N·m, 기준 2.0. ft<두께>
-        ft=next((float(a[2:]) for a in V if a[:2]=='ft'),2.); B_=dict(odz=90.,fw=234,fz=(60.5,90.),ft=ft); q=56/53; print('R',RR,'덧판',ft,'아랫변이 전보다 내려간 가장 큰 깊이',round(max(Polygon(keel['outline']).intersection(sb(x,40,x+.01,70)).bounds[1]-OUT.intersection(sb(x,40,x+.01,70)).bounds[1] for x in np.arange(250,300,.5)),2))
+        ft=next((float(a[2:]) for a in V if a[:2]=='ft'),2.); B_=dict(odz=90.,fw=234,fz=(60.5,90.),ft=ft) if 'out' in V else dict(odz=90.,inn=ft)      # 안쪽 덧판을 x 334 까지 한 장으로 (12-30), out = 물린 바깥 모양
+        print('안쪽 덧판이 더하는 무게 2장 g',round(2*1.55e-3*(ft*OUT.intersection(sb(232,58,334,95)).area-2*OUT.intersection(sb(274,60.5,334,84)).area),1)); q=56/53; print('R',RR,'덧판',ft,'아랫변이 전보다 내려간 가장 큰 깊이',round(max(Polygon(keel['outline']).intersection(sb(x,40,x+.01,70)).bounds[1]-OUT.intersection(sb(x,40,x+.01,70)).bounds[1] for x in np.arange(250,300,.5)),2))
         P9=lambda F:dict(R=(0,F),F=(0,-F))
         run('착지 56 핀 760 N, 풀 없음 (기준 2.0)',PL=P9(760),**B_); run('시험 69 핀 930 N, 풀 없음 (기준 1.2)',PL=P9(930),**B_); run('착지 56, 옆면 풀로 (기준 2.0)',glue=56.,**B_); run('착지 56, 나사 6개로만 (기준 2.0)',glue=56.,scr=1,**B_); run('시험 69, 옆면 풀로 (기준 1.2)',glue=69.,**B_)
     if 'j0' in V: run('joints 755 N, 지금 모양',**J)

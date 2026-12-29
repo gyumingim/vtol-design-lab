@@ -36,9 +36,9 @@ def keel(p):      # 카본 옆판 한 장의 바깥선과 구멍 (x, z). 좌우 
     S2 = [(300., 73.), (320., 71.6)]; hb = p['hoop']['bar_x']; LB = [(hb[0]-36, 54.), (hb[0]+36, 56.3)]+[(hb[0], 54.)]; LR = [(hb[1]-36, 69.)]      # 뒤 받침은 자리마다 하나씩 (끝에서 6 mm = M3 의 2배), x 272 는 뒷다리 앞 볼트 기둥
     H = [dict(k='앞 스파', x=p['spar'][0], z=p['spar'][1], d=20.4), dict(k='뿌리 핀', x=p['pin']['x'], z=p['pin']['z'], d=14.4)]+[dict(k=k, x=x, z=z, d=3.4) for k, L in (('코 받침 M3', N), ('꼬리관 앞 받침 M3', S1), ('꼬리관 뒤 받침 M3', S2), ('앞다리 블록 M3', LB), ('뒷다리 앞 기둥 M3', LR)) for x, z in L]
     H += [dict(k='C45 앞 핀 (예정, 확정 전)', x=236., z=76.48, d=8.2), dict(k='C45 뒤 핀 (예정, 확정 전)', x=310., z=73.73, d=8.2)]      # joints 12-30
-    from shapely.geometry import Polygon, box      # 아랫변 턱 (x 271.5) 의 뾰족한 오목 모서리에서 0.6 으로 갈라짐: 45도 비탈을 길게, 오목한 곳 R15 (cad/plate_edge.py)
-    O_ = Polygon([{(273.5, 60.5): (281., 60.5), (298.5, 60.5): (291., 60.5)}.get((q[0], q[1]), q) for q in top+lo[::-1]]); O_ = O_.union(O_.buffer(15, quad_segs=48).buffer(-15, quad_segs=48).intersection(box(255, 50, 330, 72))).simplify(.01); top, lo = [list(q) for q in O_.exterior.coords[:-1]], []
-    return dict(y=y, t=pl['t'], outline=[[round(float(a), 2), round(float(b), 2)] for a, b in top+lo[::-1]], holes=H, windows=[dict(x=w[:2], z=w[2:], r=5.) for w in WIN], doubler=[dict(x=w[:2], z=w[2:]) for w in DBL], doubler_t=p['keel']['dbl'], doubler_split='안쪽 2.0 + 바깥쪽 2.5', bridge_doubler=dict(x=[234, 276], z=[60.5, 90], t=2., where='바깥쪽', join='pin_doubler 와 한 장', hole=dict(x=236, z=76.48, d=8.4), tail_top='x 300~334 는 판 윗변까지 올림 (x 334 뒤는 z 76.3 그대로)', why='C45 비틀림 때 뿌리 핀과 C45 앞 핀 사이 판이 휜다: 없으면 53 N·m 에 1.10, 있으면 1.97. 앞 끝은 x 234.0 보다 앞으로 가지 않음 (멈춤 띠 자리)'), pin_stop=dict(x=[224, 233.9], t=1., where='바깥쪽', why='C45 앞 핀이 빠지지 않게 (229, 66), (229, 86) 나사 머리 밑에 까는 카본 띠. joints 안'), tail_doubler=dict(x=[274, 334], z=[60.5, 84], t=2., where='안쪽', why='뿌리 핀 구멍과 뒤 받침 나사 구멍 둘레. 판 바깥선에서 자름'), pin_doubler=dict(x=[276, 342], z=[60.5, 84], t=2., tail=dict(x=[300, 342], z=[62.8, 76.3]), hole=dict(x=337, z=71, d=3.4), where='바깥쪽', why='뿌리 핀 구멍 둘레 (구멍은 덧판까지 붙인 뒤 Ø14.4 로 한 번에) 와 뒤 안장 볼트 x 344 앞 나사 자리. 판 바깥선에서 자르되 x 300 뒤는 z 62.8~76.3 까지 넓고 판 끝 x 334 뒤로 8 나온다. 구멍 x 337 은 이 덧판에만'))
+    from shapely.geometry import Polygon, box      # 아랫변 턱 (x 271.5) 의 뾰족한 오목 모서리에서 0.6 으로 갈라짐: 45도 비탈을 길게, 오목한 곳 R100, 배 껍질 (B2) 까지 0.4 넘게 남음 (cad/plate_edge.py)
+    O_ = Polygon([{(273.5, 60.5): (281., 60.5), (298.5, 60.5): (291., 60.5)}.get((q[0], q[1]), q) for q in top+lo[::-1]]); O_ = O_.union(O_.buffer(100, quad_segs=192).buffer(-100, quad_segs=192).intersection(box(255, 50, 330, 72))).simplify(.01); top, lo = [list(q) for q in O_.exterior.coords[:-1]], []
+    return dict(y=y, t=pl['t'], outline=[[round(float(a), 2), round(float(b), 2)] for a, b in top+lo[::-1]], holes=H, windows=[dict(x=w[:2], z=w[2:], r=5.) for w in WIN], doubler=[dict(x=w[:2], z=w[2:]) for w in DBL], doubler_t=p['keel']['dbl'], doubler_split='안쪽 2.0 + 바깥쪽 2.5', tail_doubler=dict(x=[232, 334], z=[58, 95], t=2., where='안쪽', state='두께 2.0 이나 2.5 를 푸는 중 (12-30), 확정 아님', one_piece='앞 안쪽 덧판 (x 135~232) 과 이음 없이 한 장: C45 앞 핀 구멍이 x 231.9 까지 옴', why='뿌리 핀 구멍과 뒤 받침 나사 둘레, 그리고 C45 비틀림 때 앞 핀과 뿌리 핀 사이 판의 휨. 판 바깥선에서 자름. C45 옆면은 이만큼 안으로 (2.0 이면 y ±28.3)'), outer_notch=dict(x=236., z=76.48, d=8.6, why='앞 바깥 덧판 2.5 (x 135~232, 겉면 y 35.0) 의 뒤 끝을 C45 앞 핀 둘레만 파냄'), pin_stop=dict(x=[224, 233.9], z=[60, 92], y=[35, 36], holes=[[229, 66, 3.4], [229, 86, 3.4]], where='앞 바깥 덧판 위', why='C45 앞 핀이 빠지지 않게 나사 머리 밑에 까는 카본 띠 1 mm (joints 12-30). 이 두 나사는 M3×16'), pin_doubler=dict(x=[276, 342], z=[60.5, 84], t=2., tail=dict(x=[300, 342], z=[62.8, 76.3]), hole=dict(x=337, z=71, d=3.4), where='바깥쪽', why='뿌리 핀 구멍 둘레 (구멍은 덧판까지 붙인 뒤 Ø14.4 로 한 번에) 와 뒤 안장 볼트 x 344 앞 나사 자리. 판 바깥선에서 자르되 x 300 뒤는 z 62.8~76.3 까지 넓고 판 끝 x 334 뒤로 8 나온다. 구멍 x 337 은 이 덧판에만'))
 def parts(p):
     """kind: elec 전장 / str 뼈대·받침 / plug 플러그·선 휨 자리. touch = 닿아도 되는 짝, need = 겉면까지 있어야 할 거리. 크기는 parts/parts.json"""
     tb, pn, ou, pl = p['tube'], p['pin'], p['outer'], p['plate']; sx, sz = p['spar']; bx = p['bat_x']; bd = p['bat']; Q = []; zb = p.get('bat_z', 74); tt = 2.5; py = pl['y']; iw = 2*(py-pl['t']/2)
@@ -80,21 +80,21 @@ def routes(p):
         r(f'wq{s}', f'날개 플러그 {n}', f'허브 속 갈래 {n}', 'power', 12, 2, [(178, s*152, 68), (178, s*300, 71), (181, s*355, 71), (181, s*376, 70.5), (180, s*381.5, 70)], 'XT60H + 납땜 갈래', extra=40)
         for q, t, e in (('f', '앞', [(182, s*376.3, 50), (178, s*389, 48), (-85, s*by, 48), (-95, s*404, 48), (-106, s*412.9, 48)]), ('r', '뒤', [(188, s*376.3, 50), (192, s*389, 48), (505, s*by, 48), (515, s*404, 48), (521, s*412.9, 48)])):      # ESC 는 붐 밖 (ESC_OUT). m = 직류 두 가닥, e = 신호·접지. 접이 관절에서 안 자름
             r(f'm{q}{s}', f'허브 속 갈래 {n}', f'{t} 리프트 ESC {n}', 'power', 16, 2, [(180, s*381.5, 70), (184, s*373.5, 69), (185, s*372.8, 56)]+e, '납땜 (ESC 입력, 콘덴서 1000 µF 와 함께)', extra=70); r(f'e{q}{s}', f'허브 속 신호 갈래 {n}', f'{t} 리프트 ESC {n}', 'signal', 26, 2, [(180, s*381.5, 70), (184, s*373.5, 69), (185, s*372.8, 56)]+e, '서보 플러그', extra=70, r_=1.8)
-        P0 = [(188, 62, 82), (184, 84, 88), (165, 96, 80), (152, 113, 70)] if s > 0 else [(187, 54, 84), (188, 40, 96.6), (188, -40, 96.6), (181, -75, 92), (178, -100, 80), (152, -113, 70)]
+        P0 = [(188, 62, 82), (184, 84, 88), (165, 96, 80), (152, 113, 70)] if s > 0 else [(187, 54, 84), (179, 41, 96.6), (179, -41, 96.6), (179, -75, 92), (178, -100, 80), (152, -113, 70)]
         r(f'sg{s}', f"비행 컨트롤러 출력 {'7·6·1' if s < 0 else '5·8·2'}", f'날개 신호 플러그 {n}', 'signal', 26, 6, P0, '서보 플러그 + MPX 6핀', ['pixhawk', 'plate'], r_=2.5)
         r(f'es{s}', f'날개 신호 플러그 {n}', f'허브 속 신호 갈래 {n}', 'signal', 26, 3, [(158, s*150, 67), (165, s*240, 70), (167, s*300, 71), (171, s*355, 69), (172, s*367, 67.5), (174.5, s*373.5, 60)], 'MPX 6핀 + 납땜', extra=40, r_=1.8)
         r(f'as{s}', f'날개 신호 플러그 {n}', f'에일러론 서보 {n}', 'servo', 26, 3, [(150, s*150, 71.5), (180, s*160, 82), (207, s*165, 86.2), (235, s*175, 80), (250, s*285, 73.5), (257.5, s*411, 73.5), (289, s*601, 72.5), (287, s*624, 72)], 'MPX 6핀 + 서보 플러그', extra=40, r_=2)
     r('ne', '나눔판', '앞 모터 ESC', 'power', 12, 2, [(170, -25, 61), (170, -40, 61), (166, -47, 71), (140, -50, 71.5), (86, -54, 72)], '납땜', ['pdb', 'esc', 'plate'])
-    r('nm', '앞 모터 ESC', '앞 모터', 'power', 14, 3, [(13.5, -50, 72), (-20, -42, 69), (-42, -34, 68), (-48, -20, 69)], '3.5 mm 총알 플러그', ['esc', 'nosem'], own=True)
+    r('nm', '앞 모터 ESC', '앞 모터', 'power', 14, 3, [(13.5, -50, 72), (-20, -42, 69), (-44, -37, 68), (-49, -22, 69)], '3.5 mm 총알 플러그', ['esc', 'nosem'], own=True)
     r('bi', '나눔판', 'BEC 2개 (7.5 A 퓨즈 하나씩)', 'power', 20, 4, [(189, -25, 60), (189, -44, 60), (207, -50, 60), (222, -52, 62), (238, -56, 72)], '납땜 + 7.5 A 퓨즈', ['pdb', 'bec', 'bec2', 'plate'], r_=1.8)
-    r('bo', 'BEC 2개 → 다이오드', '비행 컨트롤러 서보 줄 (8 V)', 'servo', 20, 2, [(250, -47, 75), (232, -42, 86), (210, -42, 90), (190, -37, 97), (189, 37, 97), (189, 46, 87)], '다이오드 합침 + 서보 플러그', ['bec', 'bec2', 'diode', 'pixhawk', 'plate'], extra=60, r_=1.8)
-    r('ts', '비행 컨트롤러 출력 9·10', '꼬리 서보 ×2', 'servo', 28, 6, [(188, 50, 84), (188, 38, 96.6), (189, 28, 96.6), (212, 10, 91), (224, 3, 85), (246, 0, 84.4), (286, 0, 83.4), (326, 0, 81.9), (380, 0, 72), (600, 0, 63), (890, 0, 52), (902, 0, 44), (918, 0, 43), (932, 12, 52), (944, 32.8, 74.9)], '서보 플러그', ['pixhawk', 'plate', 'tail', 'sad1', 'sad2'], extra=60, r_=1.5)      # 납작한 선 두 가닥을 포개 높이 3 이하로 묶어 관 천장에 붙임: 핀 (z 73 까지) 위로 1.5 넘게 뜸. Ø5 로 뭉치면 안 됨
+    r('bo', 'BEC 2개 → 다이오드', '비행 컨트롤러 서보 줄 (8 V)', 'servo', 20, 2, [(250, -47, 75), (232, -42, 86), (210, -42, 90), (172, -39, 97), (171, 39, 97), (185, 48, 87)], '다이오드 합침 + 서보 플러그', ['bec', 'bec2', 'diode', 'pixhawk', 'plate'], extra=60, r_=1.8)
+    r('ts', '비행 컨트롤러 출력 9·10', '꼬리 서보 ×2', 'servo', 28, 6, [(188, 50, 84), (184.5, 39, 96.6), (184.5, 27, 96.6), (212, 10, 91), (224, 1.5, 83.9), (246, 0, 83.3), (286, 0, 81.9), (334, 0, 80.1), (380, 0, 72), (600, 0, 63), (890, 0, 52), (902, 0, 44), (918, 0, 43), (932, 12, 52), (944, 32.8, 74.9)], '서보 플러그', ['pixhawk', 'plate', 'tail', 'sad1', 'sad2'], extra=60, r_=1.5)      # 납작한 선 두 가닥을 포개 높이 3 이하로 묶어 관 천장에 붙임: 핀 (z 73) 위로 0.4 만 뜸 (라이너 Ø22/18 이 들어와 자리가 줄었음, 12-30). 핀을 붙인 뒤에 선을 넣음. Ø5 로 뭉치면 안 됨
     r('gp', '비행 컨트롤러 GPS1', 'GPS·나침반', 'signal', 28, 6, [(150, 80, 80), (160, 92, 88), (200, 76, 91.5), (240, 59, 85.8), (262, 43.5, 83.2), (271, 40.5, 82), (280, 38.6, 83.2), (285.5, 37.6, 83.4), (290, 37.2, 82.8), (292.4, 42, 81.2), (293.5, 48, 80.6), (297, 53, 79.6), (304, 57, 77.5), (325, 56, 74), (355, 54, 68.5), (358, 28, 68.5), (gx-6, 8, 86)], 'JST-GH 10핀 → 6핀', ['pixhawk', 'gps'], extra=30, r_=1.5)      # 핀 위에서 B2 턱과 옆판 덧판 사이 (y 37~38, 양쪽 틈 1.2) 로 지나감. 여섯 가닥 묶음 Ø3
     r('ad', '비행 컨트롤러 I2C', '속도 센서', 'signal', 28, 4, [(136, 80, 78), (140, 91, 86), (200, 78, 88), (236, 50, 82), (240, 46, 76)], 'JST-GH 4핀', ['pixhawk', 'airspeed'], r_=1.5)
     r('tu', '속도 센서', '피토관 (오른쪽 날개 y 660)', 'tube', None, 2, [(246, 70, 75), (232, 82, 83), (212, 90, 88), (191, 93, 86), (189, 118, 83), (189.8, 145, 76), (189.8, 350, 76), (189.5, 405, 72.5), (190, 452, 72.5), (222, 648, 71.5), (212, 660, 70)], '실리콘 튜브 Ø4, 뿌리에서 꽂음', ['airspeed'], extra=60, r_=2)
     r('rx', '수신기', '비행 컨트롤러 TELEM1', 'signal', 28, 4, [(77, 58, 74), (96, 82, 76), (118, 88, 80), (122, 80, 80)], 'JST-GH 6핀', ['receiver', 'pixhawk'], r_=1.5)
     r('pw', '나눔판', '비행 컨트롤러 POWER (5 V·GND·전류·전압 1/21 만)', 'signal', 26, 6, [(156, 23, 62), (155, 40, 60), (148, 90, 64), (146, 91, 76), (146, 80, 78)], '납땜 + POWER 플러그', ['pdb', 'pixhawk', 'plate'], r_=2)
-    r('ns', '비행 컨트롤러 출력 3', '앞 모터 ESC', 'signal', 26, 2, [(187, 46, 84), (187, 37, 96), (187, -40, 96), (176, -46, 96), (140, -46, 96), (100, -50, 84), (82, -54, 77)], '서보 플러그 (빨간 선 뺌)', ['pixhawk', 'esc', 'plate'], r_=1.2)
+    r('ns', '비행 컨트롤러 출력 3', '앞 모터 ESC', 'signal', 26, 2, [(187, 46, 84), (168, 38, 96), (168, -40, 96), (165, -46, 96), (140, -46, 96), (100, -50, 84), (82, -54, 77)], '서보 플러그 (빨간 선 뺌)', ['pixhawk', 'esc', 'plate'], r_=1.2)
     r('bz', '비행 컨트롤러 GPS1', '부저', 'signal', 28, 2, [(120, 80, 74), (100, 90, 74), (60, 80, 72), (30, 52, 72)], 'GPS1 갈래', ['pixhawk', 'buzzer', 'ant2', 'ant1'], r_=1)
     for q in R:
         P = np.array(q['P']); q['len'] = int(round((np.linalg.norm(np.diff(P, axis=0), axis=1).sum()+q['extra']-q['lead'])/5)*5); q['g'] = 0. if q['own'] or not q['awg'] else round(q['len']/1e3*q['n']*AWG[q['awg']][1], 1)
@@ -121,7 +121,7 @@ def wire_mass(p):      # 선 무게와 무게중심 x: 몸통 / 붐·날개 전�
     return {k: (m, mx/m) for k, (m, mx) in o.items()}
 def route_check(p, Q):
     """몸통 속 (|y| < 105) 선이 부품·뼈대·껍질과 부딪히나. 전원선은 전장에서 3 mm, 나머지는 닿지만 않으면 됨. 옆판은 창이나 윗변 위로만 지남"""
-    bad = []; py = p['plate']['y']
+    bad = []; py = p['plate']['y']; import shapely; PLATE = shapely.Polygon(keel(p)['outline']).difference(shapely.union_all([shapely.box(a, c, b, d) for a, b, c, d in WIN]))
     for r in routes(p):
         P = np.array(r['P']); S = np.vstack([a+(b-a)*np.linspace(0, 1, max(2, int(np.linalg.norm(b-a)/2)))[:,None] for a, b in zip(P, P[1:])]); S0 = S; S = S[(np.abs(S[:,1]) < 105) & (S[:,0] < (330 if r['k'] == 'ts' else 385))]
         if not len(S): continue
@@ -129,16 +129,16 @@ def route_check(p, Q):
             c = min(min(z-zl(x, y)[0], zl(x, y)[1]-z) for x, y, z in (S[S[:,0] < 275] if r['k'] == 'ts' else S)[::3])-r['r']
             if c < 1.95 and r['k'] != 'gp': bad.append([r['k'], '겉면', round(float(c), 1)])
         if r['k'] == 'ts':      # 꼬리관 속: 속벽과 뿌리 핀에 닿지 않나
-            tb = p['tube']; T_ = S0[(S0[:,0] > tb['x0']+2) & (S0[:,0] < tb['x1']-10)]; ax = tb['z0']+(p['tail']['z']-tb['z0'])*(T_[:,0]-tb['x0'])/(tb['x1']-tb['x0']); Ri = np.where((T_[:,0] > 246) & (T_[:,0] < 326), 11., np.where((T_[:,0] > 230) & (T_[:,0] < 460), 12., 13.)); w_ = Ri-np.hypot(T_[:,1], T_[:,2]-ax)-r['r']; pn = p['pin']; h_ = np.hypot(T_[:,0]-pn['x'], T_[:,2]-pn['z'])-pn['D']/2-r['r']; q_ = dict(벽=round(float(w_.min()), 1), 벽_x=round(float(T_[w_.argmin(),0])), 핀=round(float(h_.min()), 1))
+            tb = p['tube']; T_ = S0[(S0[:,0] > tb['x0']+2) & (S0[:,0] < tb['x1']-10)]; ax = tb['z0']+(p['tail']['z']-tb['z0'])*(T_[:,0]-tb['x0'])/(tb['x1']-tb['x0']); Ri = np.where(T_[:,0] < 334, 9., np.where(T_[:,0] < 460, 12., 13.)); w_ = Ri-np.hypot(T_[:,1], T_[:,2]-ax)-r['r']; pn = p['pin']; h_ = np.hypot(T_[:,0]-pn['x'], T_[:,2]-pn['z'])-pn['D']/2-r['r']; q_ = dict(벽=round(float(w_.min()), 1), 벽_x=round(float(T_[w_.argmin(),0])), 핀=round(float(h_.min()), 1))
             if q_['벽'] < 0 or q_['핀'] < .3: bad.append(['ts', '꼬리관 속', q_])
-        for x, y, z in S:
-            if abs(abs(y)-py) < 1.5 and p['plate']['x0'] < x < p['plate']['x1']:
-                lo, hi = plate_h(x, py)
-                if not (z-r['r'] > hi-(5 if NOTCH[0] <= x <= NOTCH[1] else 0) or z+r['r'] < lo or any(a <= x-r['r'] and x+r['r'] <= b and c_ <= z-r['r'] and z+r['r'] <= d_ for a, b, c_, d_ in WIN)): bad.append([r['k'], '옆판', [round(float(v)) for v in (x, y, z)]]); break
+        y_ = np.maximum(np.abs(np.abs(S0[:,1])-py)-p['plate']['t']/2, 0); k_ = y_ < r['r']+1      # 옆판: 진짜 바깥선과 창으로 잼 (전에는 홈을 네모로 봐서 모서리를 놓침)
+        if k_.any():
+            d = np.hypot(shapely.distance(PLATE, shapely.points(S0[k_][:,[0,2]])), y_[k_])-r['r']; m = int(d.argmin())
+            if d[m] < .3: bad.append([r['k'], '옆판', [round(float(v)) for v in S0[k_][m]], round(float(d[m]), 1)])
         for q in Q:
             if q['kind'] == 'plug' or q['k'] in r['ends'] or q['k'] in ('plate', 'strap', 'tray', 'rib1', 'rib-1'): continue
             d = min((np.linalg.norm(np.maximum(np.maximum(l-S, S-h), 0), axis=1).min() for l, h in seg(q)))-r['r']; n = 3 if r['t'] == 'power' and q['kind'] == 'elec' else 0
-            if q['k'] == 'pin': d = float((np.hypot(S[:,0]-q['a'][0], S[:,2]-q['a'][2])+np.maximum(np.abs(S[:,1])-q['b'][1], 0)).min())-q['r']-r['r']; n = 1.5      # 핀은 둥근 관 그대로. 옆에서 밀어 넣는 길이라 1.5 띄움
+            if q['k'] == 'pin': d = float((np.hypot(S[:,0]-q['a'][0], S[:,2]-q['a'][2])+np.maximum(np.abs(S[:,1])-q['b'][1], 0)).min())-q['r']-r['r']; n = .3 if r['k'] == 'ts' else 1.5      # 핀은 둥근 관 그대로. 옆에서 밀어 넣는 길이라 1.5 띄움
             if d < n-.05: bad.append([r['k'], q['n'], round(float(d), 1)])
     return bad
 def seg_dist(P, x):      # 꺾은선 P 와 점 x 사이 거리
