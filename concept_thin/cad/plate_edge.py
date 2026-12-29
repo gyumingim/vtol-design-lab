@@ -3,7 +3,7 @@ import sys,os,pathlib; R=pathlib.Path(__file__).resolve().parents[1].as_posix()+
 from jwing import *; import shapely, make_wing as W_, scipy.sparse as sp, scipy.sparse.linalg as sl
 from shapely.geometry import Point,box as sb,Polygon
 import shapely.affinity
-def fe(S,ET,loads,h,fix,line=None,nu=.3,report=(),lims=None):
+def fe(S,ET,loads,h,fix,line=None,nu=.3,report=(),lims=None,body=None):
     """ET(X,Z)=Σ E t (N/mm). loads=[(x,z,r,F,deg)]: deg 0=위. report=[(이름,x,z,r0,r1)] 응력 = 카본 (E 55000) 의 것"""
     x0,z0,x1,z1=S.bounds; xs=np.arange(x0-h,x1+h,h)+h/2; zs=np.arange(z0-h,z1+h,h)+h/2; X,Z=np.meshgrid(xs,zs,indexing='ij'); K=shapely.contains_xy(S,X,Z); et=ET(X,Z); K&=et>0
     nx,nz=K.shape; I,J=np.nonzero(K); nid=lambda i,j:i*(nz+1)+j; g=3**-.5; D=1/(1-nu**2)*np.array([[1,nu,0],[nu,1,0],[0,0,(1-nu)/2]])
@@ -13,6 +13,9 @@ def fe(S,ET,loads,h,fix,line=None,nu=.3,report=(),lims=None):
     for x,z,r_,F,deg in loads:
         ux,uz=np.sin(np.radians(deg)),np.cos(np.radians(deg)); r=np.hypot(cx-x,cz-z); c=((cx-x)*ux+(cz-z)*uz)/np.maximum(r,1e-9); k=(r<r_+1.2*h)&(c>0); w=c[k]*et[I,J][k]; q=w/(w*c[k]).sum()*F
         for m in range(4): np.add.at(f,2*n[k,m],q*(cx[k]-x)/r[k]/4); np.add.at(f,2*n[k,m]+1,q*(cz[k]-z)/r[k]/4)
+    if body is not None:      # 풀이 붙은 넓이에 고르게 나눈 힘 (x 에 비례하는 세로 힘 = 비틀림)
+        q=body(cx,cz)
+        for m in range(4): np.add.at(f,2*n[:,m]+1,q/4)
     if line is not None:
         P,q=line; L_=P.length; s=np.arange(.25,L_,.5); p=shapely.get_coordinates(shapely.line_interpolate_point(P,s)); t=shapely.get_coordinates(shapely.line_interpolate_point(P,np.minimum(s+.2,L_)))-shapely.get_coordinates(shapely.line_interpolate_point(P,s-.2)); t/=np.linalg.norm(t,axis=1)[:,None]; from scipy.spatial import cKDTree
         i=cKDTree(np.c_[cx,cz]).query(p)[1]
@@ -40,19 +43,34 @@ if sys.argv[1]=='rib':
                 L=shapely.LineString(np.array(E_.coords)[::-1] if sg>0 else np.array(E_.coords))
                 o=fe(S,et,[(286,z,7.05,F,0 if sg>0 else 180)],h,lambda x,zz:np.hypot(x-207,zz-73.5)<10.2+1.2*h,line=(L,q),report=[('핀 구멍 둘레',286,z,7.05,14),('구멍 가장자리 칸까지',286,z,7.05-1.5*h,14),('덧판 밖',268,73,-9,30)],lims=lim); print('리브 h',h,'z',z,'위쪽 카본 더',top,'덧판',dt,'핀이','위로' if sg>0 else '아래로',o,flush=True)
 else:
-    keel=IF['keel']; OUT=Polygon(keel['outline']); PF=(241.,76.29,6.1); PR=(310.,73.73,4.1); PZ=73.; H=[(q['x'],q['z'],q['d']/2) for q in keel['holes'] if q['k']!='뿌리 핀' and q['x']>200]+[(286.,PZ,7.2),PF,PR]
-    def run(tag,out=None,odz=None,F=540.,dirs=(0,),t2=0.):
-        O=out or OUT; tl=O.intersection(sb(274,60.5,334,90)); t_=keel['pin_doubler']['tail']['z']; p1=O.intersection(sb(276,60.5,300,84)); p2=sb(300,t_[0],342,odz or t_[1])
+    keel=IF['keel']; ol=keel['outline']
+    if 'smooth' in sys.argv: ol=[{(273.5,60.5):[281.,60.5],(298.5,60.5):[291.,60.5]}.get(tuple(q),q) for q in ol]      # 아랫변 턱의 45도 비탈을 길게, 오목한 모서리는 R15
+    OUT=Polygon(ol).intersection(sb(196,0,342,200)); OUT=OUT.buffer(15,quad_segs=48).buffer(-15,quad_segs=48).union(OUT) if 'smooth' in sys.argv else OUT; PF=(236.,76.48,4.1) if 'pf236' in sys.argv else (241.,76.29,6.1); PR=(310.,73.73,4.1); PZ=73.; H=[(q['x'],q['z'],q['d']/2) for q in keel['holes'] if q['k']!='뿌리 핀' and q['x']>200]+[(286.,PZ,7.2),PF,PR]
+    def run(tag,out=None,odz=None,F=540.,dirs=(0,),t2=0.,fw=276,fz=(60.5,84.),ft=2.,PL=None,glue=0.):      # fw = 바깥 덧판 앞 끝 x, PL = 핀 힘 {'R': (Fx, Fz), 'F': (Fx, Fz)} N
+        O=out or OUT; tl=O.intersection(sb(274,60.5,334,90)); t_=keel['pin_doubler']['tail']['z']; p1=O.intersection(sb(276,60.5,300,84)).union(O.intersection(sb(fw,fz[0],277,fz[1])) if fw<276 else Polygon()); p2=sb(300,t_[0],342,odz or t_[1])
         if odz: p2=p2.intersection(O.union(sb(334,t_[0],342,t_[1])))
-        fd=O.intersection(sb(200,58,232,95)); S=O.union(p1).union(p2).intersection(sb(196,0,342,200))
+        fd=O.intersection(sb(200,58,232,95)); S=O.union(p1).union(p2).intersection(sb(196,0,342,200)); fwd=O.intersection(sb(fw,fz[0],276,fz[1])) if fw<276 else Polygon(); print('   앞으로 늘린 덧판 2장 g',round(2*fwd.area*ft*1.55e-3,1))
         for x,z,r in H: S=S.difference(Point(x,z).buffer(r,48))
-        et=lambda X,Z: 55000*(2.*shapely.contains_xy(O,X,Z)+(2.+t2)*shapely.contains_xy(tl,X,Z)+2.*shapely.contains_xy(p1.union(p2),X,Z)+4.5*shapely.contains_xy(fd,X,Z))
+        et=lambda X,Z: 55000*(2.*shapely.contains_xy(O,X,Z)+(2.+t2)*shapely.contains_xy(tl,X,Z)+2.*shapely.contains_xy(p1.union(p2),X,Z)+(ft-2.)*shapely.contains_xy(fwd,X,Z)+4.5*shapely.contains_xy(fd,X,Z))
         for dg in dirs:
             for sg in (1,-1):
                 f=F*sg; L=[(*PR,abs(f),dg if sg>0 else dg+180)]
                 if dg==0: L+=[(*PF,abs(f),180 if sg>0 else 0),(286.,PZ,7.2,F*69/79,180 if sg>0 else 0)]
-                o=fe(S,et,L,h,lambda x,z:np.hypot(x-207,z-73.5)<10.2+1.2*h,report=[('뒤 핀 310',*PR,11),('앞 핀 241',*PF,14),('뿌리 핀',286.,PZ,7.2,12),('M3 300',300,73,1.7,4.5),('M3 320',320,71.6,1.7,4.5),('M3 253,86',253,86,1.7,4.),('M3 253,66',253,66,1.7,4.),('M3 229',229,86,1.7,4.)]); print(tag,'h',h,'방향',dg if sg>0 else dg+180,{k:v for k,v in o.items() if dg==0 or '310' in k},flush=True)
-    V=sys.argv[3:]
+                if PL: (a,b),(c,d)=PL['R'],PL['F']; Mo=(b*(310-207)-a*(73.73-73.5)+d*(PF[0]-207)-c*(PF[1]-73.5))/79; an=lambda x,z:float(np.degrees(np.arctan2(sg*x,sg*z))); L=[(*PR,np.hypot(a,b),an(a,b)),(*PF,np.hypot(c,d),an(c,d)),(286.,PZ,7.2,abs(Mo),180 if sg*Mo>0 else 0)]      # 뿌리 핀이 앞 스파 둘레 모멘트를 모두 받음
+                bd=None
+                if glue:      # 풀이 붙은 채 비틀림 glue N·m: C45 옆면 x 222~334, z 62~88 에 고르게, 뿌리 핀과 앞 스파가 받음
+                    def bd(X,Z):
+                        k=(X>222)&(X<334)&(Z>62)&(Z<88); w=k*(X-X[k].mean()); return sg*glue*1e3*w/(w*(X-207)).sum()
+                    L=[(286.,PZ,7.2,glue*1e3/79,180 if sg>0 else 0)]
+                o=fe(S,et,L,h,lambda x,z:np.hypot(x-207,z-73.5)<10.2+1.2*h,body=bd,lims=lambda X,Z:np.all([np.hypot(X-x,Z-z)>r+1.5*h for x,z,r in H],0),report=[('뒤 핀 310',*PR,11),('앞 핀',*PF,14),('뿌리 핀',286.,PZ,7.2,12),('M3 300',300,73,1.7,4.5),('M3 320',320,71.6,1.7,4.5),('M3 256',256,75.5,1.7,4.5),('M3 272',272,69,1.7,4.5),('판 어디서나 (x 230~312, 가장자리까지)',271,75,-9,41),('M3 229',229,86,1.7,4.)]); print(tag,'h',h,'방향',dg if sg>0 else dg+180,{k:v for k,v in o.items() if dg==0 or '310' in k},flush=True)
+    V=sys.argv[3:]; J=dict(PL=dict(R=(38,703),F=(-32,-686)) if 'pf236' in V else dict(R=(41,753),F=(-34,-735)))      # joints 12-29: 풀 없이 53 N·m, 오른쪽 판 (임시)
+    if 'j0' in V: run('joints 755 N, 지금 모양',**J)
+    if 'j1' in V: run('joints 755 N, 바깥 덧판 판 윗변까지',odz=90.,**J)
+    if 'j2' in V: run('joints 755 N, 바깥 덧판 판 윗변까지 + 앞으로 x 234',odz=90.,fw=234,fz=(60.5,90.),**J)
+    if 'j3' in V: run('joints 755 N, 위 + 앞으로 x 234 를 1 mm 로',odz=90.,fw=234,fz=(60.5,90.),ft=1.,**J)
+    if 'j5' in V: run('joints, 위 + 앞으로 x 234 를 2.5 mm 로',odz=90.,fw=234,fz=(60.5,90.),ft=2.5,**J)
+    for t in (0.,2.,2.5):
+        if f'g{t:g}' in V: run(f'풀이 붙은 채 69 N·m, 앞으로 늘린 덧판 {t:g} mm',odz=90.,glue=69.,**(dict(fw=234,fz=(60.5,90.),ft=t) if t else {}))
     if '0' in V: run('지금 모양',dirs=(0,45,90))
     if '1' in V: run('바깥 덧판만 판 윗변까지',odz=90.)
     for e in (1.,2.,3.):
