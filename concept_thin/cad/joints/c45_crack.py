@@ -248,5 +248,11 @@ def rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, XT):
         if ST not in ('crack', 'soft'): o[f'tube_{A_:g}'], o[f'tube_{A_:g}_net'] = patch(Xg[isT], AT[isT], eT[isT], (sn[:, None]*nrm+tv)[isT], A_)
         if CK not in ('crack', 'soft'): o[f'cheek_{A_:g}'], o[f'cheek_{A_:g}_net'] = patch(X[Ci], AC, eC, ct+cn[:, None]*np.array([0, 1., 0]), A_)
     il = int(np.argmax(ly)); np.savez_compressed(HERE/f'out/c45s_{nm}_{case}.npz', c=c.astype(np.float32), s=s.astype(np.float32), full=full, em=em.astype(np.float32)); o['layer2_at'] = c[al[1]].round(1).tolist(); o['layer_cell_at'] = c[il].round(1).tolist(); o['layer_top'] = [(round(11.4/float(ly[j]), 2), c[j].round(1).tolist()) for j in np.argsort(-ly)[:400:20]]      # 가장 낮은 값마다 자리를 적고, 응력을 저장
+    o['pin_move'] = []      # 핀이 살 구멍 안에서 옮겨간 거리 mm (y 띠마다 가장 큰 것): 구멍 반지름 여유보다 작아야 안 닿음
+    for q in PINS:
+        r_ = np.hypot(X[:N, 0]-q[0], X[:N, 2]-q[1]); y_ = X[:N, 1]; is_p = np.arange(N) >= N1
+        for s_ in (1, -1):
+            for y0 in np.arange(16, 29, h): A_, B_ = is_p & (r_ < q[2]/2+.1) & (abs(y_*s_-y0) < h/2+.01), ~is_p & (r_ < q[2]/2+float(kv.get('clr', 0))+2*h) & (abs(y_*s_-y0) < h/2+.01); (A_.any() and B_.any()) and o['pin_move'].append((q[0], s_, round(float(y0), 1), round(float(np.linalg.norm((U[B_]-U[A_].mean(0))[:, [0, 2]], axis=1).max()), 2)))
+    o['pin_move'] = sorted(o['pin_move'], key=lambda v: -v[3])[:6]
     o['secM'] = secM; o.update(SPL); o['top'] = TOP; o['plate_bal'] = PB_ if FX else None; o['plate_pin_xz'] = [(PINS[j][0], q, round(float(v[0])), round(float(v[2]))) for (j, q, k), v in zip(PT, FP_)]; o['plate_pin_N'] = [round(float(np.linalg.norm(v))) for v in FP_]; o.update(XT if 'soft' in (ST, CK) else {k: XT[k] for k in ('track', 'last_change')}); o['g'] = GR; o['screw_N'] = sorted([(t[0], t[1], round(float(np.hypot(t[3], t[5]))), t[4]) for t in w], key=lambda t: -t[2])[:6]; print('::', json.dumps({k: v for k, v in o.items() if k != 'screws'}, ensure_ascii=False), flush=True); return o
 R = [solve(c) for c in kv.get('case', 'twist').split(',')]; (HERE/f'out/c45k_{nm}.json').write_text(json.dumps(dict(made=time.strftime('%Y-%m-%dT%H:%M'), args=ARG, rows=R), ensure_ascii=False, indent=1), encoding='utf8')
