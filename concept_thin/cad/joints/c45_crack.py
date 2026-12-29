@@ -8,6 +8,7 @@ python c45_crack.py h 이름 [state=glue|crack|prog] [case=twist,up,down] [T=69]
 import os, sys, json, time; [os.environ.setdefault(a, '1') for a in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS')]
 ARG = sys.argv[1:]; kv = dict(a.split('=') for a in ARG if '=' in a); sys.argv = sys.argv[:1]+[f"gy={kv.get('gy', '.03')}"]; os.environ['YMAX'] = '32.6' if 'thru' in kv else '31'
 import numpy as np, scipy.sparse as sp, c45_fe as F; from c45_fe import G, Q, HERE, M0, ke; from scipy.spatial import cKDTree; from scipy.ndimage import label
+if 'alt' in kv: Q.update(json.loads((HERE/f"alt_{kv['alt']}.json").read_text()))      # 견줄 안의 치수
 try: import pyamg
 except ImportError: pyamg = None
 if 'jac' in kv: pyamg = None      # 메모리 아낌
@@ -37,7 +38,7 @@ for q in PINS:
 TR = float(kv.get('tr', 8))
 if 'top' in kv: k = (abs(ax[1])[None, :, None] < TR) & ((ax[0][:, None, None] < float(kv['top'])) | (np.hypot(ax[0][:, None, None]-float(kv['top']), ax[1][None, :, None]) < TR)) & (ax[2][None, None, :]-at(ax[0])[:, None, None] > 11) & ~PM; E_[np.broadcast_to(k, E_.shape)] = 0      # 관 위 얇은 지붕도 이 x 까지 터 줌
 if 'slit' in kv: k = (abs(ax[1])[None, :, None] < float(kv['slit'])) & (ax[0][:, None, None] < 284) & (at(ax[0])[:, None, None]-ax[2][None, None, :] > 11) & ~PM; E_[np.broadcast_to(k, E_.shape)] = 0      # 관 바로 밑 얇은 살을 터 줌
-P_ = (E_ > 0) & ~tub; lb = label(P_)[0]; P_ = lb == np.bincount(lb[P_]).argmax(); lb = label(tub)[0]; tub = lb == np.bincount(lb[tub]).argmax(); S = [len(a) for a in e]
+P_ = (E_ > 0) & ~tub; lb = label(P_)[0]; bc_ = np.bincount(lb[P_]); P_ = np.isin(lb, np.nonzero(bc_ > .2*bc_.max())[0]) & P_; lb = label(tub)[0]; tub = lb == np.bincount(lb[tub]).argmax(); S = [len(a) for a in e]
 GR = round(float((np.where(P_ & ~PM, E_, 0) > .5).sum())*h**3*1.24e-3, 1)      # 꽉 찬 살 g (어림, 자이로이드 뺌)
 def mesh(M): I, J, K = np.nonzero(M); return I, J, K, np.stack([((I+a)*S[1]+J+b)*S[2]+K+c for a in (0, 1) for b in (0, 1) for c in (0, 1)], 1)
 Ip, Jp, Kp, np_ = mesh(P_); It, Jt, Kt, nt_ = mesh(tub); up, np_ = np.unique(np_, return_inverse=True); ut, nt_ = np.unique(nt_, return_inverse=True); np_ = np_.reshape(-1, 8); nt_ = nt_.reshape(-1, 8); N1, N2 = len(up), len(ut); co = lambda u: np.c_[e[0][u//(S[1]*S[2])], e[1][u//S[2] % S[1]], e[2][u % S[2]]]; X = np.r_[co(up), co(ut)]; N = N1+N2; nd = 3*N+6; NDP = 0; em = E_[Ip, Jp, Kp].astype(float); xe = float(e[0][-1])
@@ -128,10 +129,24 @@ def pdisp(ii, q, u):      # 판 움직임 (q: 수 또는 점마다)
         m = q == s_
         if m.any(): o_[m] = (pmat(ii[m], s_)@u).reshape(-1, 3)
     return o_
-KSs = sum((spring(k, 'R' if q > 0 else 'L', np.tile(np.eye(3)*KS/len(k), (len(k), 1, 1))) for x, z, q, k in SW), sp.csr_matrix((nd, nd))); 
+def mspring(k, q, A3):      # 둥근 구멍 속 핀·나사: 점들의 평균 움직임만 이음 (y 둘레로는 헛돎. 점마다 이으면 없는 돌림힘 10 N·m 이 생겼음)
+    if not FX: return spring(k, 'R' if q > 0 else 'L', np.tile(A3/len(k), (len(k), 1, 1)))
+    m_ = len(k); av = sp.csr_matrix((np.full(3*m_, 1/m_), (np.tile(np.arange(3), m_), np.arange(3*m_))), (3, 3*m_)); S_ = av@(pmat(k, q)-sp.csr_matrix((np.ones(3*m_), (np.arange(3*m_), (k[:, None]*3+np.arange(3)).ravel())), (3*m_, nd))); return (S_.T@sp.csr_matrix(A3)@S_).tocsr()
+KSs = sum((mspring(k, q, np.diag([KS, 0, KS]))+spring(k, 'R' if q > 0 else 'L', np.tile(np.diag([0, KS, 0])/len(k), (len(k), 1, 1))) for x, z, q, k in SW), sp.csr_matrix((nd, nd))); 
 THR = float(kv.get('thru', 0)); PT = [(j, q, np.nonzero((X[N1:N, 1]*q > ((30.4 if t[0] < 274 else 28.4) if THR else 28.4)) & (np.hypot(X[N1:N, 0]-t[0], X[N1:N, 2]-t[1]) < t[2]/2+.3*h))[0]+N1) for j, t in enumerate(PINS) for q in (1, -1)] if THR else []; PT = [t for t in PT if len(t[2])]; assert not THR or PT, '판 구멍 자리에 핀 격자가 없음 (pend 를 32.4 로)'      # thru=N/mm: 핀이 옆판 구멍까지 지나가 판이 핀을 바로 밂 (x, z 만)
 PGAP = float(kv.get('pgap', 0))      # 판 구멍에서 핀이 노는 반지름 틈. 할선 굳기로 되풀이
-PF = np.ones(len(PT)); KPT = lambda: sum((spring(k, 'R' if q > 0 else 'L', np.tile(np.diag([1., 0, 1])*THR*w_/len(k), (len(k), 1, 1))) for (j, q, k), w_ in zip(PT, PF)), sp.csr_matrix((nd, nd))); K = (K+KSs).tocsr(); nn = np.einsum('ki,kj->kij', nrm, nrm); I3 = np.eye(3); ny = np.zeros((3, 3)); ny[1, 1] = 1
+PS = [None]*len(PT)      # 핀마다 (방향 n, 닿음, 거리). None = 틈 없이 (첫 풀이)
+def pinK(s):      # 틈이 있는 핀 끝의 접선 굳기와 미리 준 힘 (뉴턴): 힘 = THR (|d| - 틈) n
+    if s is None: return np.diag([1., 0, 1])*THR, np.zeros(3)
+    n, on, d = s
+    if not on: return np.diag([1., 0, 1])*THR*1e-4, np.zeros(3)
+    nn_ = np.outer(n, n); return THR*(nn_+max(1-PGAP/max(d, 1e-9), 0)*(np.diag([1., 0, 1])-nn_)), THR*PGAP*n
+KPT = lambda: sum((mspring(k, q, pinK(s)[0]) for (j, q, k), s in zip(PT, PS)), sp.csr_matrix((nd, nd)))
+def FPT(ff):      # 틈만큼 가야 닿는 몫
+    for (j, q, k), s in zip(PT, PS):
+        g_ = np.tile(pinK(s)[1]/len(k), (len(k), 1)); ff += np.bincount((k[:, None]*3+np.arange(3)).ravel(), g_.ravel(), nd)-(pmat(k, q).T@g_.ravel() if FX else 0)
+def PFO(u, U): return [(lambda A, b, D: A@D-b)(*pinK(s), (U[k]-pdisp(k, q, u)).mean(0)) for (j, q, k), s in zip(PT, PS)]      # 핀이 판을 미는 힘 (이번 풀이의 선형화)
+K = (K+KSs).tocsr(); nn = np.einsum('ki,kj->kij', nrm, nrm); I3 = np.eye(3); ny = np.zeros((3, 3)); ny[1, 1] = 1
 ml = None
 ROT = lambda u: float(np.degrees(u[3*N+4]/50)) if not FX else float(np.degrees(sum(q*(u[pB[q]+2*n207+1].mean()-u[pB[q]+2*n286+1].mean())/79 for q in (1, -1))))      # 두 판의 서로 돌림 (도)
 def solve(case):
@@ -150,11 +165,13 @@ def solve(case):
         for q in ((-1,) if twist else (1, -1)): act[pB[q]+2*n207+1] = False; act[np.r_[pB[q]+2*n150, pB[q]+2*n150+1]] = False
     act = np.nonzero(act)[0]; bT = np.full(len(gi), ST == 'crack') | (~isT & (GAP > 0)); fT, fC = np.ones(len(gi)), np.ones(len(Ci)); cT, cC = np.zeros(len(gi), bool), np.zeros(len(Ci), bool); bC = np.full(len(Ci), CK == 'crack'); clT, clC = np.ones(len(gi), bool), np.ones(len(Ci), bool); u = np.zeros(nd); hist = []
     slT = np.zeros(len(gi), bool); trT = np.zeros((len(gi), 3))      # 마찰: 미끄러진 점은 정해진 힘
+    global FP_; TRK = []; PS[:] = [None]*len(PT)
     for it in range(int(kv.get('nit', 45))):
         kn, kt = EG/tg, GG/tg; a = AT*KG*kn*np.where(bT, clT, np.where(cT, 1, fT)); b = AT*KG*kt*np.where(bT, (mu > 0) & clT & ~slT, fT); k3 = a[:, None, None]*nn+b[:, None, None]*(I3-nn); Kt_ = K+KPT()+spring(a1, a2, k3)
         for q in (1, -1): m = Cq == q; aa = AC[m]*KC[m]*kn*np.where(bC[m], clC[m], np.where(cC[m], 1, fC[m])); bb = AC[m]*KC[m]*kt*np.where(bC[m], 0, fC[m]); Kt_ = Kt_+spring(Ci[m], 'R' if q > 0 else 'L', aa[:, None, None]*ny+bb[:, None, None]*(I3-ny))
         ff = f.copy()
         ga = GPN*a; np.add.at(ff, (a2[:, None]*3+np.arange(3)).ravel(), (ga[:, None]*nrm).ravel()); np.add.at(ff, (a1[:, None]*3+np.arange(3)).ravel(), (-ga[:, None]*nrm).ravel())      # 헐거운 핀: 틈만큼 가야 닿음
+        FPT(ff)
         if slT.any(): np.add.at(ff, (a1[:, None]*3+np.arange(3)).ravel(), trT.ravel()); np.add.at(ff, (a2[:, None]*3+np.arange(3)).ravel(), -trT.ravel())
         A_ = (Kt_+sp.eye(nd)*1e-3).tocsr()[act][:, act].tocsr(); t0 = time.time(); res = []
         if pyamg and twist is not None:
@@ -164,9 +181,12 @@ def solve(case):
         else: M_ = sp.diags(1/A_.diagonal())
         import scipy.sparse.linalg as sl; x, _ = sl.cg(A_, ff[act], x0=u[act], rtol=3e-6 if it > 2 else 1e-5, maxiter=20000, M=M_, callback=lambda q: res.append(0)); u = np.zeros(nd); u[act] = x; U = u[:3*N].reshape(-1, 3)
         dT = U[a2]-U[a1]; sn = ((dT*nrm).sum(1)-GPN)*kn*KG; tv = (dT-(dT*nrm).sum(1)[:, None]*nrm)*kt*KG[:, None]; uR = pdisp(Ci, Cq, u); dC = uR-U[Ci]; cn = dC[:, 1]*Cq*kn*KC; ct = dC.copy(); ct[:, 1] = 0; ct *= kt*KC[:, None]      # sn > 0: 관이 살을 누름. cn > 0: 판이 바깥으로 당김
-        dPF = 0.
+        dPF = 0.; FP = PFO(u, U)
         if PGAP:
-            for i_, (j, q, k) in enumerate(PT): d_ = np.linalg.norm((pdisp(k, q, u)-U[k]).mean(0)[[0, 2]]); nw = max(1-PGAP/max(d_, 1e-9), 1e-3); dPF = max(dPF, abs(nw-PF[i_])/max(nw, .02)); PF[i_] = nw
+            for i_, (j, q, k) in enumerate(PT):
+                D_ = (U[k]-pdisp(k, q, u)).mean(0)*[1, 0, 1]; d_ = float(np.linalg.norm(D_)); s_ = PS[i_]; n_ = D_/max(d_, 1e-12)
+                if s_ is None: PS[i_] = (n_, True, max(d_, PGAP)+PGAP*.1); dPF = 9.; continue
+                tr_ = THR*max(d_-PGAP, 0)*n_; dPF = max(dPF, float(np.linalg.norm(tr_-FP[i_]))/max(np.linalg.norm(tr_), 20.)); PS[i_] = (n_, d_ > PGAP, d_)
         n0 = (bT.copy(), bC.copy(), clT.copy(), clC.copy(), slT.copy()); clT = np.where(bT, sn > 0, True); clC = np.where(bC, cn < 0, True)
         if mu:      # 미끄러짐: 전단이 mu x 누름을 넘으면 그 힘으로 고정 (방향은 지난 풀이). 다시 붙는 것은 안 봄
             m = bT & clT & ~slT & (np.linalg.norm(tv, axis=1) > mu*np.maximum(sn, 0)*1.02); slT |= m; dirv = tv/np.maximum(np.linalg.norm(tv, axis=1), 1e-9)[:, None]; trT[m] = 0; trT = np.where(slT[:, None], np.where(m[:, None], dirv, trT/np.maximum(np.linalg.norm(trT, axis=1), 1e-12)[:, None])*(mu*np.maximum(sn, 0)*AT)[:, None], 0)
@@ -182,8 +202,17 @@ def solve(case):
         SF_ = [float(((q < v)*AA).sum()/AA.sum()) for q, AA in ((fT[isT], AT[isT]), (fC, AC)) for v in (.999, .01)]
         if 'soft' in (ST, CK): print(f'    물러진 넓이 관 {SF_[0]:.0%} (끊김 {SF_[1]:.0%}) 볼 {SF_[2]:.0%} (끊김 {SF_[3]:.0%}) 이번 {dmx:.4f} 오른판 돌림 {ROT(u):.3f}', flush=True)
         ch = [int((p != q).sum()) for p, q in zip(n0, (bT, bC, clT, clC, slT))]; hist.append(ch); print(f'  {case} {it} cg {len(res)} {time.time()-t0:.0f} s 바뀜 (관풀 볼풀 관닿음 볼닿음 미끄럼) {ch} 떨어진 넓이 관 {AT[bT].sum()/AT.sum():.0%} 볼 {AC[bC].sum()/AC.sum():.0%} 가장 센 점 {eT.max():.2f} {eC.max():.2f}', flush=True)
-        if dPF < .02 and dmx < 1.5e-3 and (sum(ch) == 0 or it > 6 and ch[0]+ch[1] == 0 and ch[2] < .002*len(gi) and ch[3] < 3 and ch[4] == 0): break
-    global FT_; FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx)); return o
+        global PB_
+        if FX:      # 옆판마다 평형 (y 둘레, N·m): 준 짝힘 + 받침 반력 + 핀 + 나사 = 0 이어야 함
+            rs_ = Kt_@u-ff; rs_[act] = 0; PB_ = {}
+            for q_ in (1, -1):
+                xz = XPl-XQ[[0, 2]]; mo = lambda v: float((xz[:, 1]*v[0::2]-xz[:, 0]*v[1::2]).sum())/1e3; sl_ = slice(pB[q_], pB[q_]+2*NPL); m2 = lambda x_, z_, F_: float((z_-XQ[2])*F_[0]-(x_-XQ[0])*F_[2])/1e3
+                scr_ = sum(m2(x, z, ((U[k]-pdisp(k, q, u))*KS/len(k)).sum(0)) for x, z, q, k in SW if q == q_); pin_ = sum(m2(PINS[j][0], PINS[j][1], v) for (j, q, k), v in zip(PT, FP) if q == q_)
+                PB_[q_] = dict(준=round(mo(f[sl_]), 2), 받침=round(mo(rs_[sl_]), 2), 핀=round(pin_, 2), 나사=round(scr_, 2)); PB_[q_]['합'] = round(sum(PB_[q_].values()), 2)
+        FP_ = FP; LV = [ROT(u)]+[float(np.linalg.norm(v)) for v in FP]; TRK.append(LV); print('      돌림 도, 판 핀 힘 N', [round(v, 3) for v in LV], 'dPF', round(dPF, 3), flush=True)
+        st_ = PT and it > 7 and dPF < .02 and dmx < 1.5e-3 and max(abs(a-b)/max(abs(b), 1e-9) for c_ in TRK[-3:-1] for a, b in zip(c_, LV)) < .01      # 두 번 이어서 돌림과 핀 힘이 1 % 안
+        if st_ or dPF < .02 and dmx < 1.5e-3 and (sum(ch) == 0 or it > 6 and ch[0]+ch[1] == 0 and ch[2] < .002*len(gi) and ch[3] < 3 and ch[4] == 0): break
+    global FT_; FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(track=TRK[-4:], last_change=hist[-1], sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx)); return o
 def patch(Xs, A, v, V3, area, side=None):      # 지름 원 안 넓이 가중 평균. 크기 평균 / 벡터 먼저 평균 (서로 지워짐, 견주기용)
     r = (area/np.pi)**.5; T3 = cKDTree(Xs); b = [(0, 0), (0, 0)]
     for j in np.argsort(-v)[:600]:
@@ -219,5 +248,5 @@ def rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, XT):
         if ST not in ('crack', 'soft'): o[f'tube_{A_:g}'], o[f'tube_{A_:g}_net'] = patch(Xg[isT], AT[isT], eT[isT], (sn[:, None]*nrm+tv)[isT], A_)
         if CK not in ('crack', 'soft'): o[f'cheek_{A_:g}'], o[f'cheek_{A_:g}_net'] = patch(X[Ci], AC, eC, ct+cn[:, None]*np.array([0, 1., 0]), A_)
     il = int(np.argmax(ly)); np.savez_compressed(HERE/f'out/c45s_{nm}_{case}.npz', c=c.astype(np.float32), s=s.astype(np.float32), full=full, em=em.astype(np.float32)); o['layer2_at'] = c[al[1]].round(1).tolist(); o['layer_cell_at'] = c[il].round(1).tolist(); o['layer_top'] = [(round(11.4/float(ly[j]), 2), c[j].round(1).tolist()) for j in np.argsort(-ly)[:400:20]]      # 가장 낮은 값마다 자리를 적고, 응력을 저장
-    o['secM'] = secM; o.update(SPL); o['top'] = TOP; o['plate_pin_xz'] = [(PINS[j][0], q, *[round(float(t_)) for t_ in ((U[k]-pdisp(k, q, u))[:, [0, 2]]).sum(0)*THR*w_/len(k)]) for (j, q, k), w_ in zip(PT, PF)]; o['plate_pin_N'] = [round(float(np.linalg.norm(((pdisp(k, q, u)-U[k])*[1, 0, 1]).sum(0)*THR*w_/len(k)))) for (j, q, k), w_ in zip(PT, PF)]; o.update(XT if 'soft' in (ST, CK) else {}); o['g'] = GR; o['screw_N'] = sorted([(t[0], t[1], round(float(np.hypot(t[3], t[5]))), t[4]) for t in w], key=lambda t: -t[2])[:6]; print('::', json.dumps({k: v for k, v in o.items() if k != 'screws'}, ensure_ascii=False), flush=True); return o
+    o['secM'] = secM; o.update(SPL); o['top'] = TOP; o['plate_bal'] = PB_ if FX else None; o['plate_pin_xz'] = [(PINS[j][0], q, round(float(v[0])), round(float(v[2]))) for (j, q, k), v in zip(PT, FP_)]; o['plate_pin_N'] = [round(float(np.linalg.norm(v))) for v in FP_]; o.update(XT if 'soft' in (ST, CK) else {k: XT[k] for k in ('track', 'last_change')}); o['g'] = GR; o['screw_N'] = sorted([(t[0], t[1], round(float(np.hypot(t[3], t[5]))), t[4]) for t in w], key=lambda t: -t[2])[:6]; print('::', json.dumps({k: v for k, v in o.items() if k != 'screws'}, ensure_ascii=False), flush=True); return o
 R = [solve(c) for c in kv.get('case', 'twist').split(',')]; (HERE/f'out/c45k_{nm}.json').write_text(json.dumps(dict(made=time.strftime('%Y-%m-%dT%H:%M'), args=ARG, rows=R), ensure_ascii=False, indent=1), encoding='utf8')
