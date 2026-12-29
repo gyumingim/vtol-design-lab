@@ -154,7 +154,11 @@ def solve(case):
     if twist and not FX: f[3*N+4] = T0*1e3/50
     if twist and FX:
         for q in (1, -1): np.add.at(f, pB[q]+2*n286+1, -q*T0*1e3/79/len(n286)); np.add.at(f, pB[q]+2*n207+1, q*T0*1e3/79/len(n207))
-    if mix or not twist:
+    roll = case[:4] == 'roll'      # 관 축 둘레 돌림 20 N·m (두 판 고정): 꼬리 뿌리 굳기
+    if roll:
+        k = It == It.max(); y_, z_ = ax[1][Jt[k]], ax[2][Kt[k]]-at(ax[0][It[k]]); q = 20e3/(y_**2+z_**2).sum(); n = nt_[k]+N1
+        for a in range(8): np.add.at(f, 3*n[:, a]+1, -q*z_/8); np.add.at(f, 3*n[:, a]+2, q*y_/8)
+    elif mix or not twist:
         P = float(kv.get('mm', 1))*M0*1e3/(895-334)*(1 if case == 'up' or mix else -1); Mz = P*(895-xe); k = It == It.max(); a_ = ax[1][Jt[k]] if case == 'side' else ax[2][Kt[k]]-at(ax[0][It[k]]); q = Mz*a_/(a_**2).sum(); t = P/k.sum(); n = nt_[k]+N1
         for a in range(8): np.add.at(f, 3*n[:, a], q/8); np.add.at(f, 3*n[:, a]+(1 if case == 'side' else 2), -t/8)
     if mix and FX: r2 = P/2*745/57; np.add.at(f, pB[1]+2*n207+1, r2/len(n207)); np.add.at(f, pB[1]+2*n150+1, (P/2-r2)/len(n150))
@@ -212,7 +216,9 @@ def solve(case):
         FP_ = FP; LV = [ROT(u)]+[float(np.linalg.norm(v)) for v in FP]; TRK.append(LV); print('      돌림 도, 판 핀 힘 N', [round(v, 3) for v in LV], 'dPF', round(dPF, 3), flush=True)
         st_ = PT and it > 7 and dPF < .02 and dmx < 1.5e-3 and max(abs(a-b)/max(abs(b), 1e-9) for c_ in TRK[-3:-1] for a, b in zip(c_, LV)) < .01      # 두 번 이어서 돌림과 핀 힘이 1 % 안
         if st_ or dPF < .02 and dmx < 1.5e-3 and (sum(ch) == 0 or it > 6 and ch[0]+ch[1] == 0 and ch[2] < .002*len(gi) and ch[3] < 3 and ch[4] == 0): break
-    global FT_; FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(track=TRK[-4:], last_change=hist[-1], sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx)); return o
+    def turn(x_):      # 관 단면 x_ 의 돌림 (라디안): 관 축 둘레, 피치 (y), 요 (z). 판은 멀리서 고정
+        k = It == int(np.argmin(np.abs(ax[0]-x_))); w = u[3*(nt_[k]+N1)[:, :, None]+np.arange(3)].mean(1); y_, z_ = ax[1][Jt[k]], ax[2][Kt[k]]-at(ax[0][It[k]]); w = w-w.mean(0); return [float(v) for v in ((y_*w[:, 2]-z_*w[:, 1]).sum()/(y_**2+z_**2).sum(), (z_*w[:, 0]).sum()/(z_**2).sum(), -(y_*w[:, 0]).sum()/(y_**2).sum())]
+    global FT_; FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(tube_turn={str(x_): turn(x_) for x_ in (236, 286, 310, 330)}, tube_end=round(float(xe), 1), track=TRK[-4:], last_change=hist[-1], sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx)); return o
 def patch(Xs, A, v, V3, area, side=None):      # 지름 원 안 넓이 가중 평균. 크기 평균 / 벡터 먼저 평균 (서로 지워짐, 견주기용)
     r = (area/np.pi)**.5; T3 = cKDTree(Xs); b = [(0, 0), (0, 0)]
     for j in np.argsort(-v)[:600]:
