@@ -157,7 +157,8 @@ def summary(L):      # 자리마다: 3.6 착지 / 7.2 착지 / 비행 가운데 
     for k in ks:
         q = [(g(L['cases'][n][k]), n, L['cases'][n][k]['Nm']) if k in L['cases'][n] else None for n in T_]; f = [a for a in q[2:] if a]; b = min(f) if f else None; R.append(dict(part=k+(' (시험 하중 27 N·m 와 비교)' if k == '접이 관절' else ''), sf36=q[0] and q[0][0], sf72=q[1] and q[1][0], sf_fly=b and b[0], fly_case=b and b[1], Nm36=q[0] and q[0][2], Nm72=q[1] and q[1][2], **(dict(sf36_200=round(q[0][0]*SIG/SPT['sig'], 2)) if k.startswith(('앞 스파', '뿌리 뒤 핀')) and q[0] else {})))
     L['summary'] = R; return L
-def save(out): js = json.dumps(out, ensure_ascii=False, indent=1, default=lambda v: v.item()); (G.HERE/'layout.json').write_text(js, encoding='utf8'); (G.HERE/'layout_data.js').write_text('// layout.py 가 만듦. 손으로 고치지 말 것\nwindow.LAYOUT='+js+';\n', encoding='utf8'); return out
+EST = dict(mass=7279, reserve_to_max_g=1, lead_g=13, sm_pct=8.0, made='2026-12-30', kind='추정', note='손으로 더한 값. C45 줄을 119 g 으로 보고 겉 덧관 18 과 속 덧관 8 은 따로 센 가장 나쁜 경우. joints 의 낱개 무게표가 오면 고침. result.mass 7245 는 하중과 떨림을 푼 옛 배치의 값')      # 지금 전체 무게 어림
+def save(out): out['result']['estimate_now'] = EST; js = json.dumps(out, ensure_ascii=False, indent=1, default=lambda v: v.item()); (G.HERE/'layout.json').write_text(js, encoding='utf8'); (G.HERE/'layout_data.js').write_text('// layout.py 가 만듦. 손으로 고치지 말 것\nwindow.LAYOUT='+js+';\n', encoding='utf8'); return out
 def aileron(p, cg, V=70/3.6):
     r = aero.roll(p, cg); d = np.radians(15); pb = -r['Cld']*d/r['Clp']; return dict(y=p['ail'][:2], chord=1-p['ail'][2], Cl_da_per_deg=round(r['Cld']/57.3, 5), roll_deg_s_15deg=round(np.degrees(pb*2*V/2.)), kmh=70)
 def main():

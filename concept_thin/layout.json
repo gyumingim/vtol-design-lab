@@ -1778,7 +1778,16 @@
     "alpha": 2.1,
     "elevon": 0.1
    }
-  ]
+  ],
+  "estimate_now": {
+   "mass": 7279,
+   "reserve_to_max_g": 1,
+   "lead_g": 13,
+   "sm_pct": 8.0,
+   "made": "2026-12-30",
+   "kind": "추정",
+   "note": "손으로 더한 값. C45 줄을 119 g 으로 보고 겉 덧관 18 과 속 덧관 8 은 따로 센 가장 나쁜 경우. joints 의 낱개 무게표가 오면 고침. result.mass 7245 는 하중과 떨림을 푼 옛 배치의 값"
+  }
  },
  "aileron": {
   "y": [
