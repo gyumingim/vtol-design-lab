@@ -77,7 +77,7 @@ def B2():
     pb = both(box((235, 28.2, 60.2), (303, 34.8, 66))); pb = pb+box((235, -1.2, 57.6), (302, 1.2, 66)); q = q-(pb^lev(T0))      # 옆판 아랫변이 내려온 곳 (덧판까지). 껍질은 남김. x 271 앞은 B2 를 끼울 때 그 아랫변이 지나가는 길: 옆판 밑이 2 mm 까지 뜨니 에폭시로 채움. 가운데 살대는 꼬리관 받침 C45 자리
     w = 1.5; q = q+(((((layer(T0-.1, w+g+1.5)^X(S3-10, S3))-ramp(S3-10))+(layer(w+g, w+g+1.5)^X(S3-.5, S3+9)))^YY(-40, 40))-plan(off(COV, .3))); x, y, z = tail_screw(); d = y-3.7-g; in_ = lev(w+g)
     q = q-both(box((S3-1, d, z-5.5), (S3+20, 70, z+5.5))); b = (box((x-5, d-6.9, z-5), (x+4.5, d, z+5)))^in_; b = b+(prism([(x-5, y+3), (x-5, d-6.9), (x-5-(y+3-d+6.9), y+3)], 'z', z-5, z+5)^lev(T0-.1)^X(0, S3-.5)); a, e, D = tail_tube(); q = q+both(b)-both(cyl((x, d-9, z), (x, d+.1, z), 4.))-((cyl(a, e, D+3.)+sleeve_room())^lev(T0)); y_ = IF['faces']['110']; sx, sz = y_['spar'][0], y_['spar'][2]; px, pz = y_['pin'][0], y_['pin'][2]
-    return clear(q-both(cyl((sx, 90, sz), (sx, 130, sz), 21.)+cyl((px, 90, pz), (px, 130, pz), P['pin']['side_d'])))
+    return clear(q-both(cyl((sx, 90, sz), (sx, 130, sz), 21.)+cyl((px, 90, P['pin']['cut_z']), (px, 130, P['pin']['cut_z']), P['pin']['side_d'])))
 RD = B['ridge']
 def ridge_f(p):
     """등줄기 겉모양: 꼬리관 둘레 원통 (반지름 r0 -> r1, 끝에서 평평해짐) 과 geom.py 겉모양을 blend 로 매끈하게 합침. 끝에서 관과의 틈이 바람 나가는 고리"""

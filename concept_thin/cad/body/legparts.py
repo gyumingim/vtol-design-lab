@@ -28,7 +28,7 @@ def B8(i):
     else: q = union([bx(265.8, 279, 55, 74), bx(270, 300, 55, 64.6, y0+13), bx(294, 326, 60, 77.5), bx(320, 349, 60, 78)]); S = [(h['x'], h['z'], BO['rear_seat'][0 if h['x'] < 290 else 1]) for h in K if h['k'].startswith(('뒷다리', '꼬리관 뒤'))]+[tuple(P['pin']['strip']['screw'])]
     q = q^lev(1.4)
     if i:      # 뿌리 핀 (옆판에 붙은 관) 이 지나갈 구멍, 옆판 바깥 덧판 자리
-        k = P['pin']; d = IF['keel']['pin_doubler']; q = q-cyl((k['x'], 0, k['z']), (k['x'], 90, k['z']), k['clear'])-box((k['strip']['x0']-.3, 0, 40), (k['strip']['x1']+.3, YP+k['relief'], d['z'][1]+.5))
+        k = P['pin']; d = IF['keel']['pin_doubler']; q = q-cyl((k['x'], 0, k['cut_z']), (k['x'], 90, k['cut_z']), k['clear'])-box((k['strip']['x0']-.3, 0, 40), (k['strip']['x1']+.3, YP+k['relief'], d['z'][1]+.5))
     for x, z, ys in S: big = i and x == P['pin']['strip']['screw'][0]; q = q-cyl((x, 0, z), (x, 90, z), P['pin']['strip']['screw_d']+.4 if big else 3.4)-(Manifold() if big else cyl((x, ys, z), (x, 90, z), 6.6))
     for x, z, ys in S:      # 힘이 큰 두 나사: 판 쪽 구멍에 알루미늄 관 (바깥 Ø5) 을 붙여 눌림을 넓힘
         if x in P['pin']['bush']['x']: q = q-cyl((x, 0, z), (x, bushend(x), z), P['pin']['bush']['hole'])
