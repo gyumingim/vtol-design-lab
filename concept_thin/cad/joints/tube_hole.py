@@ -1,14 +1,14 @@
 """꼬리관 가로 구멍 (뒤 핀 x 310, 날개 뒤 핀 x 286) 입체 풀이. 관 세 겹 (28/26 + 덧관 26/24 + 속관 24/22) 을 붙은 벽 3 mm 로 봄. 반쪽 (y > 0), 구멍은 y 방향으로 뚫림, 휨은 길이 내내 같음 (나쁜 쪽).
 python tube_hole.py d2=10 n=1 [d1=15]  ->  out/tube_hole_<d2>_<n>.json. 가정: 고른 직교 이방 벽, 덧관 터진 줄 무시, 빈 구멍 (핀이 받쳐 주는 것 안 셈), 카본 길이 방향 200 MPa"""
 import sys, json, datetime, pathlib, itertools, numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sl
-H = pathlib.Path(__file__).resolve().parent; kv = dict(q.split('=') for q in sys.argv[1:]); d2, d1, n = float(kv.get('d2', 10)), float(kv.get('d1', 15)), float(kv.get('n', 1)); RI, RO = float(kv.get('ri', 11)), float(kv.get('ro', 14)); RM = (RI+RO)/2; DZ = float(kv.get('dz', -2.6)); DZ2 = float(kv.get('dz2', 0)); NT = int(kv.get("nt", max(2, round((RO-RI)*n))))      # ro=15: 겉 덧관 30/28 까지 붙은 벽 4 mm
+H = pathlib.Path(__file__).resolve().parent; kv = dict(q.split('=') for q in sys.argv[1:]); d2, d1, n = float(kv.get('d2', 10)), float(kv.get('d1', 15)), float(kv.get('n', 1)); RI, RO = float(kv.get('ri', 11)), float(kv.get('ro', 14)); RM = (RI+RO)/2; DZ = float(kv.get('dz', -2.6)); X1 = float(kv.get('x1', 346)); DZ2 = float(kv.get('dz2', 0)); NT = int(kv.get("nt", max(2, round((RO-RI)*n))))      # ro=15: 겉 덧관 30/28 까지 붙은 벽 4 mm
 def cells():      # 네모마다 (매개 격자 -> x, s, 구멍가 가중치 w, 구멍 z) 를 만듦
     m, k = 2*round(10*n), round(16*n); B = 12.; Bs = 17.; out = []; g = lambda a, b, c: np.linspace(a, b, c+1)
     for xc, d, dz in ((286., d1, DZ), (310., d2, DZ2)):
         r = np.concatenate([[0], np.cumsum(1.13**(np.arange(k)/n))]); r /= r[-1]; e = g(-B, B, m); es = g(-Bs, Bs, m)
         per = np.r_[np.c_[e[:-1], np.full(m, -Bs)], np.c_[np.full(m, B), es[:-1]], np.c_[-e[:-1], np.full(m, Bs)], np.c_[np.full(m, -B), -es[:-1]]]; per = np.r_[per, per[:1]]; a = np.arctan2(per[:, 1]*B/Bs, per[:, 0]); hx, hz = xc+d/2*np.cos(a), dz+d/2*np.sin(a)
         X = hx[None]*(1-r[:, None])+(xc+per[:, 0])[None]*r[:, None]; out.append((X, hz[None]*np.ones_like(X), per[:, 1][None]*np.ones_like(X), r[:, None]*np.ones_like(X)))
-    S = RM*np.pi/2; so = [g(-S, -Bs, max(2, round(3*n))), g(-Bs, Bs, m), g(Bs, S, max(2, round(3*n)))]; xe = [g(250, 274, round(10*n)), g(274, 298, m), g(298, 322, m), g(322, 346, round(10*n))]
+    S = RM*np.pi/2; so = [g(-S, -Bs, max(2, round(3*n))), g(-Bs, Bs, m), g(Bs, S, max(2, round(3*n)))]; xe = [g(250, 274, round(10*n)), g(274, 298, m), g(298, 322, m), g(322, X1, max(2, round(10*n*(X1-322)/24)))]
     for i, xs in enumerate(xe):
         for j, ss in enumerate(so):
             if i in (1, 2) and j == 1: continue
@@ -41,7 +41,7 @@ def solve(Ex, Ey, G):
     y0 = np.nonzero(P[:, 1] < 1e-6)[0]; j = lambda x, z: int(np.argmin(np.linalg.norm(P-[x, 0, z], axis=1)))
     for nm, ax, fix in (('side', 1, (0, 2)), ('vert', 2, (1,)), *([('tors', 1, (0, 2))] if 'tors' in kv else [])):      # 1 N·m: 양 끝 당김 = M y / I
         f = np.zeros(3*N)
-        for x_, sgn in ((346., 1), (250., -1)):
+        for x_, sgn in ((X1, 1), (250., -1)):
             for F_ in ([1, 2, 6, 5], [0, 3, 7, 4], [0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7]):
                 k = np.abs(P[E[:, F_], 0]-x_).max(1) < 1e-6
                 if nm == 'tors': k &= x_ < 300      # 비틀림: 앞 끝 면의 전단으로 주고 x 310 핀이 구멍 벽을 눌러 받음
@@ -61,7 +61,7 @@ def solve(Ex, Ey, G):
                 ar = np.linalg.norm(np.cross(p[:, 2]-p[:, 0], p[:, 3]-p[:, 1]), axis=1)/2; c_ = p.mean(1); nx, nz = (c_[:, 0]-310)/(d2/2), (c_[:, 2]-DZ2)/(d2/2); pr = np.maximum(-nz, 0)
                 for i in range(4): np.add.at(g3, 3*q[:, i], pr*nx*ar/4); np.add.at(g3, 3*q[:, i]+2, pr*nz*ar/4)
             s_ = 500./abs((P[:, 1]*g3[2::3]).sum()); f += g3*s_; WALL.append(round(float(abs(g3[2::3].sum())*s_), 2))
-        bc = np.concatenate([3*y0+a for a in fix]+[[3*j(250, -RO)+1, 3*j(346, -RO)+1] if nm != 'vert' else [3*j(250, -RO)+2, 3*j(346, -RO)+2, 3*j(250, RO)]])
+        bc = np.concatenate([3*y0+a for a in fix]+[[3*j(250, -RO)+1, 3*j(X1, -RO)+1] if nm != 'vert' else [3*j(250, -RO)+2, 3*j(X1, -RO)+2, 3*j(250, RO)]])
         fr = np.setdiff1d(np.arange(3*N), bc); u = np.zeros(3*N); A_ = K[fr][:, fr].tocsr()
         if 'cg' in kv: d_ = sp.diags(1/A_.diagonal()); u[fr], ok_ = sl.cg(A_, f[fr], rtol=1e-8, maxiter=60000, M=d_); assert ok_ == 0, ok_      # 메모리 아낌
         else: lu = sl.splu(A_.tocsc(), permc_spec='MMD_AT_PLUS_A', diag_pivot_thresh=0., options=dict(SymmetricMode=True)); u[fr] = lu.solve(f[fr]); del lu
@@ -94,4 +94,4 @@ if __name__ == '__main__':
                     o[f'x{x:g} tors 평균 {w_:g} mm'] = [round(float(q), 3) for q in bst]
             far_ = np.abs(P[:, 0]-xs[np.argmin(abs(xs-262))]) < 1e-3; o['먼 곳 전단'] = round(float(np.abs(s['tors6'][far_, 2]).max()), 3); o['전단 전체 최대'] = round(float(np.abs(s['tors6'][:, 2]).max()), 3)
         rows.append(o); print(o, flush=True)
-    (H/f'out/tube_hole_{d2:g}_{d1:g}_{n:g}{full or ""}{f"_ro{RO:g}" if RO > 14.5 else ""}{f"_dz{DZ:g}" if DZ != -2.6 else ""}{f"_ri{RI:g}" if RI != 11 else ""}{f"_dy{DZ2:g}" if DZ2 else ""}{"_tors" if "tors" in kv else ""}{f"_nt{NT}" if "nt" in kv else ""}{"_cg" if "cg" in kv else ""}.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), args=sys.argv[1:], dof=3*N, nominal_14=round(RO*1e3/I_, 3), rows=rows), ensure_ascii=False, indent=1), encoding='utf8')
+    (H/f'out/tube_hole_{d2:g}_{d1:g}_{n:g}{full or ""}{f"_ro{RO:g}" if RO > 14.5 else ""}{f"_dz{DZ:g}" if DZ != -2.6 else ""}{f"_x1{X1:g}" if X1 != 346 else ""}{f"_ri{RI:g}" if RI != 11 else ""}{f"_dy{DZ2:g}" if DZ2 else ""}{"_tors" if "tors" in kv else ""}{f"_nt{NT}" if "nt" in kv else ""}{"_cg" if "cg" in kv else ""}.json').write_text(json.dumps(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), args=sys.argv[1:], dof=3*N, nominal_14=round(RO*1e3/I_, 3), rows=rows), ensure_ascii=False, indent=1), encoding='utf8')
