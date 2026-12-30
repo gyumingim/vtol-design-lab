@@ -114,13 +114,19 @@ def CF():
     for s in bodyscrews():
         if s.x < S2: q = q+s.pad(outer())-s.pad_cut()
     return q
-def CR():
+def CR0():      # 2026-12-28 에 얼린 CR (3mf 6ddc0d9e) 의 코드. 지금 다시 만들면 그 뒤 옮긴 전선 자리 때문에 다른 곳도 바뀌므로, 고친 CR 은 얼린 모양 out/CR_base.npz 에서 시작
     q = cov_base()^X(S2+.1, 400); q = q+((ribs([y for y in B['rib_cr'] if abs(y) < 33], S2+1, 316, half=TOP)+ribs([y for y in B['rib_cr'] if abs(y) > 33], S2+10, 316, half=TOP))^plan(off(OPEN, -.6)))+rest(*B['rest']['cr'])+bands('CR')+union([Manifold()]+[(layer(T0-.1, t)^TOP^box((a, y0, 0), (b, y1, 300)))-(ramp(a) if a > S2+2 else Manifold()) for a, b, y0, y1, t in B.get('cr_pad', [])]); q = rim(q, HAo, HAp, X(S2+.1, 400)^plan(off(OPEN, -.4))); s = ha_screw(); q = q+s.cup(lev(FL0), HAo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0)-s.cup_cut();
     for s in bodyscrews():
         if s.x > S2: q = q+(s.pad(outer())^plan(COV))-s.pad_cut()
     q = q-prism([(170, -88.1), (180.4, -88.1), (268.5+_a['y'], _a['y']), (170, _a['y'])], 'z', 60, 120)      # 플러그 구멍 턱의 끝이 허공에서 시작하지 않게: 판에 이어진 곳에서 45도로 넓어짐
     for z, d in ha_deep(): q = (q+(layer(FL1-.1, FL1+d)^plan(off(HAp, 2.)-HAo)^z))-((plan(off(HAp, .3))-lev(FL0+d))^z)      # 플러그 뚜껑 모서리를 두껍게 하는 만큼 턱을 낮춤
     return clear(q)
+def CR():
+    """얼린 CR + 옆판 위 받침살 (y +-31.5) 고침 (2026-12-30, 감사: (166, 32) 를 1 kg 으로 누르면 0.76). x 169 의 꺾인 모서리를 둥글게, x 152~174 의 살을 넓게, 옆판 윗변과 0.3 mm 틈. 겉은 그대로"""
+    import keel; L = B['cr_rib']; q = load('CR_base'); y, w, t = B['rest']['y'], L['w']/2, B['rest']['t']/2; a, b = L['x']; xs = np.arange(a-2., b+4., .5); lo = np.array([(q^box((x, y-.3, 85), (x+.05, y+.3, 110))).bounding_box()[2] for x in xs]); f = lambda x: np.interp(x, xs, lo)
+    c, R = L['corner'], L['R']; z = f(c-.3); u, v = np.arctan((f(c-.45)-f(c-6.45))/6), np.arctan(f(c+4.55)-f(c+3.55)); l = R*np.tan((u-v)/2); p1 = np.array([c-l*np.cos(u), z-l*np.sin(u)]); p2 = np.array([c+l*np.cos(v), z+l*np.sin(v)]); m = p1+R*np.array([np.sin(u), -np.cos(u)]); k = np.linspace(np.arctan2(*(p1-m)[::-1]), np.arctan2(*(p2-m)[::-1]), 24); arc = np.c_[m[0]+R*np.cos(k), m[1]+R*np.sin(k)]
+    i, j = xs < arc[0, 0], xs > arc[-1, 0]; X_ = np.unique(np.r_[np.arange(a, b, .25), b, arc[:, 0]]); Z = np.interp(X_, np.r_[xs[i], arc[:, 0], xs[j]], np.r_[lo[i], arc[:, 1], lo[j]]); e = a+(w-t)*1.2; r = poly([(a, y-t), (e, y-w), (L['full'], y-w), (b, y-t), (b, y+t), (L['full'], y+w), (e, y+w), (a, y+t)]).extrude(300)^prism([*zip(X_, Z), (b, 108), (a, 108)], 'y', y-10, y+10)
+    g0, g1, g_ = L['gap']; h = both((keel.BASE.offset(g_, m3.JoinType.Round)^keel.rect((g0, g1), (80., 101.))).extrude(7.6).transform(np.array([[1, 0, 0, 0], [0, 0, -1, y+4.1], [0, 1, 0, 0]], float))); return q+(both(r)^lev(T0-.1))-(h^lev(T0+.3))
 def ha_deep(): return [(TOP^box((x0, y0, 0), (x1, y1, 300)), d) for x0, x1, y0, y1, d in B.get('ha_deep', [])]
 def stiff(k, op, x0, y0, y1):
     """뚜껑 안쪽 보강 (구멍 op 안쪽에만). ribs = [y, x 시작, x 끝, 높이, 폭] 앞뒤 살대, bar = [x 시작, x 끝, 두께] 앞이나 뒤 끝을 가로지르는 두꺼운 띠"""
