@@ -22,5 +22,5 @@ def vox(plate, n, h):
         p = a[r]+(c-a)[r]*s[:, None]+nr[r]*(o*w[r])[:, None]; j = np.floor((P(np.c_[p, L[r, 4]-.1])-lo)/h).astype(int); ok = ((j >= 0) & (j < N)).all(1); np.add.at(D, tuple(j[ok].T), (L[r, 5]/k[r]/4)[ok])
     return D/h**3, lo, h
 if __name__ == '__main__':
-    for p, n in (('8_안장', 'B7F'), ('10_블록', 'B8R'), ('9_꺾쇠', 'B9F')):
+    for p, n in (('8_안장', 'B7F'), ('8_안장', 'B7R'), ('9_꺾쇠', 'B9F')):
         D, lo, h = vox(p, n, .6); print(n, 'g', round(D.sum()*h**3*RHO, 1), '꽉 찬 칸 비율', round((D > .8).sum()/(D > .02).sum(), 2), '가장 큰 값', round(D.max(), 2), flush=True)

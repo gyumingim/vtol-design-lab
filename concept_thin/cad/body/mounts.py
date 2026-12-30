@@ -32,6 +32,15 @@ def E2(): c, d = PK['pixhawk']['c'], PK['pixhawk']['d']; z = c[2]-d[2]/2-3; x = 
 def E3(): c, d = PK['receiver']['c'], PK['receiver']['d']; z = c[2]-d[2]/2; bt = PK['hbf1']['c'][2]+PK['hbf1']['d'][2]/2; return box((c[0]-11, 46, z-1.6), (c[0]+11, c[1]+6.5, z))+box((c[0]-11, 46, bt+.2), (c[0]+11, 47.6, z))+box((c[0]-11, 41, bt+.2), (c[0]+11, 47.6, bt+1.6))+prism([(41.2, bt+1.5), (46.2, bt+1.5), (46.2, bt+6.5)], 'x', c[0]-11, c[0]+11)
 def E4(): c, d = PK['bec2']['c'], PK['bec2']['d']; z = c[2]-d[2]/2; return stand((c[0]-16, c[0]+16), (c[1]-12, c[1]+12), z, (c[1]-9, c[1]+9))
 def E5(): c, d = PK['airspeed']['c'], PK['airspeed']['d']; z = c[2]-d[2]/2; q = stand((c[0]-10, c[0]+10), (c[1]-10, c[1]+10), z, (c[1]-7.5, c[1]+7.5)); return q
+def legs2(x, y, z, ys, xs, notch=()):      # stand 와 같은데 다리를 xs 구간에만 세움
+    q = plate(x, y, z, 2., m=4)
+    for w in ys:
+        for a, b in xs: q = q+box((a, w-.7, 40), (b, w+.7, z-1))+(box((a, w-2.5, 40), (b, w+2.5, z-1))^(IN()-lev(2.4)))
+    return (q-union([Manifold()]+[box(*n) for n in notch]))^IN()
+def E8():      # 앞 ESC 받침 (2026-12-31, E1 대신): E1 은 없어진 안장 블록 위에 서 있었음. 배 껍질에 선다
+    c, d = PK['esc']['c'], PK['esc']['d']; z = c[2]-d[2]/2; return legs2((c[0]-33, c[0]+33), (c[1]-15, -36.6), z, (-46.5, -62.), ((c[0]-33, c[0]-13), (c[0]+13, c[0]+33)))+box((c[0]-33, -49, z-2), (c[0]+33, -44, z))-both(box((c[0]-10, -47.5, 0), (c[0]-6, -45.5, 200)))
+def E9():      # 수신기 받침 (E3 대신)
+    c, d = PK['receiver']['c'], PK['receiver']['d']; z = c[2]-d[2]/2; return legs2((c[0]-11, c[0]+11), (46., c[1]+6.5), z, (48., 62.), ((c[0]-11, c[0]+11),))
 def E6():
     c, d = PK['gps']['c'], PK['gps']['d']; z = c[2]-d[2]/2; t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); a, b = np.array(t['a']), np.array(t['b']); q = box((c[0]-11, -11, z-1.8), (c[0]+11, 11, z))+box((c[0]-11, -9.5, z-7), (c[0]+11, 9.5, z-1)); q = q-cyl(a, b, t['OD']+.4)-box((c[0]-2.5, -20, z-5), (c[0]+2.5, 20, z-2.4)); w = next(w for w in IF['wires'] if w['k'] == 'gp')['P']; return q
 def E7():
@@ -44,5 +53,5 @@ def wirecut():      # 전선 자리
         if w['k'] in W: P_ = np.array(w['P'], float); D_ = W[w['k']]+.4; o += [cyl(a, b, D_, n=20) for a, b in zip(P_[:-1], P_[1:]) if np.linalg.norm(b-a) > .1]+[Manifold.sphere(D_/2, 20).translate(tuple(p)) for p in P_]
     return union(o)
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ['B5', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7']:
+    for n in sys.argv[1:] or ['B5', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9']:
         m = man(B5()).transform(tray_T()) if n == 'B5' else globals()[n]()-wirecut(); D = sorted(m.decompose(), key=lambda d: -d.volume()); print(n, 'g', round(m.volume()*RHO, 1), len(D), [round(d.volume(), 2) for d in D[1:5]], np.round(m.bounding_box(), 1).tolist(), flush=True); save(n, D[0])

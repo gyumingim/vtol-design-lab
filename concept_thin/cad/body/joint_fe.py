@@ -1,6 +1,6 @@
 """몸통 B1+B2, 윗덮개 CF·CR, 빠른 뚜껑 HB·HA 를 한꺼번에 푼 얇은 판 풀이 (요소와 두께 재기는 skin_fe.py) -> out/joint_H.json
   GB=2.8 python ../runjob.py 13 joint_fe.py 칸mm [이름] ['{"add": [[x0,x1,|y|0,|y|1,두께]...], "use": {"HA":"HA_v10"}}']
-이음: 덮개 나사 17 + 뚜껑 나사 2 는 옮김과 돌림을 함께 이음. 겹친 턱과 혀는 한쪽으로만 미는 접촉 (틈 0, 마찰 없음). 잡음: 옆판 밑변 (x -34~25, 166~334), 블록 B8 밑면 (x 26~114, 266~334), 뿌리 리브 (x 196~274) 는 위 턱과 밑 껍질을 위아래로만, 꼬리 끝은 B3 가 위아래·좌우.
+이음: 덮개 나사 17 + 뚜껑 나사 2 는 옮김과 돌림을 함께 이음. 겹친 턱과 혀는 한쪽으로만 미는 접촉 (틈 0, 마찰 없음). 잡음: 옆판 밑변 (x -34~25, 166~334), 알루미늄 L 발 밑면 (볼트 x ±12), 뿌리 리브 (x 196~274) 는 위 턱과 밑 껍질을 위아래로만, 꼬리 끝은 B3 가 위아래·좌우.
 두께: CAD 보다 0.10 얇게 (슬라이서가 낸 플라스틱을 재면 1.01 -> 0.91, 1.52 -> 1.41). 하중: out/pressure.json 의 압력 (x1.0), 안쪽 압력은 구멍 자리 압력의 가장 높은 값과 덮개 둘레 평균 가운데 나쁜 쪽. Cp 1 고른 값은 참고.
 세기는 가정: 당김 20, 층 사이 11.4 MPa. 응력 = 겉면 4 mm2 (2.0 mm 네모 넓이) 평균, 나사 둘레 6.5 뺌"""
 import sys, skin_fe as K; from skin_fe import *; from pypardiso import PyPardisoSolver
@@ -24,9 +24,9 @@ for x, y, z, pc, pr_ in sc:
         for t in range(3): row(np.r_[6*i+t, 6*B+t, *(6*B+3+m for m in range(3))], np.r_[1., -np.ones(len(B))/len(B), *(-np.ones(len(B))/len(B)*float(eps[t, m]@ri) for m in range(3))], 2e3/len(A))
 print('  나사 (덮개 점, 몸통 점, 먼 거리)', info)
 # 잡음
-b0 = pn == 0; lo_ = b0 & (V[:, 2] < 66); ay = np.abs(V[:, 1]); keel = lo_ & (((np.abs(ay-YP) < max(1.6, h*.55)) & (V[:, 0] < 334) & ((V[:, 0] > 166) | ((V[:, 0] > -34) & (V[:, 0] < 27) & ('keel_seat' in BO.B)))) | ((ay > 32.6) & (ay < 49.5) & (((V[:, 0] > 26) & (V[:, 0] < 114)) | ((V[:, 0] > 266) & (V[:, 0] < 334)))))      # 옆판은 앞턱 (x -34~25, keel_seat) 과 x 162 뒤에서만 껍질에 붙음 (그 사이는 3 mm 떠 있음). 가운데는 블록 B8F, 뒤는 B8R 밑면이 풀로 붙음
+b0 = pn == 0; lo_ = b0 & (V[:, 2] < 66); ay = np.abs(V[:, 1]); keel = lo_ & (((np.abs(ay-YP) < max(1.6, h*.55)) & (V[:, 0] < 334) & ((V[:, 0] > 166) | ((V[:, 0] > -34) & (V[:, 0] < 27) & ('keel_seat' in BO.B)))) | ((ay > 26.5) & (ay < 38.) & (np.abs(V[:, 0:1]-np.array([[float(k) for k in BO.P['legs']['bolt']['feet']]])) < 12).any(1)))      # 옆판은 앞턱 (x -34~25, keel_seat) 과 x 162 뒤에서만 껍질에 붙음 (그 사이는 3 mm 떠 있음). 볼트 넷 자리는 알루미늄 L 발 (24 × 9 mm) 이 풀로 붙음 (2026-12-31, 전에는 블록 B8)
 rib = b0 & (V[:, 0] > 196) & (V[:, 0] < 274.5) & ~keel & ((up & (Tn == 0) & (np.abs(ay-103.4) < 2)) | (~up & (np.abs(ay-103.4) < max(1.6, h*.55))));      # 카본 리브 (x 196 부터) 는 위에서는 14 mm 턱의 옆면에, 밑에서는 그 자리 껍질에 풀로 붙음
-print('  잡은 점: 옆판·블록', int(keel.sum()), '리브 위', int((rib & up).sum()), '밑', int((rib & ~up).sum())); tail = b0 & (V[:, 0] > 373) & (np.abs(V[:, 1]) < 40) & ~keel; kd = np.zeros(6*nn); kd[(6*np.flatnonzero(keel)[:, None]+np.arange(3)).ravel()] = 1e5
+print('  잡은 점: 옆판·발', int(keel.sum()), '리브 위', int((rib & up).sum()), '밑', int((rib & ~up).sum())); tail = b0 & (V[:, 0] > 373) & (np.abs(V[:, 1]) < 40) & ~keel; kd = np.zeros(6*nn); kd[(6*np.flatnonzero(keel)[:, None]+np.arange(3)).ravel()] = 1e5
 if NL: kd[6*np.flatnonzero(pn >= 3)[:, None]+np.arange(6)] = 1.      # nolids: 뚜껑 두 개를 뗀 것 (뚜껑은 힘을 안 받는 껍데기로 남김)
 PV = []      # pivot: 리브가 스파 (x 207) 둘레로 자유롭게 돈다고 봄 (스파 구멍에 풀이 없을 때). 기본은 안 도는 것
 if OPT.get('pivot'):

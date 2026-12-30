@@ -1,7 +1,7 @@
 """부품 검사 -> check.json. python ../runjob.py 13 check.py [static|motion]
 static: 한 덩어리, 크기, 겉면 차이, 겹침 (부품·카본·전장·선), 나사 길. motion: 뼈대 넣기, 조각 끼우기, 덮개·배터리 빼기."""
 from body_lib import *; import keel, slice_all as SA, datetime; from scipy.spatial.transform import Rotation as Ro
-P = json.load(open(HERE/'params.json', encoding='utf8')); BODY = ['B0', 'B1', 'B2', 'B3', 'CF', 'CR', 'HB', 'HA']; INNER = [n for n in ('B4', 'B5', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7') if (OUT/f'{n}.npz').exists()]; BODY = [n for n in BODY if (OUT/f'{n}.npz').exists()]
+P = json.load(open(HERE/'params.json', encoding='utf8')); BODY = ['B0', 'B1', 'B2', 'B3', 'CF', 'CR', 'HB', 'HA']; INNER = [n for n in ('B4', 'B5', 'E8', 'E2', 'E9', 'E4', 'E5', 'E6', 'E7') if (OUT/f'{n}.npz').exists()]; BODY = [n for n in BODY if (OUT/f'{n}.npz').exists()]
 R = []
 def ck(k, val, lim, ok): R.append(dict(check=k, value=val, limit=lim, ok=bool(ok))); print('OK ' if ok else '**NG**', k, val, lim, flush=True)
 def bb(m): b = m.bounding_box(); return np.array(b[:3]), np.array(b[3:])
@@ -19,9 +19,11 @@ def carbon():
     for k, m in keel.solids().items(): o[k] = both(m)
     r = IF['root_rib']; c = keel.cs(r['outline']); y = min(r['y']); c = c^CrossSection.square((78, 200)).translate((196, 0)); o['뿌리 리브'] = both(c.extrude(2).transform(np.array([[1, 0, 0, 0], [0, 0, -1, y+1], [0, 1, 0, 0]], float))); return o
 def comps(): return {q['k']: pbox(q) for q in LAY['packing'] if 'c' in q and q['kind'] in ('elec', 'plug') and not q['k'].startswith(('servo', 'xt60', 'mpx'))}
-LEG = [n for n in ('B7F', 'B7R', 'B8F', 'B8R', 'B9F', 'B9R') if (OUT/f'{n}.npz').exists()]
+LEG = [n for n in ('B7F', 'B7R', 'B9F', 'B9R') if (OUT/f'{n}.npz').exists()]
 def leg(n): m = load(n); return m if n[:2] == 'B7' else both(m)
-def blocks(): return {} if 'B8F' in LEG else {q['k']: pbox(q) for q in LAY['packing'] if q['k'].startswith('hb') and 'c' in q}      # B8 은 내가 껍질 속면에 맞춰 깎을 것이라 껍질 두께 안은 뺌
+def feet(): import legparts as LG; return {f'L 발 {x:g}': both(LG.alfoot(x)) for x in LG.FEET}      # 알루미늄 L 발 (2026-12-31, B8 블록 대신)
+def nylon():      # 안장 볼트 M4×16, 머리 Ø7 × 3 (산 치수)
+    import legparts as LG; return {f'안장 볼트 {x:g}': both(cyl(LG.bax(x, LG.seatw(x)), LG.bax(x, LG.seatw(x)+LG.BO['len']), 4.)+cyl(LG.bax(x, LG.seatw(x)-3.), LG.bax(x, LG.seatw(x)), 7.)) for x in LG.FEET}
 def cparts(): return {n: load('ref_'+n) for n in ('C45',)}
 WD = {r['k']: 2*r['r'] for r in LAY['packing_info']['routes']}
 def wires(): return {w['k']: pipe([p for p in w['P']], WD.get(w['k'], w['channel_d'])) for w in IF['wires'] if w['k'][:2] not in ('wq', 'eb', 'mf', 'mr', 'es', 'as')}
@@ -36,7 +38,7 @@ def static():
     o = outer()^box((-200, -109.8, 0), (600, 109.8, 200)); ck('겉면보다 튀어나온 곳 (mm)', round(pr, 3), '<=0.12', pr <= .12); ck('겉면을 덮은 넓이 비율', round(float(ar/(o.surface_area())), 3), '참고 (모터 구멍·옆 끝·나사·바람 구멍 빼고 약 1)', True)
     L.update({n: leg(n) for n in LEG}); N = list(L); bad = [(a, b, round(v, 2), where(L[a], L[b])) for i, a in enumerate(N) for b in N[i+1:] if (v := ov(L[a], L[b])) > .5]; ck('부품끼리 겹침', bad, '없음', not bad)
     WI = wires()
-    for nm, S in (('카본', carbon()), ('전장·플러그 자리', comps()), ('다리 블록 자리 (껍질 속)', {k: m^lev(1.) for k, m in blocks().items()}), ('C 모듈 부품', cparts()), ('전선·튜브 (껍질 속)', {k: m^lev(1.) for k, m in WI.items()})):
+    for nm, S in (('카본', carbon()), ('전장·플러그 자리', comps()), ('알루미늄 L 발', feet()), ('안장 볼트', nylon()), ('C 모듈 부품', cparts()), ('전선·튜브 (껍질 속)', {k: m^lev(1.) for k, m in WI.items()})):
         bad = [(a, k, round(v, 1), where(L[a], m)) for a in N for k, m in S.items() if (v := ov(L[a], m)) > .5]; ck(nm+' 와 겹침', bad, '없음', not bad)
     ck('참고: 배치도의 선이 겉껍질 1 mm 를 파고드는 곳 (선을 안쪽으로 눕힘)', [(k, round((m^outer()-lev(1.)).volume())) for k, m in WI.items() if k in ('gp', 'ad', 'bo', 'sg1', 'sg-1', 'nm') and (m^outer()-lev(1.)).volume() > 1], '참고', True)
     import body; allm = {n: L[n] for n in BODY}; bad = []
@@ -53,12 +55,11 @@ def legs_():
         for s in np.linspace(0, hs, 8): bad += [(c, round(s), a, b, round(v, 1)) for a, m in mv.items() for b, k in fix.items() if (v := ov(m.translate(tuple(-u*s)), k)) > 1.]
         lip = TU['leg_h']-LG.Q['cap']['lip']-hs-H['crush']; top = TU['rod_h']-H['crush']; sp = SP['s1']-hs-TU['leg_s0']; out = L-TU['leg_h']-LG.Q['bush']['L']-LG.Q['stop']['oring']-.1
         g.append((c, '다 눌림: 마개 턱 높이', lip, '찌그러진 발 맨 위', top, '스프링 자리', sp, '스프링 다 눌린 길이', SP['solid'], '멈춤 고리 아래 끝 s', round(out, 1), '다리관', round(L-TU['leg_h']-TU['leg_s0'], 1), '봉', round(L-TU['rod_h']-TU['rod_s0'], 1))); bad += [(c, '끝까지 눌림', lip, top, sp)] if lip < top+.5 or sp < SP['solid']+1 else []
-        for n in BODY+[k for k in LEG if k[:2] in ('B7', 'B8')]: m = load(n); bad += [(c, n, a, round(v, 1)) for a, k in list(T_.items())+[('꺾쇠', el)] if (v := ov(m, k)) > 1.]
+        for n in BODY+[k for k in LEG if k[:2] in ('B7',)]: m = load(n); bad += [(c, n, a, round(v, 1)) for a, k in list(T_.items())+[('꺾쇠', el)] if (v := ov(m, k)) > 1.]
     ck('다리: 관·부싱·발·꺾쇠 겹침 (눌림 0~63), 끝까지 눌림', bad[:12], '없음', not bad); ck('다리 길이', g, '참고', True); d = {k: (v, HOOP.get(k)) for k, v in H.items() if k in HOOP and HOOP.get(k) != v}; ck('다리 값이 layout.json 과 같음', d, '없음 (배치 담당이 새 값을 올리기 전에는 다름)', not d)
 def frame():
-    c = carbon(); b = {k: (m^lev(1.))-both(box((200, 31, 50), (300, 32.9, 62.2))) for k, m in blocks().items()}; L = {k: c[k] for k in c if k.startswith(('옆판', '덧판'))}; L.update(b); L['B4'] = load('B4')
+    c = carbon(); b = feet(); L = {k: c[k] for k in c if k.startswith(('옆판', '덧판'))}; L.update(b); L['B4'] = load('B4')
     if (OUT/'B5.npz').exists(): L['B5'] = load('B5')
-    L.update({n: leg(n) for n in LEG if n[:2] == 'B8'})
     return L
 def motion():
     Fr = frame(); b1 = load('B1'); bad = []
@@ -72,7 +73,8 @@ def motion():
             if v > 1.: bad.append((np.round(q, 1).tolist(), k, round(v, 1), where(m.transform(M), b1)[0]))
     ck('뼈대를 B1 에 넣기 (dx, dz, 기울임) '+str(S), bad[:8], '겹침 없음', not bad); bad = []
     b2 = load('B2'); T = carbon(); T = T['TAIL']+T['꼬리관 겉 덧관']; C_ = cparts(); still = dict(Fr, B1=b1, TAIL=T, C45=C_['C45'])
-    for dx in (0, 2, 5, 10, 15, 25, 40, 60, 80, 110, 140, 170, 200, 240): bad += [(dx, k, round(v, 1), where(b2.translate((dx, 0, -.0371*max(dx-13, 0))), m)[0]) for k, m in still.items() if (v := ov(b2.translate((dx, 0, -.0371*max(dx-13, 0))), m)) > 1.]
+    for dx in (0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 13, 14, 15, 16, 18, 20, 22, 25, 28, 32, 40, 60, 80, 110, 140, 170, 200, 240):      # 1 mm 낮춘 채 밀다가 마지막 16 mm 에서 올림 (뒤 L 발 밑으로 지나감)
+        d = (dx, 0, -.0371*max(dx-13, 0)-float(np.clip((dx-12)/4, 0, 1))); bad += [(dx, k, round(v, 1), where(b2.translate(d), m)[0]) for k, m in still.items() if (v := ov(b2.translate(d), m)) > .5]
     ck('B2 를 꼬리관을 따라 앞으로 끼우기', bad[:8], '겹침 없음', not bad); bad = []
     b3 = load('B3'); g_ = comps()['gps']
     for dx in (0, 3, 6, 10, 20, 40, 80, 120): bad += [('B3', dx, k, round(v, 1)) for k, m in (('B2', b2), ('TAIL', T), ('gps', g_)) if (v := ov(b3.translate((dx*.9993, 0, -dx*.0371)), m)) > 1.]

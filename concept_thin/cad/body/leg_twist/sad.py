@@ -2,7 +2,7 @@
 import sys, numpy as np, scipy.sparse as sp, time
 from scipy.ndimage import correlate1d as c1; from pypardiso import PyPardisoSolver
 n_, h = sys.argv[1], float(sys.argv[2]); opt = dict(a.split('=') for a in sys.argv[3:]); d = np.load(f'{n_}_{h:g}.npz'); R = d['D'].astype(float); lo = d['lo']; bolts = d['bolts']; xb0, zb0 = d['bar']; foot = d['foot']; KB = 1900.; KL = 500.; KTH = float(opt.get('kth', 50e3)); PRE = float(opt.get('pre', 0))
-pad = int(np.ceil(6/h)); R = np.pad(R, ((0, 0), (0, pad), (0, 0))); n = np.array(R.shape); g = [lo[k]+h*(np.arange(n[k])+.5) for k in range(3)]; X, Y, Z = np.meshgrid(*g, indexing='ij'); rr = np.hypot(X-xb0, Z-zb0); tub = (rr < 10.1) & (rr > 7.); inn = rr <= 7.; R[inn] = 0; R[tub] = 0; R[R < .03] = 0
+pad = int(np.ceil(6/h)); R = np.pad(R, ((0, 0), (0, pad), (0, 0))); n = np.array(R.shape); g = [lo[k]+h*(np.arange(n[k])+.5) for k in range(3)]; X, Y, Z = np.meshgrid(*g, indexing='ij'); rr = np.hypot(X-xb0, Z-zb0); tub = (rr < 10.1) & (rr > 7.); inn = rr <= 7.; R[inn] = 0; R[tub] = 0; R[R < float(opt.get('cut', .03))] = 0
 from scipy.ndimage import label
 lab, _ = label((R > 0) | tub); keep = lab == lab[tub][0]; R[~keep] = 0; E = np.where(tub, 70000., 2700.*R); el = np.argwhere(E > 0); mt = tub[tuple(el.T)]; Ee = E[tuple(el.T)]; N1 = n+1
 nu = .35; gp = np.array([-1, 1])/np.sqrt(3); cn = np.array([[a, b, c] for a in (0, 1) for b in (0, 1) for c in (0, 1)]); sg = 2*cn-1; D = np.zeros((6, 6)); mu = 1/(2*(1+nu)); D[:3, :3] = nu/((1+nu)*(1-2*nu)); D[range(3), range(3)] += 2*mu; D[range(3, 6), range(3, 6)] = mu
@@ -23,7 +23,7 @@ for b, (x, z, a, sw) in enumerate(bolts):
     rel = q-[x, 31.5, z]; w = rel@ax; r = np.hypot(rel@t, rel[:, 1]); s = np.flatnonzero((np.abs(w-sw) < .75*h) & (r > 2.2) & (r < 4.4)); assert len(s) > 6, len(s); wall = np.flatnonzero((r < 2.3+h) & (w > sw) & (w < -1)); B_.append((s, wall, ax)); print('seat', len(s), 'wall', len(wall))
 CN = np.concatenate(C); ci = np.repeat([0, 1], [len(c) for c in C]); nc = len(CN)
 for (s, wall, ax) in B_: F += [vec(s, -ax), vec(wall, [1, 0, 0]), vec(wall, [0, 1, 0])]
-en = np.flatnonzero((q[:, 1] > q[:, 1].max()-.1)); rx, rz = q[en, 0]-xb0, q[en, 2]-zb0; w = np.full(len(en), 1/len(en)); I = (rx**2+rz**2).sum(); f = []
+en = np.flatnonzero((q[:, 1] > q[:, 1].max()-.1)); rx, rz = q[en, 0]-xb0, q[en, 2]-zb0; rx -= rx.mean(); rz -= rz.mean(); w = np.full(len(en), 1/len(en)); I = (rx**2+rz**2).sum(); f = []
 for v in np.eye(3): f.append(vec(en, v, w))
 m = np.zeros(3*nn); m[3*en+1] = -rz/(rz**2).sum(); f.append(-m); m = np.zeros(3*nn); m[3*en] = rz/I; m[3*en+2] = -rx/I; f.append(m); m = np.zeros(3*nn); m[3*en+1] = -rx/(rx**2).sum(); f.append(m)      # Mx: (y x Fz - z x Fy), My, Mz
 def cnt(i): v = np.zeros(3*nn); v[3*CN[i]+2] = 1; return v
@@ -59,7 +59,7 @@ def case(nm, legs):      # legs = [오른 (Fx, Fy, Fz), 왼 (거울 좌표)] 발
         if (new == on).all(): break
         on = new
     T = KB*u[seat]+p[seat]*0; T = np.where(on[seat], 0, T); push = [-p[(pd_ == j) & isC].sum() for j in range(4)]; res = dict(it=it, bolt=np.round(T).tolist(), push=np.round(push).tolist(), th_mrad=np.round(th*1e3, 2).tolist())
-    ps[0, idx] = (p[:m]+p[m:])/2; ps[1, idx] = (p[:m]-p[m:])/2; us, ua = U['s']@ps[0], U['a']@ps[1]; print('==', nm, res); best = {}
+    ps[0, idx] = (p[:m]+p[m:])/2; ps[1, idx] = (p[:m]-p[m:])/2; us, ua = U['s']@ps[0], U['a']@ps[1]; print('==', nm, res, 'z balance', round(float(sum(P[0][2:3])+P[1][2]+T.sum()-sum(push)))); best = {}
     for sd, uu in (('R', us+ua), ('L', us-ua)):
         st = (uu[ed]@(D@Bm(np.zeros(3))).T)*Ee[:, None]; pl = ~mt; ix = tuple(el[pl].T); rho = R[ix]; L_ = 2/h; r_ = max(0, int(np.ceil((L_-1)/2-1e-3))); w = np.clip((L_+1)/2-np.abs(np.arange(-r_, r_+1)), 0, 1.); w /= w.sum()
         def bx(v): a = np.zeros(tuple(n)); a[ix] = v; [a := c1(a, w, axis=k_, mode='constant') for k_ in range(3)]; return a[ix]

@@ -31,14 +31,15 @@ def sweep(c, r, k):
     f = [q for i in range(n-1) for j in range(k) for q in ((i*k+j, i*k+(j+1) % k, (i+1)*k+j), (i*k+(j+1) % k, (i+1)*k+(j+1) % k, (i+1)*k+j))]; e = (n-1)*k; return v, np.array(f+[(0, j+1, j) for j in range(1, k-1)]+[(e, e+j, e+j+1) for j in range(1, k-1)])
 def body():
     for k, n, gr, ex in (('B0', '코 덮개', 'skin', (-190, 0, 0)), ('B1', '몸통 앞', 'skin', (0, 0, -120)), ('B2', '몸통 뒤', 'skin', (0, 0, -120)), ('B3', '등줄기 끝', 'skin', (110, 0, 0)), ('CF', '윗덮개 앞', 'cover', (0, 0, 230)), ('CR', '윗덮개 뒤', 'cover', (0, 0, 230)), ('HB', '배터리 뚜껑', 'cover', (0, 0, 300)), ('HA', '전원 플러그 뚜껑', 'cover', (0, 0, 300)),
-        ('B4', '코 모터 받침', 'inner', (-60, 0, 0)), ('B5', '배터리 받침', 'inner', (0, 0, 60)), ('E1', '앞 ESC 받침', 'inner', (0, 0, 60)), ('E2', '비행 컨트롤러 받침', 'inner', (0, 0, 60)), ('E3', '수신기 받침', 'inner', (0, 0, 60)), ('E4', 'BEC 받침', 'inner', (0, 0, 60)), ('E5', '속도 센서 받침', 'inner', (0, 0, 60)), ('E6', 'GPS 받침', 'inner', (0, 0, 60)), ('E7', '전원 플러그 받침', 'inner', (0, 0, 60)),
+        ('B4', '코 모터 받침', 'inner', (-60, 0, 0)), ('B5', '배터리 받침', 'inner', (0, 0, 60)), ('E8', '앞 ESC 받침', 'inner', (0, 0, 60)), ('E2', '비행 컨트롤러 받침', 'inner', (0, 0, 60)), ('E9', '수신기 받침', 'inner', (0, 0, 60)), ('E4', 'BEC 받침', 'inner', (0, 0, 60)), ('E5', '속도 센서 받침', 'inner', (0, 0, 60)), ('E6', 'GPS 받침', 'inner', (0, 0, 60)), ('E7', '전원 플러그 받침', 'inner', (0, 0, 60)),
         ('B7F', '앞 안장', 'skin', (0, 0, -210)), ('B7R', '뒤 안장', 'skin', (0, 0, -210))): z = np.load(OUT/f'{k}.npz'); pr('body', k, n, (z['v'], z['f']), gr, ex)
     GR = dict(다리관='Ø20/18', 봉='Ø16/14')
     for i, q, w in ((0, 'F', '앞'), (1, 'R', '뒤')):
         T_ = L.tubes(i); ex = (0, 0, -290); put('HBAR_'+q, f'{w} 가로관 Ø20/18', T_['가로관'], 'carbon', cg(T_['가로관']), ex=ex); put('HBIN_'+q, f'{w} 가로관 속관 Ø17.7/14 알루미늄', T_['속관'], 'buy', T_['속관'].volume()*2.7e-3, ex=ex)
         for s, sn in SD:
             j = '' if s > 0 else '_L'; N = 2*i+(s < 0)+1; nn = '' if N == 1 else f'_{N}'
-            pr('body', f'B8{q}{j}', f'{w} 안장 블록 {sn}', my(load('B8'+q), s), 'inner', (0, 0, -60)); pr('body', f'B9{q}{j}', f'{w} 꺾쇠 {sn}', my(load('B9'+q), s), 'skin', (0, s*70, -290))
+            for x_ in L.bolts(i): put(f'LFOOT_{x_:g}{j}', f'{w} 안장 알루미늄 L 발 x {x_:g} {sn}', my(L.alfoot(x_), s), 'buy', L.alfoot(x_).volume()*2.7e-3, ex=(0, 0, -60), col='#c9ced6')
+            pr('body', f'B9{q}{j}', f'{w} 꺾쇠 {sn}', my(load('B9'+q), s), 'skin', (0, s*70, -290))
             for a, d in (('다리관', -330), ('봉', -400)): put(f'{a}_{q}{j}', f'{w} {"미끄럼 봉" if a == "봉" else a} {GR[a]} {sn}', my(T_[a], s), 'carbon', cg(T_[a]), ex=(0, s*80, d))
             pr('body', 'B11'+nn, f'{w} 부싱 끝 덮개 {sn}', my(L.cap(i), s), 'inner', (0, s*80, -365)); pr('body', 'B10'+nn, f'{w} 발 {sn}', my(L.foot(i), s), 'inner', (0, s*80, -450))
             C, F_, u, Ln = L.axis(i); S = L.Q['spring']; a0 = L.TU['leg_s0']; x = np.cross(u, [0, 1, 0]); x /= np.linalg.norm(x); y = np.cross(u, x); t = np.linspace(0, 1, 460); R = (S['OD']-S['wire'])/2; w_ = 2*np.pi*16.8*t; ln = a0+.8+(S['fitted']-1.6)*t

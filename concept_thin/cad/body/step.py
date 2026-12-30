@@ -10,7 +10,7 @@ def faceted(m, tol=1e-5):
     while e.More(): S.append(BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(e.Current())).Solid()); e.Next()
     return max(S, key=lambda s: abs(K.vol(s)))      # 부피 없는 부스러기 껍질은 버림
 def write(s, n): (HERE/'step').mkdir(exist_ok=True); w = STEPControl_Writer(); w.Transfer(s, STEPControl_AsIs); w.Write(str(HERE/f'step/{n}.step'))
-for n in sys.argv[1:] or ['B4', 'B5', 'B0', 'B1', 'B2', 'B3', 'CF', 'CR', 'HB', 'HA', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'B7F', 'B7R', 'B8F', 'B8R', 'B10', 'B11']:
+for n in sys.argv[1:] or ['B4', 'B5', 'B0', 'B1', 'B2', 'B3', 'CF', 'CR', 'HB', 'HA', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'B7F', 'B7R', 'B10', 'B11']:
     m = load(n)
     if n == 'B4': import nose; s = nose.mount()
     elif n == 'B5': import mounts; t = gp_Trsf(); t.SetValues(*[float(v) for v in mounts.tray_T().ravel()]); s = BRepBuilderAPI_Transform(mounts.B5(), t, True).Shape()

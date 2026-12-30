@@ -15,9 +15,6 @@ import geom as G, manifold3d as m3
 from manifold3d import Manifold, CrossSection, Mesh
 IF = json.load(open(CT/'cad/iface.json', encoding='utf8')); LAY = json.load(open(CT/'layout.json', encoding='utf8')); HOOP = LAY['inputs']['hoop']
 _MV = json.load(open(HERE/'params.json', encoding='utf8'))['keel_move']; [h.update(z=q['z']) for h in IF['keel']['holes'] for q in _MV if h['x'] == q['x'] and h['k'] == q['k']]      # 배치 담당이 iface 에 넣기 전까지 옮긴 옆판 구멍
-KC = json.load(open(HERE/'params.json', encoding='utf8'))['keel_c']; OLD_IF = IF['saddles']['y'] != 31.5
-if OLD_IF:      # 개념 C 를 배치 담당이 넣기 전까지
-    k_ = IF['keel']; IF['saddles'].update(x=[[34., 106.], [256., 328.]], y=31.5); k_.update(windows=[w for w in k_['windows'] if w['x'][0] != 20]); k_['holes'] = k_['holes']+[dict(k=n, x=x, z=z, d=3.4) for n, x, z in KC['holes']]
 m3.set_circular_segments(96)
 def F(p, hoop=None): return G.f_center(p, hoop=hoop)
 def evalf(f, P, n=400000): return np.concatenate([f(P[i:i+n]) for i in range(0, len(P), n)]) if len(P) else np.zeros(0)

@@ -58,7 +58,7 @@ def legs():
     import legparts as LG; B, H = LG.BO, LG.H; TU, FT, E = LG.TU, LG.FT, LG.Q['elbow']
     for i, c in enumerate('FR'):
         for xb in LG.bolts(i):
-            s = B['seat'][f'{xb:g}']; put(f'B8.너트 밑 {xb:g}', ring('B8'+c, (xb, LG.YB, 0), (0, 0, 1), 3.4, s+B['len']-B['nut_h']-3, s+B['len']-B['nut_h']-.05), '너트 밑 살'); put(f'B7.머리 위 {xb:g}', ring('B7'+c, (xb, LG.YB, 0), (0, 0, 1), 3.4, s, s+1), '볼트 머리 위 살'); g = np.sign(H['bar_x'][i]-xb); r = H['bar'][0]/2+LG.GL/2; q = []
+            s = B['seat'][f'{xb:g}']; put(f'B7.머리 위 {xb:g}', ring('B7'+c, (xb, LG.YB, 0), (0, 0, 1), 3.4, s, s+1), '볼트 머리 위 살'); g = np.sign(H['bar_x'][i]-xb); r = H['bar'][0]/2+LG.GL/2; q = []
             for d in np.arange(4.5, abs(H['bar_x'][i]-xb)-r, .5): h = min(max(b-a for a, b in R('B7'+c).walls((xb+g*d, y, 0), (0, 0, 1))) for y in (LG.YB-3.9, LG.YB+3.9)); q.append((d/h**2, d, h))
             m = max(q); put(f'B7.휨 자리 {xb:g}', m[2], f'볼트에서 {m[1]:g} mm, 높이 (가장 약한 자리)'); put(f'B7.휨 팔 {xb:g}', m[1], '그 자리까지 팔', True)
         M, u = LG.frame(i); m = load('B9'+c).transform(np.linalg.inv(np.vstack([M, [0, 0, 0, 1]]))[:3]); _r['L'+c] = Ray(m); w = R('L'+c); n = np.cross([0, 0, 1.], u); e = np.array([0, 0, 1.]); rl = H['leg'][0]/2+LG.GL/2
@@ -74,19 +74,9 @@ def legs():
         put(f'B7{c}.관 자리 길이', (near[:, z_] > .3).mean(2).sum(1).min(), 'y 60~94 에서 관에 닿는 길이 (둘레 평균, 나쁜 쪽)'); lo_ = np.array([np.sin(t) < -.5 for t in RG]); si = np.array([abs(np.sin(t)) < .3 for t in RG]); mz = (ys >= 80) & (ys <= 93); put(f'B7{c}.입구 밑 살', near[:, mz][:, :, lo_].min(), '관이 나가는 입구 (y 80~93), 관 밑'); put(f'B7{c}.입구 옆 살', near[:, mz][:, :, si].min(), '같은 자리, 관 옆'); up = near[:, :, [int(np.argmin(abs(RG-np.pi/2)))]]; put(f'B7{c}.관 위 살', up[:, mz].min(), '같은 자리, 관 바로 위 (그 위는 0.2 띄우고 배 껍질)')
     w = R('B10'); Z = np.arange(FT['glide_h']+.05, TU['rod_h']+FT['post_L'], .1); rp = (FT['pin_D']+LG.GL)/2; hit = lambda z, t: w.walls((0, 0, z), (np.cos(t), np.sin(t), 0)); q = np.array([min((lambda v: v[0][1]-v[0][0] if v and abs(v[0][0]-rp) < .15 else 0.)(hit(z, t)) for t in RG[::3]) for z in Z]); ok = q >= 1.5; j = int(np.argmin(ok[1:]))+1 if not ok.all() else len(ok); put('B10.핀 밑', .1*ok[:j].sum(), '핀 밑 구멍에서 벽이 1.5 이상인 길이'); up = Z > Z[j]; put('B10.핀 위', min(.1*(ok & up).sum(), FT['glide_h']+FT['pin_L']-Z[up & ok].min()), '핀 위 구멍 길이'); put('B10.핀 팔', Z[up & ok].min(), '땅에서 핀 위 구멍 밑까지', True); put('B10.기둥', 2*min(hit(TU['rod_h']+5, t)[0][1] for t in RG), '기둥 지름'); put('B10.기둥 길이', Z[[bool(hit(z, 0.)) and hit(z, 0.)[0][1] < 7.2 for z in Z]].max()-TU['rod_h'], '봉 속 기둥 길이')
     w = R('B11'); Z = np.arange(.05, LG.Q['cap']['L'], .1); q = [w.walls((0, 0, z), (np.cos(t), np.sin(t), 0)) for t in (.1,) for z in Z]; a = np.array([v[0][0] if v else 99. for v in q]); put('B11.접착', .1*(np.abs(a-rl) < .1).sum(), '다리관이 붙는 길이'); put('B11.턱', .1*(a < rl-.5).sum(), '턱 두께')
-def frontm3():      # 앞 블록 M3: 구멍 위쪽 살이 1.5 이상인 길이. 안장 볼트는 블록을 밑으로만 당기므로 나사는 구멍 위쪽을 누름. 밑의 너트 홈과의 막 0.73 은 힘을 안 받음
-    y0 = IF['keel']['y']+IF['keel']['t']/2+.1; w = R('B8F')
-    for h in [h for h in IF['keel']['holes'] if h['k'].startswith('앞다리')]:
-        n = 0
-        for y in np.arange(y0+.125, 50, .25): n += all((lambda v: bool(v) and v[0][0] < 1.95 and v[0][1]-v[0][0] >= 1.5)(w.walls((h['x'], y, h['z']), (np.cos(t), 0, np.sin(t)))) for t in np.radians((60, 90, 120)))
-        put(f"B8F.M3 {h['x']:g}", .25*n, '나사 위쪽 살이 온전한 길이')
-    b = load('B8F').bounding_box(); put('B8F.두께', b[4]-b[1], '판 쪽 면에서 바깥 면까지')
 def sheet():      # 앞 덮개를 가로·세로로 잘라 가장 작은 단면
     m = load('CF'); sec = lambda M_: m.transform(np.array(M_, float)).slice(0.); X_ = lambda x: sec([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, -x]]); Y_ = lambda y: sec([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, -y]]); H_ = CrossSection.square((400, 400), True)
     put('CF.단면 x', min((X_(x)^H_.translate((a*(200+36), 100))).area() for x in np.arange(40.25, 149, 1.) for a in (1, -1)), '한쪽 (y 36 밖) 의 단면 mm2, x 를 바꿔 가며 가장 작은 것'); put('CF.단면 y', min((Y_(a*y)^H_.translate((100, 200+45))).area() for y in np.arange(40.25, 88, 1.) for a in (1, -1)), 'x 45 뒤의 단면 mm2, y 를 바꿔 가며 가장 작은 것')
-def pin():
-    k = P['pin']; w = R('B8R'); Y = np.arange(36., 45., .5); z = [min((abs(a) if a > 0 else 0.) for a, b in w.walls((k['x'], y, k['z']), (0, 0, -1))) if w.walls((k['x'], y, k['z']), (0, 0, -1)) else 99. for y in Y]; put('B8R.핀 빈틈', min(z)-7, '뿌리 핀 (Ø14) 과 B8R 살 사이')
-    put('B8R.M3', min(ring('B8R', (h['x'], IF['keel']['y'], h['z']), (0, 1, 0), 2.6, 0, 6, 20) for h in IF['keel']['holes'] if h['k'].startswith(('뒷다리', '꼬리관 뒤'))), '옆판 나사가 물린 살'); b = load('B8R').bounding_box(); put('B8R.두께', b[4]-b[1], '판 쪽 면에서 바깥 면까지')
 def stl_same():      # stl/ 이 지금 그물과 같은가 (부피, 크기)
     import slice_all as SA, trimesh; bad = []
     for n in sorted({n for v in SA.PLATES.values() for n in v}):
@@ -95,7 +85,7 @@ def stl_same():      # stl/ 이 지금 그물과 같은가 (부피, 크기)
     return bad
 def measure():
     W.clear()
-    for f in (nose, tray, seam, covers, sheet, plug, legs, frontm3, pin): f()
+    for f in (nose, tray, seam, covers, sheet, plug, legs): f()
     return W
 D_ = HERE/'walls_design.json'
 def design(): return json.load(open(D_, encoding='utf8')) if D_.exists() else {}

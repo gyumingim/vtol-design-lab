@@ -1,5 +1,5 @@
 """가운데 묶음의 끼움 검사 -> out/fit_set.json. GB=2.4 python ../runjob.py 14 fit_set.py
-C45 두 쪽, 관과 덧관, 핀, 멈춤 띠·원판, 옆판·덧판, B8R, B8F, B1, B2, 리브 (몸통 y 105, 날개 y 115 와 덧판), 나사·너트, 전선. 모든 짝의 겹침과 0.5 mm 아래 틈.
+C45 두 쪽, 관과 덧관, 핀, 멈춤 띠·원판, 옆판·덧판, 알루미늄 L 발, B1, B2, B5, B7, E8, E9, 리브 (몸통 y 105, 날개 y 115 와 덧판), 나사·너트, 전선. 모든 짝의 겹침과 0.5 mm 아래 틈.
 덧판은 갈기 전 두께, 나사는 산 치수 (M3 축 3.0, 머리 5.5 × 3, 너트 5.5 × 2.4), 관과 핀은 정한 치수. 산 부품을 재기 전이라 모두 그린 값"""
 from check import *; import pickle, legparts as LG, nose; J_ = HERE.parent/'joints'; JP = json.load(open(J_/'params.json', encoding='utf8')); C4 = JP['c45']; PJ = P['pin']
 def mk(v, f): m = Manifold(Mesh(np.asarray(v, np.float32), np.asarray(f, np.uint32))); assert m.status() == m3.Error.NoError; return m
@@ -12,13 +12,16 @@ def parts():
     o['꼬리관 뭉치 (덧관까지)'] = union([tube(222, 400, 28.001, 26), tube(222, 400, 26.001, 24), tube(222, 324, 24.001, 21.99), tube(223.5, 248.5, 22, 18), tube(297.5, 322.5, 22, 18), tube(222, 335, 30, 27.99)])-bores
     o['C45 핀 앞'], o['C45 핀 뒤'] = [yc(x, ax(x)[2], -C4['pins']['tip'], C4['pins']['tip'], 8.) for x in C4['pins']['x']]; o['뿌리 핀'] = yc(px, pz, -135, 135, 14.); o['안쪽 스파'] = cyl((207, -200, 73.5), (207, 200, 73.5), 20.)
     for n, m in keel.solids().items(): o[n+' 오른'] = m; o[n+' 왼'] = mir(m)
-    for n in ('B8R', 'B8F'): o[n+' 오른'] = load(n); o[n+' 왼'] = mir(load(n))
+    for x in LG.FEET: m = LG.alfoot(x); o[f'L 발 {x:g} 오른'] = m; o[f'L 발 {x:g} 왼'] = mir(m)
+    o['B5'], o['B7F'], o['B7R'] = load('B5'), load('B7F'), load('B7R'); o.update({n: load(n) for n in ('E8', 'E9')})
     o['B1'], o['B2'] = load('B1'), load('B2'); R = pickle.load(open(J_/'out/rib.pkl', 'rb')); rb = lambda n, y: both(mk(*R[n]['mesh']).translate((0, y, 0)))
     o['몸통 리브 (y 105)'] = rb('BODY_RIB_carbon2', 104.); o['날개 리브 (y 115)'] = rb('WING_RIB_carbon2', 114.); o['날개 리브 덧판'] = rb('WING_RIB_DOUBLER_carbon2', 111.8)
-    S = {'M3×16 x 229 z 66': (229, 66, 36.4, 16), 'M3×16 x 229 z 86': (229, 86, 36.4, 16), 'M3×12 x 256': (256, 75.5, 32.5, 12), 'M3×25 x 272': (272, 69, LG.BO['rear_seat'][0], 25), 'M3×25 x 300': (300, 73, LG.BO['rear_seat'][1], 25), 'M3×25 x 320': (320, 71.6, LG.BO['rear_seat'][1], 25), 'M3×20 x 337': (*PJ['strip']['screw'], 20), 'M3×20 x 34': (34, 54, 46.9, 20), 'M3×20 x 70': (70, 54, 46.9, 20), 'M3×20 x 106': (106, 56.3, 46.9, 20)}
-    nut = {'M3×20 x 337': YS_(35.3)-2.5, 'M3×20 x 34': 30.5, 'M3×20 x 70': 30.5, 'M3×20 x 106': 30.5}
+    # 나사: (x, z, 머리 앉는 면 y, 길이). 머리가 바깥
+    S = {'M3×16 x 229 z 66': (229, 66, 36.4, 16), 'M3×16 x 229 z 86': (229, 86, 36.4, 16), 'M3×12 x 256': (256, 75.5, 32.5, 12), 'M3×12 x 272': (272, 69, 32.5, 12), 'M3×16 x 300': (300, 73, 35.3, 16), 'M3×16 x 320': (320, 71.6, 35.3, 16), 'M3×8 x 34': (34, 54, 35.6, 8), 'M3×6 x 70': (70, 54, 32.5, 6), 'M3×8 x 106': (106, 56.3, 35.6, 8)}
+    nut = {'M3×8 x 34': 30.5, 'M3×6 x 70': 30.5, 'M3×8 x 106': 30.5}
     for n, (x, z, ys, l) in S.items(): m = yc(x, z, ys-l, ys, 3.)+yc(x, z, ys, ys+3, 5.5); m = m+hexa(x, z, nut[n]-2.4, nut[n]) if n in nut else m; o['나사 '+n] = both(m)
-    for x, s in LG.BO['seat'].items(): x = float(x); o[f'안장 볼트 M4 x {x:g}'] = both(cyl((x, LG.YB, s), (x, LG.YB, s+20), 4.)+Manifold.batch_hull([box((x-3.5, LG.YB-3.5/np.sqrt(3), s+20-LG.BO['nut_h']), (x+3.5, LG.YB+3.5/np.sqrt(3), s+20-.2)), box((x-.01, LG.YB-7/np.sqrt(3), s+20-LG.BO['nut_h']), (x+.01, LG.YB+7/np.sqrt(3), s+20-.2))]))
+    for x, l in ((256., 10.), (328., 16.)): h = LG.FEET[x]['hole']; y1 = LG.FEET[x]['yo']+LG.FO['gap']+LG.FO['t']; o[f'접시머리 M3×{l:g} x {x:g}'] = both(yc(*h, 28.25, 28.2+l, 3.)+cyl((h[0], 28.25, h[1]), (h[0], 29.9, h[1]), 6., 3.)+hexa(*h, y1, y1+2.4))      # 안쪽 덧판에 묻음
+    import check as CK; o.update({'나일론 '+k: m for k, m in CK.nylon().items()})
     o.update({'전선 '+k: m for k, m in wires().items()}); return o
 def YS_(v): return v
 def near(a, b, g):      # 가장 좁은 자리: x 를 10 mm 씩 잘라 봄
