@@ -1,22 +1,22 @@
 {
- "made": "2026-12-28T22:32:24",
+ "made": "2026-12-30T20:39:25",
  "adopted": "덧관 28/26 + 타원 22x7",
  "sleeve": {
   "OD": 28,
   "ID": 26,
-  "length": 78.0,
+  "length": 84.0,
   "x": [
    [
-    146.0,
-    224.0
+    143.0,
+    227.0
    ]
   ],
-  "g_each": 10.3,
-  "g_all": 20.5,
-  "bond_sf": 1.86,
+  "g_each": 11.0,
+  "g_all": 22.1,
+  "bond_sf": 2.06,
   "bond_sf_land": {
-   "3.6": 1.96,
-   "7.2": 0.76
+   "3.6": 2.01,
+   "7.2": 0.79
   },
   "glue_gap_per_side": 0.5
  },
@@ -24,21 +24,21 @@
   "덧관 없음, 둥근 끝 홈 18x9": [
    {
     "case": "착지 3.6 km/h",
-    "Mv": 15.1,
+    "Mv": 16.4,
     "Ml": 1.5,
     "T": 0.4,
-    "nominal_MPa": 17.7,
-    "sf_round": 1.07,
-    "sf_ellipse": 1.83
+    "nominal_MPa": 18.8,
+    "sf_round": 1.03,
+    "sf_ellipse": 1.76
    },
    {
     "case": "착지 7.2 km/h (부서져도 되는 경우)",
-    "Mv": 38.8,
+    "Mv": 41.8,
     "Ml": 5.2,
     "T": 1.0,
-    "nominal_MPa": 49.9,
-    "sf_round": 0.42,
-    "sf_ellipse": 0.71
+    "nominal_MPa": 52.4,
+    "sf_round": 0.4,
+    "sf_ellipse": 0.68
    },
    {
     "case": "앞 모터 100 %, 뒤 0",
@@ -89,21 +89,21 @@
   "덧관 없음, 타원 22x7": [
    {
     "case": "착지 3.6 km/h",
-    "Mv": 15.1,
+    "Mv": 16.4,
     "Ml": 1.5,
     "T": 0.4,
-    "nominal_MPa": 14.4,
-    "sf_round": 1.33,
-    "sf_ellipse": 2.05
+    "nominal_MPa": 15.2,
+    "sf_round": 1.28,
+    "sf_ellipse": 2.0
    },
    {
     "case": "착지 7.2 km/h (부서져도 되는 경우)",
-    "Mv": 38.8,
+    "Mv": 41.8,
     "Ml": 5.2,
     "T": 1.0,
-    "nominal_MPa": 41.0,
-    "sf_round": 0.52,
-    "sf_ellipse": 0.85
+    "nominal_MPa": 43.0,
+    "sf_round": 0.5,
+    "sf_ellipse": 0.83
    },
    {
     "case": "앞 모터 100 %, 뒤 0",
@@ -154,21 +154,21 @@
   "채택: 덧관 28/26 + 타원 22x7": [
    {
     "case": "착지 3.6 km/h",
-    "Mv": 15.1,
+    "Mv": 16.4,
     "Ml": 1.5,
     "T": 0.4,
-    "nominal_MPa": 6.1,
-    "sf_round": 3.19,
-    "sf_ellipse": 4.83
+    "nominal_MPa": 6.5,
+    "sf_round": 3.09,
+    "sf_ellipse": 4.73
    },
    {
     "case": "착지 7.2 km/h (부서져도 되는 경우)",
-    "Mv": 38.8,
+    "Mv": 41.8,
     "Ml": 5.2,
     "T": 1.0,
-    "nominal_MPa": 17.6,
-    "sf_round": 1.24,
-    "sf_ellipse": 2.01
+    "nominal_MPa": 18.4,
+    "sf_round": 1.21,
+    "sf_ellipse": 1.97
    },
    {
     "case": "앞 모터 100 %, 뒤 0",

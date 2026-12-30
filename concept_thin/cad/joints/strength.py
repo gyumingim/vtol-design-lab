@@ -15,8 +15,25 @@ ring = lambda F, d, t, L: .16*F*(d+t)/2/(L*t*t/6)
 r0, r1 = C['hub']['rings']; Lr = min(r0[1]-r0[0], r1[1]-r1[0]); sp = np.mean(r1)-np.mean(r0); Fb = lambda D: D['ring']      # 12-28 감사로 고침: 예전 110 N (끝 휨 / 간격) 은 허브 끝 전단을 빼먹음. ring_load.py 가 다시 구한 값
 RG = json.load(open(H/'out/ring_load.json', encoding='utf8')); [JL[k].__setitem__('ring', max(RG[k]['front_N'], RG[k]['rear_N'])) for k in ('3.6', '7.2')]
 a('C3', f'붐관 (덧관 겉) 접착, 고리 {Lr:.0f} mm 2개, 간격 {sp:.0f}', lambda D: 2*Fb(D)/(np.pi*25*Lr), EP, 2.)
-R += [dict(part='C3', check=c, load=None, limit=None, sf=v, need=n, ok=v >= n, sf72=None, note=t) for c, v, n, t in (('붐 뒤 고리, 층 사이 당김 (감사의 입체 풀이, 204 N)', 1.96, 1.8, '옛 줄 1.85 (평면 풀이, 110 N) 는 거둠: 하중이 틀렸고 그 평면 풀이는 고리를 잡아 주는 벽을 안 셈. 앞 고리는 5.6 이상'), ('**못 미침 (열린 채 둠)**: 바깥 스파 자리 y 411, 눌림 (감사의 입체 풀이, 휨 16 N·m, 면 풀 없음)', 1.69, 1.8, 'y 411 면 풀이 떨어지고 스파 구멍에 틈이 있을 때. 스파 구멍과 y 355 면을 풀로 다 채워야 함'))]
-a('C3', f"안쪽 스파 고리 벽 {(t1 := w(3.2, *[f'안쪽 스파 y 382~391 {q} C3I_R' for q in ('위', '앞', '뒤')], '안쪽 스파 y 391~409 C3O_R')):g}, 길이 26", lambda D: ring(D['boom']*1e3/79+60, 20, t1, 26), PLA, 1.8, '79 = layout 의 받침 간격'); a('C3', '바깥 스파 접착 (길이 65, 휨을 길이 안 짝힘으로)', lambda D: 6*D['outer']*1e3/(65**2*16)/2, EP, 2.); a('C3', f"바깥 스파 고리 벽 {(t2 := w(3.15, '바깥 스파 y 380~391 C3I_R', '바깥 스파 y 391~411 C3O_R')):g}, 길이 30", lambda D: ring(D['outer']*1e3/136+40, 16, t2, 30), PLA, 1.8, 'layout 의 간격 136')
+R += [dict(part='C3', check=c, load=None, limit=None, sf=v, need=n, ok=v >= n, sf72=None, note=t) for c, v, n, t in (('붐 뒤 고리, 층 사이 당김 (감사의 입체 풀이, 204 N)', 1.96, 1.8, '옛 줄 1.85 (평면 풀이, 110 N) 는 거둠: 하중이 틀렸고 그 평면 풀이는 고리를 잡아 주는 벽을 안 셈. 앞 고리는 5.6 이상'),)]
+def c3p(k, sel):      # c3_polar.py 의 고운 격자들 (0.6, 0.5) 에서 가장 낮은 값: 재료별 (2 mm 공 / 2 mm 상자 가운데 낮은 쪽, 가장 센 한 칸)
+    o = {}
+    for h in ('08', '06', '05'):
+        f = H/f'out/c3p_new_{k}R{h}.json'
+        if f.exists():
+            for q in json.load(open(f, encoding='utf8'))['rows']:
+                if sel(q):
+                    for m, v in q['res'].items(): o.setdefault(m, {}).setdefault(h, []).append((min(x for x in (v['ball'], v['box']) if x), v['cell']))
+    return {m: {h: (min(a for a, _ in v), min(b for _, b in v)) for h, v in d.items()} for m, d in o.items()}
+def c3r(chk, need, d, i, note):      # 판정은 고운 두 격자 (0.6 과 0.5), 0.8 은 적기만
+    v = min(q[i] for h, q in d.items() if h != '08'); R.append(dict(part='C3', check=chk, load=None, limit=None, sf=v, need=need, ok=v >= need, sf72=None, note=note+'. 격자 '+', '.join(f"0.{h[1]}: {q[i]:.2f}" for h, q in d.items())))
+for M_ in (16., 19.1):
+    for pr, pn_ in (('그대로', '틈 0~0.2'), ('0.5배', '둥글림이 절반만 나옴'), ('1.5배', '둥글림이 1.5배로 나옴'), ('풀로 참', '떨어진 풀이 입구를 다 메움')):
+        d = c3p('s', lambda q: q['M'] == M_ and q['prof'] == pr)
+        for m, n_ in (('눌림', 1.8), ('당김', 1.8), ('층 당김', 1.5)):
+            for i, u, n__ in ((0, '2 mm 평균', n_), (1, '가장 센 한 칸', 1.2)): c3r(f'바깥 스파 구멍 y 411 (입구 둥글림), 휨 {M_:g} N·m, 풀 없음, {pn_}: {m}, {u}', n__, d[m], i, 'c3_polar.py, 위아래. 평균은 2 mm 공과 2 mm 상자 가운데 낮은 쪽'+(f" (상자만 보면 {min(q['res'][m]['box'] for h in ('06', '05') for q in json.load(open(H/f'out/c3p_new_sR{h}.json', encoding='utf8'))['rows'] if q['M'] == M_ and q['prof'] == pr):.2f})" if not i else ''))
+    c3r(f'**못 미침 (열린 채 둠)**: 바깥 스파 구멍 풀이 다 붙어 있을 때 입구 쪽 풀, 휨 {M_:g} N·m', 2., c3p('g', lambda q: q['M'] == M_)['풀'], 0, '풀 5 MPa 가정. 입구부터 풀이 떨어질 수 있음. 떨어진 뒤가 위의 풀 없음 줄')
+a('C3', f"안쪽 스파 고리 벽 {(t1 := w(3.3, *[f'안쪽 스파 y 382~391 {q} C3I_R' for q in ('위', '앞', '뒤')], '안쪽 스파 y 391~409 C3O_R')):g}, 길이 26", lambda D: ring(D['boom']*1e3/79+60, 20, t1, 26), PLA, 1.8, '79 = layout 의 받침 간격. 손 공식은 고리만 셈'); [c3r(f'안쪽 스파 고리, 입체 풀이 (받침 힘 267.6 N): {m}', n_, c3p('i', lambda q: True)[m], 0, 'c3_polar.py inner, 힘이 고르게/안쪽 끝/바깥 끝, 위아래') for m, n_ in (('당김', 1.8), ('눌림', 1.8), ('층 당김', 1.5))]; a('C3', '바깥 스파 접착 (길이 65, 휨을 길이 안 짝힘으로)', lambda D: 6*D['outer']*1e3/(65**2*16)/2, EP, 2.); a('C3', f"바깥 스파 고리 벽 {(t2 := w(3.15, '바깥 스파 y 380~391 C3I_R', '바깥 스파 y 391~411 C3O_R')):g}, 길이 30", lambda D: ring(D['outer']*1e3/136+40, 16, t2, 30), PLA, 1.8, 'layout 의 간격 136')
 # 이음면: 넓이 A (겉 테두리 안), 실제 살 넓이 N, 둘레 4 mm 가운데 넓이, 앞뒤 끝까지 r. 막는 면이 단단한 판 (꽉 채운 0.8 mm 이상, y 355·391) 이면 풀이 면 전체로 돌림을 받음: tau = T r / Jp
 import sys; from jwing import wsec
 from shapely.geometry import Polygon
@@ -28,10 +45,10 @@ for n, k, y, t, net in (('C2/C3 y 355', 'T', 355., FC, (7.26e6, 115.2)), ('C3 �
     if t < .5: a(n, '맞댐 접착: 둘레 4 mm 띠만 셈', lambda D, k=k, Am=Am: D[k]*1e3/(2*Am)/4., EP, 2., note); a(n, '막는 면 (두 층 0.4) 면 안 전단', lambda D, k=k, Am=Am, t=t: D[k]*1e3/(2*Am)/t, SH, 1.5)
     else: a(n, f'맞댐 접착: 면 전체 (막는 면 꽉 채운 {t:g} mm, 출력물 단면에서 잰 Jp)', lambda D, k=k, J=J, rm=rm: D[k]*1e3*rm/J, EP, 2., note+f'. 둘레 4 mm 띠만 세면 {EP/(JL["3.6"][k]*1e3/(2*Am)/4):.2f}'); V, h = Vh[n]; a(n, f'막는 면 {t:g} 의 세로 전단 (겉껍질이 위아래 살)', lambda D, k=k, V=V, h=h, t=t: 1.1*V*D[k]/28.3/(h*t), SH, 1.5, '스파·봉 둘레 덩어리 밖에서 가장 큰 곳, 출력물 단면을 따라 훑은 값')
     if '391' not in n: a(n, '맞춤 봉 Ø4 만 (접착 없다고 봄, 간격 130, 물림 12)', lambda D, k=k: D[k]*1e3/130/(4*12), PLA, 1.8, 'y 411 은 봉 1개 + 스파' if '411' in n else '')
-OE = [q for q in json.load(open(H/'out/ospar_edge.json', encoding='utf8'))['rows'] if q['pad'] == f"{C['hub']['pad411']:g}x{C['hub']['pad411_t']:g}" or q['e'] in (355, 412)]
+OE = [q for q in json.load(open(H/'out/ospar_edge.json', encoding='utf8'))['rows'] if q['pad'] == f"{C['hub']['pad411']:g}x{C['hub']['pad411_t']:g}"+('_f{:g}x{:g}'.format(*C['hub']['ospar_flare']) if C['hub'].get('ospar_flare') else '') or q['e'] in (355, 412)]
 for M_ in (17.6, 19.1):
-    for e_, nm in ((411, 'C3 바깥 스파 구멍 끝 y 411'), (355, 'C3 바깥 스파 뿌리 면 y 355'), (412, 'W1 바깥 스파 구멍 끝 y 411 (바깥 날개 쪽)')):
-        G_ = [q for q in OE if q['e'] == e_ and q['M'] == M_ and (q['h'] < .65 or e_ == 412)]; [R.append(dict(part=nm, check=f'휨 {M_} N·m 을 관 두 개가 다 나름 (맞댄 면 풀 없음): {w_}', load=None, limit=None, sf=min(q[k_] for q in G_), need=n_, ok=min(q[k_] for q in G_) >= n_, sf72=None, note='ospar_edge3d.py, 두 방향, 구멍에 풀 있음/없음/틈. 격자 '+', '.join(f"{h_:g}: {min(q[k_] for q in OE if (q['e'], q['M'], q['h']) == (e_, M_, h_)):.2f}" for h_ in sorted({q['h'] for q in OE if q['e'] == e_}))+' (y 411 은 고운 두 격자로 판정)')) for w_, k_, n_ in (('살 2 mm 평균', 'sf_avg2', 1.8), ('살 가장 센 한 칸', 'sf_cell', 1.2), ('층 사이 2 mm 평균', 'sf_layer2', 1.5))]
+    for e_, nm in ((355, 'C3 바깥 스파 뿌리 면 y 355'), (412, 'W1 바깥 스파 구멍 끝 y 411 (바깥 날개 쪽)')):
+        G_ = [q for q in OE if q['e'] == e_ and q['M'] == M_ and (q['h'] < .65 or e_ == 412)]; [R.append(dict(part=nm, check=f'휨 {M_} N·m 을 관 두 개가 다 나름 (맞댄 면 풀 없음): {w_}', load=None, limit=None, sf=min(q[k_] for q in G_), need=n_, ok=min(q[k_] for q in G_) >= n_, sf72=None, note='ospar_edge3d.py, 두 방향, 구멍에 풀 있음/없음/틈. 격자 '+', '.join(f"{h_:g}: {min(q[k_] for q in OE if (q['e'], q['M'], q['h']) == (e_, M_, h_)):.2f}" for h_ in sorted({q['h'] for q in OE if q['e'] == e_}))+'')) for w_, k_, n_ in (('살 2 mm 평균', 'sf_avg2', 1.8), ('살 가장 센 한 칸', 'sf_cell', 1.2), ('층 사이 2 mm 평균', 'sf_layer2', 1.5))]
 A1, A2 = secp(155.).buffer(-.5).area, secp(355.).buffer(-.5).area
 a('C2', '껍질 두 줄 1.0 mm 비틀림 전단 (T, 가장 얇은 y 355)', lambda D: D['T']*1e3/(2*A2), SH, 1.5); a('C2', '껍질 전단 접힘 (받침 간격 35)', lambda D: D['T']*1e3/(2*A2), 5.35*np.pi**2*2700/12/(1-.36**2)*(1/35)**2, 1.5)
 # 뿌리 (D안): 비틀림 T 를 스파 (x 207) 와 핀 (x 286) 이 짝힘으로 나름. 핀은 옆판 (y ±31.5) 에 붙은 관 하나이고 날개는 카본 리브 y 115 에서만 닿음. 그래서 날개의 비틀림은 어디서나 T
@@ -51,7 +68,7 @@ if HAVE:
     for ca, nm in (('up', '착지 위로 51 N·m'), ('down', '착지 아래로 51 N·m'), ('twist44', '비틀림 44 N·m'), ('twist56', '비틀림 56 N·m (풀 허용 3.33 MPa = 여유 1.5)')):
         G2 = [q for q in soft if q['case'] == ca]
         for (k, at, wh), m in zip(WH, (1.7, 1.2, 1.5, 1.8)): v, t = low(G2, k, at); fe_('C45', ('' if v >= m else OPEN)+f'{nm}, 물러지는 풀: {wh}', v, m, t)
-    R.append(dict(part='C45', check=OPEN+'비틀림 56 N·m 에서 관 풀 (허용 2.5 = 합격 2.0)', load=None, limit=None, sf=None, need=2., ok=False, sf72=None, note='허용 3.33 (여유 1.5) 에서는 멈춤. 허용 2.5 로 풀면 11 % 가 떨어지고 계속 번졌음 (앞 모양, c45k_v_Gl9)'))
+    R.append(dict(part='C45', check=OPEN+'비틀림 56 N·m 에서 관 풀 (허용 2.5 = 합격 2.0)', load=None, limit=None, sf=None, need=2., ok=False, sf72=None, note='허용 3.33 (여유 1.5) 에서도 감사 풀이는 두 격자 모두 안 멈추고 번짐 (이 폴더 계산은 물러지는 중에 멈춘 것). 허용 2.5 로 풀면 11 % 가 떨어지고 계속 번졌음 (앞 모양, c45k_v_Gl9)'))
     R.append(dict(part='C45', check=OPEN+'비틀림 69 N·m 에서 풀이 안 떨어지기 (1.2)', load=None, limit=None, sf=None, need=1.2, ok=False, sf72=None, note='풀은 떨어진다고 보고, 핀과 관이 혼자 나름'))
     for cs, nm, mk in ((('twist69', 'twist-69'), '비틀림 69 N·m (양쪽 방향)', (1.2,)*4), (('twist56',), '비틀림 56 N·m', (1.8, 1.2, 1.5, 1.8)), (('twist53',), '비틀림 53 N·m', (1.,)*4), (('down',), '착지 아래로 51 N·m', (1.8, 1.2, 1.5, 1.8))):
         G2 = [q for q in crk if q['case'] in cs]
@@ -61,7 +78,7 @@ if HAVE:
         fe_('C45 핀', f'Ø8 티타늄 Gr5 휨, {nm}, 풀도 살도 없음: 입체 풀이', 830/mm_, rq, '항복 830 (재질 표준값, 산 봉은 확인 안 됨)'); fe_('C45 핀', f'Ø8 티타늄 Gr5 전단, {nm}, 풀도 살도 없음', 480/(4/3*vv/(np.pi/4*64)), rq, '전단 480 = 항복의 0.58')
         if not hand: continue
         fe_('C45 핀', f'Ø8 티타늄 Gr5 휨, {nm}, 풀도 살도 없음: 손 계산 (판 바깥 면에서 받침)', 830/hand, rq)
-        for v_, w_ in ((1.83, '핀 구멍 둘레 당김'), (1.86, '핀 구멍 둘레 전단'), (1.50, '핀이 미는 둘레 눌림')): v = v_*56/T_f; fe_('C45 꼬리관 벽', ('' if v >= rq else '**못 미침 (열린 채 둠)**: ')+f'{w_}, {T_f} N·m, 풀 없음', v, rq, 'tube_hole.py. 둘레 세기 60 은 가정. 예비 토막 비틀기 시험 (112 N·m) 이 판정')
+        for v_, w_ in ((1.15, '뒤 핀 구멍 둘레 당김, 2 mm 상자 (감사 풀이)'), (.86, '뒤 핀 구멍 전단, 2 mm 상자 (감사 풀이)'), (1.50, '핀이 미는 둘레 눌림 (벽 두께 평균)')): v = {(1.15, 69): .94, (.86, 69): .70}.get((v_, T_f), v_*56/T_f); fe_('C45 꼬리관 벽', ('' if v >= rq else '**못 미침 (열린 채 둠)**: ')+f'{w_}, {T_f} N·m, 풀 없음', v, rq, 'tube_hole.py. 둘레 세기 60 은 가정. 예비 토막 비틀기 시험 (112 N·m) 이 판정')
 M = 50*140.; a('C6', '꼬리관 접착 (길이 61) 비틀림', lambda D: 2*50*130/(np.pi*28**2/2*61), EP, 2., '손 50 N'); a('C6', '두 쪽 붙임면 (잰 넓이 3260 가운데 절반만 셈)', lambda D: 2*(M/42*1.5)/1630, EP, 2., '손 50 N'); a('C6', '꼬리관 접착 (길이 61) 휨: 미끄럼 관에 89 N + 마찰', lambda D: 6*(89*120+53.4*53)/61**2/(np.pi*14), EP, 2., '관 끝에서 고리 전단으로 넘어감'); a('C6', '맞춤 핀 Ø4 돌림 눌림 (팔 30, 물림 20)', lambda D: 50*100/30/(4*20)*2, PLA, 1.8, '손 50 N'); a('C6', 'V 판 빠짐: M3 구멍 눌림', lambda D: 50/(2*8*3), PLA, 1.8, '손 50 N')
 # V 판 봉 소켓: 카본 가셋 두 장이 좌우 휨을 이음 (c6_gusset.py, 두 격자·두 방향·틈 두 가지 가운데 가장 나쁜 값)
 K6 = lambda kind: [q for n in C['pod']['fe'][kind] for q in json.load(open(H/f'out/c6b_{n}.json', encoding='utf8'))['rows']]; full, gone = K6('glue'), K6('gone')
@@ -80,7 +97,7 @@ a('C6 미끄럼 관', 'Ø10/8 카본관 휨 (나오는 자리)', lambda D: Ms/Zs
 N, mu = 500., .15; slip = mu*N*2*4*12.5/1e3
 for c, m in (('손으로 옆으로 50 N, 프롭 높이 48', 50*.048), ('착지 7.2 km/h 14.1 g', .19*9.81*14.1*.048), ('자이로', .95)): a('모터 받침', '클램프가 관에서 도는 미끄럼 (마찰만, N·m): '+c, lambda D, m=m: m, slip, 2., f'볼트 {N:.0f} N, 마찰 {mu} 가정. 에폭시 막은 덤')
 a('모터 받침', '카본 판 3 mm 휨 (추력 38 N + 손 2.4 N·m)', lambda D: (38/2*4.5+2400/34*4.5)/(41*9/6), CB, 2.); a('접이 관절', '휨 (N·m), 27 N·m 매달기 시험을 통과한다고 볼 때', lambda D: 5.9 if D is JL['3.6'] else 12.2, 27., 2., '27 은 시험할 값이지 제품 세기가 아님')
-b = json.load(open(H/'out/boom_slot.json', encoding='utf8')); [R.append(dict(part='붐 선 구멍', check=q['case'], load=q['nominal_MPa'], limit=200., sf=q['sf_ellipse'], need=2., ok=q['sf_ellipse'] >= 2, sf72=None, note=f"5.8 을 그대로 곱하면 {q['sf_round']}")) for q in b['cases']['채택: 덧관 28/26 + 타원 22x7'] if '7.2' not in q['case']]; R.append(dict(part='붐 덧관', check='접착 (한쪽 28 mm), 손 50 N', load=None, limit=None, sf=b['sleeve']['bond_sf'], need=2., ok=b['sleeve']['bond_sf'] >= 2, sf72=b['sleeve']['bond_sf_land']['7.2'], note='7.2 km/h 착지는 부서져도 되는 경우: 덧관 풀이 떨어질 수 있음')); R.append(dict(part='붐 덧관', check='접착, 착지 3.6 km/h', load=None, limit=None, sf=b['sleeve']['bond_sf_land']['3.6'], need=2., ok=b['sleeve']['bond_sf_land']['3.6'] >= 2, sf72=None, note=''))
+b = json.load(open(H/'out/boom_slot.json', encoding='utf8')); [R.append(dict(part='붐 선 구멍', check=q['case'], load=q['nominal_MPa'], limit=200., sf=q['sf_ellipse'], need=2., ok=q['sf_ellipse'] >= 2, sf72=None, note=f"5.8 을 그대로 곱하면 {q['sf_round']}")) for q in b['cases']['채택: 덧관 28/26 + 타원 22x7'] if '7.2' not in q['case']]; R.append(dict(part='붐 덧관', check=f"접착 (한쪽 {(C['hub']['sleeve']['L']-22)/2:g} mm), 손 50 N", load=None, limit=None, sf=b['sleeve']['bond_sf'], need=2., ok=b['sleeve']['bond_sf'] >= 2, sf72=b['sleeve']['bond_sf_land']['7.2'], note='7.2 km/h 착지는 부서져도 되는 경우: 덧관 풀이 떨어질 수 있음')); R.append(dict(part='붐 덧관', check='접착, 착지 3.6 km/h', load=None, limit=None, sf=b['sleeve']['bond_sf_land']['3.6'], need=2., ok=b['sleeve']['bond_sf_land']['3.6'] >= 2, sf72=None, note=''))
 def _sec(T_, d):      # 가로 구멍 (y 쪽 두 벽) 을 뺀 관들의 면적 모멘트: 위아래, 옆
     th = np.linspace(-np.pi, np.pi, 20001)[:-1]; o = np.zeros(2)
     for D, di in T_: r = (D+di)/4; w = (D-di)/2*r*2*np.pi/len(th)*(abs(r*np.sin(th)) > d/2); o += [((r*np.sin(th))**2*w).sum(), ((r*np.cos(th))**2*w).sum()]

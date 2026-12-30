@@ -1,0 +1,1590 @@
+{
+ "685b316e6fd52c89d9a317ab6132c5cefec763e34478cc9a277d609209c7ff3e": {
+  "file": "I_R.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     191.0,
+     176.3
+    ],
+    "z": 16.0,
+    "reach": 4.2,
+    "reach5": 5.2,
+    "mm": {
+     "one end": 66.5,
+     "turns": 59.3,
+     "free": 0.8
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     57.5,
+     55.6
+    ],
+    "z": 15.2,
+    "reach": 3.7,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 29.9,
+     "one end": 24.4,
+     "free": 1.6
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     83.8,
+     89.6
+    ],
+    "z": 28.6,
+    "reach": 3.3,
+    "reach5": 4.7,
+    "mm": {
+     "one end": 12.3,
+     "turns": 13.1,
+     "free": 0.3
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     93.8,
+     94.1
+    ],
+    "z": 28.6,
+    "reach": 3.1,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 53.8,
+     "one end": 49.9,
+     "free": 2.9
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     171.4,
+     157.1
+    ],
+    "z": 17.2,
+    "reach": 3.0,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 45.9,
+     "one end": 68.3,
+     "free": 4.2
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     148.2,
+     135.7
+    ],
+    "z": 17.4,
+    "reach": 2.4,
+    "reach5": 5.1,
+    "mm": {
+     "turns": 57.4,
+     "one end": 77.9,
+     "free": 4.1
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     204.2,
+     188.7
+    ],
+    "z": 15.0,
+    "reach": 2.3,
+    "reach5": 3.4,
+    "mm": {
+     "turns": 17.1,
+     "one end": 36.1,
+     "free": 1.7
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     157.3,
+     142.6
+    ],
+    "z": 17.2,
+    "reach": 2.1,
+    "reach5": 4.7,
+    "mm": {
+     "turns": 19.9,
+     "one end": 26.0,
+     "free": 8.4
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     104.1,
+     97.2
+    ],
+    "z": 28.2,
+    "reach": 2.1,
+    "reach5": 4.1,
+    "mm": {
+     "turns": 13.1,
+     "one end": 18.8,
+     "free": 6.8
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     161.8,
+     152.4
+    ],
+    "z": 17.4,
+    "reach": 1.8,
+    "reach5": 5.1,
+    "mm": {
+     "turns": 5.5,
+     "free": 1.1,
+     "one end": 8.7
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     84.9,
+     79.2
+    ],
+    "z": 28.0,
+    "reach": 1.3,
+    "reach5": 2.4,
+    "mm": {
+     "one end": 2.9
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     180.4,
+     151.2
+    ],
+    "z": 15.6,
+    "reach": 1.2,
+    "reach5": 3.6,
+    "mm": {
+     "one end": 2.1
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     171.4,
+     145.2
+    ],
+    "z": 16.0,
+    "reach": 1.2,
+    "reach5": 4.5,
+    "mm": {
+     "one end": 0.7
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     138.4,
+     131.4
+    ],
+    "z": 18.8,
+    "reach": 1.2,
+    "reach5": 4.5,
+    "mm": {
+     "one end": 3.0,
+     "free": 0.7
+    },
+    "ft": [
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     111.1,
+     104.5
+    ],
+    "z": 27.4,
+    "reach": 1.2,
+    "reach5": 4.0,
+    "mm": {
+     "one end": 1.5
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   }
+  ],
+  "bridges": 140,
+  "on_foam_mm": 3863,
+  "longest_bridge": 16.1,
+  "layers": 180,
+  "made": "2026-12-30T21:30:57"
+ },
+ "41811053bc968af7397b64249b48f160cb54b18596547dd07bc018ac552414a4": {
+  "file": "O_R.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     159.1,
+     160.0
+    ],
+    "z": 16.0,
+    "reach": 5.2,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 182.2
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     155.3,
+     137.7
+    ],
+    "z": 16.0,
+    "reach": 3.7,
+    "reach5": 4.8,
+    "mm": {
+     "turns": 77.8,
+     "one end": 69.4
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     145.3,
+     135.4
+    ],
+    "z": 17.0,
+    "reach": 3.6,
+    "reach5": 0.2,
+    "mm": {
+     "turns": 12.4
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     69.6,
+     52.2
+    ],
+    "z": 15.0,
+    "reach": 3.4,
+    "reach5": 4.2,
+    "mm": {
+     "one end": 81.8,
+     "turns": 32.9,
+     "free": 17.6
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     188.8,
+     184.9
+    ],
+    "z": 16.0,
+    "reach": 3.1,
+    "reach5": 4.9,
+    "mm": {
+     "turns": 63.2,
+     "one end": 51.7,
+     "free": 0.5
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     175.0,
+     158.7
+    ],
+    "z": 16.0,
+    "reach": 2.9,
+    "reach5": 4.2,
+    "mm": {
+     "turns": 59.7,
+     "one end": 43.7
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     79.6,
+     72.3
+    ],
+    "z": 15.2,
+    "reach": 2.8,
+    "reach5": 3.3,
+    "mm": {
+     "turns": 49.5,
+     "one end": 15.0,
+     "free": 1.8
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     202.1,
+     199.6
+    ],
+    "z": 15.0,
+    "reach": 2.5,
+    "reach5": 4.9,
+    "mm": {
+     "free": 17.1,
+     "turns": 7.2,
+     "one end": 43.6
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     109.0,
+     84.1
+    ],
+    "z": 16.0,
+    "reach": 2.2,
+    "reach5": 5.1,
+    "mm": {
+     "turns": 22.3,
+     "one end": 46.0
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     100.9,
+     97.4
+    ],
+    "z": 16.2,
+    "reach": 2.1,
+    "reach5": 4.4,
+    "mm": {
+     "turns": 3.9,
+     "one end": 30.0,
+     "free": 2.6
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     90.9,
+     96.1
+    ],
+    "z": 16.2,
+    "reach": 1.9,
+    "reach5": 4.7,
+    "mm": {
+     "one end": 8.2,
+     "free": 1.3
+    },
+    "ft": [
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     85.5,
+     63.7
+    ],
+    "z": 16.0,
+    "reach": 1.7,
+    "reach5": 3.4,
+    "mm": {
+     "one end": 21.1
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     74.5,
+     62.5
+    ],
+    "z": 15.6,
+    "reach": 1.2,
+    "reach5": 2.8,
+    "mm": {
+     "one end": 0.7
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   }
+  ],
+  "bridges": 239,
+  "on_foam_mm": 7073,
+  "longest_bridge": 19.2,
+  "layers": 100,
+  "made": "2026-12-30T21:33:05"
+ },
+ "b0907518faa9695dd658e9d02c61a216ffcb953cb558f049610d448bec11ec22": {
+  "file": "I_L.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     64.9,
+     176.5
+    ],
+    "z": 16.0,
+    "reach": 4.2,
+    "reach5": 5.2,
+    "mm": {
+     "one end": 148.5,
+     "turns": 44.9,
+     "free": 2.2
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     160.6,
+     92.7
+    ],
+    "z": 28.4,
+    "reach": 3.7,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 115.2,
+     "one end": 38.8,
+     "free": 6.3
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     199.7,
+     55.4
+    ],
+    "z": 15.0,
+    "reach": 3.6,
+    "reach5": 4.3,
+    "mm": {
+     "turns": 36.4,
+     "one end": 25.3
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     86.1,
+     156.3
+    ],
+    "z": 17.2,
+    "reach": 3.5,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 51.3,
+     "one end": 37.7,
+     "free": 3.2
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     170.2,
+     87.7
+    ],
+    "z": 28.6,
+    "reach": 3.4,
+    "reach5": 5.3,
+    "mm": {
+     "turns": 39.4,
+     "one end": 23.1
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     110.8,
+     132.1
+    ],
+    "z": 17.6,
+    "reach": 2.8,
+    "reach5": 5.1,
+    "mm": {
+     "turns": 56.8,
+     "one end": 82.2,
+     "free": 8.3
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     51.5,
+     188.5
+    ],
+    "z": 15.0,
+    "reach": 2.5,
+    "reach5": 4.5,
+    "mm": {
+     "turns": 16.3,
+     "one end": 46.4,
+     "free": 2.7
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     151.3,
+     100.4
+    ],
+    "z": 28.2,
+    "reach": 2.1,
+    "reach5": 4.8,
+    "mm": {
+     "turns": 23.8,
+     "one end": 20.4,
+     "free": 2.0
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     98.1,
+     146.2
+    ],
+    "z": 17.4,
+    "reach": 1.8,
+    "reach5": 4.1,
+    "mm": {
+     "turns": 22.6,
+     "one end": 23.5
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     87.5,
+     141.2
+    ],
+    "z": 15.8,
+    "reach": 1.2,
+    "reach5": 2.3,
+    "mm": {
+     "one end": 0.7
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     68.9,
+     166.7
+    ],
+    "z": 16.4,
+    "reach": 1.2,
+    "reach5": 3.1,
+    "mm": {
+     "one end": 2.5
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   }
+  ],
+  "bridges": 161,
+  "on_foam_mm": 3477,
+  "longest_bridge": 15.1,
+  "layers": 180,
+  "made": "2026-12-30T21:35:13"
+ },
+ "d30c9cecf334991a51e7d0a7a6426306105ad5e4fb354f0ab272d02b76357874": {
+  "file": "O_L.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     84.3,
+     186.1
+    ],
+    "z": 16.0,
+    "reach": 4.1,
+    "reach5": 4.6,
+    "mm": {
+     "turns": 113.9,
+     "one end": 115.8,
+     "free": 5.3
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     162.9,
+     105.6
+    ],
+    "z": 16.0,
+    "reach": 3.8,
+    "reach5": 4.4,
+    "mm": {
+     "turns": 122.2,
+     "one end": 28.3,
+     "free": 9.4
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     116.0,
+     158.1
+    ],
+    "z": 16.0,
+    "reach": 3.4,
+    "reach5": 4.9,
+    "mm": {
+     "turns": 55.8,
+     "one end": 17.7,
+     "free": 6.2
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     183.2,
+     65.5
+    ],
+    "z": 15.0,
+    "reach": 3.1,
+    "reach5": 3.5,
+    "mm": {
+     "turns": 71.4,
+     "one end": 27.6
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     63.3,
+     192.6
+    ],
+    "z": 11.8,
+    "reach": 2.5,
+    "reach5": 3.2,
+    "mm": {
+     "turns": 16.0
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     192.7,
+     62.2
+    ],
+    "z": 15.6,
+    "reach": 2.4,
+    "reach5": 2.8,
+    "mm": {
+     "one end": 28.8,
+     "turns": 20.5,
+     "free": 3.1
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     101.5,
+     155.8
+    ],
+    "z": 16.2,
+    "reach": 2.3,
+    "reach5": 4.3,
+    "mm": {
+     "turns": 25.6,
+     "one end": 2.3
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     76.5,
+     193.0
+    ],
+    "z": 15.8,
+    "reach": 2.2,
+    "reach5": 5.0,
+    "mm": {
+     "free": 8.2,
+     "one end": 13.9,
+     "turns": 2.9
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     164.9,
+     94.7
+    ],
+    "z": 17.2,
+    "reach": 2.1,
+    "reach5": 4.9,
+    "mm": {
+     "one end": 20.8,
+     "free": 3.7,
+     "turns": 32.4
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     100.1,
+     177.1
+    ],
+    "z": 16.0,
+    "reach": 2.0,
+    "reach5": 3.4,
+    "mm": {
+     "turns": 28.0,
+     "one end": 12.9,
+     "free": 2.3
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     66.3,
+     203.6
+    ],
+    "z": 15.0,
+    "reach": 1.8,
+    "reach5": 3.4,
+    "mm": {
+     "one end": 11.1,
+     "free": 0.3
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     187.2,
+     70.7
+    ],
+    "z": 16.6,
+    "reach": 1.7,
+    "reach5": 2.1,
+    "mm": {
+     "one end": 2.1
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     204.1,
+     51.0
+    ],
+    "z": 15.0,
+    "reach": 1.6,
+    "reach5": 3.6,
+    "mm": {
+     "one end": 12.9
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": false
+   }
+  ],
+  "bridges": 203,
+  "on_foam_mm": 7723,
+  "longest_bridge": 21.6,
+  "layers": 100,
+  "made": "2026-12-30T21:36:30"
+ },
+ "82d4171b6e22cb1e02857f12b6a0430be5abf05f45899f9d6f5fa4c4c8ac6e77": {
+  "file": "old_I_R.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     191.0,
+     176.3
+    ],
+    "z": 16.0,
+    "reach": 4.2,
+    "reach5": 5.2,
+    "mm": {
+     "one end": 66.5,
+     "turns": 59.3,
+     "free": 0.8
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     57.5,
+     55.6
+    ],
+    "z": 15.2,
+    "reach": 3.7,
+    "reach5": 5.3,
+    "mm": {
+     "turns": 29.9,
+     "one end": 24.4,
+     "free": 1.6
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     83.8,
+     89.6
+    ],
+    "z": 28.6,
+    "reach": 3.3,
+    "reach5": 4.7,
+    "mm": {
+     "one end": 12.3,
+     "turns": 13.1,
+     "free": 0.3
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     93.8,
+     94.1
+    ],
+    "z": 28.6,
+    "reach": 3.1,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 53.8,
+     "one end": 49.9,
+     "free": 2.9
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     171.4,
+     157.1
+    ],
+    "z": 17.2,
+    "reach": 3.0,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 45.9,
+     "one end": 68.3,
+     "free": 4.2
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     148.2,
+     135.7
+    ],
+    "z": 17.4,
+    "reach": 2.4,
+    "reach5": 5.1,
+    "mm": {
+     "turns": 57.4,
+     "one end": 77.9,
+     "free": 4.1
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     204.2,
+     188.7
+    ],
+    "z": 15.0,
+    "reach": 2.3,
+    "reach5": 3.4,
+    "mm": {
+     "turns": 17.1,
+     "one end": 36.1,
+     "free": 1.7
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     157.3,
+     142.6
+    ],
+    "z": 17.2,
+    "reach": 2.1,
+    "reach5": 4.7,
+    "mm": {
+     "turns": 19.9,
+     "one end": 26.0,
+     "free": 8.4
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     104.1,
+     97.2
+    ],
+    "z": 28.2,
+    "reach": 2.1,
+    "reach5": 4.1,
+    "mm": {
+     "turns": 13.1,
+     "one end": 18.8,
+     "free": 6.8
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     161.8,
+     152.4
+    ],
+    "z": 17.4,
+    "reach": 1.8,
+    "reach5": 5.1,
+    "mm": {
+     "turns": 5.5,
+     "free": 1.1,
+     "one end": 8.7
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     84.9,
+     79.2
+    ],
+    "z": 28.0,
+    "reach": 1.3,
+    "reach5": 2.4,
+    "mm": {
+     "one end": 2.9
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     180.4,
+     151.2
+    ],
+    "z": 15.6,
+    "reach": 1.2,
+    "reach5": 3.6,
+    "mm": {
+     "one end": 2.1
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     171.4,
+     145.2
+    ],
+    "z": 16.0,
+    "reach": 1.2,
+    "reach5": 4.5,
+    "mm": {
+     "one end": 0.7
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     138.4,
+     131.4
+    ],
+    "z": 18.8,
+    "reach": 1.2,
+    "reach5": 4.5,
+    "mm": {
+     "one end": 3.0,
+     "free": 0.7
+    },
+    "ft": [
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     111.1,
+     104.5
+    ],
+    "z": 27.4,
+    "reach": 1.2,
+    "reach5": 4.0,
+    "mm": {
+     "one end": 1.5
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   }
+  ],
+  "bridges": 140,
+  "on_foam_mm": 3878,
+  "longest_bridge": 16.1,
+  "layers": 180,
+  "made": "2026-12-30T21:38:27"
+ },
+ "82cbe923c8c86de82df8bb8c01fbe276384bc5745ee0449b92cbecd48b663492": {
+  "file": "old_O_R.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     159.1,
+     160.0
+    ],
+    "z": 16.0,
+    "reach": 5.2,
+    "reach5": 5.2,
+    "mm": {
+     "turns": 182.1
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     155.3,
+     137.7
+    ],
+    "z": 16.0,
+    "reach": 3.7,
+    "reach5": 4.8,
+    "mm": {
+     "turns": 77.8,
+     "one end": 69.4
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     145.3,
+     135.4
+    ],
+    "z": 17.0,
+    "reach": 3.6,
+    "reach5": 0.2,
+    "mm": {
+     "turns": 12.4
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     69.6,
+     52.2
+    ],
+    "z": 15.0,
+    "reach": 3.4,
+    "reach5": 4.2,
+    "mm": {
+     "one end": 81.8,
+     "turns": 32.9,
+     "free": 17.6
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     188.8,
+     184.9
+    ],
+    "z": 16.0,
+    "reach": 3.1,
+    "reach5": 4.9,
+    "mm": {
+     "turns": 63.2,
+     "one end": 51.7,
+     "free": 0.5
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     175.0,
+     158.7
+    ],
+    "z": 16.0,
+    "reach": 2.9,
+    "reach5": 4.2,
+    "mm": {
+     "turns": 59.7,
+     "one end": 43.7
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     79.6,
+     72.3
+    ],
+    "z": 15.2,
+    "reach": 2.8,
+    "reach5": 3.3,
+    "mm": {
+     "turns": 49.5,
+     "one end": 15.0,
+     "free": 1.8
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     202.1,
+     199.6
+    ],
+    "z": 15.0,
+    "reach": 2.5,
+    "reach5": 4.9,
+    "mm": {
+     "free": 17.1,
+     "turns": 7.2,
+     "one end": 43.6
+    },
+    "ft": [
+     "Bridge",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     109.0,
+     84.1
+    ],
+    "z": 16.0,
+    "reach": 2.2,
+    "reach5": 5.1,
+    "mm": {
+     "turns": 22.3,
+     "one end": 46.0
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     100.4,
+     98.1
+    ],
+    "z": 16.2,
+    "reach": 2.0,
+    "reach5": 4.7,
+    "mm": {
+     "one end": 35.9,
+     "turns": 3.9,
+     "free": 2.6
+    },
+    "ft": [
+     "Bridge",
+     "Floating vertical shell",
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     117.6,
+     105.2
+    ],
+    "z": 17.2,
+    "reach": 2.0,
+    "reach5": 2.8,
+    "mm": {
+     "one end": 15.4,
+     "turns": 8.1
+    },
+    "ft": [
+     "Bridge",
+     "Top surface"
+    ],
+    "size_ok": true
+   },
+   {
+    "xy": [
+     89.1,
+     94.7
+    ],
+    "z": 16.2,
+    "reach": 1.8,
+    "reach5": 4.6,
+    "mm": {
+     "free": 1.3,
+     "one end": 2.3
+    },
+    "ft": [
+     "Gap infill",
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     85.5,
+     63.7
+    ],
+    "z": 16.0,
+    "reach": 1.7,
+    "reach5": 3.4,
+    "mm": {
+     "one end": 21.1
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     74.5,
+     62.5
+    ],
+    "z": 15.6,
+    "reach": 1.2,
+    "reach5": 2.8,
+    "mm": {
+     "one end": 0.7
+    },
+    "ft": [
+     "Top surface"
+    ],
+    "size_ok": "trim"
+   }
+  ],
+  "bridges": 245,
+  "on_foam_mm": 7167,
+  "longest_bridge": 19.2,
+  "layers": 100,
+  "made": "2026-12-30T21:39:42"
+ }
+}

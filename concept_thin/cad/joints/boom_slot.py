@@ -3,7 +3,7 @@
 집중 (가정): 길이 방향 섬유가 많은 관은 둥근 구멍 5.8. 타원은 1 + 4.8 x 높이/길이 (Lekhnitskii). 비틀림은 4 x 5.8/3. 휜 판 보정 1 + 0.15 b^2.
 채택 = 같은 나쁜 섬유 가정 (둥근 구멍 5.8) 을 타원에 옮긴 값. 5.8 을 그대로 곱한 값도 같이 적음 (구멍을 둥글게 잘못 자른 경우). 카본 허용 200 MPa, 합격 2.0. 접착 1.25 MPa (에폭시 5, 반만 붙고 가장자리 2배)"""
 import json, pathlib, datetime, numpy as np
-HERE = pathlib.Path(__file__).resolve().parent; LIM = 200.; X = json.load(open(HERE/'params.json', encoding='utf8'))['hub']['slot_x']; JB = {k: v['boom'] for k, v in json.load(open(HERE.parents[1]/'layout.json', encoding='utf8'))['loads']['joint_loads'].items()}; LX = 28.
+HERE = pathlib.Path(__file__).resolve().parent; LIM = 200.; X = json.load(open(HERE/'params.json', encoding='utf8'))['hub']['slot_x']; SL_ = json.load(open(HERE/'params.json', encoding='utf8'))['hub']['sleeve']; JB = {k: v['boom'] for k, v in json.load(open(HERE.parents[1]/'layout.json', encoding='utf8'))['loads']['joint_loads'].items()}; LX = (SL_['L']-22)/2      # 한쪽 접착 길이 = (덧관 길이 - 구멍 22) / 2. 12-30: 덧관 78 -> 84, 28 -> 31
 def sec(H, ph, sl):      # 바깥지름, 안지름 목록 -> 면적 모멘트
     P = []
     for D, d in [(25, 23)]+([sl] if sl else []):
