@@ -1,4 +1,5 @@
-"""날개 리브 (y 115) + 핀 둘레 2 mm 덧판 두 층 풀이. 둥근 구멍에 맞춘 2차 삼각형 그물, 두 층 사이는 풀 (전단 용수철 G/t). python runjob.py 14 rib_doubler.py <핀 z> <구멍 가장자리 칸 mm> [dw=9 dz=0]   (dw, dz = 피토 튜브 구멍 (189.2, 83.4) 의 지름, 내림)
+"""쓰지 말 것 (12-30 감사): 그물에 따라 값이 0.3 ~ 1.83 으로 바뀐다. 리브 값은 감사가 따로 푼 2.38 (덧판 있음), 1.90 (없음) 을 쓴다. 아래는 예전 설명.
+날개 리브 (y 115) + 핀 둘레 2 mm 덧판 두 층 풀이. 둥근 구멍에 맞춘 2차 삼각형 그물, 두 층 사이는 풀 (전단 용수철 G/t). python runjob.py 14 rib_doubler.py <핀 z> <구멍 가장자리 칸 mm> [dw=9 dz=0]   (dw, dz = 피토 튜브 구멍 (189.2, 83.4) 의 지름, 내림)
 하중 = 뿌리 비틀림 32.9 N·m (착지 3.6 km/h): 핀 416 N (cos 압력) 과 둘레의 비틀림 전단 흐름, 스파 구멍 고정. 가정: 등방 카본 55 GPa, 층 사이 G 1 GPa·두께 0.15, 핀은 단단함. 시험 아님. -> out 은 화면"""
 import sys, os, pathlib; H_ = pathlib.Path(__file__).resolve().parent; sys.path[:0] = [str(H_/'joints'), str(H_.parent)]; os.chdir(H_/'joints')
 import numpy as np, shapely, gmsh, scipy.sparse as sp, scipy.sparse.linalg as sl; from shapely.geometry import Polygon, Point, box as sb; from jwing import wsec; import make_wing as W_
