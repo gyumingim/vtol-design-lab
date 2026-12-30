@@ -1,12 +1,17 @@
 """옆판 (바깥 덧판 포함) 과 안쪽 덧판을 두 층으로 따로 푼 평면 응력. 층 사이는 풀 (전단 용수철 G/t) 이거나, 풀 없이 핀과 나사만.
 python runjob.py 15 plate_two.py <그물 mm> t=2 F=720 glue=0|1 ks=0|20000 [cheek=1]   F = 핀 하나가 옆판 하나에 주는 힘 N (앞뒤 반대). 짐은 핀이 구멍 벽을 미는 쪽만 (한쪽 닿음, 되풀이). cheek=1: 짐이 핀 대신 안쪽 덧판 면 (x 222~334, C45 볼 접착) 에 곧게 변하는 전단으로 들어옴 (비틀림은 같은 F×74 mm).
+pull=mm px0= px1= : 안쪽 덧판 아랫변을 위로 당김. tg=mm 풀 두께, sx= sz= 나사 하나 더, taper=mm tmin=mm : 둘레를 비스듬히 깎음
 가정: 등방 55 GPa, 앞 스파 구멍 고정, 뿌리 핀이 나머지 모멘트를 받음, 바깥 덧판 (앞 2.5, 핀밖 2) 은 붙어 있음, 핀은 휘지 않음, 판의 옆 휨과 벗겨짐 (peel) 은 못 봄. ks = 나사 하나가 두 층을 묶는 힘 N/mm (0 = 구멍 틈 0.2 때문에 안 닿음)"""
-import sys, json, pathlib, numpy as np, shapely, scipy.sparse as sp, scipy.sparse.linalg as sl
+import sys, json, pathlib, numpy as np, shapely, shapely.affinity, scipy.sparse as sp, scipy.sparse.linalg as sl
 from shapely.geometry import Polygon, Point, box
 K = json.load(open(pathlib.Path(__file__).with_name('iface.json'), encoding='utf8'))['keel']; h = float(sys.argv[1]); a_ = dict(q.split('=') for q in sys.argv[2:]); g = lambda k, d: float(a_.get(k, d))
-ti, F0, GL, KS, CH = g('t', 2), g('F', 720), g('glue', 0), g('ks', 0), g('cheek', 0); KG = 1000/.15; E, nu = 55000., .3
+ti, F0, GL, KS, CH = g('t', 2), g('F', 720), g('glue', 0), g('ks', 0), g('cheek', 0); KG = 1000/g('tg', .15); E, nu = 55000., .3
 O = Polygon(K['outline']).intersection(box(196, 40, 345, 110)); PF, PR, PZ = (236., 76.48, 4.1), (310., 73.73, 4.1), (286., 73., 7.2); SC = [(229., 66., 1.7), (229., 86., 1.7), (256., 75.5, 1.7), (272., 69., 1.7), (300., 73., 1.7), (320., 71.6, 1.7)]
+if g('sx', 0): SC.append((g('sx', 0), g('sz', 66), 1.7))      # 나사 하나 더 (sx, sz)
 pd = K['pin_doubler']; t_ = pd['tail']['z']; out = O.intersection(box(276, 60.5, 334, 95)).union(box(300, t_[0], 342, t_[1])); out = Polygon(pd['outline']) if 'outline' in pd else out; fr = O.intersection(box(196, 58, 232, 95)).difference(Point(236, 76.48).buffer(4.3)); A = O.union(out); B = Polygon(K['tail_doubler']['outline']).intersection(box(196, 58, 334, 95))
+if g('pull', 0): B = B.intersection(shapely.affinity.translate(B, 0, g('pull', 0)))      # 안쪽 덧판 아랫변만 pull mm 위로 (선만 바꿈)
+if g('px0', 0): B = B.union(Polygon(K['tail_doubler']['outline']).intersection(box(196, 58, 334, 95)).difference(box(g('px0', 0), 0, g('px1', 0), 99)))      # pull 은 x px0~px1 에서만
+B0 = B
 HO = [(207., 73.5, 10.2)]+SC+[PF, PR, PZ]
 for x, z, r in HO: A = A.difference(Point(x, z).buffer(r, 48)); B = B.difference(Point(x, z).buffer(r, 48))
 x0, z0, x1, z1 = A.bounds; xs = np.arange(x0-h, x1+h, h)+h/2; zs = np.arange(z0-h, z1+h, h)+h/2; X, Z = np.meshgrid(xs, zs, indexing='ij'); nz = len(zs); NN = (len(xs)+1)*(nz+1)
@@ -14,7 +19,8 @@ D = 1/(1-nu**2)*np.array([[1, nu, 0], [nu, 1, 0], [0, 0, (1-nu)/2]]); s3 = 3**-.
 def Bm(a, b): dx = np.array([-(1-b), 1-b, 1+b, -(1+b)])/2/h; dz = np.array([-(1-a), -(1+a), 1+a, 1-a])/2/h; M = np.zeros((3, 8)); M[0, ::2] = dx; M[1, 1::2] = dz; M[2, ::2] = dz; M[2, 1::2] = dx; return M
 ke = sum(Bm(a, b).T@D@Bm(a, b) for a in (-s3, s3) for b in (-s3, s3))*h*h/4; me = np.kron(np.array([[4, 2, 1, 2], [2, 4, 2, 1], [1, 2, 4, 2], [2, 1, 2, 4]])/36, np.eye(2))*h*h
 c = lambda S: shapely.contains_xy(S, X, Z); LY = []
-for l, (S, t) in enumerate(((A, 2.*c(A)+2.*c(out)+2.5*c(fr)), (B, ti*c(B)))):
+TA = shapely.distance(shapely.points(X, Z), B0.exterior)/max(g('taper', 0), 1e-9) if g('taper', 0) else None      # 덧판 둘레를 taper mm 폭으로 tmin 까지 얇게 깎음 (겉 둘레만, 구멍은 그대로)
+for l, (S, t) in enumerate(((A, 2.*c(A)+2.*c(out)+2.5*c(fr)), (B, ti*c(B)*(np.clip(TA, g('tmin', .5)/ti, 1) if g('taper', 0) else 1)))):
     I, J = np.nonzero(c(S)); n = lambda i, j: i*(nz+1)+j; q = np.c_[n(I, J), n(I+1, J), n(I+1, J+1), n(I, J+1)]+l*NN; LY.append(dict(I=I, J=J, x=xs[I], z=zs[J], t=t[I, J], d=np.stack([2*q, 2*q+1], -1).reshape(len(q), 8)))
 N = 4*NN+6; R_, C_, V_ = [], [], []
 def add(d, k): m = d.shape[1]; R_.append(np.repeat(d, m, 1).ravel()); C_.append(np.tile(d, (1, m)).ravel()); V_.append(np.broadcast_to(k, (len(d), m, m)).ravel())
