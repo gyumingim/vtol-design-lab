@@ -6,7 +6,7 @@ from shapely.geometry import Polygon, Point, box
 K = json.load(open(pathlib.Path(__file__).with_name('iface.json'), encoding='utf8'))['keel']; h = float(sys.argv[1]); a_ = dict(q.split('=') for q in sys.argv[2:]); g = lambda k, d: float(a_.get(k, d))
 ti, F0, GL, KS, CH = g('t', 2), g('F', 720), g('glue', 0), g('ks', 0), g('cheek', 0); KG = 1000/.15; E, nu = 55000., .3
 O = Polygon(K['outline']).intersection(box(196, 40, 345, 110)); PF, PR, PZ = (236., 76.48, 4.1), (310., 73.73, 4.1), (286., 73., 7.2); SC = [(229., 66., 1.7), (229., 86., 1.7), (256., 75.5, 1.7), (272., 69., 1.7), (300., 73., 1.7), (320., 71.6, 1.7)]
-pd = K['pin_doubler']; t_ = pd['tail']['z']; out = O.intersection(box(276, 60.5, 334, 95)).union(box(300, t_[0], 342, t_[1])); fr = O.intersection(box(196, 58, 232, 95)).difference(Point(236, 76.48).buffer(4.3)); A = O.union(out); B = Polygon(K['tail_doubler']['outline']).intersection(box(196, 58, 334, 95))
+pd = K['pin_doubler']; t_ = pd['tail']['z']; out = O.intersection(box(276, 60.5, 334, 95)).union(box(300, t_[0], 342, t_[1])); out = Polygon(pd['outline']) if 'outline' in pd else out; fr = O.intersection(box(196, 58, 232, 95)).difference(Point(236, 76.48).buffer(4.3)); A = O.union(out); B = Polygon(K['tail_doubler']['outline']).intersection(box(196, 58, 334, 95))
 HO = [(207., 73.5, 10.2)]+SC+[PF, PR, PZ]
 for x, z, r in HO: A = A.difference(Point(x, z).buffer(r, 48)); B = B.difference(Point(x, z).buffer(r, 48))
 x0, z0, x1, z1 = A.bounds; xs = np.arange(x0-h, x1+h, h)+h/2; zs = np.arange(z0-h, z1+h, h)+h/2; X, Z = np.meshgrid(xs, zs, indexing='ij'); nz = len(zs); NN = (len(xs)+1)*(nz+1)

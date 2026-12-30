@@ -1,8 +1,16 @@
-"""배치 표 (layout.py 의 items) 로 코 납 무게마다 전체 무게와 안정 여유. python runjob.py 15 balance_try.py"""
-import sys; pathlib=__import__('pathlib'); sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+"""배치 표 (layout.py 의 items) 로 안정 여유 8.0 % (꼬리 효율 0.8, 100 km/h 꼬리관 휨 넣음 = sm08_flex100) 에 드는 코 납과 전체 무게. 열린 줄마다 경우를 나눔. AVL 이 있는 데스크톱에서만.
+python runjob.py 15 balance_try.py   -> 화면"""
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from layout import *
-p=json.loads(json.dumps(P)); mac=G.ref()[1]
-for b in (0,p['ballast'],4,6,8,10,12,15):
-    q=dict(p,ballast=b); Q,i=packing(q); I,M,x,z=balance(q,{r['k']:r['c'] for r in Q if 'c' in r}); nt=aero.neutral(q,(x,z)); s=[round((float(aero.eta(nt,(x,z),e,mac))+q['np_prop']-x)/mac*100,2) for e in (.8,.9)]
-    print('납',b,'무게',round(M,1),'cg',round(x,2),round(z,1),'여유% (.8,.9)',s,flush=True)
-for q in sorted(I,key=lambda q:-q['m'])[:0]: print(q)
+p = json.loads(json.dumps(P)); mac = G.ref()[1]; T, tb = p['tail'], p['tube']; fl = 1/(1+.5*1.225*(100/3.6)**2*T['b']*(T['cr']+T['ct'])/1e6*4.4*np.cos(np.radians(T['G']))**2*.9*.62**2/(2*E_C*It(tb['D'], tb['d'])*1e-12))
+def base(bx): q = dict(p, ballast=0, bat_x=bx); Q, i = packing(q); I, M, x, z = balance(q, {r['k']: r['c'] for r in Q if 'c' in r}); return I, M, x, z, i
+I0, M0, x0, z0, _ = base(p['bat_x']); nt = aero.neutral(p, (x0, z0)); sm = lambda x, e: (float(aero.eta(nt, (x0, z0), e, mac))+p['np_prop']-x)/mac*100; print('납 0: 무게', round(M0, 1), 'cg', round(x0, 2), '여유 .8/.9/.8 휨', [round(sm(x0, e), 2) for e in (.8, .9, .8*fl)])
+K = {}
+for q in I0: K[q['kind']] = K.get(q['kind'], 0)+q['m']
+print('근거별 g', {k: round(v) for k, v in K.items()}); xm = 207.5
+C = [('있을 법한 값: 클램프 13.0, FC 폼', []), ('FC 방진 받침으로 되돌림', [(9, 143)]), ('클램프 11.1 (볼트 든 값)', [(-15.2, xm)]), ('클램프 11.1 이 맨 클램프', [(22, xm)]), ('나쁜 쪽: 맨 클램프 + 방진 받침', [(22, xm), (9, 143)]), ('있을 법한 값 + GPS 8 g 을 x 370 에서 120 으로', [(-8, 370), (8, 120)]), ('있을 법한 값 + 납을 x -90 으로 (참고, 자리 확인 안 함)', 'X')]
+for bx in (p['bat_x'],):
+    I, M, x, z, i = base(bx); print('배터리 x', bx, '부딪힘', i['bad'], i['route_bad'])
+    for n, A in C:
+        xb = -90. if A == 'X' else p['ballast_x']; A = [] if A == 'X' else A
+        m = M+sum(a for a, _ in A); s = M*x+sum(a*b for a, b in A); L = next(b for b in np.arange(0, 80, .5) if sm((s+b*xb)/(m+b), .8*fl) >= 8.); print('  ', n, '| 납', L, '| 전체', round(m+L, 1), '| 한계까지', round(p['wmax']-m-L, 1), flush=True)

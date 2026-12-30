@@ -1,11 +1,11 @@
 """C45 의 풀이 다 떨어져 꼬리관 뿌리에 틈 (유격) 이 생겼을 때의 꼬리 떨림. 틈을 스프링 안에 그대로 넣음. 계산만, 잰 것 없음.
-python cad/runjob.py 15 tail_play.py [표본=60] [시간으로 푸는 표본=12]   -> tail_play.json
+python cad/runjob.py 15 tail_play.py [표본=60] [시간으로 푸는 표본=12]   [요 스프링]  -> tail_play_<요>.json
 식: flutter.py 의 tail() 그대로. 뿌리 스프링 앞에 ±d 의 빈틈을 이어 붙임 (직렬이므로 정확함). (1) 기술함수: 흔들림 크기마다 같은 값의 스프링으로 바꿔 어느 속도에서 멈추지 않는 떨림이 생기나. (2) 시간 적분: 툭 친 뒤 6 초, 마지막 1 초의 크기와 뿌리 모멘트.
-대칭 = 피치 틈, 반대칭 = 롤 틈. 요는 joints 풀이에 틈이 없지만 '요도 0.18' 은 있다고 친 나쁜 경우. 양력·무게가 한쪽으로 누르는 힘은 안 넣음 (넣으면 틈이 닫혀 덜 떰). 틈 속 마찰도 안 넣음."""
+대칭 = 피치 틈, 반대칭 = 롤 틈. 요 틈은 joints 어림. 양력·무게가 한쪽으로 누르는 힘은 안 넣음 (넣으면 틈이 닫혀 덜 떰). 틈 속 마찰도 안 넣음."""
 import sys, json, datetime, numpy as np, flutter as T
 from scipy.linalg import eigh, eigvals, expm
-F = T.F; D = np.radians; NM = 12; R = dict(T.TR, 러더스프링=(1.5, 4.)); KP, KR, KY = 3600., 3400., 12500.      # joints 12-30, 풀 없음: 피치, 롤, 요 N·m/rad
-CASES = [('대칭', '피치 틈 0.16도', [('b', D(.16))]), ('반대칭', '롤 틈 0.18도', [('t', D(.18))]), ('반대칭', '롤 0.18 + 요 0.18도 (요 틈은 가정)', [('t', D(.18)), ('b', D(.18))])]
+F = T.F; D = np.radians; NM = 12; R = dict(T.TR, 러더스프링=(1.5, 4.)); KP, KR, KY = 4400., 2280., float(sys.argv[3]) if len(sys.argv) > 3 else 2000.      # joints 12-30 오후 (고친 풀이), 풀도 PLA 도 없이 핀·관·판만: 피치, 롤, 요 N·m/rad. 요는 위 값 11600 (판이 옆으로 안 움직임), 아래 값 2000 (판이 0.4 mm 움직인다는 손 어림)
+CASES = [('대칭', '피치 틈 0.155도', [('b', D(.155))]), ('반대칭', '롤 틈 0.185도', [('t', D(.185))]), ('반대칭', '롤 0.185 + 요 0.18도', [('t', D(.185)), ('b', D(.18))])]
 cap = {}
 def grab(M, K, P, V, z, extra=None, **k): cap.update(M=M, K=K, P=P); return np.inf, np.inf, np.zeros(9)
 def model(p, bc, inp):
@@ -49,4 +49,4 @@ if __name__ == '__main__':
         od = np.argsort(-g.max((1, 2)))[:ns]; TT = {}
         for i, v in enumerate(VV):
             r = [run(MD[k], v/3.6, d) for k in od]; f = [q for q in r if q is not None]; TT[int(v)] = dict(커짐=len(r)-len(f), 크기_도=[round(float(np.degrees(max(q[0][j].max() for q in f))), 3) for j in range(len(d))], 뿌리_Nm=[round(float(max(q[1][j].max() for q in f)), 2) for j in range(len(d))]) if f else dict(커짐=len(r)); print('  ', v, 'km/h', TT[int(v)], flush=True)
-        o['시간'] = TT; O[f'{bc}: {nm}'] = o; json.dump(O, open(T.H_/'tail_play.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        o['시간'] = TT; O[f'{bc}: {nm}'] = o; json.dump(O, open(T.H_/f'tail_play_{KY:.0f}.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
