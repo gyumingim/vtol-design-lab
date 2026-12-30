@@ -24,7 +24,8 @@ ke = sum(Bm(a, b).T@D@Bm(a, b) for a in (-s3, s3) for b in (-s3, s3))*h*h/4; me 
 c = lambda S: shapely.contains_xy(S, X, Z); LY = []
 TA = shapely.distance(shapely.points(X, Z), shapely.boundary(B0))/max(g('taper', 0), 1e-9) if g('taper', 0) else None      # 덧판 둘레를 taper mm 폭으로 tmin 까지 얇게 깎음 (겉 둘레만, 구멍은 그대로)
 TP, NO = g('tp', 2), 0 if g('noout', 0) else 1      # tp= 옆판 두께, noout=1 바깥 덧판 없음
-LT = ((A, TP*c(A)+2.*c(IN_)), (B, g('to', 2.5)*c(B)*(np.clip(TA, g('tmin', .5)/g('to', 2.5), 1) if g('taper', 0) else 1))) if OU else ((A, TP*c(A)+NO*(g('to', 2.5)*c(out)+2.5*c(fr))), (B, ti*c(B)*(np.clip(TA, g('tmin', .5)/ti, 1) if g('taper', 0) else 1)))
+if g('tend', 0): TA = np.where(X > 260, X-276 if not g('fx', 0) else shapely.distance(shapely.points(X, Z), shapely.boundary(out))+np.maximum(0, X-g('fx', 0)), 232-X)*(1-g('tmin', .3)/g('to', 2.5))/g('tend', 10)+g('tmin', .3)/g('to', 2.5); TA = np.clip(TA, 1e-3, 1)*g('to', 2.5)      # tend=mm: 뒤 덧판의 앞 끝 (x 276~) 과 앞 덧판의 뒤 끝 (~232) 만 비스듬히
+LT = ((A, TP*c(A)+2.*c(IN_)), (B, g('to', 2.5)*c(B)*(np.clip(TA/g('to', 2.5), 0, 1) if g('tend', 0) else np.clip(TA, g('tmin', .5)/g('to', 2.5), 1) if g('taper', 0) else 1))) if OU else ((A, TP*c(A)+NO*(g('to', 2.5)*c(out)+2.5*c(fr))), (B, ti*c(B)*(np.clip(TA, g('tmin', .5)/ti, 1) if g('taper', 0) else 1)))
 for l, (S, t) in enumerate(LT):
     I, J = np.nonzero(c(S)); n = lambda i, j: i*(nz+1)+j; q = np.c_[n(I, J), n(I+1, J), n(I+1, J+1), n(I, J+1)]+l*NN; LY.append(dict(I=I, J=J, x=xs[I], z=zs[J], t=t[I, J], d=np.stack([2*q, 2*q+1], -1).reshape(len(q), 8)))
 N = 4*NN+6; R_, C_, V_ = [], [], []
@@ -59,4 +60,7 @@ for sg in (1, -1):
         o[nm]['핀 몫 N'] = [round(float(sum(3e4*L['t'][m]*h/PN[p][2]*np.maximum(0, (u[4*NN+2*p]*(L['x'][m]-PN[p][0])+u[4*NN+2*p+1]*(L['z'][m]-PN[p][1])-u[L['d'][m][:, ::2]].mean(1)*(L['x'][m]-PN[p][0])-u[L['d'][m][:, 1::2]].mean(1)*(L['z'][m]-PN[p][1]))/np.hypot(L['x'][m]-PN[p][0], L['z'][m]-PN[p][1]))))) for p in range(3) for m in [con[p][l]]]
     if GL:
         d = (u[LY[0]['d'][pr[:, 0]]]-u[LY[1]['d'][pr[:, 1]]]).reshape(-1, 4, 2).mean(1); T = KG*np.hypot(*d.T); gx, gz = LY[1]['x'][pr[:, 1]], LY[1]['z'][pr[:, 1]]; w = gx > 222; o['풀 MPa'] = dict(평균=round(float(T[w].mean()), 2), 한칸꼭대기=round(float(T[w].max()), 1), 자리=[round(float(q), 1) for q in (gx[w][T[w].argmax()], gz[w][T[w].argmax()])], 뒤끝_x334=round(float(T[gx > 331].max()), 1), **{f'핀 {p[0]:g} 둘레': round(float(T[np.hypot(gx-p[0], gz-p[1]) < p[2]+3].max(initial=0)), 1) for p in PN}, **({f'2mm평균 {n_}': round(max(float(T[(abs(gx-x) < 1)&(abs(gz-z) < 1)].mean()) for x, z in zip(gx[v_][::5], gz[v_][::5])), 1) if v_.any() else None for n_, v_ in (('앞', gx < 234), ('뒤', gx > 270))} if OU else {}), 한변2mm평균_꼭대기=round(max(float(T[(abs(gx-x) < 1)&(abs(gz-z) < 1)].mean()) for x, z in zip(gx[w][::7], gz[w][::7])), 1))
+    if OU:      # 덧판 앞 끝 (x 276) 과 앞 덧판 뒤 끝 (x 232) 바로 옆 옆판의 길이 방향 응력과 최대 주응력, 2 mm 평균
+        L = LY[0]; s = E*(D@Bm(0, 0)@u[L['d']].T).T
+        for x_ in (233, 275): o[f'x {x_} 옆판 sx, 주응력 MPa'] = {f'z {z}': [round(float(v), 1) for v in (s[q, 0].mean(), ((s[q, 0]+s[q, 1])/2+np.sign(s[q, 0].mean())*np.hypot((s[q, 0]-s[q, 1])/2, s[q, 2])).mean())] for z in (59, 61, 63, 65, 73, 81, 83, 85, 88, 92) for q in [(abs(L['x']-x_) < 1)&(abs(L['z']-z) < 1)] if q.any()}
     print('h', h, a_, '방향', sg, '되풀이', it, o, flush=True)

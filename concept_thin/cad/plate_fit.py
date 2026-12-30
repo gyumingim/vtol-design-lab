@@ -34,7 +34,9 @@ for k, v in dict(InField=1, SizeMin=h, SizeMax=2., DistMin=.4, DistMax=6.).items
 fl.setAsBackgroundMesh(2)
 for o in ('MeshSizeExtendFromBoundary', 'MeshSizeFromPoints', 'MeshSizeFromCurvature'): gmsh.option.setNumber('Mesh.'+o, 0)
 gmsh.model.mesh.generate(2); id_, xy, _ = gmsh.model.mesh.getNodes(); tr = np.array(gmsh.model.mesh.getElementsByType(2)[1]).reshape(-1, 3); gmsh.finalize(); M_ = np.zeros(int(id_.max())+1, int); M_[id_.astype(int)] = np.arange(len(id_)); xy = xy.reshape(-1, 3)[:, :2]; tr = M_[tr.astype(int)]; us = np.unique(tr); M_ = np.zeros(len(xy), int); M_[us] = np.arange(len(us)); m = fe.MeshTri(xy[us].T, M_[tr].T)
-c = m.p[:, m.t].mean(1); th = sum(t*shapely.contains_xy(S, *c) for S, t in L); V = fe.ElementVector(fe.ElementTriP2()); ib = fe.Basis(m, V); p0 = fe.Basis(m, fe.ElementTriP0(), quadrature=ib.quadrature); t_ = p0.interpolate(th)
+c = m.p[:, m.t].mean(1); rim_ = [S0.exterior for S0 in (out, fr)] if 'tap' in a_ and 'noout' not in a_ else []      # tap=mm: 바깥 덧판의 둘레를 0.3 mm 까지 비스듬히 (tap2=앞 끝만 이면 x 276, 232 끝만)
+def thin_(k, t): d = shapely.distance(shapely.points(*c), rim_[k]) if a_.get('only') != 'end' else np.where(c[0] > 260, c[0]-276, 232-c[0]); d = np.where(c[0] > 260, shapely.distance(shapely.points(*c), rim_[0])+np.maximum(0, c[0]-float(a_['fx'])), 232-c[0]) if 'fx' in a_ else d; return np.clip(.3+(t-.3)*np.maximum(d, 0)/float(a_['tap']), .3, t)
+th = sum((thin_(k-1, t) if rim_ and k in (1, 2) else t)*shapely.contains_xy(S, *c) for k, (S, t) in enumerate(L)); V = fe.ElementVector(fe.ElementTriP2()); ib = fe.Basis(m, V); p0 = fe.Basis(m, fe.ElementTriP0(), quadrature=ib.quadrature); t_ = p0.interpolate(th)
 sig = lambda e: E/(1-nu**2)*((1-nu)*e+nu*eye(trace(e), 2)); A = fe.BilinearForm(lambda u, v, w: w.t*ddot(sig(sym_grad(u)), sym_grad(v))).assemble(ib, t=t_)
 bf = m.boundary_facets(); mid = m.p[:, m.facets[:, bf]].mean(1); ring = lambda x, z, r: bf[abs(np.hypot(mid[0]-x, mid[1]-z)-r) < .06]
 def pin(x, z, r, Fz):
