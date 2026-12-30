@@ -18,6 +18,12 @@ def fbox(x, u0, u1, y0, y1, w0, w1):      # 발 좌표의 상자: u = 발 바닥
 def bax(x, w, y=None): n, _ = tilt(x); return tuple(np.array([x, y or YB, FEET[x]['z']])+n*w)      # 볼트 축 위의 점, 발 바닥에서 w
 def front(x): return FO.get('front', {}).get(f'{x:g}', FO['half'])      # 발 바닥이 볼트 앞으로 나온 길이
 def padx(x): p = BO['pad']; return p.get('at', {}).get(f'{x:g}', [-p['x'], p['x']])      # 안장이 배에 닿는 앞뒤 범위 (볼트에서)
+def blister(x, d=0.):      # 발 바깥 모서리 밑 껍질 부풀림 (d: 안장을 파낼 때 더 내림). 가장자리는 45도
+    b = FO.get('blister', {}).get(f'{x:g}')
+    if not b: return Manifold()
+    f = FEET[x]; n, t = tilt(x); u0, u1 = -front(x)-1., FO['half']+1.; y0, y1 = b[0], f['yo']+FO['gap']+FO['t']+.6; w = -FO['glue']-b[1]; o = np.array([x, 0, f['z']]); P = []
+    for e, ww in ((d, w-d), (d+1.6, w-d+1.6)): P += [o+t*u+n*ww+[0, y, 0] for u in (u0-e, u1+e) for y in (y0, y1+e)]
+    return Manifold.hull_points(np.array(P, float))
 def seatw(x): return -(BO['len']-FO['t']+.3)      # 머리 앉는 면: 볼트 끝이 발 윗면보다 0.3 아래
 def alfoot(x, bare=False):
     """알루미늄 L 발 (오른쪽). 24 mm 로 자른 ㄱ자, 두께 3. 받침은 옆판 밑, 다리는 판 바깥 면. x 328 만 다리 앞쪽을 잘라 냄"""
@@ -30,7 +36,7 @@ def B7(i):
     if i:      # x 246 볼트가 안장 앞 끝보다 앞이라 살을 앞으로 늘림. 앞은 비스듬히
         b2 = cached(k+'b_farw', lambda p: F(p)-Q['saddle']['gap'], (x-80, -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2); y0, y1 = LU['y']
         for a_, b_ in ((y0, y1), (-y1, -y0)): q = q+(Manifold.hull_points(np.array([(a, y, c) for y in (a_, b_) for a, c in LU['pts']]+[(a, y, c) for y in (a_-LU['L'], b_+LU['L2']) for a, c in LU['root']], float))-b2)
-    q = q-(b1-both(union([fbox(xb, *padx(xb), *PD['y'], -40, 40) for xb in bolts(i)]))); q = q-cyl((x, -120, z), (x, 120, z), H['bar'][0]+GL); R, r, e = Q['saddle']['mouth_R'], (H['bar'][0]+GL)/2, Q['saddle']['y']
+    q = q-(b1-both(union([fbox(xb, *padx(xb), *PD.get('y_at', {}).get(f'{xb:g}', PD['y']), -40, 40) for xb in bolts(i)]))); q = q-both(union([blister(xb, PD['gap']) for xb in bolts(i)])); q = q-cyl((x, -120, z), (x, 120, z), H['bar'][0]+GL); R, r, e = Q['saddle']['mouth_R'], (H['bar'][0]+GL)/2, Q['saddle']['y']
     a = np.linspace(0, np.pi/4, 9); pr = [(r+R*(1-np.cos(t)), e-R*np.sin(np.pi/4)+R*np.sin(t)) for t in a]      # 관이 나가는 입구를 R 로 둥글림 (45도까지만: 받침 없이 인쇄)
     q = q-both(union([cyl((x, y0-.001, z), (x, y1+.001, z), 2*r0, 2*r1) for (r0, y0), (r1, y1) in zip(pr[:-1], pr[1:])]+[cyl((x, pr[-1][1], z), (x, pr[-1][1]+3, z), 2*pr[-1][0])]))
     for xb in bolts(i): q = q-both(cyl(bax(xb, -60), bax(xb, 20), BO['d'])+cyl(bax(xb, -60), bax(xb, seatw(xb)), BO['head_D']))

@@ -6,7 +6,7 @@ from shapely.geometry import Polygon; from shapely import contains_xy
 import json as _j
 h=eval(sys.argv[1]); CS=_j.load(open(sys.argv[2])); sym=sys.argv[3]; nog=False; PV=CS['foot']      # 발: x0,x1 (발 바닥 앞뒤), 누르는 자리 px0,px1, py
 
-C45=load('ref_C45'); XC=296.; WA,WB=300.,342.; xs=np.r_[np.arange(222,WA-.01,2.),np.arange(WA,WB-.01,h),np.arange(WB,344.01,2.)] if 1 else 0; zs=np.arange(56,96.01,h); ys=np.array([0,3,6,9,12,15,18,21,24,26,27,28,28.2,29.2,30.2,30.5,31.5,32.5,32.8,34.05,35.3,35.45,36.95,38.45])
+C45=load('ref_C45'); XC=296.; WA,WB=290.,342.; xs=np.r_[np.arange(222,WA-.01,2.),np.arange(WA,WB-.01,h),np.arange(WB,344.01,2.)] if 1 else 0; zs=np.arange(56,96.01,h); ys=np.array([0,3,6,9,12,15,18,21,24,26,27,28,28.2,29.2,30.2,30.5,31.5,32.5,32.8,34.05,35.3,35.45,36.95,38.45])
 cx,cz=(xs[1:]+xs[:-1])/2,(zs[1:]+zs[:-1])/2; X,Z=np.meshgrid(cx,cz,indexing='ij'); T=np.array([[1,0,0,0],[0,0,1,0],[0,-1,0,0]],float)
 def ins(cs):
     r=np.zeros(X.shape,int)
@@ -31,7 +31,7 @@ for j,y in enumerate(ym):
         else: M[:,j]=np.where(s&~hole,mm,0)
         rr=np.hypot(X-286,Z-73); M[:,j][(rr<7.2)&(rr>4)&(y<35.3)]=5
 XG=500.      # 풀은 다 있고 나사 두 개만 넣음
-ZB=62.6+(X-328.)*np.tan(np.radians(3.3)); base=(X>PV['x0'])&(X<PV['x1']); leg=(X>323.4)&(X<340.)&(Z<75.9)
+ZF=CS.get('zf',62.6); ZB=ZF+(X-328.)*np.tan(np.radians(3.3)); base=(X>PV['x0'])&(X<PV['x1']); leg=(X>CS.get('leg0',323.4))&(X<340.)&(Z<75.9)
 pb=np.where((M[:,np.flatnonzero((ym>28.2)&(ym<35.3))]==2).any(1),1,0)
 for j,y in enumerate(ym):
     if y<28.2: continue
@@ -83,7 +83,7 @@ TW=float(sys.argv[5]) if len(sys.argv)>5 else 0.      # N mm of twist left over 
 def foot(x,z,Fz,ro,yo): put(x,z,ro,28.2,(0,TW/10,-Fz/2)); put(x,z,ro,yo,(0,0,-Fz/2)); put(x,z-5.5 if x<300 else z-4.5,2.,yo,(0,-TW/10,0))
 SG=1 if sym=='sym' else -1; near,far=CS['near'],CS['far']; half=lambda k:(near[k]+SG*far[k])/2
 def ring(x,y,r,f):      # 볼트가 발을 밑으로 당김: 나사산 둘레 (바닥 두께 속)
-    k=np.flatnonzero(on&(np.hypot(gx-x,gy-y)<=r)&(gz>62.5+(x-328)*.0577-h)&(gz<65.7+(x-328)*.0577)); assert len(k); F[3*k+2]+=f/len(k)
+    k=np.flatnonzero(on&(np.hypot(gx-x,gy-y)<=r)&(gz>ZF-.1+(x-328)*.0577-h)&(gz<ZF+3.1+(x-328)*.0577)); assert len(k); F[3*k+2]+=f/len(k)
 def pad(P,py):      # 안장이 미는 힘: 바닥 밑면의 가장 낮은 마디, 앞뒤 위치는 px0~px1, 좌우 가운데는 py
     kk=[]; 
     for x in np.unique(gx[(gx>=PV['px0']-.01)&(gx<=PV['px1']+.01)]):

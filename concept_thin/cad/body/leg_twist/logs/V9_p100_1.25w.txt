@@ -1,0 +1,25 @@
+runjob: waiting, commit free 18.7 GB
+B7R 1.25 el 34336 nodes 55386
+pad 246.0 122 w -0.91
+seat 53 wall 238
+pad 328.0 97 w -1.42
+seat 45 wall 224
+unit end moments (must be the unit matrix) [[1.0, 0.0, -0.0], [-0.0, 1.0, -0.0], [0.0, 0.0, 1.0]]
+s 15 s
+a 31 s
+  aft push N, centre x, y, spread x, cell MPa, foot turn mrad (x kth/1e3 = N mm), bolts, pushes [(463.0, 319.2, 32.3, 6.7, 16.3, 0.38, [139, 107, 103, 41], [17, 0, 25, 463]), (461.0, 317.0, 32.3, 7.1, 11.8, 0.37, [120, 110, 89, 54], [26, 0, 43, 461]), (460.0, 316.9, 32.3, 7.1, 11.7, 0.37, [120, 112, 89, 55], [27, 0, 44, 460]), (459.0, 316.8, 32.3, 7.1, 11.6, 0.37, [119, 113, 89, 55], [27, 0, 44, 459]), (451.0, 317.5, 32.3, 7.0, 12.5, 0.37, [124, 94, 90, 51], [23, 15, 37, 451])]
+  over half the peak: centre x 309.5 326.6 y 32.1 32.8
+  preload 100.0 highest rise of the saddle top behind x 324 (mm, gap 1.0) 0.16
+  bearing MPa mean over 2.5 mm square, x 246, x 328: [3.9, 9.7] at [(np.float64(3.9330594138824724), 256.2, 33.8), (np.float64(9.713924642223745), 316.2, 32.5)]
+## 0.15 0.4 3 R n 166 bolt {'246.0': 190.0, '328.0': 208.0} push {'246.0': 149.0, '328.0': 463.0} | {'pull': 3.2, 'layer': 2.75, 'slip': 2.76, 'cell': 2.72, 'cell layer': 1.76} | {'pull': ('L', [285.6, 41.9, 32.8], 'bolt', 189.0, 'push', 286.0), 'layer': ('L', [263.1, 0.6, 40.3], 'bolt', 190.0, 'push', 293.0), 'slip': ('R', [330.6, 34.4, 60.3], 'bolt', 190.0, 'push', 293.0), 'cell': ('L', [300.6, 35.6, 36.6], 'bolt', 189.0, 'push', 286.0), 'cell layer': ('R', [330.6, 33.1, 60.3], 'bolt', 190.0, 'push', 293.0)}
+   scaled up until the saddle reaches its strength, mean over 2 mm : lowest bolt force then 444 N (load x 3.08 , push 822 ) | instants where the saddle goes before a 408 N bolt 0 , before a 510 N bolt 35 of 166 , lowest load factor among those 2.84
+   scaled up until the saddle reaches its strength, one cell : lowest bolt force then 316 N (load x 2.57 , push 1087 ) | instants where the saddle goes before a 408 N bolt 79 , before a 510 N bolt 97 of 166 , lowest load factor among those 1.76
+  aft push N, centre x, y, spread x, cell MPa, foot turn mrad (x kth/1e3 = N mm), bolts, pushes [(593.0, 315.7, 32.4, 7.1, 12.4, 0.54, [87, 53, 148, 221], [58, 593, 26, 0]), (591.0, 315.7, 32.4, 7.1, 12.4, 0.54, [87, 53, 148, 219], [58, 591, 26, 0]), (590.0, 315.7, 32.4, 7.1, 12.3, 0.54, [87, 54, 148, 221], [59, 590, 26, 0]), (586.0, 315.8, 32.4, 7.1, 12.5, 0.53, [87, 53, 147, 214], [56, 586, 26, 0]), (585.0, 321.1, 32.4, 6.4, 27.2, 0.53, [154, 11, 174, 99], [4, 585, 2, 8])]
+  over half the peak: centre x 309.3 326.9 y 32.2 32.9
+  preload 100.0 highest rise of the saddle top behind x 324 (mm, gap 1.0) 0.26
+  bearing MPa mean over 2.5 mm square, x 246, x 328: [6.1, 13.4] at [(np.float64(6.145707944666338), 256.2, 33.8), (np.float64(13.390340369491838), 323.8, 32.5)]
+## 0.15 0.6 3 R n 186 bolt {'246.0': 291.0, '328.0': 266.0} push {'246.0': 200.0, '328.0': 593.0} | {'pull': 2.1, 'layer': 1.83, 'slip': 1.8, 'cell': 1.78, 'cell layer': 1.18} | {'pull': ('R', [285.6, 41.9, 32.8], 'bolt', 291.0, 'push', 378.0), 'layer': ('L', [263.1, 0.6, 40.3], 'bolt', 291.0, 'push', 378.0), 'slip': ('R', [330.6, 34.4, 60.3], 'bolt', 291.0, 'push', 378.0), 'cell': ('R', [300.6, 35.6, 36.6], 'bolt', 291.0, 'push', 378.0), 'cell layer': ('R', [330.6, 33.1, 60.3], 'bolt', 291.0, 'push', 378.0)}
+   scaled up until the saddle reaches its strength, mean over 2 mm : lowest bolt force then 420 N (load x 3.72 , push 1034 ) | instants where the saddle goes before a 408 N bolt 0 , before a 510 N bolt 60 of 186 , lowest load factor among those 2.16
+   scaled up until the saddle reaches its strength, one cell : lowest bolt force then 281 N (load x 2.01 , push 1065 ) | instants where the saddle goes before a 408 N bolt 90 , before a 510 N bolt 95 of 186 , lowest load factor among those 1.18
+worst balance error, share of applied force, moment [0.0061, 0.0044]
+runjob: exit 0, peak 2.20 of 2.8 GB

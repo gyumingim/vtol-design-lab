@@ -74,7 +74,7 @@ def legseats(q, xs):
         if S1 < x < S2 and xs[0] < S2 or x > S2 and xs[0] > S2: q = q+(both(cyl((x, 41, 30), (x, 41, 72), 7.))^layer(0, T0))
     for x in xs:
         f = LG.FEET[x]; y1 = f['yo']+LG.FO['gap']+LG.FO['t']+.6; y0 = max(f['y0']-.6, 28.3) if x > 300 else f['y0']-.6; n, t = LG.tilt(x)
-        hf = LG.front(x)+1.; q = q+both((LG.fbox(x, -hf, h, y0, y1, -12, -g)^a)-ramp(x-hf)); q = q-both(LG.fbox(x, -hf-1.5, h+1.5, y0-1., y1+1.5, -g, 14)^lev(T0+.02)); q = q-both(cyl(LG.bax(x, -30), LG.bax(x, 6), P['legs']['bolt']['d']))
+        hf = LG.front(x)+1.; q = q+both((LG.fbox(x, -hf, h, y0, y1, -12, -g)^a)-ramp(x-hf)); q = q+both(LG.blister(x)-LG.fbox(x, -hf-9, h+9, 0, 60, -g, 20)); q = q-both(LG.fbox(x, -hf, h, y0-1., y1+.05, -g, 14)) if LG.FO.get('blister', {}).get(f'{x:g}') else q-both(LG.fbox(x, -hf-1.5, h+1.5, y0-1., y1+1.5, -g, 14)^lev(T0+.02)); q = q-both(cyl(LG.bax(x, -30), LG.bax(x, 6), P['legs']['bolt']['d']))
     return q
 def tail_screw(): x = S3+4.5; z = B['b3_screw_z']; y = np.linspace(8, 60, 2601); f = F(np.c_[np.full(2601, x), y, np.full(2601, z)]); return x, float(y[np.where(f <= 0)[0].max()]), z
 def on_tail(x): t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); p, q = np.array(t['a'], float), np.array(t['b'], float); return p+(q-p)*(x-p[0])/(q[0]-p[0])      # 꼬리관 가운데 줄 위의 점
