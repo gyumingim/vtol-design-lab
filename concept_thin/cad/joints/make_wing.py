@@ -18,6 +18,18 @@ def rib_net():      # 플러그 두 개, 선, 스파, 핀 자리를 뺀 진짜 �
     for (x0, x1), (z0, z1) in RB['cut']: P = P.difference(sb(x0, z0, x1, z1))
     for x, z, d in RB['holes']: P = P.difference(Point(x, z).buffer(d/2, 48))
     assert P.geom_type == 'Polygon'; return P
+RW = IF['root_rib']['wing']      # 배치 담당이 정한 것: 핀 둘레 2 mm 덧판, 윗변 올림, 창 모서리 둥글림
+def rib_up(g):      # rib_poly 의 윗변을 top.x 에서만 up 만큼 올림 (rib_doubler.py 와 같은 모양)
+    from shapely.geometry import Polygon, box as sb; P = Polygon(rib_poly(0)); K = sb(RW['top']['x'][0], 75, RW['top']['x'][1], 100)
+    P = P.union(P.intersection(K).buffer(RW['top']['up']).intersection(K)).buffer(0); assert P.geom_type == 'Polygon'; return P.buffer(g, join_style=2).simplify(.01)
+def rib_real():      # 자를 판: 윗변을 올리고 플러그 창 모서리를 둥글림
+    from shapely.geometry import Point, box as sb; P, r = rib_up(0), RW['win_r']
+    for (x0, x1), (z0, z1) in RB['cut']: P = P.difference(sb(x0, z0, x1, z1).buffer(-r).buffer(r, 12))
+    for x, z, d in RB['holes']: P = P.difference(Point(x, z).buffer(d/2, 48))
+    assert P.geom_type == 'Polygon'; return P
+def rib_dbl():      # 핀 둘레 덧판
+    from shapely.geometry import Point, box as sb; P = rib_up(0).buffer(-RW['doubler']['inset']).intersection(sb(RW['doubler']['x'][0], 0, RW['doubler']['x'][1], 200)); x, z, d = next(q for q in RB['holes'] if q[0] == PX)
+    P = P.difference(Point(x, z).buffer(d/2, 48)); assert P.geom_type == 'Polygon'; return P
 def dow(P, yc): return [Ly(x, z, yc-W['dowel_L']/2-.5, yc+W['dowel_L']/2+.5, W['dowel_D']+F['pin4']) for x, z in P]
 def dmod(P, y0, y1, n): return [(f'dow{n}{k}', My(x, z, y0, y1, 9.), 'ring') for k, (x, z) in enumerate(P)]
 def wires(y0, y1, right, first): # 선 통로 (OCC)
@@ -25,7 +37,7 @@ def wires(y0, y1, right, first): # 선 통로 (OCC)
     if right: o += L.path(ypts([[190.6, 105, 84.4]]+wr['tu']['P'][4:8], y0, y1), 7.)
     return o
 def c1():
-    O = loft(Y1); bx = lambda q: L.box((q[0][0], 100, q[1][0]), (q[0][1], q[2], q[1][1])); rp = rib_poly(W['rib_gap'])
+    O = loft(Y1); bx = lambda q: L.box((q[0][0], 100, q[1][0]), (q[0][1], q[2], q[1][1])); rp = np.array(rib_up(W['rib_gap']).exterior.coords)[:-1]
     base = [Ly(SX, SZ, 100, 160, 20+F['slide']), Ly(SX, SZ, SR0, 160, 20+F['slide']+SRd), Ly(PX, PZ, 100, PE, PB), L.cyl((PX, LY, PZ), (PX, LY, 99), LD), L.prism([(x, 100, z) for x, z in rp], (0, W['rib_floor']-100, 0)), bx(W['xt60']), bx(W['mpx'])]+dow(W['dow155'], 155.)
     mods = [('rib', box((100, 116, 40), (400, W['rib_floor']+W['rib_floor_t'], 100)), 'solid'), ('face155', box((0, 155-F5, 0), (400, 155, 200)), 'solid'), ('spar', My(SX, SZ, 116, 155, 26.5), 'wall3'), ('sparF', My(SX, SZ, 116, 120, 25.4), 'solid'), ('sparE', My(SX, SZ, 151, 155, 26.), 'solid'), ('pin', My(PX, PZ, 116, 119, PB+4.6), 'solid'), ('lock', cyl((PX, LY, PZ+PB/2-3), (PX, LY, 99), 12.), 'solid'), ('rim', box((0, 152, 0), (400, 155, 200)), 'wall3'), ('top', box((0, 110, 0), (400, 113, 200)), 'wall3')]+dmod(W['dow155'], 141.5, 155, 'a')
     for s in 'RL':
@@ -48,10 +60,10 @@ def emit(n, q, mods, s, g):      # C1 은 y 155 면이 바닥 (y 가 줄어드�
     save(n, g, R, mods, step=q)
 def rib():      # 날개 리브 (y 115) 와 몸통 리브 (y 105, 자리만 잡음: 핀 둘레를 비우려고 x 274 에서 끝냄)
     from make_motor import dxf; from shapely.geometry import Polygon; import shapely; o = {}
-    P = rib_net(); B = Polygon(IF['root_rib']['outline']).intersection(shapely.box(0, 0, RB['body_x_end'], 200))
+    P = rib_real(); D_ = rib_dbl(); B = Polygon(IF['root_rib']['outline']).intersection(shapely.box(0, 0, RB['body_x_end'], 200))
     for x, z, d in ((SX, SZ, 20.4),): B = B.difference(shapely.Point(x, z).buffer(d/2, 48))
-    for n, q in (('WING_RIB_carbon2', P), ('BODY_RIB_carbon2', B)):
-        out = np.array(q.exterior.coords)[:-1]; H_ = RB['holes'] if n[0] == 'W' else [(SX, SZ, 20.4)]; sq = [np.array(r.coords)[:-1] for r in q.interiors if len(r.coords) < 9]; assert len(H_)+len(sq) == len(q.interiors)
+    for n, q, H_ in (('WING_RIB_carbon2', P, RB['holes']), ('WING_RIB_DOUBLER_carbon2', D_, [q for q in RB['holes'] if q[0] == PX]), ('BODY_RIB_carbon2', B, [(SX, SZ, 20.4)])):
+        out = np.array(q.exterior.coords)[:-1]; sq = [np.array(r.coords)[:-1] for r in q.interiors if all(np.hypot(r.centroid.x-x, r.centroid.y-z) > 1 for x, z, d in H_)]; assert len(H_)+len(sq) == len(q.interiors)
         s = L.cut(L.prism([(x, 0, z) for x, z in out], (0, W['rib_t'], 0)), *[L.cyl((x, -1, z), (x, 5, z), d) for x, z, d in H_], *[L.prism([(x, -1, z) for x, z in c], (0, 6, 0)) for c in sq]); assert L.valid(s); write_step(s, n); dxf([tuple(map(float, c)) for c in out], H_, HERE/f'step/{n}.dxf', [[tuple(map(float, c)) for c in r] for r in sq])
         x0, z0, x1, z1 = q.bounds; X, Z = np.meshgrid(np.arange(x0, x1, .25), np.arange(z0, z1, .25)); k = shapely.contains_xy(q, X, Z); r2 = (X[k]-X[k].mean())**2+(Z[k]-Z[k].mean())**2
         o[n] = dict(g=L.vol(s)*1.55e-3, mesh=arr(brep(s)), area=float(q.area), J=float(r2.sum()/16), r=float(r2.max()**.5), size=[round(x1-x0, 1), round(z1-z0, 1)]); print(n, {k_: v for k_, v in o[n].items() if k_ != 'mesh'})
