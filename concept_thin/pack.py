@@ -38,7 +38,7 @@ def keel(p):      # 카본 옆판 한 장의 바깥선과 구멍 (x, z). 좌우 
     top += [[a+d*np.sin(t), top[-1][1]-d*(1-np.cos(t))] for t in np.linspace(.4, np.pi/2, 4)]+[[b-d*np.sin(t), float(np.interp(b, xs, [q[1] for q in hi]))-d*(1-np.cos(t))] for t in np.linspace(np.pi/2, .4, 4)]+[[b, float(np.interp(b, xs, [q[1] for q in hi]))]]+[q for q in hi if q[0] > b]
     N = [(x, z) for x in (-32., -10.) for z in (57., 77.)]; S1 = [(229., 66.), (229., 86.), (256., 75.5)]      # x 253 의 둘 (z 66, 86) 은 C45 핀 하중에서 구멍 둘레가 1.42 라 가운데 높이 하나로 바꿈 (12-28)
     S2 = [(300., 73.), (320., 71.6)]; hb = p['hoop']['bar_x']; LF = [(256., 66.8), (328.5, 71.9)]; LB = [(hb[0]-36, 54.), (hb[0]+36, 56.3)]+[(hb[0], 54.)]; LR = [(hb[1]-36, 69.)]      # 뒤 받침은 자리마다 하나씩 (끝에서 6 mm = M3 의 2배), x 272 는 뒷다리 앞 볼트 기둥
-    H = [dict(k='앞 스파', x=p['spar'][0], z=p['spar'][1], d=20.4), dict(k='뿌리 핀', x=p['pin']['x'], z=p['pin']['z'], d=14.4)]+[dict(k=k, x=x, z=z, d=3.4) for k, L in (('코 받침 M3', N), ('꼬리관 앞 받침 M3', S1), ('꼬리관 뒤 받침 M3', S2), ('앞다리 블록 M3', LB), ('C45 앞 받침 겸 M3', LR), ('L 발 뒤 M3', LF)) for x, z in L]
+    H = [dict(k='앞 스파', x=p['spar'][0], z=p['spar'][1], d=20.4), dict(k='뿌리 핀', x=p['pin']['x'], z=p['pin']['z'], d=14.4)]+[dict(k=k, x=x, z=z, d=3.4) for k, L in (('코 받침 M3', N), ('꼬리관 앞 받침 M3', S1), ('꼬리관 뒤 받침 M3', S2), ('L 발 앞 M3', LB), ('C45 앞 받침 겸 M3', LR), ('L 발 뒤 M3', LF)) for x, z in L]
     H += [dict(k='C45 앞 핀 (예정, 확정 전)', x=236., z=76.48, d=8.2), dict(k='C45 뒤 핀 (예정, 확정 전)', x=310., z=73.73, d=8.2)]      # joints 12-30
     from shapely.geometry import Polygon, box      # 아랫변 턱 (x 271.5) 의 뾰족한 오목 모서리에서 0.6 으로 갈라짐: 45도 비탈을 길게, 오목한 곳 R100, 배 껍질 (B2) 까지 0.4 넘게 남음 (cad/plate_edge.py)
     O_ = Polygon([{(273.5, 60.5): (281., 60.5), (298.5, 60.5): (291., 60.5)}.get((q[0], q[1]), q) for q in top+lo[::-1]]); O_ = O_.union(O_.buffer(100, quad_segs=192).buffer(-100, quad_segs=192).intersection(box(255, 50, 330, 72))).simplify(.01)
@@ -70,6 +70,7 @@ def parts(p):
         A('plate', f'카본 옆판 {n}', 'str', (148, s*py, 72), (372, 2, 44), 0, 0, ['battery'])
     # clamp = 진짜 B8R 의 핀 밑 부분 (그물에서 x 275~297 은 z 58.8~67.6). 예전 상자는 핀을 물던 옛 받침이라 핀 위까지 차 있었음. 껍질까지 거리는 진짜 그물로 body 가 봄
     W('pin', '뿌리 뒤 핀 (한 토막)', 'str', (pn['x'], pn['y0'], pn['z']), (pn['x'], pn['y1'], pn['z']), pn['D']/2, 1, ['plate', 'sad2', 'tail']); A('sad1', '꼬리관 받침 블록 앞쪽', 'str', (247, 0, 76), (50, iw-4, 32), 0, None, ['tail', 'plate', 'sad2', 'spar']); A('sad2', '꼬리관 받침 블록 뒤쪽', 'str', (303, 0, 77.7), (62, iw-4, 26.4), 0, None, ['tail', 'plate', 'pin', 'sad1']); A('nosem', '코 모터 받침', 'str', (-28.5, 0, 68), (45, iw, 36), 0, None, ['plate'])
+    # 아래 다리 블록 상자는 12-31 에 없앤 PLA 블록 자리 그대로 (전선이 비켜 가게 둠). 진짜 L 발의 겹침은 cad/body/fit_set.py 가 그물로 본다
     hb, hz = p['hoop']['bar_x'], p['hoop']['bar_z']
     for s, n in ((-1, '왼쪽'), (1, '오른쪽')):
         A(f'hbf{s}', f'앞다리 블록 {n}', 'str', (hb[0], s*41, 55), (90, 17, 12), 0, .5, ['plate']); A(f'hbr{s}', f'뒷다리 블록 {n}', 'str', (hb[1]+15, s*41, 69.5), (54, 17, 9), 0, .5, ['plate', 'pin', f'hbq{s}']); A(f'hbq{s}', f'뒷다리 앞 볼트 기둥 {n}', 'str', (hb[1]-36, s*41, 67), (12, 17, 14), 0, .5, ['plate', f'hbr{s}', 'pin'])

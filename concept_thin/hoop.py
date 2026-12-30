@@ -91,7 +91,7 @@ def matrix(p, q, pt, tg):      # 부싱 마찰 x 땅 마찰: 어디서 목표 �
     for mub in (.1, .15, .25):
         for mu in (.3, .4, .5, .6):
             r = solve(p, q, pt, tg, '', grid(1., mus=(mu,)), fpk=.8, mub=mub)[1]; bad = [dict(part=v['part'], sf=v['sf'], need=v['need']) for v in leg_sf(p, q, [r, r]) if v['sf'] < v['need']]+[dict(part=n, sf=v['sf'], need=2. if '관절' not in n else 2.) for n, v in r['frame'].items() if v['sf'] < 2]
-            T.append(dict(mub=mub, mu=mu, g=r['g'], frame_sf=r['frame_sf'], frame_part=r['frame_part'], bolt=round(.8*p['screw']['N']/r['screw_N'], 2), bar=round(1/r['bar_use'], 2), glue=next(v['sf'] for v in leg_sf(p, q, [r, r]) if '접착' in v['part']), tail_Nm=round(r['J']['tail'], 1), ok=not bad, bad=bad)); print(T[-1], flush=True)
+            T.append(dict(mub=mub, mu=mu, g=r['g'], frame_sf=r['frame_sf'], frame_part=r['frame_part'], bolt=round(.8*p['screw']['N']/(r['screw_N']*340/266), 2), bar=round(1/r['bar_use'], 2), glue=next(v['sf'] for v in leg_sf(p, q, [r, r]) if '접착' in v['part']), tail_Nm=round(r['J']['tail'], 1), ok=not bad, bad=bad)); print(T[-1], flush=True)
     return T
 def run(p, pt, tg, quick=False):
     q = p['hoop']; C = [worst(p, q, pt, tg, '3.6 km/h, 3도까지', grid(1.), 'proposal'), worst(p, q, pt, tg, '7.2 km/h, 3도까지 (부서짐)', grid(2.), 'break')]; out = dict(cases=C, legs=leg_sf(p, q, C), joint_loads={'3.6': C[0]['J'], '7.2': C[1]['J']}); [print(a) for a in out['legs']]

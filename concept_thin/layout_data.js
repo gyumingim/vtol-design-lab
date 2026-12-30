@@ -1,6 +1,6 @@
 // layout.py 가 만듦. 손으로 고치지 말 것
 window.LAYOUT={
- "made": "2026-12-31T03:06:14",
+ "made": "2026-12-31T03:37:42",
  "script": "concept_thin/layout.py",
  "inputs": {
   "tail": {
@@ -105,7 +105,7 @@ window.LAYOUT={
    73.5
   ],
   "split": 110.0,
-  "ballast": 5.5,
+  "ballast": 5.0,
   "ballast_x": -68.0,
   "outer": {
    "D": 16.0,
@@ -729,8 +729,8 @@ window.LAYOUT={
    "grp": "기타"
   },
   {
-   "n": "전장 받침 7개 (E1~E7)",
-   "m": 20.9,
+   "n": "전장 받침 7개 (E2, E4~E9)",
+   "m": 22.8,
    "x": 150.0,
    "z": 85.0,
    "src": "cad/body 슬라이서 (브림 뺌)",
@@ -1612,7 +1612,7 @@ window.LAYOUT={
   },
   {
    "n": "코 무게추 (코 덮개 옆벽 납 조각)",
-   "m": 5.5,
+   "m": 5.0,
    "x": -68.0,
    "z": 69.0,
    "src": "안정 여유 목표를 맞추려고 고른 값. 실물 무게중심을 재고 정함",
@@ -1807,7 +1807,7 @@ window.LAYOUT={
   "saddle_y": 98.0
  },
  "result": {
-  "mass": 7255,
+  "mass": 7257,
   "est_pct": 11,
   "cg": [
    226.7,
@@ -1816,13 +1816,13 @@ window.LAYOUT={
   "motor_mid": 207.5,
   "mid_offset": -19.2,
   "hover_front_pct": 47.7,
-  "hover_front_g": 1730,
-  "hover_rear_g": 1897,
+  "hover_front_g": 1731,
+  "hover_rear_g": 1898,
   "np": 254.1,
   "np_detail": {
-   "np_avl": 263.3066,
-   "np_wing": 199.9897,
-   "np_eta09": 257.5333,
+   "np_avl": 263.3061,
+   "np_wing": 199.9893,
+   "np_eta09": 257.5329,
    "CLa": 5.1811,
    "CLa_w": 4.6783,
    "Cma": -0.7776,
@@ -1846,63 +1846,63 @@ window.LAYOUT={
    {
     "battery": -0.1,
     "skin": -0.1,
-    "mass": 7005,
+    "mass": 7007,
     "cg": 228.2,
     "sm": 10.7
    },
    {
     "battery": -0.1,
     "skin": 0,
-    "mass": 7194,
+    "mass": 7195,
     "cg": 228.1,
     "sm": 10.7
    },
    {
     "battery": -0.1,
     "skin": 0.1,
-    "mass": 7382,
+    "mass": 7383,
     "cg": 228.1,
     "sm": 10.7
    },
    {
     "battery": 0,
     "skin": -0.1,
-    "mass": 7067,
+    "mass": 7069,
     "cg": 226.7,
     "sm": 11.2
    },
    {
     "battery": 0,
     "skin": 0,
-    "mass": 7255,
+    "mass": 7257,
     "cg": 226.7,
     "sm": 11.2
    },
    {
     "battery": 0,
     "skin": 0.1,
-    "mass": 7443,
+    "mass": 7445,
     "cg": 226.7,
     "sm": 11.2
    },
    {
     "battery": 0.1,
     "skin": -0.1,
-    "mass": 7129,
+    "mass": 7130,
     "cg": 225.3,
     "sm": 11.8
    },
    {
     "battery": 0.1,
     "skin": 0,
-    "mass": 7317,
+    "mass": 7318,
     "cg": 225.4,
     "sm": 11.8
    },
    {
     "battery": 0.1,
     "skin": 0.1,
-    "mass": 7505,
+    "mass": 7507,
     "cg": 225.4,
     "sm": 11.8
    }
@@ -1918,11 +1918,11 @@ window.LAYOUT={
    11.9
   ],
   "mc_mass": [
-   7212,
-   7298
+   7213,
+   7299
   ],
-  "reserve_to_max_g": 25,
-  "wing_loading_g_dm2": 167.5,
+  "reserve_to_max_g": 23,
+  "wing_loading_g_dm2": 167.6,
   "stall_kmh": 53.8,
   "cruise_kmh": 70.0,
   "trim": [
@@ -1946,32 +1946,32 @@ window.LAYOUT={
    }
   ],
   "estimate_now": {
-   "mass": 7255,
-   "reserve_to_max_g": 25,
-   "lead_g": 5.5,
+   "mass": 7257,
+   "reserve_to_max_g": 23,
+   "lead_g": 5.0,
    "sm_pct": 8.0,
    "made": "2026-12-31",
    "kind": "추정",
    "worst": {
-    "mass": 7282,
-    "reserve_to_max_g": -2,
-    "lead_g": 1.5,
+    "mass": 7284,
+    "reserve_to_max_g": -4,
+    "lead_g": 1.0,
     "what": "리프트 모터 클램프 11.1 g 이 볼트 없는 값이고, 비행 컨트롤러를 방진 받침으로 되돌릴 때"
    },
    "best": {
-    "mass": 7241,
-    "reserve_to_max_g": 39,
-    "lead_g": 6.5,
+    "mass": 7242,
+    "reserve_to_max_g": 38,
+    "lead_g": 6.0,
     "what": "클램프 11.1 g 에 볼트와 너트가 든 값일 때"
    },
    "by_source_g": {
-    "슬라이서": 2652,
+    "슬라이서": 2654,
     "계산": 1779,
     "판매처_값": 2039,
     "추정": 779,
     "잰_것": 0
    },
-   "note": "cad/balance_try.py 가 items() 를 더한 값 (12-31). 안장 볼트를 알루미늄 L 발로 바꾸고 (PLA 블록 네 개와 너트를 뺌) 앞 창을 없앤 뒤. 독립 검사 전이고 잰 것은 없음"
+   "note": "cad/balance_try.py 가 items() 를 더한 값 (12-31). 안장 볼트를 알루미늄 L 발로 바꾸고 (PLA 블록 네 개와 너트를 뺌) 앞 창을 없애고, 받침 E1·E3 을 E8·E9 로 바꾼 뒤. 독립 검사 전이고 잰 것은 없음"
   }
  },
  "aileron": {
@@ -1995,8 +1995,8 @@ window.LAYOUT={
    "g": 617.0,
    "bat_x": 64.0,
    "fits": false,
-   "mass": 7255,
-   "reserve": 25,
+   "mass": 7257,
+   "reserve": 23,
    "cg": 226.7,
    "sm08": 8.8,
    "sm09": 11.2,
@@ -2013,8 +2013,8 @@ window.LAYOUT={
    "g": 740.0,
    "bat_x": 64.0,
    "fits": false,
-   "mass": 7378,
-   "reserve": -98,
+   "mass": 7380,
+   "reserve": -100,
    "cg": 224.0,
    "sm08": 9.9,
    "sm09": 12.3,
@@ -2031,8 +2031,8 @@ window.LAYOUT={
    "g": 740.0,
    "bat_x": 79.0,
    "fits": false,
-   "mass": 7378,
-   "reserve": -98,
+   "mass": 7380,
+   "reserve": -100,
    "cg": 225.6,
    "sm08": 9.3,
    "sm09": 11.7,
@@ -2049,8 +2049,8 @@ window.LAYOUT={
    "g": 711.0,
    "bat_x": 79.0,
    "fits": false,
-   "mass": 7349,
-   "reserve": -69,
+   "mass": 7351,
+   "reserve": -71,
    "cg": 226.2,
    "sm08": 9.0,
    "sm09": 11.5,
@@ -2067,8 +2067,8 @@ window.LAYOUT={
    "g": 617.0,
    "bat_x": 64.0,
    "fits": false,
-   "mass": 7279,
-   "reserve": 1,
+   "mass": 7281,
+   "reserve": -1,
    "cg": 227.2,
    "sm08": 8.6,
    "sm09": 11.0,
@@ -2082,12 +2082,12 @@ window.LAYOUT={
   "nose100": 36.7,
   "nose70": 13.3,
   "hover_nose100": 82.7,
-  "hover_nose70": 59.2,
+  "hover_nose70": 59.3,
   "climb_nose70": 81.2,
   "climb_nose100": 104.7,
   "hover_nose70_low": 66.4,
-  "climb_nose70_low": 91.0,
-  "hover_nose100_low": 92.7,
+  "climb_nose70_low": 91.1,
+  "hover_nose100_low": 92.8,
   "lift80_nose100": 138.8,
   "all100": 211.8,
   "wing_hover": 23.0,
@@ -6141,19 +6141,19 @@ window.LAYOUT={
      "d": 3.4
     },
     {
-     "k": "앞다리 블록 M3",
+     "k": "L 발 앞 M3",
      "x": 34.0,
      "z": 54.0,
      "d": 3.4
     },
     {
-     "k": "앞다리 블록 M3",
+     "k": "L 발 앞 M3",
      "x": 106.0,
      "z": 56.3,
      "d": 3.4
     },
     {
-     "k": "앞다리 블록 M3",
+     "k": "L 발 앞 M3",
      "x": 70.0,
      "z": 54.0,
      "d": 3.4
@@ -7593,7 +7593,7 @@ window.LAYOUT={
      "Nm": 65.3
     },
     "앞 스파 y 371 (바깥 스파 몫 뺌)": {
-     "sf": 9.38,
+     "sf": 9.37,
      "Nm": 19.8
     },
     "바깥 스파 y 451": {
@@ -7622,7 +7622,7 @@ window.LAYOUT={
     },
     "카본 옆판 스파 뒤 x 219": {
      "sf": 9.22,
-     "Nm": 61.5
+     "Nm": 61.6
     }
    },
    "착지 7.2 km/h, 3도까지 (다리 토막 희생)": {
@@ -7676,7 +7676,7 @@ window.LAYOUT={
     },
     "카본 옆판 스파 구멍 x 207": {
      "sf": 4.26,
-     "Nm": 121.6
+     "Nm": 121.7
     },
     "카본 옆판 스파 뒤 x 219": {
      "sf": 5.36,
@@ -7687,12 +7687,12 @@ window.LAYOUT={
     "꼬리관 뿌리 (속관 있음)": {
      "Nm": 1.6,
      "MPa": 2,
-     "sf": 124.74
+     "sf": 124.86
     },
     "꼬리관 x 460 (속관 끝)": {
      "Nm": 1.1,
      "MPa": 2,
-     "sf": 102.31
+     "sf": 102.42
     },
     "붐 앞 허브 끝": {
      "Nm": 4.5,
@@ -7717,7 +7717,7 @@ window.LAYOUT={
     "앞 스파 y 371 (바깥 스파 몫 뺌)": {
      "Nm": 8.8,
      "MPa": 19,
-     "sf": 21.05
+     "sf": 21.04
     },
     "바깥 스파 y 451": {
      "Nm": 10.6,
@@ -7727,12 +7727,12 @@ window.LAYOUT={
     "뿌리 뒤 핀 옆판 사이 (관만 셈)": {
      "Nm": 0.0,
      "MPa": 0,
-     "sf": 14006.89
+     "sf": 14604.04
     },
     "V 판 뿌리 관 Ø10/8": {
      "Nm": 0.3,
      "MPa": 5,
-     "sf": 38.24
+     "sf": 38.21
     },
     "뿌리 비틀림": {
      "Nm": 0.0,
@@ -7778,7 +7778,7 @@ window.LAYOUT={
     "앞 스파 y 115": {
      "Nm": 14.8,
      "MPa": 32,
-     "sf": 12.55
+     "sf": 12.54
     },
     "앞 스파 y 371 (바깥 스파 몫 뺌)": {
      "Nm": 7.9,
@@ -7793,7 +7793,7 @@ window.LAYOUT={
     "뿌리 뒤 핀 옆판 사이 (관만 셈)": {
      "Nm": 0.1,
      "MPa": 0,
-     "sf": 810.17
+     "sf": 809.21
     },
     "V 판 뿌리 관 Ø10/8": {
      "Nm": 0.4,
@@ -7834,7 +7834,7 @@ window.LAYOUT={
     "붐 뒤 허브 끝": {
      "Nm": 1.8,
      "MPa": 4,
-     "sf": 48.11
+     "sf": 48.1
     },
     "앞 스파 가운데 (옆판 사이)": {
      "Nm": 19.1,
@@ -7844,17 +7844,17 @@ window.LAYOUT={
     "앞 스파 y 115": {
      "Nm": 6.3,
      "MPa": 14,
-     "sf": 29.34
+     "sf": 29.33
     },
     "앞 스파 y 371 (바깥 스파 몫 뺌)": {
      "Nm": 0.0,
      "MPa": 0,
-     "sf": 5479.75
+     "sf": 5494.44
     },
     "바깥 스파 y 451": {
      "Nm": 0.7,
      "MPa": 4,
-     "sf": 47.66
+     "sf": 47.68
     },
     "뿌리 뒤 핀 옆판 사이 (관만 셈)": {
      "Nm": 10.8,
@@ -7885,12 +7885,12 @@ window.LAYOUT={
     "꼬리관 뿌리 (속관 있음)": {
      "Nm": 3.5,
      "MPa": 4,
-     "sf": 56.73
+     "sf": 56.74
     },
     "꼬리관 x 460 (속관 끝)": {
      "Nm": 2.6,
      "MPa": 5,
-     "sf": 41.9
+     "sf": 41.91
     },
     "붐 앞 허브 끝": {
      "Nm": 8.8,
@@ -7910,27 +7910,27 @@ window.LAYOUT={
     "앞 스파 y 115": {
      "Nm": 8.2,
      "MPa": 18,
-     "sf": 22.53
+     "sf": 22.52
     },
     "앞 스파 y 371 (바깥 스파 몫 뺌)": {
      "Nm": 0.4,
      "MPa": 1,
-     "sf": 468.52
+     "sf": 468.91
     },
     "바깥 스파 y 451": {
      "Nm": 1.5,
      "MPa": 9,
-     "sf": 22.07
+     "sf": 22.08
     },
     "뿌리 뒤 핀 옆판 사이 (관만 셈)": {
      "Nm": 0.0,
      "MPa": 0,
-     "sf": 3226.29
+     "sf": 3205.28
     },
     "V 판 뿌리 관 Ø10/8": {
      "Nm": 0.2,
      "MPa": 3,
-     "sf": 58.56
+     "sf": 58.58
     },
     "뿌리 비틀림": {
      "Nm": 0.0,
@@ -7968,7 +7968,7 @@ window.LAYOUT={
     "boom": 16.4
    },
    "7.2": {
-    "T": 53.7,
+    "T": 53.8,
     "tail": 100.4,
     "outer": 31.9,
     "boom": 41.8
@@ -8606,7 +8606,7 @@ window.LAYOUT={
      "foot_h_N": 77,
      "hoop_x_N": 142,
      "screw_N": 266,
-     "stroke": 63.8,
+     "stroke": 63.9,
      "crushed": 0.7,
      "n_crushed": 1,
      "frame_sf": 2.11,
@@ -8637,7 +8637,7 @@ window.LAYOUT={
        "Nm": 65.3
       },
       "앞 스파 y 371 (바깥 스파 몫 뺌)": {
-       "sf": 9.38,
+       "sf": 9.37,
        "Nm": 19.8
       },
       "바깥 스파 y 451": {
@@ -8666,7 +8666,7 @@ window.LAYOUT={
       },
       "카본 옆판 스파 뒤 x 219": {
        "sf": 9.22,
-       "Nm": 61.5
+       "Nm": 61.6
       }
      },
      "prop_mm": 56,
@@ -8752,7 +8752,7 @@ window.LAYOUT={
       },
       "카본 옆판 스파 구멍 x 207": {
        "sf": 4.26,
-       "Nm": 121.6
+       "Nm": 121.7
       },
       "카본 옆판 스파 뒤 x 219": {
        "sf": 5.36,
@@ -8762,7 +8762,7 @@ window.LAYOUT={
      "prop_mm": 33,
      "tail_mm": 29,
      "belly_mm": 183,
-     "leg_Nm": 27.1,
+     "leg_Nm": 27.2,
      "elbow_Nm": 30.1,
      "bar_Nm": 97.6,
      "rod_Nm": 8.9,
@@ -8771,7 +8771,7 @@ window.LAYOUT={
      "bar_al": 1.017,
      "touch": 0,
      "J": {
-      "T": 53.7,
+      "T": 53.8,
       "tail": 100.4,
       "outer": 31.9,
       "boom": 41.8
@@ -8849,7 +8849,7 @@ window.LAYOUT={
        "Nm": 59.4
       }
      },
-     "prop_mm": 48,
+     "prop_mm": 47,
      "tail_mm": 25,
      "belly_mm": 201,
      "leg_Nm": 25.2,
@@ -8872,13 +8872,13 @@ window.LAYOUT={
      "case": "5.4 km/h, 3도까지 (참고)",
      "n": 486,
      "g": 8.0,
-     "foot_N": 332,
+     "foot_N": 333,
      "foot_h_N": 90,
      "hoop_x_N": 152,
      "screw_N": 359,
      "stroke": 75.9,
      "crushed": 12.0,
-     "n_crushed": 106,
+     "n_crushed": 107,
      "frame_sf": 1.58,
      "frame_part": "뿌리 뒤 핀 옆판 사이 (관만 셈)",
      "frame": {
@@ -8903,11 +8903,11 @@ window.LAYOUT={
        "Nm": 106.1
       },
       "앞 스파 y 115": {
-       "sf": 1.98,
+       "sf": 1.97,
        "Nm": 93.9
       },
       "앞 스파 y 371 (바깥 스파 몫 뺌)": {
-       "sf": 6.57,
+       "sf": 6.56,
        "Nm": 28.3
       },
       "바깥 스파 y 451": {
@@ -8948,7 +8948,7 @@ window.LAYOUT={
      "rod_Nm": 8.7,
      "bar_T_Nm": 28.2,
      "bar_use": 0.562,
-     "bar_al": 0.545,
+     "bar_al": 0.546,
      "touch": 0,
      "J": {
       "T": 45.2,
@@ -9006,7 +9006,7 @@ window.LAYOUT={
       },
       "뿌리 뒤 핀 옆판 사이 (관만 셈)": {
        "sf": 4.54,
-       "Nm": 17.6
+       "Nm": 17.5
       },
       "V 판 뿌리 관 Ø10/8": {
        "sf": 6.54,
@@ -9017,7 +9017,7 @@ window.LAYOUT={
        "Nm": 5.1
       },
       "카본 옆판 창·홈 x 172": {
-       "sf": 5.77,
+       "sf": 5.76,
        "Nm": 28.2
       },
       "카본 옆판 스파 구멍 x 207": {
@@ -9025,8 +9025,8 @@ window.LAYOUT={
        "Nm": 29.9
       },
       "카본 옆판 스파 뒤 x 219": {
-       "sf": 22.48,
-       "Nm": 25.2
+       "sf": 22.47,
+       "Nm": 25.3
       }
      },
      "prop_mm": 67,
@@ -9102,7 +9102,7 @@ window.LAYOUT={
     {
      "part": "다리관 Ø20/18 (꺾쇠 끝)",
      "load36": 23.3,
-     "load72": 27.1,
+     "load72": 27.2,
      "sf": 2.32,
      "sf72": 1.99,
      "need": 2.0,
@@ -9183,7 +9183,7 @@ window.LAYOUT={
      "boom": 16.4
     },
     "7.2": {
-     "T": 53.7,
+     "T": 53.8,
      "tail": 100.4,
      "outer": 31.9,
      "boom": 41.8
@@ -9252,7 +9252,7 @@ window.LAYOUT={
      "g": 4.5,
      "frame_sf": 3.7,
      "frame_part": "앞 스파 가운데 (옆판 사이)",
-     "bolt": 2.79,
+     "bolt": 2.19,
      "bar": 4.69,
      "glue": 5.3,
      "tail_Nm": 22.2,
@@ -9265,7 +9265,7 @@ window.LAYOUT={
      "g": 4.6,
      "frame_sf": 3.31,
      "frame_part": "앞 스파 가운데 (옆판 사이)",
-     "bolt": 2.57,
+     "bolt": 2.01,
      "bar": 4.18,
      "glue": 4.3,
      "tail_Nm": 26.5,
@@ -9278,7 +9278,7 @@ window.LAYOUT={
      "g": 4.9,
      "frame_sf": 2.66,
      "frame_part": "뿌리 뒤 핀 옆판 사이 (관만 셈)",
-     "bolt": 2.18,
+     "bolt": 1.71,
      "bar": 3.57,
      "glue": 3.6,
      "tail_Nm": 35.3,
@@ -9291,7 +9291,7 @@ window.LAYOUT={
      "g": 5.1,
      "frame_sf": 2.16,
      "frame_part": "뿌리 뒤 핀 옆판 사이 (관만 셈)",
-     "bolt": 1.85,
+     "bolt": 1.45,
      "bar": 3.1,
      "glue": 2.97,
      "tail_Nm": 44.6,
@@ -9308,9 +9308,9 @@ window.LAYOUT={
      "mub": 0.15,
      "mu": 0.3,
      "g": 4.6,
-     "frame_sf": 3.51,
+     "frame_sf": 3.52,
      "frame_part": "앞 스파 가운데 (옆판 사이)",
-     "bolt": 2.98,
+     "bolt": 2.33,
      "bar": 4.63,
      "glue": 5.0,
      "tail_Nm": 24.2,
@@ -9323,7 +9323,7 @@ window.LAYOUT={
      "g": 4.9,
      "frame_sf": 3.09,
      "frame_part": "앞 스파 가운데 (옆판 사이)",
-     "bolt": 2.39,
+     "bolt": 1.87,
      "bar": 3.98,
      "glue": 3.9,
      "tail_Nm": 29.4,
@@ -9336,10 +9336,10 @@ window.LAYOUT={
      "g": 5.2,
      "frame_sf": 2.54,
      "frame_part": "뿌리 뒤 핀 옆판 사이 (관만 셈)",
-     "bolt": 1.86,
+     "bolt": 1.46,
      "bar": 3.37,
      "glue": 2.99,
-     "tail_Nm": 39.5,
+     "tail_Nm": 39.6,
      "ok": false,
      "bad": [
       {
@@ -9355,7 +9355,7 @@ window.LAYOUT={
      "g": 5.6,
      "frame_sf": 2.11,
      "frame_part": "뿌리 뒤 핀 옆판 사이 (관만 셈)",
-     "bolt": 1.53,
+     "bolt": 1.2,
      "bar": 2.9,
      "glue": 2.43,
      "tail_Nm": 48.0,
@@ -9374,7 +9374,7 @@ window.LAYOUT={
      "g": 5.1,
      "frame_sf": 3.12,
      "frame_part": "앞 스파 가운데 (옆판 사이)",
-     "bolt": 2.27,
+     "bolt": 1.77,
      "bar": 3.94,
      "glue": 3.8,
      "tail_Nm": 30.8,
@@ -9387,7 +9387,7 @@ window.LAYOUT={
      "g": 5.8,
      "frame_sf": 2.61,
      "frame_part": "앞 스파 가운데 (옆판 사이)",
-     "bolt": 1.63,
+     "bolt": 1.28,
      "bar": 3.06,
      "glue": 2.54,
      "tail_Nm": 39.8,
@@ -9406,7 +9406,7 @@ window.LAYOUT={
      "g": 7.3,
      "frame_sf": 2.05,
      "frame_part": "뿌리 뒤 핀 옆판 사이 (관만 셈)",
-     "bolt": 1.2,
+     "bolt": 0.94,
      "bar": 2.22,
      "glue": 1.8,
      "tail_Nm": 54.3,
@@ -9450,7 +9450,7 @@ window.LAYOUT={
      "g": 8.1,
      "frame_sf": 1.49,
      "frame_part": "뿌리 뒤 핀 옆판 사이 (관만 셈)",
-     "bolt": 0.89,
+     "bolt": 0.69,
      "bar": 1.59,
      "glue": 1.26,
      "tail_Nm": 81.1,
@@ -9835,7 +9835,7 @@ window.LAYOUT={
     },
     {
      "ms": 1.8,
-     "crushed": 0.0
+     "crushed": 0.1
     },
     {
      "ms": 1.9,
@@ -9846,7 +9846,7 @@ window.LAYOUT={
      "crushed": 5.1
     }
    ],
-   "level_first_kmh": 6.8,
+   "level_first_kmh": 6.5,
    "slide": {
     "vxneg_next": {
      "ms": 1.0,
@@ -10023,13 +10023,13 @@ window.LAYOUT={
    },
    {
     "part": "앞 스파 y 371 (바깥 스파 몫 뺌)",
-    "sf36": 9.38,
+    "sf36": 9.37,
     "sf72": 4.15,
-    "sf_fly": 21.05,
+    "sf_fly": 21.04,
     "fly_case": "날개 당김 3.8 g (펼친 양력)",
     "Nm36": 19.8,
     "Nm72": 44.7,
-    "sf36_200": 4.69
+    "sf36_200": 4.68
    },
    {
     "part": "바깥 스파 y 451",
@@ -10084,7 +10084,7 @@ window.LAYOUT={
     "sf_fly": null,
     "fly_case": null,
     "Nm36": 70.7,
-    "Nm72": 121.6
+    "Nm72": 121.7
    },
    {
     "part": "카본 옆판 스파 뒤 x 219",
@@ -10092,7 +10092,7 @@ window.LAYOUT={
     "sf72": 5.36,
     "sf_fly": null,
     "fly_case": null,
-    "Nm36": 61.5,
+    "Nm36": 61.6,
     "Nm72": 105.9
    },
    {
