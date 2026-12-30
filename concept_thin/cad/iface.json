@@ -1,5 +1,5 @@
 {
- "made": "2026-12-30T15:41:32",
+ "made": "2026-12-30T15:50:52",
  "script": "concept_thin/cad/make_iface.py",
  "units": "mm, g, 도",
  "axes": "x 뒤쪽 +, y 오른쪽 +, z 위 +. 코 앞끝 x -98 (프롭 x -108)",
