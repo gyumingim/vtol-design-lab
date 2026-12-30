@@ -28,27 +28,27 @@
  },
  "C1_날개뿌리": {
   "ok": true,
-  "made": "2026-12-27T06:40:19",
-  "plate_g": 184.79,
-  "net_g": 183.34,
+  "made": "2026-12-30T16:04:39",
+  "plate_g": 184.11,
+  "net_g": 182.66,
   "h": 5.05,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "C1A_L": 25.82,
-   "C1A_R": 26.0,
-   "C1F_L": 65.02,
-   "C1F_R": 66.5
+   "C1A_L": 25.58,
+   "C1A_R": 25.84,
+   "C1F_L": 64.88,
+   "C1F_R": 66.36
   },
   "feature_g": {
    "Custom": 0.3,
    "Brim": 1.2,
-   "Inner wall": 60.5,
-   "Outer wall": 64.3,
+   "Inner wall": 60.4,
+   "Outer wall": 64.2,
    "Bottom surface": 2.7,
-   "Internal solid infill": 5.0,
-   "Sparse infill": 60.3,
+   "Internal solid infill": 5.1,
+   "Sparse infill": 60.0,
    "Floating vertical shell": 1.8,
    "Bridge": 4.8,
    "Top surface": 5.0,
