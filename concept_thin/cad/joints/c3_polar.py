@@ -5,6 +5,10 @@ glue=398 이면 y 398 밖은 풀 없음 (glued: 풀 칸을 뺌, seat: 안쪽 틈
 glued = 바깥 스파가 구멍 전체에 붙어 있음 (풀 0.15 와 나팔 몫, 관 16/14 를 고른 굳기 55 GPa 로). y 411 면 풀 없음, 관 안쪽 끝 (y 368) 은 놓아 줌 (나쁜 쪽)
 inner = 안쪽 스파 고리 (x 207, y 382~411). 268 N 을 cos 꼴로 위 또는 아래, 길이에 고르게 / 한쪽 끝으로 몰리게 (세모)
 bush=y0,E[,벽]: y0~411 의 구멍을 넓혀 (반지름 R0+벽+0.15) 관 조각 (벽 0.85) 을 풀 0.15 로 붙임. 벽은 G-code 를 벽 두께만큼 밖으로 옮겨 읽음 (아직 안 자른 모양이라 가정). free=1|-1: 부시 풀이 다 떨어져 그쪽 반만 눌림을 전함
+coax=1: 부시 풀이 다 떨어져 부시가 관과 함께 도는 나쁜 경우: 부시를 빼고 넓힌 구멍을 바로 누름, 관 휨 굳기에 부시 몫을 더함 (둘은 미끄러짐)
+thin=y0,y1,벽: 그 사이 부시 둘레는 벽만 꽉, 바깥 3.6 까지는 속 채움 15 %
+ring=두께[,y0,y1]: 부시 둘레 (안쪽 끝에서는 y0 부터) 살을 꽉 채움. cr=깊이,길이: 부시 안쪽 끝 둘레 구멍을 제곱 꼴로 벌림 (틈으로만 셈)
+real=1: 부시 구멍이 이미 그려진 판이라 벽을 옮기지 않음
 lip=길이,끝두께,뿌리두께: 구멍 둘레 살을 바깥에서 깎아 얇은 입술. step=y,깊이: y 밖은 구멍이 깊이만큼 넓음 (말랑한 채움, 힘 0)
 평균: 공 = 부피 8 mm3 인 공 (감사와 같음, 가장자리에서 잘림), 상자 = 살 안에 다 들어간 2 x 2 x 2"""
 import sys; sys.path.insert(0, 'C:/Users/a3162/vtol_cad/joints_pylib')      # 노트북에만 있는 pyamg
@@ -22,8 +26,11 @@ re_ = np.unique(np.r_[[7., 7.5, 8.] if TUBE else [], *([np.linspace(R0, R0+BT, 3
 def geo(r, t, y): g = prof(y)*np.clip((RM-r)/(RM-R0), 0, 1)*(r > R0-.01); return OX(y)+(r+g)*np.cos(t), y, OZ(y)+(r+g)*np.sin(t)      # 나팔: 구멍 둘레 마디를 진짜 모양으로 밀어냄
 a, b = [np.load(f'out/{q}.npz') for q in (FI, FO)]; lo, HH = a['lo'], a['H']; D = np.concatenate([a['D'], b['D']], 1); ns = 4; sb = (np.arange(ns)+.5)/ns; rho = np.zeros((nr, nt, ny), np.float32)
 for si, sj, sk in itertools.product(sb, sb, sb):      # G-code 격자를 칸 안 64 점에서 읽어 평균
-    R_, T_, Y_ = np.meshgrid(re_[:-1]+si*np.diff(re_), th+sj*2*np.pi/nt, ye[:-1]+sk*np.diff(ye), indexing='ij'); q = [np.floor((v-l_)/s_).astype(int) for v, l_, s_ in zip(geo(R_-np.where((Y_ > YB) & (R_ > RB) & (R_ < RB+3.2), RB-R0, 0.), T_, Y_), lo, HH)]; ok = np.all([(v >= 0) & (v < n) for v, n in zip(q, D.shape)], 0); v = np.zeros(R_.shape, np.float32); v[ok] = D[tuple(k[ok] for k in q)]/200.; rho += v/ns**3
-del D; rho = np.minimum(rho, 1.); MAT = np.zeros(rho.shape, np.int8)      # 0 살, 1 풀, 2 관
+    R_, T_, Y_ = np.meshgrid(re_[:-1]+si*np.diff(re_), th+sj*2*np.pi/nt, ye[:-1]+sk*np.diff(ye), indexing='ij'); q = [np.floor((v-l_)/s_).astype(int) for v, l_, s_ in zip(geo(R_-np.where((Y_ > YB) & (Y_ < 403) & (R_ > RB) & (R_ < RB+3.2) & ('real' not in kv), RB-R0, 0.), T_, Y_), lo, HH)]; ok = np.all([(v >= 0) & (v < n) for v, n in zip(q, D.shape)], 0); v = np.zeros(R_.shape, np.float32); v[ok] = D[tuple(k[ok] for k in q)]/200.; rho += v/ns**3
+del D; rho = np.minimum(rho, 1.)
+if 'ring' in kv: q_ = [float(v) for v in kv['ring'].split(',')]; rho[np.ix_((rc > R0) & (rc < RB+q_[0]), np.ones(nt, bool), (yc > (q_[1] if len(q_) > 1 else YB)) & (yc < (q_[2] if len(q_) > 2 else 999)))] = 1.
+if 'thin' in kv: q_ = [float(v) for v in kv['thin'].split(',')]; m_ = (yc > q_[0]) & (yc < q_[1]); rho[np.ix_((rc > RB) & (rc < RB+q_[2]), np.ones(nt, bool), m_)] = 1.; k_ = np.ix_((rc > RB+q_[2]) & (rc < RB+3.6), np.ones(nt, bool), m_); rho[k_] = np.minimum(rho[k_], .15)
+CR = [float(v) for v in kv.get('cr', '0,1').split(',')];  MAT = np.zeros(rho.shape, np.int8)      # 0 살, 1 풀, 2 관
 if TUBE: MAT[rc < 8] = 2; MAT[(rc > 8) & (rc < R0)] = 1
 
 if BU:
@@ -31,7 +38,8 @@ if BU:
 rh = np.where(MAT > 0, 1., rho); rh[(MAT == 1) & (yc > GY)] = 0.; 
 if BU:
     rh[np.ix_((rc > R0) & (rc < RB), np.ones(nt, bool), (yc > YB) & ~yb_)] = 0.
-    if FR: rh[np.ix_((rc > R0+BT) & (rc < RB), np.sin(th+np.pi/nt)*FR < 0, yb_)] = 0.
+    if FR: rh[np.ix_((rc > R0+BT) & (rc < RB), np.sin(th+np.pi/nt)*FR < .4, yb_)] = 0.
+    if 'coax' in kv: rh[np.ix_((rc > R0) & (rc < RB), np.ones(nt, bool), yc > YB)] = 0.
 if LIP: q_ = np.clip((Y1-yc)/LIP[0], 0, 1); rh[(rc[:, None] > R0+LIP[1]+(LIP[2]-LIP[1])*q_[None]).nonzero()[0], :, (rc[:, None] > R0+LIP[1]+(LIP[2]-LIP[1])*q_[None]).nonzero()[1]] *= np.where(np.broadcast_to(yc > Y1-LIP[0], (nr, ny))[(rc[:, None] > R0+LIP[1]+(LIP[2]-LIP[1])*q_[None])], 0., 1.)[:, None]
 if STP: rh[np.ix_((rc > R0) & (rc < R0+STP[1]), np.ones(nt, bool), yc > STP[0])] = 0.
 E_ = np.where(MAT == 3, EB, 0.)+np.where(MAT == 2, ET, np.where(MAT == 1, EG, 2700.*rho*(MAT == 0))); M = rh > .06; lb0, _ = label(M); par = list(range(lb0.max()+1))      # 둘레로 이어진 덩어리
@@ -62,8 +70,8 @@ def solve(f):
 # 구멍 벽의 면마다 누름 (바깥 반지름 방향)
 i0_ = int(np.searchsorted(rc, R0)); face = []; seen = np.zeros((nt, ny), bool)
 for e, (i, j, k) in enumerate(el):
-    if i >= i0_ and rc[i] < R0+(.7 if not STP else .7+STP[1]) and not seen[j, k] and rho_[e] > .3: seen[j, k] = 1; face.append(e)
-face = np.array(face); TH = th[el[face, 1]]+np.pi/nt; yb = yc[el[face, 2]]; in4 = [q for q in range(8) if cn[q, 0] == 0]; AR = R0*2*np.pi/nt*np.diff(ye)[el[face, 2]]; RAD = np.stack([np.cos(TH), 0*TH, np.sin(TH)], 1)
+    if i >= i0_ and (rc[i] < R0+(.7 if not STP else .7+STP[1]) or ('coax' in kv and yc[k] > YB+.3 and rc[i] < RB+.7)) and not seen[j, k] and rho_[e] > .3: seen[j, k] = 1; face.append(e)
+face = np.array(face); TH = th[el[face, 1]]+np.pi/nt; yb = yc[el[face, 2]]; in4 = [q for q in range(8) if cn[q, 0] == 0]; AR = np.where(('coax' in kv) & (yb > YB), RB, R0)*2*np.pi/nt*np.diff(ye)[el[face, 2]]; RAD = np.stack([np.cos(TH), 0*TH, np.sin(TH)], 1)
 def load(w): f = np.zeros((nn, 3)); q = con[face][:, in4]; [np.add.at(f, q[:, a], RAD*(w*AR)[:, None]/4) for a in range(4)]; return f.ravel()
 def stress(u):
     T = np.zeros((len(el), 6), np.float32); d = dN(np.zeros(3))
@@ -82,8 +90,8 @@ def ev(T, own):
                 c1 = ce[i]+[dx, 0, dz]; c1[1] = min(c1[1], Y1-1); w = np.array(tr.query_ball_point(c1, 2.6)); w = w[mat[w] == 0]; f = (np.abs(np.einsum('pk,nkd->npd', NN, xyz[con[w]])-c1) <= 1.).all(2).mean(1); wt = f*vol[w]
                 if wt.sum() > 7.2: bx = max(bx, (float((a[w]*wt*rho_[w]).sum()/(wt*rho_[w]).sum()), i))
         o[lab] = dict(ball=round(lim/bb[0], 2), box=round(lim/bx[0], 2) if bx[0] > 1e-8 else None, cell=round(float(lim/a[j]), 2), at=ce[bb[1]].round(1).tolist())
-    if BU: k = np.flatnonzero(mat == 3); s = S[k]; d_ = s-np.trace(s, axis1=1, axis2=2)[:, None, None]*np.eye(3)/3; v = np.sqrt(1.5*(d_*d_).sum((1, 2))); i = int(v.argmax()); o['부시 MPa'] = dict(ball=round(float(v[i]), 1), box=None, cell=round(float(-w3[k, 0].min()), 1), at=ce[k][i].round(1).tolist())
-    if TUBE or BU:      # 풀: 벽에 수직인 당김과 전단을 합친 크기 (5 MPa 에 대고)
+    if BU and (mat == 3).any(): k = np.flatnonzero(mat == 3); s = S[k]; d_ = s-np.trace(s, axis1=1, axis2=2)[:, None, None]*np.eye(3)/3; v = np.sqrt(1.5*(d_*d_).sum((1, 2))); i = int(v.argmax()); o['부시 MPa'] = dict(ball=round(float(v[i]), 1), box=None, cell=round(float(-w3[k, 0].min()), 1), at=ce[k][i].round(1).tolist())
+    if TUBE or (mat == 1).any():      # 풀: 벽에 수직인 당김과 전단을 합친 크기 (5 MPa 에 대고)
         k = np.flatnonzero(mat == 1); q = th[el[k, 1]]+np.pi/nt; n = np.stack([np.cos(q), 0*q, np.sin(q)], 1); s = S[k]; t = np.einsum('nab,nb->na', s, n); sn = (t*n).sum(1); ts = np.linalg.norm(t-sn[:, None]*n, axis=1); v = np.hypot(np.maximum(sn, 0), ts); c = ce[k]; i = int(np.argmax(v)); w = np.linalg.norm(c-c[i], axis=1) < 1.5; o['풀'] = dict(ball=round(5/float((v[w]*vol[k][w]).sum()/vol[k][w].sum()), 2), box=None, cell=round(5/float(v[i]), 2), at=c[i].round(1).tolist())
     return o
 OUT = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), args=sys.argv[1:], h=h, cells=len(el), rows=[])
@@ -93,28 +101,38 @@ near = np.hypot(ce[:, 0]-OX(ce[:, 1]), ce[:, 2]-OZ(ce[:, 1])) < RB+5; own = (ce[
 if WH == 'seat':
     grp = []      # 띠 = 끝 12 mm 는 y 칸 두 개까지 (1.3 mm 이하), 안쪽은 4 mm 까지 묶음
     for k in range(ny-1, -1, -1):
-        if yc[k] < 372: break
-        lim_ = 4.2 if ye[k] < yf else 1.35
+        if yc[k] < (min(372, YB-8) if BU else 372): break
+        lim_ = 4.2 if ye[k] < yf else 3.1 if BU and ye[k] > YB+.2 and ye[k] < 407 else 1.35
         if grp and ye[grp[-1][0]+1]-ye[k] <= lim_ and (ye[grp[-1][0]+1] <= YB+.31) == (ye[k+1] <= YB+.31) and (ye[grp[-1][0]+1] <= yf+1e-6) == (ye[k+1] <= yf+1e-6): grp[-1].append(k)
         else: grp.append([k])
     grp = grp[::-1]; mid = np.array([(ye[min(g)]+ye[max(g)+1])/2 for g in grp]); nb = len(grp); UU, FF, TT = [], [], []
-    for s_ in (1, -1):
+    UF = f"C:/Users/a3162/vtol_cad/joints/unit_{kv.get('unit', '')}.npz"; HAVE = 'unit' in kv and __import__('os').path.exists(UF)      # 단위 하중 답을 남겨 틈만 바꿔 다시 셈
+    for s_ in (() if HAVE else (1, -1)):
         for g in grp: f = load(np.where(np.isin(el[face, 2], g), np.maximum(s_*np.sin(TH), 0), 0.)); f /= f[2::3].sum()*s_; u = solve(f); FF.append(f); UU.append(u); TT.append(stress(u))
-    Ch = np.array([[p@q for q in UU] for p in FF]); TT = np.array(TT); print('unit', round(time.time()-t0), 'bands', mid.round(1).tolist(), flush=True); del UU, FF
+    if HAVE: z_ = np.load(UF); Ch, TT = z_['Ch'], z_['TT']; assert TT.shape[0] == 2*nb and TT.shape[1] == len(el) and list(z_['key']) == [q for q in sys.argv[1:] if q[:3] not in ('cs=', 'rel')][3:], '다른 모양의 답'
+    else: Ch = np.array([[p@q for q in UU] for p in FF]); TT = np.array(TT)
+    if 'unit' in kv and not HAVE: np.savez(UF, Ch=Ch, TT=TT, key=[q for q in sys.argv[1:] if q[:3] not in ('cs=', 'rel')][3:])
+    print('unit', round(time.time()-t0), 'bands', mid.round(1).tolist(), flush=True); del UU, FF
     n = 111; EI = ET*np.pi/64*(16**4-14**4); GA = 5e3*.5*np.pi/4*(16**2-14**2); p = 12*EI/GA; a_ = EI/(1+p); kb = a_*np.array([[12, 6, -12, 6], [6, 4+p, -6, 2-p], [-12, -6, 12, -6], [6, 2-p, -6, 4+p]]); Kb = np.zeros((2*n, 2*n))
-    for i in range(n-1): Kb[2*i:2*i+4, 2*i:2*i+4] += kb
-    Ki = np.linalg.inv(Kb+np.diag(np.tile([1e-3, 1.], n))); far = list(range(302, 372, 3))
+    IB = EB/ET*(((R0+BT)*2)**4-16.**4)/(16**4-14**4) if 'coax' in kv else 0.
+    for i in range(n-1): Kb[2*i:2*i+4, 2*i:2*i+4] += kb*(1+IB*(301+i >= YB))
+    Ki = np.linalg.inv(Kb+np.diag(np.tile([1e-3, 1.], n))); far = list(range(302, int(min(372, YB-8)) if BU else 372, 3)); farg = (lambda pf, gap: gap+(np.array([pf(y) for y in far]) if BU else 0.))
     def case(M_, V, dr, gap, pf):
         f = np.zeros(2*n); f[-2] = V*dr; f[-1] = M_*1e3*dr; m = 2*nb+2*len(far); W = np.zeros((m, 2*n)); CC = np.zeros((m, m)); CC[:2*nb, :2*nb] = Ch; g_ = np.full(m, gap+0.)
         for a, s_ in enumerate((1, -1)):
             for j, y in enumerate(mid): q = min(y-301, n-1.001); i = int(q); W[a*nb+j, 2*i] = s_*(i+1-q); W[a*nb+j, 2*i+2] = s_*(q-i); g_[a*nb+j] = gap+pf(y)
-            for j, y in enumerate(far): k = 2*nb+a*len(far)+j; W[k, 2*(y-301)] = s_; CC[k, k] = 1/160/3
+            for j, y in enumerate(far): k = 2*nb+a*len(far)+j; W[k, 2*(y-301)] = s_; g_[k] = farg(pf, gap)[j] if BU else gap; CC[k, k] = 1/160/3
         A_ = CC+W@Ki@W.T; A_ = (A_+A_.T)/2+1e-9*np.eye(m); L = cholesky(A_, lower=True); return nnls(L.T, solve_triangular(L, W@(Ki@f)-g_, lower=True), maxiter=50000)[0]
     # 나팔이 덜 나오거나 더 나온 때 (0.5 배, 1.5 배) 와 풀로 다 찬 채 떨어진 때 (0) 도 같이
     PF = [('그대로', prof)]+([('0.5배', lambda y: .5*prof(y)), ('1.5배', lambda y: 1.5*prof(y)), ('풀로 참', lambda y: 0*y)] if BF else [])
     GP = (0., .05, .1, .2)
-    if BU: PF = [(f'부시 틈 {a:g}, 구멍 틈 {b:g}', lambda y, a=a, b=b: np.where(y > YB, a, b)) for a in (0., .1, .2) for b in (0., .1, .2)]; GP = (0.,)
+    if BU: PF = [(f'부시 틈 {a:g}, 구멍 틈 {b:g}', lambda y, a=a, b=b: np.where(y > YB, a, b)) for a, b in ((0., 0.), (0., .2), (.05, .05), (.1, 0.), (.1, .1), (.2, 0.), (.2, .2))]; GP = (0.,)
+    if 'coax' in kv or 'rel' in kv:      # 틈: 부시 a, 안쪽 구멍 b, 안쪽 끝 벌림 d (길이 l, 곧은 꼴)
+        rl = [tuple(float(v) for v in q.split(':')) for q in kv.get('rel', '0:1').split(',')]; pf_ = lambda a, b, d, l: (lambda y: np.where(y > YB, a+d*np.clip((YB+l-y)/l, 0, 1), b))
+        PF = [(f'부시 {a:g} 구멍 {b:g} 벌림 {rl[0][0]:g}x{rl[0][1]:g}', pf_(a, b, *rl[0])) for a, b in ((0., 0.), (.1, .1), (.2, .2), (.2, 0.), (.35, .15), (.15, .35))]+[(f'부시 0 구멍 {b:g} 벌림 {d:g}x{l:g}', pf_(0., b, d, l)) for d, l in rl for b in (.1, .2)]
     if STP: PF = [(f'틈 {a:g}', lambda y, a=a: np.where(y > STP[0], 9., a)) for a in (0., .1, .2)]; GP = (0.,)
+    if 'cs' in kv:      # 부시틈:구멍틈:벌림:길이:풀끝  (풀끝 바깥은 틈 0 = 떨어졌지만 남은 풀)
+        PF = [(f'부시 {q}', (lambda y, v=[float(x) for x in q.split(':')]: np.where(y > YB, np.where(y > v[4], 0., v[0])+v[2]*np.clip((YB+v[3]-y)/v[3], 0, 1), v[1]))) for q in kv['cs'].split(',')]
     if GY < Y1: PF = [(f'y {GY:g} 안쪽은 떨어진 풀, 밖은 빔 (틈 {c:g})', lambda y, c=c: np.where(y > GY, c+prof(y), 0.)) for c in (.05, .15)]
     for pn, pf in PF:
         for M_, V in ((16., 64.), (19.1, 67.)):
