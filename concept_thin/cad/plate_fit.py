@@ -20,7 +20,7 @@ if 'sl' in a_: out = outer_doubler(O, float(a_['sl']), float(a_.get('cr', 0)))
 elif 'cr' in a_: q_ = float(a_['cr']); out = out.buffer(-q_, quad_segs=32).buffer(q_, quad_segs=32).intersection(box(0, 0, 290, 200)).union(out.intersection(box(290, 0, 400, 200)))      # 앞 모서리 둥글게
 nt = K['outer_notch']; fr = O.intersection(box(196, 58, 232, 95)).difference(Point(nt['x'], nt['z']).buffer(nt['d']/2, 32))
 SP, PF, PR, PZ = (207., 73.5, 10.2), (236., 76.48, 4.1), (310., 73.73, 4.1), (286., 73., 7.2); SC = [(229., 66.), (229., 86.), (256., 75.5), (272., 69.), (300., 73.), (320., 71.6)]
-HO = [SP, PF, PR, PZ]+[(*q, 1.7) for q in SC]+[(337., 71., 1.7)]; hol = unary_union([Point(x, z).buffer(r, 48) for x, z, r in HO]); L = [(S.difference(hol), t) for S, t in ((O, 2.), (out, float(a_.get('to', pd['t']))), (fr, 2.5), (D, ti))]
+HO = [SP, PF, PR, PZ]+[(*q, 1.7) for q in SC]+[(337., 71., 1.7)]; hol = unary_union([Point(x, z).buffer(r, 48) for x, z, r in HO]); L = [(S.difference(hol), t) for S, t in ((O, float(a_.get('tp', 2))), *(() if 'noout' in a_ else ((out.intersection(O).intersection(box(*[float(v) for v in a_['pat'].split(',')][:1], 0, float(a_['pat'].split(',')[1]), 99)), float(a_.get('to', 2))),) if 'pat' in a_ else ((out, float(a_.get('to', pd['t']))), (fr, 2.5))), (D, ti))]      # tp= 옆판 두께, noout=1 바깥 덧판 없음
 F = [f for f in polygonize(shapely.union_all([S.boundary for S, _ in L], grid_size=.02).geoms) if any(S.buffer(.005).contains(f.representative_point()) for S, _ in L)]; thin = [(round(f.area/f.length*2, 3), [round(v, 1) for v in f.centroid.coords[0]]) for f in F if f.area/f.length*2 < .15]; print('면', len(F), '얇은 조각 (폭, 자리)', thin)
 gmsh.initialize(); gmsh.option.setNumber('General.Terminal', 0); g = gmsh.model.geo; PT, LN = {}, {}
 def pt(q):
