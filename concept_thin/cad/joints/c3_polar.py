@@ -37,7 +37,9 @@ if 'c2' in kv: q = np.load(f"out/{kv['c2']}.npz"); assert np.allclose(q['H'], HH
 CO = BU and 'cone' in kv; ns = 4; sb = (np.arange(ns)+.5)/ns; rho = np.zeros((nr, nt, ny), np.float32)
 for si, sj, sk in itertools.product(sb, sb, sb):      # G-code 격자를 칸 안 64 점에서 읽어 평균
     R_, T_, Y_ = np.meshgrid(re_[:-1]+si*np.diff(re_), th+sj*2*np.pi/nt, ye[:-1]+sk*np.diff(ye), indexing='ij'); q = [np.floor((v-l_)/s_).astype(int) for v, l_, s_ in zip(geo(R_-np.where((Y_ > YB) & (Y_ < 403) & (R_ > RB) & (R_ < RB+3.2) & ('real' not in kv), RB-R0, 0.), T_, Y_), lo, HH)]; ok = np.all([(v >= 0) & (v < n) for v, n in zip(q, D.shape)], 0); v = np.zeros(R_.shape, np.float32); v[ok] = D[tuple(k[ok] for k in q)]/200.
-    for xh, yh in HO: v[(np.hypot(OX(Y_)+R_*np.cos(T_)-xh, Y_-yh) < 1.25) & (np.sin(T_) < 0)] = 0.
+    for xh, yh in HO:      # hole=1 아래만 Ø2.5 두 개, hole=2 는 y 319 에 가로 나사 (아래 Ø3.0, 위로 Ø2.5 깊이 4)
+        d_ = np.hypot(OX(Y_)+R_*np.cos(T_)-xh, Y_-yh); X3 = yh > 310 and kv['hole'] == '2'; v[(d_ < (1.5 if X3 else 1.25)) & (np.sin(T_) < 0)] = 0.
+        if X3: v[(d_ < 1.25) & (np.sin(T_) > 0) & (R_*np.sin(T_) < 12.15)] = 0.
     rho += v/ns**3
 del D; rho = np.minimum(rho, 1.)
 if 'ring' in kv: q_ = [float(v) for v in kv['ring'].split(',')]; rho[np.ix_((rc > R0) & (rc < RB+q_[0]), np.ones(nt, bool), (yc > (q_[1] if len(q_) > 1 else YB)) & (yc < (q_[2] if len(q_) > 2 else 999)))] = 1.
