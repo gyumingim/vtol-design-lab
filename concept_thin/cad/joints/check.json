@@ -1,6 +1,6 @@
 {
  "over": {
-  "made": "2026-12-28T23:20:05",
+  "made": "2026-12-30T17:24:38",
   "rows": [
    {
     "name": "부품끼리 겹침 mm3",
@@ -93,18 +93,6 @@
     "ok": true
    },
    {
-    "name": "나사 C45:s6R ↔ 관·ESC",
-    "value": 0,
-    "limit": "0.5 이하",
-    "ok": true
-   },
-   {
-    "name": "나사 C45:s6L ↔ 관·ESC",
-    "value": 0,
-    "limit": "0.5 이하",
-    "ok": true
-   },
-   {
     "name": "나사 C6_R:screw_R ↔ 관·ESC",
     "value": 0,
     "limit": "0.5 이하",
@@ -141,7 +129,7 @@
   ]
  },
  "driver": {
-  "made": "2026-12-28T19:40:02",
+  "made": "2026-12-30T17:24:46",
   "rows": [
    {
     "name": "드라이버 길 C6 (M3x20)",
@@ -158,7 +146,7 @@
   ]
  },
  "iface": {
-  "made": "2026-12-28T23:20:03",
+  "made": "2026-12-30T17:24:56",
   "rows": [
    {
     "name": "뿌리 핀 ↔ C1A_R 틈 mm (안 닿아야 함)",
@@ -216,9 +204,9 @@
    },
    {
     "name": "C45 의 TAIL 구멍: 관보다 큰 양 mm",
-    "value": 1.55,
+    "value": 0.3,
     "limit": "붙임 0.3, 빼는 곳 0.4",
-    "ok": false
+    "ok": true
    },
    {
     "name": "C6_R 의 TAIL 구멍: 관보다 큰 양 mm",
@@ -283,7 +271,7 @@
   ]
  },
  "fold": {
-  "made": "2026-12-28T19:40:02",
+  "made": "2026-12-30T17:24:46",
   "rows": [
    {
     "name": "앞 붐 접기 0~90도: 날개·허브까지 / 다리까지 (mm, 각도)",
@@ -384,7 +372,7 @@
   ]
  },
  "stl": {
-  "made": "2026-12-28T19:39:46",
+  "made": "2026-12-30T17:24:29",
   "rows": [
    {
     "name": "C1A_L",
@@ -394,7 +382,7 @@
       128.8,
       45.0
      ],
-     "cm3": 84.2,
+     "cm3": 84.1,
      "bodies": 1,
      "closed": true,
      "winding": true,
@@ -412,7 +400,7 @@
       34.0,
       45.0
      ],
-     "cm3": 84.2,
+     "cm3": 84.1,
      "bodies": 1,
      "closed": true,
      "winding": true,
@@ -567,19 +555,127 @@
     "ok": true
    },
    {
-    "name": "C45",
+    "name": "C45_L",
+    "value": {
+     "size": [
+      26.5,
+      31.3,
+      112.0
+     ],
+     "cm3": 43.1,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 441,
+     "flat_ceiling_mm2": 36
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C45_R",
+    "value": {
+     "size": [
+      26.5,
+      31.3,
+      112.0
+     ],
+     "cm3": 43.1,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 441,
+     "flat_ceiling_mm2": 36
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C45t",
     "value": {
      "size": [
       60.6,
       31.3,
       112.0
      ],
-     "cm3": 99.5,
+     "cm3": 88.5,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 907,
+     "flat_ceiling_mm2": 43
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C45t240",
+    "value": {
+     "size": [
+      60.6,
+      31.3,
+      112.0
+     ],
+     "cm3": 98.2,
      "bodies": 1,
      "closed": true,
      "winding": true,
      "bed_mm2": 976,
-     "flat_ceiling_mm2": 39
+     "flat_ceiling_mm2": 76
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C45t262",
+    "value": {
+     "size": [
+      60.6,
+      31.3,
+      112.0
+     ],
+     "cm3": 97.7,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 976,
+     "flat_ceiling_mm2": 76
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C45v0",
+    "value": {
+     "size": [
+      60.6,
+      31.3,
+      112.0
+     ],
+     "cm3": 87.8,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 907,
+     "flat_ceiling_mm2": 43
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "C45z73",
+    "value": {
+     "size": [
+      60.6,
+      31.3,
+      112.0
+     ],
+     "cm3": 88.6,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 907,
+     "flat_ceiling_mm2": 43
     },
     "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
     "ok": true
@@ -662,9 +758,9 @@
      "size": [
       21.0,
       21.0,
-      11.5
+      11.4
      ],
-     "cm3": 2.7,
+     "cm3": 2.6,
      "bodies": 1,
      "closed": true,
      "winding": true,
@@ -693,18 +789,36 @@
     "ok": true
    },
    {
-    "name": "JIG_gauge",
+    "name": "JIG_bush8",
     "value": {
      "size": [
-      15.5,
-      15.5,
-      45.0
+      18.0,
+      18.0,
+      21.5
      ],
-     "cm3": 8.2,
+     "cm3": 1.5,
      "bodies": 1,
      "closed": true,
      "winding": true,
-     "bed_mm2": 189,
+     "bed_mm2": 246,
+     "flat_ceiling_mm2": 0
+    },
+    "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
+    "ok": true
+   },
+   {
+    "name": "JIG_gauge",
+    "value": {
+     "size": [
+      15.0,
+      15.0,
+      45.0
+     ],
+     "cm3": 7.8,
+     "bodies": 1,
+     "closed": true,
+     "winding": true,
+     "bed_mm2": 177,
      "flat_ceiling_mm2": 0
     },
     "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
@@ -750,16 +864,16 @@
     "name": "JIG_pin",
     "value": {
      "size": [
-      46.0,
-      47.0,
+      48.0,
+      49.0,
       89.1
      ],
-     "cm3": 51.4,
+     "cm3": 54.2,
      "bodies": 1,
      "closed": true,
      "winding": true,
-     "bed_mm2": 775,
-     "flat_ceiling_mm2": 134
+     "bed_mm2": 892,
+     "flat_ceiling_mm2": 129
     },
     "limit": "닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장",
     "ok": true
@@ -857,7 +971,7 @@
   ]
  },
  "face": {
-  "made": "2026-12-28T19:39:55",
+  "made": "2026-12-30T17:24:38",
   "rows": [
    {
     "name": "y 411: 허브 ↔ 바깥 날개 겉 차이 mm",
@@ -899,7 +1013,7 @@
   ]
  },
  "shape": {
-  "made": "2026-12-28T19:39:53",
+  "made": "2026-12-30T17:24:36",
   "rows": [
    {
     "name": "C3I_R 겉 ↔ geom.py mm",
@@ -949,7 +1063,7 @@
   ]
  },
  "inside": {
-  "made": "2026-12-28T19:39:53",
+  "made": "2026-12-30T17:24:36",
   "rows": [
    {
     "name": "C6 겉이 geom.f_pod 밖으로 나간 양 mm (봉 입구를 일부러 키운 mouth_up 것은 뺌)",

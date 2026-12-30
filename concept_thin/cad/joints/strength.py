@@ -46,12 +46,12 @@ def low(rows, k, at=None): q = min(rows, key=lambda q: q[k]); return q[k], (f"�
 HAVE = all((H/f'out/c45k_{n}.json').exists() for v in Q45['fe'].values() for n in v)
 if not HAVE: fe_('C45', '입체 풀이가 아직 없음 (지금 모양으로 다시 풀어야 함)', 0., 1.)
 if HAVE:
-    K45 = lambda kind: [q for n in Q45['fe'][kind] for q in json.load(open(H/f'out/c45k_{n}.json', encoding='utf8'))['rows']]; soft, crk, pin = K45('soft'), K45('crack'), K45('pin')
+    K45 = lambda kind: [q for n in Q45['fe'][kind] for q in json.load(open(H/f'out/c45k_{n}.json', encoding='utf8'))['rows']]; soft, crk, pin = K45('soft')+K45('soft_fine'), K45('crack')+K45('crack_fine'), K45('pin')
     WH = (('pla2', 'pla2_at', '살 2 mm 평균'), ('pla_cell', 'pla_at', '살 가장 센 한 칸'), ('layer2', 'layer2_at', '층 사이 2 mm 평균'), ('insert', None, '가장 센 나사의 인서트')); OPEN = '**못 미침 (열린 채 둠)**: '
-    for ca, nm in (('up', '착지 위로 51 N·m'), ('down', '착지 아래로 51 N·m'), ('twist44', '비틀림 44 N·m'), ('twist56', '비틀림 56 N·m (풀이 번지는 중에 멈춘 값)')):
+    for ca, nm in (('up', '착지 위로 51 N·m'), ('down', '착지 아래로 51 N·m'), ('twist44', '비틀림 44 N·m'), ('twist56', '비틀림 56 N·m (풀 허용 3.33 MPa = 여유 1.5)')):
         G2 = [q for q in soft if q['case'] == ca]
-        for (k, at, wh), m in zip(WH, (1.7, 1.2, 1.5, 1.8)): v, t = low(G2, k, at); fe_('C45', f'{nm}, 물러지는 풀: {wh}', v, m, t)
-    R.append(dict(part='C45', check=OPEN+'비틀림 56 N·m 에서 관 풀 (허용 2.5 = 합격 2.0)', load=None, limit=None, sf=None, need=2., ok=False, sf72=None, note='11 % 가 떨어지고 계속 번짐 (c45k_v_Gl9)'))
+        for (k, at, wh), m in zip(WH, (1.7, 1.2, 1.5, 1.8)): v, t = low(G2, k, at); fe_('C45', ('' if v >= m else OPEN)+f'{nm}, 물러지는 풀: {wh}', v, m, t)
+    R.append(dict(part='C45', check=OPEN+'비틀림 56 N·m 에서 관 풀 (허용 2.5 = 합격 2.0)', load=None, limit=None, sf=None, need=2., ok=False, sf72=None, note='허용 3.33 (여유 1.5) 에서는 멈춤. 허용 2.5 로 풀면 11 % 가 떨어지고 계속 번졌음 (앞 모양, c45k_v_Gl9)'))
     R.append(dict(part='C45', check=OPEN+'비틀림 69 N·m 에서 풀이 안 떨어지기 (1.2)', load=None, limit=None, sf=None, need=1.2, ok=False, sf72=None, note='풀은 떨어진다고 보고, 핀과 관이 혼자 나름'))
     for cs, nm, mk in ((('twist69', 'twist-69'), '비틀림 69 N·m (양쪽 방향)', (1.2,)*4), (('twist56',), '비틀림 56 N·m', (1.8, 1.2, 1.5, 1.8)), (('twist53',), '비틀림 53 N·m', (1.,)*4), (('down',), '착지 아래로 51 N·m', (1.8, 1.2, 1.5, 1.8))):
         G2 = [q for q in crk if q['case'] in cs]

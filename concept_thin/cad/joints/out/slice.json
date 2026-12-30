@@ -261,32 +261,34 @@
  },
  "C45_C7_받침": {
   "ok": true,
-  "made": "2026-12-27T15:51:40",
-  "plate_g": 93.93,
-  "net_g": 93.06,
-  "h": 3.46,
+  "made": "2026-12-30T16:57:36",
+  "plate_g": 83.85,
+  "net_g": 83.04,
+  "h": 3.27,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "SPAR_PLUG": 4.28,
-   "C8_cap": 1.52,
-   "C7_plug": 1.15,
-   "SPAR_PLUG12": 2.57,
-   "C45": 70.98
+   "C8_cap": 1.48,
+   "C7_plug": 1.12,
+   "SPAR_PLUG12": 2.5,
+   "SPAR_PLUG": 4.15,
+   "C45_L": 31.01,
+   "C45_R": 30.58
   },
   "feature_g": {
    "Custom": 0.3,
    "Brim": 0.6,
-   "Inner wall": 21.2,
-   "Outer wall": 24.4,
-   "Bottom surface": 0.4,
-   "Internal solid infill": 1.0,
-   "Sparse infill": 64.3,
-   "Floating vertical shell": 1.8,
+   "Inner wall": 18.9,
+   "Outer wall": 23.9,
+   "Bottom surface": 0.3,
+   "Internal solid infill": 1.5,
+   "Sparse infill": 55.9,
+   "Floating vertical shell": 3.0,
    "Top surface": 0.7,
    "Gap infill": 0.2,
-   "Bridge": 0.6
+   "Overhang wall": 0.1,
+   "Bridge": 0.7
   }
  },
  "틀_꼬리관구멍": {

@@ -940,5 +940,518 @@
 }
 ],
 "beside": 246
+},
+"C45_C7_받침": {
+"paths": 13923,
+"free": [
+{
+"part": "C45_R",
+"z": 71.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 13.1,
+"island": true,
+"beside": false,
+"at": [
+42.1,
+113.2
+]
+},
+{
+"part": "C45_L",
+"z": 19.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.7,
+"island": true,
+"beside": false,
+"at": [
+79.8,
+100.2
+]
+},
+{
+"part": "C45_L",
+"z": 19.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.7,
+"island": true,
+"beside": false,
+"at": [
+75.8,
+112.7
+]
+},
+{
+"part": "C45_R",
+"z": 19.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.7,
+"island": true,
+"beside": false,
+"at": [
+37.5,
+113.7
+]
+},
+{
+"part": "C45_R",
+"z": 19.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.7,
+"island": true,
+"beside": false,
+"at": [
+33.5,
+126.2
+]
+},
+{
+"part": "C45_L",
+"z": 71.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.7,
+"island": true,
+"beside": false,
+"at": [
+78.7,
+112.6
+]
+},
+{
+"part": "C45_R",
+"z": 71.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.7,
+"island": true,
+"beside": false,
+"at": [
+36.4,
+126.2
+]
+},
+{
+"part": "C45_R",
+"z": 93.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.7,
+"island": true,
+"beside": false,
+"at": [
+40.3,
+113.7
+]
+},
+{
+"part": "C45_L",
+"z": 71.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.5,
+"island": false,
+"beside": false,
+"at": [
+78.2,
+112.6
+]
+},
+{
+"part": "C45_R",
+"z": 71.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.5,
+"island": true,
+"beside": false,
+"at": [
+35.9,
+126.2
+]
+},
+{
+"part": "C45_L",
+"z": 93.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.5,
+"island": true,
+"beside": false,
+"at": [
+78.5,
+112.7
+]
+},
+{
+"part": "C45_R",
+"z": 93.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 12.5,
+"island": true,
+"beside": false,
+"at": [
+36.2,
+125.9
+]
+},
+{
+"part": "C45_L",
+"z": 72.0,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.8,
+"island": true,
+"beside": false,
+"at": [
+83.3,
+100.6
+]
+},
+{
+"part": "C45_R",
+"z": 72.0,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.8,
+"island": true,
+"beside": false,
+"at": [
+41.0,
+113.9
+]
+},
+{
+"part": "C45_R",
+"z": 19.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.6,
+"island": true,
+"beside": false,
+"at": [
+34.0,
+125.7
+]
+},
+{
+"part": "C45_L",
+"z": 19.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.5,
+"island": true,
+"beside": false,
+"at": [
+79.3,
+100.6
+]
+},
+{
+"part": "C45_L",
+"z": 19.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.5,
+"island": true,
+"beside": false,
+"at": [
+76.3,
+112.0
+]
+},
+{
+"part": "C45_R",
+"z": 19.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.5,
+"island": true,
+"beside": false,
+"at": [
+37.0,
+114.2
+]
+},
+{
+"part": "C45_L",
+"z": 72.0,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.5,
+"island": true,
+"beside": false,
+"at": [
+79.3,
+112.1
+]
+},
+{
+"part": "C45_R",
+"z": 72.0,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.5,
+"island": true,
+"beside": false,
+"at": [
+37.0,
+125.7
+]
+},
+{
+"part": "C45_L",
+"z": 93.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.5,
+"island": true,
+"beside": false,
+"at": [
+82.0,
+100.6
+]
+},
+{
+"part": "C45_R",
+"z": 93.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.5,
+"island": true,
+"beside": false,
+"at": [
+39.7,
+114.2
+]
+},
+{
+"part": "C45_L",
+"z": 93.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.4,
+"island": true,
+"beside": false,
+"at": [
+79.1,
+112.1
+]
+},
+{
+"part": "C45_R",
+"z": 93.8,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 11.4,
+"island": true,
+"beside": false,
+"at": [
+36.8,
+125.6
+]
+},
+{
+"part": "C45_L",
+"z": 51.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 7.5,
+"island": true,
+"beside": false,
+"at": [
+63.6,
+110.3
+]
+},
+{
+"part": "C45_R",
+"z": 51.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 7.5,
+"island": true,
+"beside": false,
+"at": [
+21.3,
+110.1
+]
+},
+{
+"part": "C45_L",
+"z": 94.0,
+"feat": "Bridge",
+"end": "시작",
+"mm": 6.6,
+"island": false,
+"beside": false,
+"at": [
+80.1,
+110.3
+]
+},
+{
+"part": "C45_R",
+"z": 94.0,
+"feat": "Bridge",
+"end": "끝",
+"mm": 6.6,
+"island": false,
+"beside": false,
+"at": [
+37.8,
+122.6
+]
+},
+{
+"part": "C45_R",
+"z": 69.4,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 3.4,
+"island": true,
+"beside": false,
+"at": [
+22.7,
+102.6
+]
+},
+{
+"part": "C45_R",
+"z": 69.6,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 3.4,
+"island": true,
+"beside": false,
+"at": [
+22.6,
+102.1
+]
+},
+{
+"part": "C45_L",
+"z": 74.2,
+"feat": "Sparse infill",
+"end": "끝",
+"mm": 2.4,
+"island": false,
+"beside": false,
+"at": [
+73.4,
+103.0
+]
+},
+{
+"part": "C45_L",
+"z": 70.0,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 2.3,
+"island": true,
+"beside": false,
+"at": [
+62.2,
+125.6
+]
+},
+{
+"part": "C45_L",
+"z": 72.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 2.1,
+"island": true,
+"beside": false,
+"at": [
+82.4,
+100.6
+]
+},
+{
+"part": "C45_L",
+"z": 72.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 2.1,
+"island": true,
+"beside": false,
+"at": [
+80.2,
+112.1
+]
+},
+{
+"part": "C45_R",
+"z": 72.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 2.1,
+"island": true,
+"beside": false,
+"at": [
+40.1,
+114.1
+]
+},
+{
+"part": "C45_R",
+"z": 72.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 2.1,
+"island": true,
+"beside": false,
+"at": [
+37.9,
+125.7
+]
+},
+{
+"part": "C45_L",
+"z": 4.4,
+"feat": "Sparse infill",
+"end": "끝",
+"mm": 1.9,
+"island": false,
+"beside": false,
+"at": [
+72.3,
+107.8
+]
+},
+{
+"part": "C45_R",
+"z": 4.6,
+"feat": "Sparse infill",
+"end": "시작",
+"mm": 1.6,
+"island": false,
+"beside": false,
+"at": [
+30.1,
+121.4
+]
+},
+{
+"part": "C45_L",
+"z": 49.8,
+"feat": "Sparse infill",
+"end": "시작",
+"mm": 1.6,
+"island": false,
+"beside": false,
+"at": [
+67.3,
+114.6
+]
+}
+],
+"beside": 89
 }
 }

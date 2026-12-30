@@ -2209,26 +2209,6 @@
   "order_bad": [],
   "fill": [
    {
-    "part": "SPAR_PLUG",
-    "mod": "a",
-    "kind": "solid",
-    "fill": 1.0,
-    "worst": [
-     1.0,
-     14.8
-    ]
-   },
-   {
-    "part": "C8_cap",
-    "mod": "all",
-    "kind": "solid",
-    "fill": 0.995,
-    "worst": [
-     0.99,
-     2.8
-    ]
-   },
-   {
     "part": "C7_plug",
     "mod": "a",
     "kind": "solid",
@@ -2249,38 +2229,48 @@
     ]
    },
    {
-    "part": "C45",
-    "mod": "ring",
-    "kind": "solid",
-    "fill": 0.992,
-    "worst": [
-     0.97,
-     20.8
-    ]
-   },
-   {
-    "part": "C45",
-    "mod": "boss0R",
+    "part": "SPAR_PLUG",
+    "mod": "a",
     "kind": "solid",
     "fill": 1.0,
     "worst": [
      1.0,
-     2.8
+     14.8
     ]
    },
    {
-    "part": "C45",
-    "mod": "boss0L",
+    "part": "C45_L",
+    "mod": "ring",
     "kind": "solid",
-    "fill": 0.999,
+    "fill": 0.994,
+    "worst": [
+     0.96,
+     55.8
+    ]
+   },
+   {
+    "part": "C8_cap",
+    "mod": "all",
+    "kind": "solid",
+    "fill": 0.994,
     "worst": [
      0.99,
      2.8
     ]
    },
    {
-    "part": "C45",
-    "mod": "boss1R",
+    "part": "C45_R",
+    "mod": "ring",
+    "kind": "solid",
+    "fill": 0.994,
+    "worst": [
+     0.97,
+     53.8
+    ]
+   },
+   {
+    "part": "C45_L",
+    "mod": "boss0L",
     "kind": "solid",
     "fill": 1.0,
     "worst": [
@@ -2289,78 +2279,78 @@
     ]
    },
    {
-    "part": "C45",
+    "part": "C45_L",
     "mod": "boss1L",
     "kind": "solid",
     "fill": 1.0,
     "worst": [
-     1.0,
-     8.8
+     0.99,
+     2.8
     ]
    },
    {
-    "part": "C45",
+    "part": "C45_R",
+    "mod": "boss0R",
+    "kind": "solid",
+    "fill": 0.999,
+    "worst": [
+     1.0,
+     2.8
+    ]
+   },
+   {
+    "part": "C45_R",
+    "mod": "boss1R",
+    "kind": "solid",
+    "fill": 1.0,
+    "worst": [
+     0.99,
+     2.8
+    ]
+   },
+   {
+    "part": "C45_L",
+    "mod": "blend0L",
+    "kind": "solid",
+    "fill": 1.0,
+    "worst": [
+     1.0,
+     6.8
+    ]
+   },
+   {
+    "part": "C45_R",
     "mod": "blend0R",
     "kind": "solid",
     "fill": 1.0,
     "worst": [
      1.0,
-     0.0
+     9.8
     ]
    },
    {
-    "part": "C45",
-    "mod": "blend0L",
-    "kind": "solid",
-    "fill": 0.995,
-    "worst": [
-     0.99,
-     10.8
-    ]
-   },
-   {
-    "part": "C45",
-    "mod": "boss2R",
-    "kind": "solid",
-    "fill": 0.999,
-    "worst": [
-     0.99,
-     34.8
-    ]
-   },
-   {
-    "part": "C45",
+    "part": "C45_L",
     "mod": "boss2L",
     "kind": "solid",
     "fill": 0.999,
     "worst": [
      0.99,
-     26.8
+     29.8
     ]
    },
    {
-    "part": "C45",
-    "mod": "boss3R",
+    "part": "C45_R",
+    "mod": "boss2R",
     "kind": "solid",
-    "fill": 0.999,
-    "worst": [
-     0.99,
-     26.8
-    ]
-   },
-   {
-    "part": "C45",
-    "mod": "boss3L",
-    "kind": "solid",
-    "fill": 0.998,
+    "fill": 1.0,
     "worst": [
      1.0,
      32.8
     ]
    },
    {
-    "part": "C45",
-    "mod": "boss6R",
+    "part": "C45_L",
+    "mod": "boss5L",
     "kind": "solid",
     "fill": 0.998,
     "worst": [
@@ -2369,28 +2359,18 @@
     ]
    },
    {
-    "part": "C45",
-    "mod": "boss6L",
-    "kind": "solid",
-    "fill": 0.998,
-    "worst": [
-     0.99,
-     50.8
-    ]
-   },
-   {
-    "part": "C45",
-    "mod": "boss4R",
+    "part": "C45_R",
+    "mod": "boss5R",
     "kind": "solid",
     "fill": 0.999,
     "worst": [
-     0.99,
-     73.8
+     1.0,
+     45.8
     ]
    },
    {
-    "part": "C45",
-    "mod": "boss4L",
+    "part": "C45_L",
+    "mod": "boss3L",
     "kind": "solid",
     "fill": 0.999,
     "worst": [
@@ -2399,74 +2379,200 @@
     ]
    },
    {
-    "part": "C45",
-    "mod": "boss5R",
+    "part": "C45_R",
+    "mod": "boss3R",
     "kind": "solid",
     "fill": 0.999,
     "worst": [
      0.99,
-     93.8
+     73.8
     ]
    },
    {
-    "part": "C45",
-    "mod": "boss5L",
+    "part": "C45_L",
+    "mod": "blend1L",
+    "kind": "solid",
+    "fill": 0.999,
+    "worst": [
+     0.99,
+     88.8
+    ]
+   },
+   {
+    "part": "C45_R",
+    "mod": "blend1R",
+    "kind": "solid",
+    "fill": 0.993,
+    "worst": [
+     0.98,
+     85.8
+    ]
+   },
+   {
+    "part": "C45_L",
+    "mod": "boss4L",
     "kind": "solid",
     "fill": 0.999,
     "worst": [
      1.0,
      93.8
     ]
+   },
+   {
+    "part": "C45_R",
+    "mod": "boss4R",
+    "kind": "solid",
+    "fill": 1.0,
+    "worst": [
+     1.0,
+     0.0
+    ]
    }
   ],
   "midair": [
    {
-    "part": "C45",
-    "z": 72.0,
-    "mm": 113.5,
+    "part": "C45_L",
+    "z": 93.8,
+    "mm": 53.8,
     "gap": 0.9
    },
    {
-    "part": "C45",
-    "z": 71.6,
-    "mm": 63.0,
-    "gap": 0.5
+    "part": "C45_L",
+    "z": 19.8,
+    "mm": 53.5,
+    "gap": 0.9
    },
    {
-    "part": "C45",
+    "part": "C45_R",
+    "z": 19.8,
+    "mm": 53.2,
+    "gap": 0.9
+   },
+   {
+    "part": "C45_R",
+    "z": 93.8,
+    "mm": 53.2,
+    "gap": 0.9
+   },
+   {
+    "part": "C45_L",
+    "z": 72.0,
+    "mm": 52.0,
+    "gap": 0.9
+   },
+   {
+    "part": "C45_R",
+    "z": 72.0,
+    "mm": 51.2,
+    "gap": 0.9
+   },
+   {
+    "part": "C45_R",
     "z": 71.8,
-    "mm": 60.5,
+    "mm": 29.0,
     "gap": 0.6
    },
    {
-    "part": "C45",
+    "part": "C45_L",
+    "z": 19.6,
+    "mm": 28.2,
+    "gap": 0.6
+   },
+   {
+    "part": "C45_R",
+    "z": 19.6,
+    "mm": 28.2,
+    "gap": 0.6
+   },
+   {
+    "part": "C45_R",
+    "z": 71.6,
+    "mm": 28.2,
+    "gap": 0.5
+   },
+   {
+    "part": "C45_L",
+    "z": 71.8,
+    "mm": 28.2,
+    "gap": 0.6
+   },
+   {
+    "part": "C45_R",
+    "z": 93.6,
+    "mm": 28.0,
+    "gap": 0.6
+   },
+   {
+    "part": "C45_L",
+    "z": 71.6,
+    "mm": 27.8,
+    "gap": 0.5
+   },
+   {
+    "part": "C45_L",
+    "z": 93.6,
+    "mm": 27.5,
+    "gap": 0.6
+   },
+   {
+    "part": "C45_L",
+    "z": 51.2,
+    "mm": 20.0,
+    "gap": 2.3
+   },
+   {
+    "part": "C45_R",
+    "z": 51.2,
+    "mm": 20.0,
+    "gap": 2.3
+   },
+   {
+    "part": "C45_R",
+    "z": 3.2,
+    "mm": 15.5,
+    "gap": 0.8
+   },
+   {
+    "part": "C45_L",
+    "z": 3.2,
+    "mm": 14.0,
+    "gap": 0.6
+   },
+   {
+    "part": "C45_R",
+    "z": 56.6,
+    "mm": 12.8,
+    "gap": 0.6
+   },
+   {
+    "part": "C45_L",
+    "z": 56.6,
+    "mm": 12.0,
+    "gap": 0.6
+   },
+   {
+    "part": "C45_R",
+    "z": 56.8,
+    "mm": 11.5,
+    "gap": 0.5
+   },
+   {
+    "part": "C45_R",
     "z": 72.2,
-    "mm": 23.2,
+    "mm": 11.5,
     "gap": 1.5
    },
    {
-    "part": "C45",
-    "z": 56.6,
-    "mm": 13.0,
-    "gap": 0.6
-   },
-   {
-    "part": "C45",
+    "part": "C45_L",
     "z": 56.8,
-    "mm": 12.2,
+    "mm": 11.0,
     "gap": 0.5
    },
    {
-    "part": "C45",
-    "z": 9.2,
-    "mm": 10.0,
-    "gap": 0.7
-   },
-   {
-    "part": "C45",
-    "z": 33.2,
-    "mm": 10.0,
-    "gap": 0.7
+    "part": "C45_L",
+    "z": 72.2,
+    "mm": 10.5,
+    "gap": 1.5
    }
   ]
  },

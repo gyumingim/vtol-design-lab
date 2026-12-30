@@ -17,6 +17,7 @@ def shape():
         for y in np.r_[np.linspace(111, 154, 6), np.linspace(156, 354, 12)]:
             Q = [np.asarray(l)[:, [0, 2]] for n in ns for z0 in [np.array(ld(n)['air'][0])[:, 1]] if z0.min() < y < z0.max() for l in trimesh.Trimesh(*ld(n)['air'], process=False).section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0]).discrete]
             P = np.vstack([np.c_[[np.interp(np.linspace(.006, .985, 40), G.U, q[:, i]) for i in (0, 2)]].T for q in G.sec3(y)]); A_ = np.vstack([l[:-1] for l in Q]); B_ = np.vstack([l[1:] for l in Q]); D_ = B_-A_; k_ = np.maximum((D_*D_).sum(1), 1e-12)
+            P = P[~((P[:, 1] > 75) & (np.hypot(P[:, 0]-286., y-129.) < 2.8))]      # 날개 잠금 나사 구멍 (Ø5.2) 자리는 겉면이 없음
             for p in P: t = np.clip(((p-A_)*D_).sum(1)/k_, 0, 1); d.append(np.sqrt((((A_+t[:, None]*D_)-p)**2).sum(1).min()))
         d = np.array(d); rec('C1·C2 겉 ↔ geom.sec3 mm', dict(max=round(float(d.max()), 3), p99=round(float(np.percentile(d, 99)), 3)), d.max() < .15, '0.15 이하')
 def carbon():
