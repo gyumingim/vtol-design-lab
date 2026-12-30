@@ -146,6 +146,9 @@ def FPT(ff):      # 틈만큼 가야 닿는 몫
     for (j, q, k), s in zip(PT, PS):
         g_ = np.tile(pinK(s)[1]/len(k), (len(k), 1)); ff += np.bincount((k[:, None]*3+np.arange(3)).ravel(), g_.ravel(), nd)-(pmat(k, q).T@g_.ravel() if FX else 0)
 def PFO(u, U): return [(lambda A, b, D: A@D-b)(*pinK(s), (U[k]-pdisp(k, q, u)).mean(0)) for (j, q, k), s in zip(PT, PS)]      # 핀이 판을 미는 힘 (이번 풀이의 선형화)
+NOP = 'nopla' in kv      # nopla=1 (scr=1e-6 와 같이): 살이 하나도 없다고 봄. 핀, 관, 옆판만 나름
+NC = np.full(len(gi), NOP); NCq = json.loads(kv.get('relief2', '[]'))      # relief2=[[x0,x1,도],…]: 그 x 사이에서 관 옆 (y 축에서 ±도) 을 파내 안 닿게
+for x0_, x1_, dg_ in NCq: NC |= (Xg[:, 0] > x0_) & (Xg[:, 0] < x1_) & (np.abs(nrm[:, 2]) < np.sin(np.radians(dg_)))
 KY = float(kv.get('piny', 0))      # 핀 끝을 옆으로 (y) 잡는 스프링 N/mm: 멈춤 띠·B8R 대신. 아무것도 관을 옆으로 안 잡으면 관이 떠 있음
 if KY: K = K+sum((sp.coo_matrix((np.full(len(k)**2, KY/len(k)**2), (np.repeat(3*k+1, len(k)), np.tile(3*k+1, len(k)))), (nd, nd)).tocsr() for j, q, k in PT), sp.csr_matrix((nd, nd)))
 REG = float(kv.get('reg', 1e-6))      # 모든 점을 땅에 묶는 아주 무른 스프링 N/mm (수치용). 물체가 크게 움직이면 거짓 힘이 되므로 합을 찍음
@@ -172,7 +175,7 @@ def solve(case):
         act[[3*N, 3*N+2, 3*N+4]] = False
         if 'yfix' in kv: act[3*N:3*N+6] = False      # 두 옆판을 똑같이 옆으로 안 움직이게 (다른 블록이 두 판을 묶음). 없으면 매달린 판만 옆으로 자유 = 좌우가 다름
         for q in ((HOLD,) if twist else (1, -1)): act[pB[q]+2*n207+1] = False; act[np.r_[pB[q]+2*n150, pB[q]+2*n150+1]] = False
-    act = np.nonzero(act)[0]; bT = np.full(len(gi), ST == 'crack') | (~isT & (GAP > 0)); fT, fC = np.ones(len(gi)), np.ones(len(Ci)); cT, cC = np.zeros(len(gi), bool), np.zeros(len(Ci), bool); bC = np.full(len(Ci), CK == 'crack'); clT, clC = np.ones(len(gi), bool), np.ones(len(Ci), bool); u = np.zeros(nd); hist = []
+    act = np.nonzero(act)[0]; bT = np.full(len(gi), ST == 'crack') | (~isT & (GAP > 0)); fT, fC = np.ones(len(gi)), np.ones(len(Ci)); cT, cC = np.zeros(len(gi), bool), np.zeros(len(Ci), bool); bC = np.full(len(Ci), CK == 'crack'); clT, clC = ~NC, np.full(len(Ci), not NOP); u = np.zeros(nd); hist = []
     slT = np.zeros(len(gi), bool); trT = np.zeros((len(gi), 3))      # 마찰: 미끄러진 점은 정해진 힘
     global FP_, FT_; TRK = []; PS[:] = [None]*len(PT)
     more_ = 0; mid_ = []
@@ -197,7 +200,7 @@ def solve(case):
                 D_ = (U[k]-pdisp(k, q, u)).mean(0)*[1, 0, 1]; d_ = float(np.linalg.norm(D_)); s_ = PS[i_]; n_ = D_/max(d_, 1e-12)
                 if s_ is None: PS[i_] = (n_, True, max(d_, PGAP)+PGAP*.1); dPF = 9.; continue
                 tr_ = THR*max(d_-PGAP, 0)*n_; dPF = max(dPF, float(np.linalg.norm(tr_-FP[i_]))/max(np.linalg.norm(tr_), 20.)); PS[i_] = (n_, d_ > PGAP, d_)
-        n0 = (bT.copy(), bC.copy(), clT.copy(), clC.copy(), slT.copy()); clT = np.where(bT, sn > 0, True); clC = np.where(bC, cn < 0, True)
+        n0 = (bT.copy(), bC.copy(), clT.copy(), clC.copy(), slT.copy()); clT = np.where(bT, (sn > 0) & ~NC, True); clC = np.where(bC, (cn < 0) & (not NOP), True)
         if mu:      # 미끄러짐: 전단이 mu x 누름을 넘으면 그 힘으로 고정 (방향은 지난 풀이). 다시 붙는 것은 안 봄
             m = bT & clT & ~slT & (np.linalg.norm(tv, axis=1) > mu*np.maximum(sn, 0)*1.02); slT |= m; dirv = tv/np.maximum(np.linalg.norm(tv, axis=1), 1e-9)[:, None]; trT[m] = 0; trT = np.where(slT[:, None], np.where(m[:, None], dirv, trT/np.maximum(np.linalg.norm(trT, axis=1), 1e-12)[:, None])*(mu*np.maximum(sn, 0)*AT)[:, None], 0)
         eT = np.where(bT, 0, np.hypot(np.maximum(-sn, 0), np.linalg.norm(tv, axis=1))); eC = np.where(bC, 0, np.hypot(np.maximum(cn, 0), np.linalg.norm(ct, axis=1)))
