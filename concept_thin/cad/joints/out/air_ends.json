@@ -1453,5 +1453,133 @@
 }
 ],
 "beside": 89
+},
+"틀_꼬리관구멍": {
+"paths": 13841,
+"free": [
+{
+"part": "JIG_pin",
+"z": 75.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 9.3,
+"island": true,
+"beside": false,
+"at": [
+37.3,
+102.2
+]
+},
+{
+"part": "JIG_pin",
+"z": 75.0,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 9.2,
+"island": true,
+"beside": false,
+"at": [
+37.8,
+140.6
+]
+},
+{
+"part": "JIG_pin",
+"z": 75.0,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 9.2,
+"island": true,
+"beside": false,
+"at": [
+37.8,
+102.2
+]
+},
+{
+"part": "JIG_pin",
+"z": 75.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 8.9,
+"island": true,
+"beside": false,
+"at": [
+32.3,
+110.7
+]
+},
+{
+"part": "JIG_pin",
+"z": 75.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 8.8,
+"island": true,
+"beside": false,
+"at": [
+32.3,
+149.8
+]
+},
+{
+"part": "JIG_pin",
+"z": 75.0,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 8.6,
+"island": false,
+"beside": false,
+"at": [
+31.8,
+110.7
+]
+},
+{
+"part": "JIG_pin",
+"z": 2.6,
+"feat": "Sparse infill",
+"end": "끝",
+"mm": 1.6,
+"island": false,
+"beside": false,
+"at": [
+20.8,
+112.6
+]
+},
+{
+"part": "JIG_pin",
+"z": 9.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 1.6,
+"island": true,
+"beside": false,
+"at": [
+14.3,
+125.2
+]
+},
+{
+"part": "JIG_pin",
+"z": 9.2,
+"feat": "Overhang wall",
+"end": "끝",
+"mm": 1.6,
+"island": true,
+"beside": false,
+"at": [
+17.0,
+126.8
+]
+}
+],
+"beside": 45
+},
+"틀_붐구멍": {
+"paths": 3365,
+"free": [],
+"beside": 0
 }
 }

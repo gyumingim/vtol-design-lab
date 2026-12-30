@@ -21,7 +21,7 @@ for nm, kd, cs, mk in ROW:
         q = f or c; br = max(q['soft_tube'][1], q['soft_cheek'][1])*100; st = sum(q['last_change']) == 0 and q['last'] < .003; g = f'풀 떨어진 넓이 {br:.2g} %, '+('더 번지지 않음' if st else '**아직 번짐**'); bad |= not st
     else: g = ''
     r = '**못 미침**' if bad  else ('격자를 줄이면 아직 내려감: '+', '.join(down)+' (**수렴 안 됨, 합격이라 하지 않음**)' if down else '넘음')
-    if (kd, cs) == ('soft', 'twist56'): bad = True; r += ' (풀: 여유 1.5 는 되지만 합격 2.0 은 못 미침. 허용 2.5 MPa 로 풀면 떨어짐이 번짐)'
+    if (kd, cs) == ('soft', 'twist56'): r = ('살도 **못 미침**. ' if bad else '살·층·인서트는 넘음. ')+'**풀은 못 미침**: 여유 1.5 는 되지만 합격 2.0 은 안 됨 (허용 2.5 MPa 로 풀면 떨어짐이 번졌음)'; bad = True
     out.append((0 if bad else 1 if down else 2, f'| {nm} | {" | ".join(cell)} | {r}'+(f'. {g}' if g else '')+' |'))
 out.sort(key=lambda q: q[0]); hs = sorted({q['h'] for n in P['soft_fine']+P['crack_fine'] if (H/f'out/c45k_{n}.json').exists() for q in json.load(open(H/f'out/c45k_{n}.json', encoding='utf8'))['rows']})
 T = ['', f"**C45 표 (계산만, 감사 전, 시험 없음. 값 = 고운 격자 {'/'.join(f'{h:.2f}' for h in hs)} mm / 2 mm 격자, 괄호 = 합격선. 두 옆판을 옆으로 잡음)**", '', '| 경우 | 살 2 mm 평균 | 살 가장 센 한 칸 | 층 사이 | 인서트 | 결과 |', '|---|---|---|---|---|---|', *[q[1] for q in out], '', '볼 바깥 면은 두 격자 모두 y ±28.0 (출력하는 모양 그대로) 에서 풀었다. 볼 풀은 0.15 mm 로 풀었고 실제는 0.20 mm 다. 칸으로 채운 모양이라 관 둘레 반지름은 격자마다 조금 다르다.']

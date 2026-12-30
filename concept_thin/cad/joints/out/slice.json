@@ -293,32 +293,32 @@
  },
  "틀_꼬리관구멍": {
   "ok": true,
-  "made": "2026-12-27T07:24:34",
-  "plate_g": 91.78,
-  "net_g": 91.14,
-  "h": 2.89,
+  "made": "2026-12-30T19:32:55",
+  "plate_g": 98.92,
+  "net_g": 98.17,
+  "h": 3.2,
   "warn": [
    "bed_temperature_too_high_than_filament"
   ],
   "parts": {
-   "JIG_gauge": 9.29,
-   "JIG_bush": 3.33,
-   "JIG_plug": 29.33,
-   "JIG_pin": 45.86
+   "JIG_gauge": 8.82,
+   "JIG_bush8": 2.18,
+   "JIG_bush": 3.26,
+   "JIG_plug": 29.12,
+   "JIG_pin": 49.35
   },
   "feature_g": {
    "Custom": 0.3,
-   "Brim": 0.3,
-   "Inner wall": 29.0,
-   "Outer wall": 20.7,
-   "Bottom surface": 0.4,
-   "Internal solid infill": 0.8,
-   "Sparse infill": 56.9,
-   "Floating vertical shell": 0.4,
-   "Bridge": 0.7,
-   "Top surface": 0.7,
-   "Gap infill": 0.3,
-   "Overhang wall": 0.1
+   "Brim": 0.5,
+   "Inner wall": 32.5,
+   "Outer wall": 23.5,
+   "Bottom surface": 0.5,
+   "Internal solid infill": 0.9,
+   "Sparse infill": 59.6,
+   "Floating vertical shell": 0.5,
+   "Bridge": 0.5,
+   "Top surface": 0.9,
+   "Gap infill": 0.3
   }
  }
 }
