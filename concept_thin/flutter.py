@@ -54,10 +54,10 @@ def wingsys(p, bc, freeB=False, phone=0., balance=0.):
     S.k(p['스파겹침스프링'], E[3*B.N]-E[3*J+1]); S.k(p['핀스프링'], E[8]-E[ith]); [S.k(1e-2, E[3*k+2]-E[8]) for k in (0, 1)]      # 껍질 비틀림 -> 핀 -> 몸통 피치
     def dist(y0, y1, m, fx, k, n=10, rel=True): q = y0+(np.arange(n)+.5)/n*(y1-y0); cw = np.array([ch(a)[1] for a in q]); [lump(m*a/cw.sum(), fx(b), b, k*a if rel else k) for a, b in zip(cw, q)]
     cf = lambda f: (lambda q: ch(q)[0]+f*ch(q)[1]); ma = .0389
-    dist(.115, .355, .328, cf(.42), .27); dist(.355, .411, .166, lambda q: .224, .055, 3, False)
+    dist(.115, .355, .306, cf(.42), .27); dist(.355, .411, .143, lambda q: .224, .055, 3, False)
     for a, b, m in ((.411, .645, .1328), (.645, .82, .072), (.82, 1., .0635)): dist(a, b, m, cf(.40 if a < .5 else .37), .23)
     ou = p_['outer']; dist(.115, .45, .079*.75, lambda q: X0, .007, rel=False); dist(.301, .904, .0442, lambda q: (ou['a'][0]+(q*1e3-ou['a'][1])/(ou['b'][1]-ou['a'][1])*(ou['b'][0]-ou['a'][0]))/1e3, .006, rel=False); dist(.115, .237, .02, lambda q: .286, .005, 4, False); lump(.0236, .289, .62, .01); lump(.0195, .19, .66, .01)      # 피토는 오른쪽만이라 반
-    wb, tb = B.rows(BY); EIb = 62e9*Ip(25, 23)*1e-12; hub = (.137, .307); tip = (p_['xf']/1e3, p_['xr']/1e3); jx = [q/1e3 for q in p_['joint']]; S.m(.0548, wb, .05*tb)      # 덧관, 허브 쪽 선 (ESC 는 붐 밖, 12-28)
+    wb, tb = B.rows(BY); EIb = 62e9*Ip(25, 23)*1e-12; hub = (.137, .307); tip = (p_['xf']/1e3, p_['xr']/1e3); jx = [q/1e3 for q in p_['joint']]; S.m(.0257, wb, .05*tb)      # 덧관, 허브 쪽 선 (ESC 는 붐 밖, 12-28. 무게 12-30: C1+C2 306, C3 143, 덧관·테이프·플러그·선 가운데 팔에 안 든 몫 25.7)
     for k, (iq, sg) in enumerate(((i1, -1), (i2, 1))):      # 붐 팔 하나 = 휨 자유도 하나 (끝 처짐)
         Lb = abs(tip[k]-hub[k]); a = abs(jx[k]-hub[k]); kj = p['붐관절스프링']; fl = Lb**3/3/EIb+(Lb-a)**2/kj; shp = lambda s: ((s*s*(3*Lb-s)/6/EIb)+max(s-a, 0)*(Lb-a)/kj)/fl; S.k(1/fl, E[iq])
         for m, s in [(.2437, Lb), (.0365, Lb-(.07, .085)[k]), (.082, a)]+[((.113*Lb+.034)/6, Lb*(u+.5)/6) for u in range(6)]: S.m(m*p['붐무게'], wb+(hub[k]+sg*s-X0)*tb+shp(s)*E[iq], (.02 if s == Lb else 0)*tb)
