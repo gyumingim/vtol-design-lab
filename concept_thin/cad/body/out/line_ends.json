@@ -2864,5 +2864,137 @@
   "longest_bridge": 5.7,
   "layers": 780,
   "made": "2026-12-30T18:09:40"
+ },
+ "fd0e8485416d32080736992f8989ad4f68673a6da28f5afd847415720eeac313": {
+  "file": "2_날개가운데.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     118.0,
+     142.1
+    ],
+    "z": 174.8,
+    "reach": 3.5,
+    "reach5": 3.5,
+    "mm": {
+     "turns": 41.0
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     77.2,
+     101.8
+    ],
+    "z": 174.8,
+    "reach": 3.3,
+    "reach5": 3.3,
+    "mm": {
+     "turns": 22.9
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     171.0,
+     150.2
+    ],
+    "z": 161.0,
+    "reach": 2.8,
+    "reach5": 1.6,
+    "mm": {
+     "free": 2.0
+    },
+    "ft": [
+     "Internal solid infill"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     181.5,
+     105.8
+    ],
+    "z": 2.2,
+    "reach": 1.8,
+    "reach5": 2.4,
+    "mm": {
+     "turns": 7.8
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": true
+   }
+  ],
+  "bridges": 322,
+  "on_foam_mm": 3382,
+  "longest_bridge": 16.1,
+  "layers": 875,
+  "made": "2026-12-30T18:36:58"
+ },
+ "c36e5bc3b5217188e26d5abc4e81f8060282b4be0353f9fa9b49774886981b56": {
+  "file": "3_날개끝.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     74.7,
+     110.8
+    ],
+    "z": 179.8,
+    "reach": 2.0,
+    "reach5": 2.0,
+    "mm": {
+     "turns": 12.0
+    },
+    "ft": [
+     "Bridge"
+    ],
+    "size_ok": true
+   }
+  ],
+  "bridges": 310,
+  "on_foam_mm": 5507,
+  "longest_bridge": 13.9,
+  "layers": 900,
+  "made": "2026-12-30T18:39:23"
+ },
+ "9e7b9b615f2070a9be124bce6479c039fdb81b34945a66db62adf13874c1aed4": {
+  "file": "5_V판.3mf",
+  "ok": true,
+  "bad": [],
+  "bridges": 316,
+  "on_foam_mm": 4299,
+  "longest_bridge": 23.7,
+  "layers": 780,
+  "made": "2026-12-30T18:41:21"
+ },
+ "0696eed5e19c7edd72be4acc61631aede78a10ba9b0012c81d246126138c65c2": {
+  "file": "7_작은것.3mf",
+  "ok": true,
+  "bad": [],
+  "bridges": 90,
+  "on_foam_mm": 0,
+  "longest_bridge": 14.6,
+  "layers": 66,
+  "made": "2026-12-30T18:41:27"
+ },
+ "8a114829e9c70a8093bf23ab13dd0e48b3129053fc1eaed384ac9f91c534e852": {
+  "file": "틀_붐구멍.3mf",
+  "ok": true,
+  "bad": [],
+  "bridges": 0,
+  "on_foam_mm": 0,
+  "longest_bridge": 0,
+  "layers": 390,
+  "made": "2026-12-30T18:41:49"
  }
 }
