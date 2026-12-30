@@ -1,0 +1,133 @@
+m_base_1.2_0.npz 34198 20233
+m_base_1.2_1_34.4.npz 13727 7643
+
+--- CASE ti_uni (34.4, 28.2, 34.4, 114000.0, 0, 1.2)
+    1 0.24GB base Ls 1.2 dofs 143775 vol cm3 [40.45, 6.78]
+  tail rest [-0.0, 0.0, 0.0] My 0
+  == TWIST 56
+   18 0.33GB it 4 changes 3 wall N (body, pin, +y/-y) [[[1886, -1886], [-1881, 1881]]]
+    0 cfrp front pin box2: hoop+ 52 (cell 78) | hoop- 38 (cell 44) | axial+ 133 (cell 256) | axial- 52 (cell 95) | shear 64 (cell 78) | wall 1mm avg hoop/shear [38.0, 37.0]
+    0 cfrp root hole box2: hoop+ 31 (cell 39) | hoop- 33 (cell 42) | axial+ 54 (cell 83) | axial- 53 (cell 87) | shear 30 (cell 34) | wall 1mm avg hoop/shear [23.0, 24.0]
+    0 cfrp rear pin box2: hoop+ 58 (cell 87) | hoop- 38 (cell 53) | axial+ 125 (cell 269) | axial- 64 (cell 95) | shear 70 (cell 84) | wall 1mm avg hoop/shear [39.0, 39.0]
+    pin bending cell max 240 collar - turn deg 1.56 END
+
+--- CASE st_uni (34.4, 28.2, 34.4, 205000.0, 0, 1.2)
+    1 0.24GB base Ls 1.2 dofs 143775 vol cm3 [40.45, 6.78]
+  tail rest [-0.0, 0.0, 0.0] My 0
+  == TWIST 56
+   20 0.33GB it 4 changes 1 wall N (body, pin, +y/-y) [[[1915, -1915], [-1909, 1909]]]
+    0 cfrp front pin box2: hoop+ 50 (cell 75) | hoop- 33 (cell 37) | axial+ 128 (cell 242) | axial- 48 (cell 86) | shear 61 (cell 74) | wall 1mm avg hoop/shear [38.0, 37.0]
+    0 cfrp root hole box2: hoop+ 32 (cell 40) | hoop- 34 (cell 42) | axial+ 54 (cell 83) | axial- 53 (cell 87) | shear 30 (cell 34) | wall 1mm avg hoop/shear [23.0, 24.0]
+    0 cfrp rear pin box2: hoop+ 56 (cell 83) | hoop- 34 (cell 50) | axial+ 120 (cell 254) | axial- 60 (cell 89) | shear 67 (cell 80) | wall 1mm avg hoop/shear [38.0, 39.0]
+    pin bending cell max 240 collar - turn deg 1.36 END
+
+--- CASE ti_in (34.4, 28.1, 29.3, 114000.0, 0, 1.2)
+    1 0.24GB base Ls 1.2 dofs 143775 vol cm3 [40.45, 6.78]
+  tail rest [-0.0, 0.0, 0.0] My 25
+  == TWIST 56
+   23 0.33GB it 5 changes 1 wall N (body, pin, +y/-y) [[[1739, -1739], [-1751, 1751]]]
+    0 cfrp front pin box2: hoop+ 47 (cell 72) | hoop- 34 (cell 39) | axial+ 122 (cell 235) | axial- 47 (cell 84) | shear 59 (cell 72) | wall 1mm avg hoop/shear [35.0, 34.0]
+    0 cfrp root hole box2: hoop+ 29 (cell 37) | hoop- 31 (cell 39) | axial+ 50 (cell 76) | axial- 49 (cell 79) | shear 27 (cell 31) | wall 1mm avg hoop/shear [21.0, 23.0]
+    0 cfrp rear pin box2: hoop+ 51 (cell 78) | hoop- 36 (cell 68) | axial+ 114 (cell 244) | axial- 63 (cell 106) | shear 63 (cell 86) | wall 1mm avg hoop/shear [35.0, 36.0]
+    pin bending cell max 207 collar - turn deg 1.43 END
+
+--- CASE st_in (34.4, 28.4, 29.6, 205000.0, 0, 1.2)
+    1 0.24GB base Ls 1.2 dofs 143775 vol cm3 [40.45, 6.78]
+  tail rest [-0.0, 0.0, -0.0] My 45
+  == TWIST 56
+   20 0.33GB it 4 changes 9 wall N (body, pin, +y/-y) [[[1785, -1785], [-1784, 1785]]]
+    0 cfrp front pin box2: hoop+ 46 (cell 70) | hoop- 31 (cell 38) | axial+ 118 (cell 226) | axial- 45 (cell 76) | shear 57 (cell 71) | wall 1mm avg hoop/shear [35.0, 34.0]
+    0 cfrp root hole box2: hoop+ 29 (cell 37) | hoop- 31 (cell 39) | axial+ 50 (cell 77) | axial- 49 (cell 81) | shear 28 (cell 32) | wall 1mm avg hoop/shear [21.0, 23.0]
+    0 cfrp rear pin box2: hoop+ 51 (cell 77) | hoop- 31 (cell 58) | axial+ 111 (cell 235) | axial- 60 (cell 93) | shear 62 (cell 75) | wall 1mm avg hoop/shear [35.0, 36.0]
+    pin bending cell max 211 collar - turn deg 1.23 END
+
+--- CASE ti_gap (34.4, 28.2, 34.4, 114000.0, 0.025, 1.2)
+    1 0.24GB base Ls 1.2 dofs 143775 vol cm3 [40.45, 6.78]
+  tail rest [-0.0, 0.0, 0.0] My 0
+  == TWIST 56
+   27 0.33GB it 6 changes 5 wall N (body, pin, +y/-y) [[[1838, -1839], [-1836, 1836]]]
+    0 cfrp front pin box2: hoop+ 60 (cell 93) | hoop- 55 (cell 62) | axial+ 121 (cell 265) | axial- 50 (cell 99) | shear 73 (cell 93) | wall 1mm avg hoop/shear [39.0, 38.0]
+    0 cfrp root hole box2: hoop+ 32 (cell 42) | hoop- 33 (cell 42) | axial+ 55 (cell 83) | axial- 52 (cell 88) | shear 30 (cell 34) | wall 1mm avg hoop/shear [23.0, 24.0]
+    0 cfrp rear pin box2: hoop+ 64 (cell 98) | hoop- 54 (cell 68) | axial+ 119 (cell 276) | axial- 54 (cell 93) | shear 78 (cell 96) | wall 1mm avg hoop/shear [43.0, 38.0]
+    pin bending cell max 251 collar - turn deg 1.85 END
+
+--- CASE st_gap (34.4, 28.2, 34.4, 205000.0, 0.025, 1.2)
+    1 0.24GB base Ls 1.2 dofs 143775 vol cm3 [40.45, 6.78]
+  tail rest [-0.0, 0.0, 0.0] My 0
+  == TWIST 56
+   27 0.33GB it 6 changes 2 wall N (body, pin, +y/-y) [[[1859, -1859], [-1856, 1856]]]
+    0 cfrp front pin box2: hoop+ 60 (cell 91) | hoop- 50 (cell 56) | axial+ 116 (cell 252) | axial- 45 (cell 90) | shear 70 (cell 89) | wall 1mm avg hoop/shear [39.0, 38.0]
+    0 cfrp root hole box2: hoop+ 32 (cell 42) | hoop- 33 (cell 42) | axial+ 55 (cell 83) | axial- 52 (cell 88) | shear 30 (cell 34) | wall 1mm avg hoop/shear [23.0, 24.0]
+    0 cfrp rear pin box2: hoop+ 63 (cell 96) | hoop- 50 (cell 65) | axial+ 115 (cell 263) | axial- 51 (cell 92) | shear 75 (cell 92) | wall 1mm avg hoop/shear [43.0, 39.0]
+    pin bending cell max 252 collar - turn deg 1.65 END
+
+m_base_1.2_0.npz 34198 20233
+m_base_1.2_1_50.0.npz 20037 11248
+
+--- CASE st_313 (50, 31.2, 32.4, 205000.0, 0, 1.2)
+    2 0.26GB base Ls 1.2 dofs 162705 vol cm3 [40.45, 9.85]
+  tail rest [-0.0, 0.0, -0.0] My 44
+  == TWIST 56
+   21 0.36GB it 4 changes 5 wall N (body, pin, +y/-y) [[[1948, -1948], [-1942, 1942]]]
+    0 cfrp front pin box2: hoop+ 50 (cell 76) | hoop- 34 (cell 42) | axial+ 130 (cell 247) | axial- 50 (cell 84) | shear 62 (cell 77) | wall 1mm avg hoop/shear [38.0, 37.0]
+    0 cfrp root hole box2: hoop+ 32 (cell 40) | hoop- 34 (cell 43) | axial+ 55 (cell 84) | axial- 54 (cell 88) | shear 30 (cell 35) | wall 1mm avg hoop/shear [23.0, 25.0]
+    0 cfrp rear pin box2: hoop+ 57 (cell 83) | hoop- 35 (cell 45) | axial+ 123 (cell 260) | axial- 59 (cell 87) | shear 69 (cell 82) | wall 1mm avg hoop/shear [39.0, 40.0]
+    pin bending cell max 250 collar - turn deg 1.79 END
+
+--- CASE st_335 (50, 33.4, 34.6, 205000.0, 0, 1.2)
+    2 0.26GB base Ls 1.2 dofs 162705 vol cm3 [40.45, 9.85]
+  tail rest [-0.0, 0.0, 0.0] My 99
+  == TWIST 56
+   22 0.36GB it 4 changes 2 wall N (body, pin, +y/-y) [[[2079, -2079], [-2070, 2070]]]
+    0 cfrp front pin box2: hoop+ 54 (cell 82) | hoop- 37 (cell 45) | axial+ 139 (cell 265) | axial- 54 (cell 90) | shear 67 (cell 82) | wall 1mm avg hoop/shear [41.0, 40.0]
+    0 cfrp root hole box2: hoop+ 34 (cell 43) | hoop- 36 (cell 45) | axial+ 59 (cell 90) | axial- 57 (cell 94) | shear 32 (cell 37) | wall 1mm avg hoop/shear [25.0, 26.0]
+    0 cfrp rear pin box2: hoop+ 60 (cell 87) | hoop- 37 (cell 44) | axial+ 131 (cell 275) | axial- 61 (cell 107) | shear 73 (cell 87) | wall 1mm avg hoop/shear [41.0, 42.0]
+    pin bending cell max 279 collar - turn deg 1.91 END
+
+--- CASE st_360 (50, 35.9, 37.1, 205000.0, 0, 1.2)
+    2 0.26GB base Ls 1.2 dofs 162705 vol cm3 [40.45, 9.85]
+  tail rest [-0.0, 0.0, 0.0] My -31
+  == TWIST 56
+   22 0.36GB it 4 changes 8 wall N (body, pin, +y/-y) [[[2232, -2232], [-2232, 2231]]]
+    0 cfrp front pin box2: hoop+ 59 (cell 88) | hoop- 39 (cell 47) | axial+ 150 (cell 285) | axial- 56 (cell 100) | shear 72 (cell 89) | wall 1mm avg hoop/shear [44.0, 43.0]
+    0 cfrp root hole box2: hoop+ 37 (cell 47) | hoop- 39 (cell 49) | axial+ 63 (cell 97) | axial- 62 (cell 101) | shear 35 (cell 40) | wall 1mm avg hoop/shear [26.0, 28.0]
+    0 cfrp rear pin box2: hoop+ 66 (cell 95) | hoop- 41 (cell 58) | axial+ 141 (cell 300) | axial- 69 (cell 109) | shear 79 (cell 96) | wall 1mm avg hoop/shear [45.0, 46.0]
+    pin bending cell max 312 collar - turn deg 2.15 END
+
+m_base_0.75_0.npz 57657 33948
+m_base_0.75_1_34.4.npz 13727 7643
+
+--- CASE ti_uni75 (34.4, 28.2, 34.4, 114000.0, 0, 0.75)
+    2 0.27GB base Ls 0.75 dofs 214152 vol cm3 [40.43, 6.78]
+  tail rest [-0.0, 0.0, 0.0] My 0
+  == TWIST 56
+   31 0.41GB it 4 changes 9 wall N (body, pin, +y/-y) [[[1886, -1886], [-1881, 1880]]]
+    0 cfrp front pin box2: hoop+ 49 (cell 81) | hoop- 38 (cell 45) | axial+ 137 (cell 286) | axial- 54 (cell 94) | shear 67 (cell 83) | wall 1mm avg hoop/shear [37.0, 36.0]
+    0 cfrp root hole box2: hoop+ 33 (cell 43) | hoop- 34 (cell 45) | axial+ 55 (cell 96) | axial- 53 (cell 97) | shear 30 (cell 34) | wall 1mm avg hoop/shear [23.0, 24.0]
+    0 cfrp rear pin box2: hoop+ 53 (cell 92) | hoop- 38 (cell 54) | axial+ 129 (cell 292) | axial- 64 (cell 111) | shear 71 (cell 91) | wall 1mm avg hoop/shear [40.0, 40.0]
+    pin bending cell max 240 collar - turn deg 1.56 END
+
+--- CASE st_uni75 (34.4, 28.2, 34.4, 205000.0, 0, 0.75)
+    2 0.28GB base Ls 0.75 dofs 214152 vol cm3 [40.43, 6.78]
+  tail rest [-0.0, 0.0, 0.0] My 0
+  == TWIST 56
+   33 0.40GB it 4 changes 6 wall N (body, pin, +y/-y) [[[1915, -1915], [-1909, 1909]]]
+    0 cfrp front pin box2: hoop+ 47 (cell 78) | hoop- 33 (cell 40) | axial+ 131 (cell 270) | axial- 50 (cell 87) | shear 63 (cell 78) | wall 1mm avg hoop/shear [37.0, 36.0]
+    0 cfrp root hole box2: hoop+ 33 (cell 43) | hoop- 34 (cell 45) | axial+ 55 (cell 96) | axial- 53 (cell 97) | shear 30 (cell 34) | wall 1mm avg hoop/shear [23.0, 24.0]
+    0 cfrp rear pin box2: hoop+ 51 (cell 88) | hoop- 33 (cell 51) | axial+ 124 (cell 276) | axial- 61 (cell 103) | shear 68 (cell 85) | wall 1mm avg hoop/shear [40.0, 40.0]
+    pin bending cell max 240 collar - turn deg 1.35 END
+
+m_base_0.75_0.npz 57657 33948
+m_base_0.75_1_50.0.npz 20037 11248
+
+--- CASE st_33575 (50, 33.4, 34.6, 205000.0, 0, 0.75)
+    3 0.30GB base Ls 0.75 dofs 233082 vol cm3 [40.43, 9.85]
+  tail rest [-0.0, 0.0, 0.0] My 99
+  == TWIST 56
+   33 0.43GB it 4 changes 8 wall N (body, pin, +y/-y) [[[2078, -2078], [-2070, 2071]]]
+    0 cfrp front pin box2: hoop+ 51 (cell 86) | hoop- 36 (cell 46) | axial+ 143 (cell 296) | axial- 54 (cell 92) | shear 69 (cell 84) | wall 1mm avg hoop/shear [40.0, 39.0]
+    0 cfrp root hole box2: hoop+ 36 (cell 47) | hoop- 37 (cell 49) | axial+ 60 (cell 105) | axial- 57 (cell 106) | shear 33 (cell 37) | wall 1mm avg hoop/shear [25.0, 26.0]
+    0 cfrp rear pin box2: hoop+ 56 (cell 91) | hoop- 36 (cell 50) | axial+ 135 (cell 295) | axial- 65 (cell 105) | shear 74 (cell 96) | wall 1mm avg hoop/shear [43.0, 43.0]
+    pin bending cell max 279 collar - turn deg 1.91 END
+
+runjob: exit 0, peak 1.87 of 2.6 GB
