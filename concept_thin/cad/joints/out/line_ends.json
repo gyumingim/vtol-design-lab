@@ -1586,5 +1586,15 @@
   "longest_bridge": 19.2,
   "layers": 100,
   "made": "2026-12-30T21:39:42"
+ },
+ "34679a11ba16f3150b988f9c3b1aed33ff8216c0c44b257ef51d860beb1dc374": {
+  "file": "시험3_날개구멍입구.3mf",
+  "ok": true,
+  "bad": [],
+  "bridges": 0,
+  "on_foam_mm": 0,
+  "longest_bridge": 0,
+  "layers": 100,
+  "made": "2026-12-30T23:30:05"
  }
 }

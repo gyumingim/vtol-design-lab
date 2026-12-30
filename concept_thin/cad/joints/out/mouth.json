@@ -1,0 +1,17 @@
+{
+ "made": "2026-12-30T23:29:01",
+ "source": "C3O_R.stl 7c695cf4",
+ "sha256": "34679a11ba16f3150b988f9c3b1aed33ff8216c0c44b257ef51d860beb1dc374",
+ "plate_g": 29.8,
+ "net_g": 29.1,
+ "h": 1.54,
+ "warn": [
+  "bed_temperature_too_high_than_filament"
+ ],
+ "parts": {
+  "MOUTH_2": 9.4,
+  "MOUTH_3": 9.27,
+  "MOUTH_tower": 1.24,
+  "MOUTH_1": 9.19
+ }
+}

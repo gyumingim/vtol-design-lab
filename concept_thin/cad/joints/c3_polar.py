@@ -1,6 +1,7 @@
 """C3 스파 구멍을 원통 격자로 푼 것: 격자 면이 구멍 벽, 풀 (진짜 두께), y 411 면에 정확히 놓임. 살의 굳기와 응력은 G-code 의 채워진 비율로 셈 (감사 담당 seatc.py 와 같은 규칙).
 python c3_polar.py seat|glued|inner h 이름 I파일 O파일 [bore=입구 반지름 늘림,길이,꼴]   -> out/c3p_<이름>.json
 seat  = 바깥 스파 (y 411). 관은 보, 구멍을 누르기만 함 (마찰·구멍 풀·y 411 면 풀 없음), 틈 0~0.2
+glue=398 이면 y 398 밖은 풀 없음 (glued: 풀 칸을 뺌, seat: 안쪽 틈 0, 밖은 틈 0.05/0.15 + 나팔). y0= 안쪽 끝, own= 살을 보는 시작, yf= 고운 칸 시작, tubefix=1 관 안쪽 끝을 잡음
 glued = 바깥 스파가 구멍 전체에 붙어 있음 (풀 0.15 와 나팔 몫, 관 16/14 를 고른 굳기 55 GPa 로). y 411 면 풀 없음, 관 안쪽 끝 (y 368) 은 놓아 줌 (나쁜 쪽)
 inner = 안쪽 스파 고리 (x 207, y 382~411). 268 N 을 cos 꼴로 위 또는 아래, 길이에 고르게 / 한쪽 끝으로 몰리게 (세모)
 평균: 공 = 부피 8 mm3 인 공 (감사와 같음, 가장자리에서 잘림), 상자 = 살 안에 다 들어간 2 x 2 x 2"""
@@ -8,21 +9,21 @@ import sys; sys.path.insert(0, 'C:/Users/a3162/vtol_cad/joints_pylib')      # �
 import time, json, itertools, datetime, numpy as np, scipy.sparse as sp, pyamg
 from scipy.ndimage import label; from scipy.spatial import cKDTree; from scipy.optimize import nnls; from scipy.linalg import cholesky, solve_triangular
 A = [a for a in sys.argv[1:] if '=' not in a]; kv = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a); WH, h, NM, FI, FO = A[0], float(A[1]), A[2], A[3], A[4]; t0 = time.time()
-OUTER = WH != 'inner'; TUBE = WH == 'glued'; OX = (lambda y: 230+52*(y-301)/603) if OUTER else (lambda y: 207+0*y); OZ = (lambda y: 74-1.7*(y-301)/603) if OUTER else (lambda y: 73.5+0*y); R0 = 8.15 if OUTER else 10.2; Y1 = 411.; Y0 = 368. if OUTER else 362.; RM = 28.; EG = 3000.; ET = 55e3
+OUTER = WH != 'inner'; TUBE = WH == 'glued'; OX = (lambda y: 230+52*(y-301)/603) if OUTER else (lambda y: 207+0*y); OZ = (lambda y: 74-1.7*(y-301)/603) if OUTER else (lambda y: 73.5+0*y); R0 = 8.15 if OUTER else 10.2; Y1 = 411.; Y0 = float(kv.get('y0', 368. if OUTER else 362.)); GY = float(kv.get('glue', 411.)); OY = float(kv.get('own', 394. if OUTER else 380.)); RM = 28.; EG = 3000.; ET = 55e3
 BF, BL, BP = [float(v) for v in kv.get('bore', '0,1,1').split(',')]; prof = lambda y: BF*np.clip((y-Y1+BL)/BL, 0, 1)**BP
 def seg(a, b, s): return np.linspace(a, b, max(1, int(round((b-a)/s)))+1)
 def grow(a, b, s, q=1.25):      # a 에서 b 까지 s 부터 점점 커지는 칸
     o = [0.]
     while o[-1] < abs(b-a): o.append(o[-1]+s); s = min(s*q, 2.5)
     return a+np.array(o)*(b-a)/o[-1]
-re_ = np.unique(np.r_[[7., 7.5, 8.] if TUBE else [], seg(R0, R0+4.2, h), grow(R0+4.2, RM, h)].round(5)); nt = int(round(2*np.pi*(R0+1)/h/4))*4; th = 2*np.pi*np.arange(nt)/nt; yf = Y1-12 if OUTER else 382.; ye = np.unique(np.r_[grow(yf, Y0, h), seg(yf, Y1, h)].round(5)); nr, ny = len(re_)-1, len(ye)-1; rc, yc = (re_[1:]+re_[:-1])/2, (ye[1:]+ye[:-1])/2
+re_ = np.unique(np.r_[[7., 7.5, 8.] if TUBE else [], seg(R0, R0+4.2, h), grow(R0+4.2, RM, h)].round(5)); nt = int(round(2*np.pi*(R0+1)/h/4))*4; th = 2*np.pi*np.arange(nt)/nt; yf = float(kv.get('yf', Y1-12)) if OUTER else 382.; ye = np.unique(np.r_[grow(yf, Y0, h), seg(yf, GY, h) if yf < GY < Y1 else [], seg(GY, Y1, h) if yf < GY < Y1 else seg(yf, Y1, h)].round(5)); nr, ny = len(re_)-1, len(ye)-1; rc, yc = (re_[1:]+re_[:-1])/2, (ye[1:]+ye[:-1])/2
 def geo(r, t, y): g = prof(y)*np.clip((RM-r)/(RM-R0), 0, 1)*(r > R0-.01); return OX(y)+(r+g)*np.cos(t), y, OZ(y)+(r+g)*np.sin(t)      # 나팔: 구멍 둘레 마디를 진짜 모양으로 밀어냄
 a, b = [np.load(f'out/{q}.npz') for q in (FI, FO)]; lo, HH = a['lo'], a['H']; D = np.concatenate([a['D'], b['D']], 1); ns = 4; sb = (np.arange(ns)+.5)/ns; rho = np.zeros((nr, nt, ny), np.float32)
 for si, sj, sk in itertools.product(sb, sb, sb):      # G-code 격자를 칸 안 64 점에서 읽어 평균
     R_, T_, Y_ = np.meshgrid(re_[:-1]+si*np.diff(re_), th+sj*2*np.pi/nt, ye[:-1]+sk*np.diff(ye), indexing='ij'); q = [np.floor((v-l_)/s_).astype(int) for v, l_, s_ in zip(geo(R_, T_, Y_), lo, HH)]; ok = np.all([(v >= 0) & (v < n) for v, n in zip(q, D.shape)], 0); v = np.zeros(R_.shape, np.float32); v[ok] = D[tuple(k[ok] for k in q)]/200.; rho += v/ns**3
 del D; rho = np.minimum(rho, 1.); MAT = np.zeros(rho.shape, np.int8)      # 0 살, 1 풀, 2 관
 if TUBE: MAT[rc < 8] = 2; MAT[(rc > 8) & (rc < R0)] = 1
-rh = np.where(MAT > 0, 1., rho); E_ = np.where(MAT == 2, ET, np.where(MAT == 1, EG, 2700.*rho)); M = rh > .06; lb0, _ = label(M); par = list(range(lb0.max()+1))      # 둘레로 이어진 덩어리
+rh = np.where(MAT > 0, 1., rho); rh[(MAT == 1) & (yc > GY)] = 0.; E_ = np.where(MAT == 2, ET, np.where(MAT == 1, EG, 2700.*rho)); M = rh > .06; lb0, _ = label(M); par = list(range(lb0.max()+1))      # 둘레로 이어진 덩어리
 def fnd(q):
     while par[q] != q: q = par[q]
     return q
@@ -43,7 +44,7 @@ def Kel(X, E):      # 8 마디 + 휨 모드 9 (얇은 풀 칸이 뻣뻣해지지
 ed = (3*con[:, :, None]+np.arange(3)).reshape(-1, 24); vol = np.zeros(len(el)); K = None
 for i in range(0, len(ed), 4000):
     k, vol[i:i+4000] = Kel(xyz[con[i:i+4000]], E[i:i+4000]); q = ed[i:i+4000]; m_ = sp.csr_matrix((k.ravel(), (np.repeat(q, 24, 1).ravel(), np.tile(q, (1, 24)).ravel())), (3*nn, 3*nn)); K = m_ if K is None else K+m_
-ce = xyz[con].mean(1); fix = np.repeat((nr_ == nr) | ((ny_ == 0) & (re_[nr_] > R0-.01)), 3); act = np.flatnonzero(~fix); g = xyz-xyz.mean(0); Bn = np.zeros((3*nn, 6)); Bn[0::3, 0] = Bn[1::3, 1] = Bn[2::3, 2] = 1; Bn[0::3, 3], Bn[1::3, 3] = -g[:, 1], g[:, 0]; Bn[1::3, 4], Bn[2::3, 4] = -g[:, 2], g[:, 1]; Bn[0::3, 5], Bn[2::3, 5] = g[:, 2], -g[:, 0]; Ka = K[act][:, act].tocsr(); del K; ml = pyamg.smoothed_aggregation_solver(Ka, Bn[act], strength=('symmetric', dict(theta=.02)), max_coarse=500, coarse_solver='splu')
+ce = xyz[con].mean(1); fix = np.repeat((nr_ == nr) | ((ny_ == 0) & ((re_[nr_] > R0-.01) | ('tubefix' in kv))), 3); act = np.flatnonzero(~fix); g = xyz-xyz.mean(0); Bn = np.zeros((3*nn, 6)); Bn[0::3, 0] = Bn[1::3, 1] = Bn[2::3, 2] = 1; Bn[0::3, 3], Bn[1::3, 3] = -g[:, 1], g[:, 0]; Bn[1::3, 4], Bn[2::3, 4] = -g[:, 2], g[:, 1]; Bn[0::3, 5], Bn[2::3, 5] = g[:, 2], -g[:, 0]; Ka = K[act][:, act].tocsr(); del K; ml = pyamg.smoothed_aggregation_solver(Ka, Bn[act], strength=('symmetric', dict(theta=.02)), max_coarse=500, coarse_solver='splu')
 print(WH, NM, 'h', h, 'cells', len(el), 'nodes', nn, 'r', nr, 'th', nt, 'y', ny, 'PLA g', round(float((rho_*vol)[mat == 0].sum()*1.24e-3), 1), 'time', round(time.time()-t0), flush=True)
 def solve(f):
     u = np.zeros(3*nn); u[act] = ml.solve(f[act], tol=1e-6, maxiter=1000, accel='cg'); r = np.linalg.norm(Ka@u[act]-f[act])/np.linalg.norm(f[act]); assert r < 1e-5, ('안 모임', r); return u
@@ -76,7 +77,7 @@ def ev(T, own):
 OUT = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), args=sys.argv[1:], h=h, cells=len(el), rows=[])
 def put(**k):
     OUT['rows'].append(k); print({a: b for a, b in k.items() if a not in ('res', 'bands')}, '|', ' | '.join(f"{a} {v['ball']}/{v['box']} ({v['cell']}) @{v['at']}" for a, v in k['res'].items()), flush=True); json.dump(OUT, open(f'out/c3p_{NM}.json', 'w', encoding='utf8'), ensure_ascii=False, indent=0)
-near = np.hypot(ce[:, 0]-OX(ce[:, 1]), ce[:, 2]-OZ(ce[:, 1])) < R0+5; own = (ce[:, 1] > (394 if OUTER else 380)) & (mat == 0) & near & (rho_ > .3)
+near = np.hypot(ce[:, 0]-OX(ce[:, 1]), ce[:, 2]-OZ(ce[:, 1])) < R0+5; own = (ce[:, 1] > OY) & (mat == 0) & near & (rho_ > .3)
 if WH == 'seat':
     grp = []      # 띠 = 끝 12 mm 는 y 칸 두 개까지 (1.3 mm 이하), 안쪽은 4 mm 까지 묶음
     for k in range(ny-1, -1, -1):
@@ -99,15 +100,16 @@ if WH == 'seat':
         A_ = CC+W@Ki@W.T; A_ = (A_+A_.T)/2+1e-9*np.eye(m); L = cholesky(A_, lower=True); return nnls(L.T, solve_triangular(L, W@(Ki@f)-g_, lower=True), maxiter=50000)[0]
     # 나팔이 덜 나오거나 더 나온 때 (0.5 배, 1.5 배) 와 풀로 다 찬 채 떨어진 때 (0) 도 같이
     PF = [('그대로', prof)]+([('0.5배', lambda y: .5*prof(y)), ('1.5배', lambda y: 1.5*prof(y)), ('풀로 참', lambda y: 0*y)] if BF else [])
+    if GY < Y1: PF = [(f'y {GY:g} 안쪽은 떨어진 풀, 밖은 빔 (틈 {c:g})', lambda y, c=c: np.where(y > GY, c+prof(y), 0.)) for c in (.05, .15)]
     for pn, pf in PF:
         for M_, V in ((16., 64.), (19.1, 67.)):
-            for gap in ((0.,) if pn == '풀로 참' else (0., .05, .1, .2)):
+            for gap in ((0.,) if pn == '풀로 참' or GY < Y1 else (0., .05, .1, .2)):
                 for dr in (1, -1): q = case(M_, V, dr, gap, pf)[:2*nb]; put(prof=pn, M=M_, dir=dr, gap=gap, sumN=round(float(q.sum())), res=ev(np.tensordot(q, TT, 1), own), bands=[round(float(v), 1) for v in q])
 elif WH == 'glued':
     k = np.flatnonzero((mat == 2) & (el[:, 2] == ny-1)); out4 = [q for q in range(8) if cn[q, 2] == 1]; z = ce[k, 2]-OZ(Y1); ar = np.pi*(re_[el[k, 0]+1]**2-re_[el[k, 0]]**2)/nt; I = (z*z*ar).sum()
     for M_, V in ((16., 64.), (19.1, 67.)):
         for dr in (1, -1):
-            f = np.zeros((nn, 3)); [np.add.at(f, con[k][:, a], np.stack([0*z, M_*1e3*dr*z/I*ar*-1, V*dr*ar/ar.sum()], 1)/4) for a in out4]; put(M=M_, dir=dr, res=ev(stress(solve(f.ravel())), own))
+            f = np.zeros((nn, 3)); [np.add.at(f, con[k][:, a], np.stack([0*z, M_*1e3*dr*z/I*ar*-1, V*dr*ar/ar.sum()], 1)/4) for a in out4]; u = solve(f.ravel()); e_ = (nr_ == np.searchsorted(re_, 8.-1e-6)) & (ny_ == ny); w_ = (nr_ == np.searchsorted(re_, R0-1e-6)) & (ny_ == ny); print('y 411 위아래 움직임: 관', round(float(u[2::3][e_].mean()), 3), '구멍 벽', round(float(u[2::3][w_].mean()), 3)); put(M=M_, dir=dr, res=ev(stress(u), own))
 else:
     F0 = float(kv.get('F', 267.6))
     for shp in ('고르게', '안쪽 끝', '바깥 끝'):
