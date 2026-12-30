@@ -59,7 +59,7 @@ def shell_all():
 def barpocket():
     """앞 가로관이 배 껍질을 파고든 만큼 안으로 들인 홈. 옆은 45도 (받침 없이 인쇄). (바깥 모양, 빈 속)"""
     h = P['legs']['hoop']; x, z, r = h['bar_x'][0], h['bar_z'][0], h['bar'][0]/2+.3; f = lambda r: prism([(x-(np.sqrt(2)*r-r), z+r), (x+(np.sqrt(2)*r-r), z+r), (x+np.sqrt(2)*r, z), (x+np.sqrt(2)*r, z-30), (x-np.sqrt(2)*r, z-30), (x-np.sqrt(2)*r, z)], 'y', -108, 108); return f(r+T0), f(r)
-def B1():
+def B1_0():      # 얼린 B1 (3mf 5d4b96f9) 의 코드. 고친 B1 은 얼린 모양 out/B1_base.npz 에서 시작
     q = shell_all()^X(-60, S2); q = q+(layer(T0-.1, 1.5)^X(-60, 0)^YY(-YE, YE)-plan(off(COV, .3))); q = q+ribs(B['rib_b1'], S1+1, S2-12)^YY(-YE, YE)
     q = q+(((((layer(T0-.1, FL0+B['tongue_t'])^X(S2-14, S2))-ramp(S2-14))+(layer(FL0, FL0+B['tongue_t'])^X(S2-.5, S2+B['tongue_L'])))^YY(-YE+1.6, YE-1.6))-plan(off(COV, 3.1)))      # 뒤 혀
     if B['vent']: v = C_.circle(1., 64).scale((B['vent'][2]/2, B['vent'][3]/2)); q = q-both(v.extrude(20).translate((B['vent'][0], B['vent'][1], 36)))
@@ -72,12 +72,20 @@ def on_tail(x): t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); p, q = np.
 def sleeve(d=None): x0, x1, D, *_ = B['sleeve']; return cyl(on_tail(x0), on_tail(x1), d or D)      # 꼬리관에 붙이는 겉 덧관
 def sleeve_room(): *_, D, x0, x1, R, L = B['sleeve']; d = tail_tube()[2]+3.; return cyl(on_tail(x0-L), on_tail(x0), d, R)+cyl(on_tail(x0-.01), on_tail(x1+.01), R)+cyl(on_tail(x1), on_tail(x1+L), R, d)
 def tail_tube(): t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); return t['a'], t['b'], t['OD']
-def B2():
+def B2_0():      # 얼린 B2 (3mf 1e30de1c) 의 코드. 고친 B2 는 얼린 모양 out/B2_base.npz 에서 시작
     q = shell_all()^X(S2, S3); x0 = S2+B['tongue_L']+1.5; pl = IF['keel']['y']; q = q+ribs([y for y in B['rib_b2'] if y], x0, S3-6)^YY(-YE, YE); q = q+ribs([0.], x0, S3-6, h=2.2); q = q+ribs((pl, -pl), x0, 334, h=B['seat_h'], t=2.)
     pb = both(box((235, 28.2, 60.2), (303, 34.8, 66))); pb = pb+box((235, -1.2, 57.6), (302, 1.2, 66)); q = q-(pb^lev(T0))      # 옆판 아랫변이 내려온 곳 (덧판까지). 껍질은 남김. x 271 앞은 B2 를 끼울 때 그 아랫변이 지나가는 길: 옆판 밑이 2 mm 까지 뜨니 에폭시로 채움. 가운데 살대는 꼬리관 받침 C45 자리
     w = 1.5; q = q+(((((layer(T0-.1, w+g+1.5)^X(S3-10, S3))-ramp(S3-10))+(layer(w+g, w+g+1.5)^X(S3-.5, S3+9)))^YY(-40, 40))-plan(off(COV, .3))); x, y, z = tail_screw(); d = y-3.7-g; in_ = lev(w+g)
     q = q-both(box((S3-1, d, z-5.5), (S3+20, 70, z+5.5))); b = (box((x-5, d-6.9, z-5), (x+4.5, d, z+5)))^in_; b = b+(prism([(x-5, y+3), (x-5, d-6.9), (x-5-(y+3-d+6.9), y+3)], 'z', z-5, z+5)^lev(T0-.1)^X(0, S3-.5)); a, e, D = tail_tube(); q = q+both(b)-both(cyl((x, d-9, z), (x, d+.1, z), 4.))-((cyl(a, e, D+3.)+sleeve_room())^lev(T0)); y_ = IF['faces']['110']; sx, sz = y_['spar'][0], y_['spar'][2]; px, pz = y_['pin'][0], y_['pin'][2]
     return clear(q-both(cyl((sx, 90, sz), (sx, 130, sz), 21.)+cyl((px, 90, P['pin']['cut_z']), (px, 130, P['pin']['cut_z']), P['pin']['side_d'])))
+def B2():
+    """얼린 B2 에서 허공에 시작하던 끝을 45도로 깎음 (2026-12-30): 옆판 앉는 살대 끝 x 303, 뒤 나사 기둥 앞 x 366, 나사 컵 x 254·272, 가운데 나사 (x 334) 앞 끝 x 326. 깎기만 함, 인서트 둘레는 그대로"""
+    q = load('B2_base')
+    for x0, a, b in ((303., (24, 58), (40, 66)), (366., (24, 58), (42, 95))): q = q-(ramp(x0-.1)^both(box((x0-.05, a[0], a[1]), (x0+8, b[0], b[1])))^lev(T0+.1))
+    for s in bodyscrews():
+        if s.x in (254, 272): a = np.sign(s.y); x0, z0 = s.x+5.1, s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
+        if s.x == 334: x0, z0 = s.x-8.1, zskin(s.x-8., 0.)-1.; q = q-((prism([(x0, z0), (x0+10, z0-13.5), (x0, z0-13.5)], 'y', -8, 8)^lev(T0+.1))-s.c(9.6, s.zt-12, s.z+5))
+    return q
 RD = B['ridge']
 def ridge_f(p):
     """등줄기 겉모양: 꼬리관 둘레 원통 (반지름 r0 -> r1, 끝에서 평평해짐) 과 geom.py 겉모양을 blend 로 매끈하게 합침. 끝에서 관과의 틈이 바람 나가는 고리"""
@@ -108,11 +116,24 @@ def cross():      # 가로 살대: 45도로 누운 살 (서서 인쇄, 받침 �
         if s: o.append(layer(T0-.1, 9.)^box((s.x-(8.2 if n else 4.2), a*78, s.z-s.p), (s.x+4.2, a*94, 300))^s.under(-6.8, T0))      # 나사 자리와 살대를 잇는 두꺼운 살
     if not k['edge']: return union(o)^TOP
     y, x0, h = k['edge']; return (union(o)^TOP)+ribs((-y, y), x0, S2-1, h=h, half=TOP, t=1.2)      # 배터리 구멍 옆 가장자리 살대
-def CF():
+def CF0():      # 얼린 CF (3mf 507c9c06) 의 코드. 고친 CF 는 얼린 모양 out/CF_base.npz 에서 시작
     q = cov_base()^X(-60, S2-.1); q = q+(ribs(B['rib_cf'], B['opening'][0][0]-4, S2-1, half=TOP)^plan(off(OPEN, -.6))); q = q+cross()+rest(*B['rest']['cf'])+bands('CF')+union([Manifold()]+[(layer(T0-.1, t)^TOP^both(box((a, y0, 0), (b, y1, 300)))^plan(off(OPEN, -.6)))-ramp(a) for a, b, y0, y1, t in B.get('cf_pad', [])]); q = rim(q, HBo, HBp, X(-60, S2-.1)^plan(off(OPEN, -.4))); s = hb_screw(); q = q+(s.cup(lev(FL0), HBo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0))-(s.cup_cut()^X(HX-.3, 400)); q = q-(lev(T0+.05)^union([t.tear(13.8, t.zt-9, t.z+9) for t in bodyscrews() if t.x < 0]))
     q = q+lap(B['hb'][2]+7, 86.5); y0, y1 = HAp.bounds()[1], HAp.bounds()[3]; q = q+((layer(T0-.1, FL0-.3+HT)^TOP^box((S2-21, y0-1, 0), (S2-.1, y1+1, 300))^plan(off(OPEN, -.6)))-ramp(S2-21)-plan(off(HBp, .3))); q = q-(lev(FL0-.3+HT)^box((S2-9, y0-1, 0), (S2+1, y1+1, 300)))-(bev(S2-.2)^box((S2-4, y0-.3, 0), (S2+1, y1+.3, 300)))      # 왼쪽은 전원 플러그 뚜껑 혀 자리
     for s in bodyscrews():
         if s.x < S2: q = q+s.pad(outer())-s.pad_cut()
+    return q
+def CF():
+    """얼린 CF 에서 나사 자리 블록의 앞쪽 모서리를 45도로 깎음 (2026-12-30: 첫 층이 허공에서 시작하고 끝이 안 물려 있었음). 깎기만 하므로 B1 과 새로 닿지 않음. 나사 머리 받침 (pad) 과 가로 살대는 그대로"""
+    q = load('CF_base')
+    for s in bodyscrews():
+        a = np.sign(s.y); m = [k for k in B['cross_cf']['at'] if k[1] == a and round(k[-1] if len(k) > 2 else k[0]) == round(s.x)]
+        if m: x0 = s.x-(8.2 if len(m[0]) > 2 else 4.2); q = q-((ramp(x0)^box((x0-.1, a*77, 60), (s.x+4.3, a*96, 130))^lev(T0+.1))-s.pad(outer()))
+    return q-(ramp(1.8)^both(box((1.2, 45, 60), (8, 53, 130)))^lev(T0+.1))      # 배터리 구멍 빗변에서 한 층에 시작하던 앞뒤 살대 끝
+def B1():
+    """얼린 B1 에서 나사 자리 홈의 뒷벽을 홈 바닥부터 45도로 깎음 (2026-12-30: 벽의 첫 층이 허공에서 시작했음). 깎기만 함, 겉은 그대로"""
+    q = load('B1_base')
+    for s in bodyscrews():
+        if 0 < s.x < S2: a = np.sign(s.y); x0, z0 = s.x+(4.6 if abs(s.y) > 90 else 5.1), s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
     return q
 def CR0():      # 2026-12-28 에 얼린 CR (3mf 6ddc0d9e) 의 코드. 지금 다시 만들면 그 뒤 옮긴 전선 자리 때문에 다른 곳도 바뀌므로, 고친 CR 은 얼린 모양 out/CR_base.npz 에서 시작
     q = cov_base()^X(S2+.1, 400); q = q+((ribs([y for y in B['rib_cr'] if abs(y) < 33], S2+1, 316, half=TOP)+ribs([y for y in B['rib_cr'] if abs(y) > 33], S2+10, 316, half=TOP))^plan(off(OPEN, -.6)))+rest(*B['rest']['cr'])+bands('CR')+union([Manifold()]+[(layer(T0-.1, t)^TOP^box((a, y0, 0), (b, y1, 300)))-(ramp(a) if a > S2+2 else Manifold()) for a, b, y0, y1, t in B.get('cr_pad', [])]); q = rim(q, HAo, HAp, X(S2+.1, 400)^plan(off(OPEN, -.4))); s = ha_screw(); q = q+s.cup(lev(FL0), HAo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0)-s.cup_cut();

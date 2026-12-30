@@ -38,6 +38,16 @@ def mount():
         for x in HX:
             for z in HZ: q = K.cut(q, K.cyl((x, s*(YP+1), z), (x, s*(YP-7), z), 4.), K.cyl((x, s*YP, z), (x, s*(YP-12), z), 3.2), K.cyl((x, s*(YP+.01), z), (x, s*(YP-.6), z), 5.2, 4.))
     q = K.cut(q, K.cyl((x0-1, 0, ZT), (x0+t+1, 0, ZT), 13.), *[K.cyl((x0-1, a*r, ZT+b*r), (x0+t+1, a*r, ZT+b*r), 3.4) for a in (1, -1) for b in (1, -1)]); return K.one(q)
+def B0():
+    """얼린 B0 (3mf 56590854) 에서 나사 자리 원판이 45도 빗면 밖으로 나온 끝을 깎음 (2026-12-30: 바닥 위 1.4 mm 에서 허공에 5 mm 뻗어 시작했음). 깎기만 함, 머리 자리 둘레 (Ø6.8) 는 그대로"""
+    q = load('B0_base')
+    for x, y, z in screws(): q = q-(bevel(-.2)^both(box((x+.5, y-9, z-5.6), (N['seam_x']+1, y+4, z+5.6)))^cav(.6)-both(cyl((x, y-9, z), (x, y+5, z), 6.8)))
+    return q
+def B4():
+    """얼린 B4 에서 아래 모서리 넷이 한 층에 튀어나오던 것을 45도로 깎음 (첫 층 2.7 mm 와 2.0 mm 가 허공이었음). 깎기만 함"""
+    q = load('B4_base'); x0, t = N['motor_x'], N['plate_t']; zl = min(h['z'] for h in IF['keel']['holes'] if h['k'].startswith('코'))-4.7; r = 2**.5; n1 = (-1/r, .5, -.5); c = (YP-6-zl)/r      # s = (y - z)/r - c: 앞판 빗변 밖으로 나온 거리
+    a = box((x0+.95, YP-6.5, zl-1), (x0+8, YP+1, zl+8)).trim_by_plane((0, 1/r, -1/r), c+.05).trim_by_plane(n1, (c-x0-.9)/r)
+    b = box((x0+7.95, YP-6.5, zl-1), (x0+12, YP+1, zl+2)).trim_by_plane((0, 1/r, -1/r), c+.05).trim_by_plane(n1, (c-x0-7.9)/r).trim_by_plane((-1/r, 0, -1/r), -(zl+2+x0+7.9)/r); return q-both(a+b)
 if __name__ == '__main__':
     import trimesh; b = mount(); assert K.valid(b); m = K.mesh(b); print('B4 g', round(K.vol(b)*RHO, 1), m.bounds.round(1).tolist(), m.is_watertight); q = Manifold(Mesh(m.vertices.astype(np.float32), m.faces.astype(np.uint32))); save('B4', q)
     c = cowl(); D = c.decompose(); print('B0 덩어리', [round(d.volume()) for d in D][:6]); c = max(D, key=lambda d: d.volume()); save('B0', c); print('B0 g', round(c.volume()*RHO, 1), c.bounding_box(), '나사', screws())
