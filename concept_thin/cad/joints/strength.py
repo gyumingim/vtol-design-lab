@@ -42,24 +42,26 @@ SB_ = [q for q in json.load(open(H/'out/spar_hub.json', encoding='utf8'))['rows'
 a('날개 잠금', '멈춤 나사 ↔ C1 위쪽 살 (3 x 3.1), 날개를 100 N 으로 당김', lambda D: 100/(3*w(3.1, '날개 잠금 나사 C1A_R')), PLA, 1.8, '손힘 가정'); a('날개 잠금', f"핀 관 구멍 (y {Q7['lock_y']:g}) 눌림 (벽 2, 위쪽만)", lambda D: 100/(3*2), CB, 2., '손힘 가정'); a('날개 잠금', f"마개 접착 (길이 {Q7['plug_L']:g})", lambda D: 2*100/(np.pi*9.7*Q7['plug_L']), EP, 2., '손힘 가정')
 def fe_(part, what, sf, need, note=''): R.append(dict(part=part, check=what, load=None, limit=None, sf=round(float(sf), 2), need=need, ok=bool(sf >= need), sf72=None, note=note))
 def low(rows, k, at=None): q = min(rows, key=lambda q: q[k]); return q[k], (f"가장 약한 자리 {q[at]}, 격자 {q['h']}" if at else f"격자 {q['h']}")
-# C45: 가로 핀 Ø8 두 개 (티타늄), 핀은 옆판과 관에만 닿음 (c45_crack.py). 물러지는 풀 (2.5 MPa, 50 J/m2) 은 44 N·m 와 착지에서 보통 합격선. 풀이 다 떨어진 때 (마찰 0) 는 69 N·m 에서 1.2, 56 N·m (착지) 에서 보통 합격선. 격자 가운데 나쁜 쪽
+# C45: 가로 핀 Ø8 두 개 (티타늄), 핀은 옆판과 관에만 닿음 (c45_crack.py, 두 옆판을 옆으로 잡음). 물러지는 풀 (2.5 MPa, 50 J/m2) / 풀이 다 떨어짐 (마찰 0) / 살이 하나도 없음. 격자·방향 가운데 나쁜 쪽
 HAVE = all((H/f'out/c45k_{n}.json').exists() for v in Q45['fe'].values() for n in v)
 if not HAVE: fe_('C45', '입체 풀이가 아직 없음 (지금 모양으로 다시 풀어야 함)', 0., 1.)
 if HAVE:
-    K45 = lambda *kind: [q for d_ in kind for n in Q45['fe'][d_] for q in json.load(open(H/f'out/c45k_{n}.json', encoding='utf8'))['rows']]; soft, crk = K45('soft', 'coarse'), K45('crack')
-    WH = (('pla2', 'pla2_at', '살 2 mm 평균'), ('pla_cell', 'pla_at', '살 가장 센 한 칸'), ('layer2', 'layer2_at', '층 사이 2 mm 평균'), ('insert', None, '가장 센 나사의 인서트'))
-    for ca, nm in (('up', '착지 위로 51 N·m'), ('down', '착지 아래로 51 N·m'), ('twist44', '비틀림 44 N·m')):
+    K45 = lambda kind: [q for n in Q45['fe'][kind] for q in json.load(open(H/f'out/c45k_{n}.json', encoding='utf8'))['rows']]; soft, crk, pin = K45('soft'), K45('crack'), K45('pin')
+    WH = (('pla2', 'pla2_at', '살 2 mm 평균'), ('pla_cell', 'pla_at', '살 가장 센 한 칸'), ('layer2', 'layer2_at', '층 사이 2 mm 평균'), ('insert', None, '가장 센 나사의 인서트')); OPEN = '**못 미침 (열린 채 둠)**: '
+    for ca, nm in (('up', '착지 위로 51 N·m'), ('down', '착지 아래로 51 N·m'), ('twist44', '비틀림 44 N·m'), ('twist56', '비틀림 56 N·m (풀이 번지는 중에 멈춘 값)')):
         G2 = [q for q in soft if q['case'] == ca]
         for (k, at, wh), m in zip(WH, (1.7, 1.2, 1.5, 1.8)): v, t = low(G2, k, at); fe_('C45', f'{nm}, 물러지는 풀: {wh}', v, m, t)
-    R.append(dict(part='C45', check='**못 미침 (열린 채 둠)**: 비틀림 56 N·m 에서 관 풀 (허용 2.5 = 합격 2.0)', load=None, limit=None, sf=None, need=2., ok=False, sf72=None, note='13 % 가 떨어지고 계속 번짐 (c45k_v_Mn200). 그 뒤로는 핀이 나름: 아래 줄'))
-    R.append(dict(part='C45', check='**못 미침 (열린 채 둠)**: 비틀림 69 N·m 에서 풀이 안 떨어지기 (1.2)', load=None, limit=None, sf=None, need=1.2, ok=False, sf72=None, note='풀은 떨어진다고 보고, 핀과 관이 혼자 나름'))
-    for cs, nm, f_, mk in ((('twist69', 'twist-69'), '비틀림 69 N·m (양쪽 방향)', 1., (1.2, 1.2, 1.2, 1.2)), (('twist69', 'twist-69'), '비틀림 56 N·m (69 의 풀이를 힘에 비례해 옮김)', 69/56, (1.8, 1.2, 1.5, 1.8)), (('down',), '착지 아래로 51 N·m', 1., (1.8, 1.2, 1.5, 1.8))):
+    R.append(dict(part='C45', check=OPEN+'비틀림 56 N·m 에서 관 풀 (허용 2.5 = 합격 2.0)', load=None, limit=None, sf=None, need=2., ok=False, sf72=None, note='11 % 가 떨어지고 계속 번짐 (c45k_v_Gl9)'))
+    R.append(dict(part='C45', check=OPEN+'비틀림 69 N·m 에서 풀이 안 떨어지기 (1.2)', load=None, limit=None, sf=None, need=1.2, ok=False, sf72=None, note='풀은 떨어진다고 보고, 핀과 관이 혼자 나름'))
+    for cs, nm, mk in ((('twist69', 'twist-69'), '비틀림 69 N·m (양쪽 방향)', (1.2,)*4), (('twist56',), '비틀림 56 N·m', (1.8, 1.2, 1.5, 1.8)), (('twist53',), '비틀림 53 N·m', (1.,)*4), (('down',), '착지 아래로 51 N·m', (1.8, 1.2, 1.5, 1.8))):
         G2 = [q for q in crk if q['case'] in cs]
-        for (k, at, wh), m in zip(WH, mk): v, t = low(G2, k, at); fe_('C45', f'{nm}, 풀이 다 떨어지고 핀이 판에서 한쪽 0.1 mm 헐거움: {wh}', v*f_, m, t)
-    PN = [p_ for q in crk if '69' in q['case'] for p_ in q['pins']]; mm_, vv = max(p_['bend_MPa'] for p_ in PN), max(p_['V'] for p_ in PN)
-    for T_f, rq in ((56, 2.), (69, 1.2)):
-        fe_('C45 핀', f'Ø8 티타늄 Gr5 휨, {T_f} N·m, 풀 없음: 입체 풀이', 830/(mm_*T_f/69), rq, '항복 830 (재질 표준값, 산 봉은 확인 안 됨)'); fe_('C45 핀', f'Ø8 티타늄 Gr5 휨, {T_f} N·m, 풀 없음: 손 계산 (판 바깥 면에서 받침)', 830/(326*T_f/69), rq); fe_('C45 핀', f'Ø8 티타늄 Gr5 전단, {T_f} N·m, 풀 없음', 480/(4/3*vv*T_f/69/(np.pi/4*64)), rq, '전단 480 = 항복의 0.58')
-        for v_, w_ in ((1.88, '핀 구멍 둘레 당김'), (1.92, '핀 구멍 둘레 전단'), (1.55, '핀이 미는 둘레 눌림')): v = v_*56/T_f; fe_('C45 꼬리관 벽', ('' if v >= rq else '**못 미침 (열린 채 둠)**: ')+f'{w_}, {T_f} N·m, 풀 없음', v, rq, 'tube_hole.py. 둘레 세기 60 은 가정. 예비 토막 비틀기 시험 (112 N·m) 이 판정')
+        for (k, at, wh), m in zip(WH, mk): v, t = low(G2, k, at); fe_('C45', ('' if v >= m else OPEN)+f'{nm}, 풀이 다 떨어지고 핀이 판에서 0.1 mm 헐거움: {wh}', v, m, t)
+    for cs, nm, hand, rq in (('twist69', '비틀림 69 N·m', 326, 1.2), ('twist56', '비틀림 56 N·m', 326*56/69, 2.), ('down', '착지 아래로 51 N·m', None, 2.)):
+        PN = [p_ for q in pin if q['case'] == cs for p_ in q['pins']]; mm_, vv = max(p_['bend_MPa'] for p_ in PN), max(p_['V'] for p_ in PN); T_f = 69 if '69' in cs else 56
+        fe_('C45 핀', f'Ø8 티타늄 Gr5 휨, {nm}, 풀도 살도 없음: 입체 풀이', 830/mm_, rq, '항복 830 (재질 표준값, 산 봉은 확인 안 됨)'); fe_('C45 핀', f'Ø8 티타늄 Gr5 전단, {nm}, 풀도 살도 없음', 480/(4/3*vv/(np.pi/4*64)), rq, '전단 480 = 항복의 0.58')
+        if not hand: continue
+        fe_('C45 핀', f'Ø8 티타늄 Gr5 휨, {nm}, 풀도 살도 없음: 손 계산 (판 바깥 면에서 받침)', 830/hand, rq)
+        for v_, w_ in ((1.83, '핀 구멍 둘레 당김'), (1.86, '핀 구멍 둘레 전단'), (1.50, '핀이 미는 둘레 눌림')): v = v_*56/T_f; fe_('C45 꼬리관 벽', ('' if v >= rq else '**못 미침 (열린 채 둠)**: ')+f'{w_}, {T_f} N·m, 풀 없음', v, rq, 'tube_hole.py. 둘레 세기 60 은 가정. 예비 토막 비틀기 시험 (112 N·m) 이 판정')
 M = 50*140.; a('C6', '꼬리관 접착 (길이 61) 비틀림', lambda D: 2*50*130/(np.pi*28**2/2*61), EP, 2., '손 50 N'); a('C6', '두 쪽 붙임면 (잰 넓이 3260 가운데 절반만 셈)', lambda D: 2*(M/42*1.5)/1630, EP, 2., '손 50 N'); a('C6', '꼬리관 접착 (길이 61) 휨: 미끄럼 관에 89 N + 마찰', lambda D: 6*(89*120+53.4*53)/61**2/(np.pi*14), EP, 2., '관 끝에서 고리 전단으로 넘어감'); a('C6', '맞춤 핀 Ø4 돌림 눌림 (팔 30, 물림 20)', lambda D: 50*100/30/(4*20)*2, PLA, 1.8, '손 50 N'); a('C6', 'V 판 빠짐: M3 구멍 눌림', lambda D: 50/(2*8*3), PLA, 1.8, '손 50 N')
 # V 판 봉 소켓: 카본 가셋 두 장이 좌우 휨을 이음 (c6_gusset.py, 두 격자·두 방향·틈 두 가지 가운데 가장 나쁜 값)
 K6 = lambda kind: [q for n in C['pod']['fe'][kind] for q in json.load(open(H/f'out/c6b_{n}.json', encoding='utf8'))['rows']]; full, gone = K6('glue'), K6('gone')
