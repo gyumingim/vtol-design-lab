@@ -9,7 +9,7 @@ def lev_h(i):      # 안장: 안장을 넣은 겉모양 - 배 (틈). 얇게 사�
     a = cached(k+'a', lambda p: F(p, dict(H)), lo, hi, h_, 0., .012, 2); b = cached(k+'b', lambda p: F(p)-S['gap'], (x-54, -101, 12), (x+54, 101, 72), h_, 0., .012, 2); c = cached(k+f'c{S["edge"]:g}', lambda p: S['edge']-(F(p)-F(p, dict(H))), lo, hi, h_, 0., .012, 1)
     return (a^c)-b
 def TOPF(): return lev(3.)      # 몸통 뒤 껍질의 윗턱 밑
-def bolts(i): return [x for x in (float(k) for k in BO['seat']) if abs(x-H['bar_x'][i]) < 60]
+def bolts(i): return [x for x in (float(k) for k in BO['seat']) if abs(x-H["bar_x"][i]) < 70]
 YB = IF['saddles']['y']
 FEET = {float(k): dict(zip(('z', 'a', 'hole', 'leg', 'yo', 'y0'), v)) for k, v in BO['feet'].items()}; FO = BO['foot']
 def tilt(x): a = np.radians(FEET[x]['a']); return np.array([-np.sin(a), 0, np.cos(a)]), np.array([np.cos(a), 0, np.sin(a)])      # 볼트 축 (위로), 발 바닥 방향 (뒤로)
@@ -24,10 +24,10 @@ def alfoot(x, bare=False):
 def B7(i):
     """안장. 볼트 자리 (옆판 바로 밑) 의 좁은 자리에서만 배에 닿고, 나머지는 pad.gap 만큼 떨어짐: 안장이 휘어도 볼트를 지레로 당기지 않게 (2026-12-31)"""
     x, z = H['bar_x'][i], H['bar_z'][i]; q = lev_h(i)^box((-200, -Q['saddle']['y'], 0), (600, Q['saddle']['y'], 90)); PD, LU = BO['pad'], BO['lug']; k = f'sad{i}_{H["bar_z"][i]:g}_'
-    b0 = cached(k+'b', None, None, None, None); b1 = cached(k+f'b_{PD["gap"]:g}', lambda p: F(p)-PD['gap'], (x-(70 if i else 54), -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2)
-    if i:      # x 256 볼트가 안장 앞 끝보다 앞이라 살을 앞으로 늘림. 앞은 비스듬히
-        b2 = cached(k+'b_far', lambda p: F(p)-Q['saddle']['gap'], (x-70, -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2); (x0, x1), (y0, y1), zb, s = LU['x'], LU['y'], LU['z'], LU['slope']
-        q = q+both(Manifold.hull_points(np.array([(a, y, c) for y in (y0, y1) for a, c in ((x0, 60), (x0, zb+s), (x0+s, zb), (x1, zb), (x1, 60))], float))-b2)
+    b0 = cached(k+'b', None, None, None, None); b1 = cached(k+f'b_{PD["gap"]:g}{"w" if i else ""}', lambda p: F(p)-PD['gap'], (x-(80 if i else 54), -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2)
+    if i:      # x 246 볼트가 안장 앞 끝보다 앞이라 살을 앞으로 늘림. 앞은 비스듬히
+        b2 = cached(k+'b_farw', lambda p: F(p)-Q['saddle']['gap'], (x-80, -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2); y0, y1 = LU['y']
+        for a_, b_ in ((y0, y1), (-y1, -y0)): q = q+(Manifold.hull_points(np.array([(a, y, c) for y in (a_, b_) for a, c in LU['pts']]+[(a, y, c) for y in (a_-LU['L'], b_+LU['L2']) for a, c in LU['root']], float))-b2)
     q = q-(b1-both(union([fbox(xb, -PD['x'], PD['x'], *PD['y'], -40, 40) for xb in bolts(i)]))); q = q-cyl((x, -120, z), (x, 120, z), H['bar'][0]+GL); R, r, e = Q['saddle']['mouth_R'], (H['bar'][0]+GL)/2, Q['saddle']['y']
     a = np.linspace(0, np.pi/4, 9); pr = [(r+R*(1-np.cos(t)), e-R*np.sin(np.pi/4)+R*np.sin(t)) for t in a]      # 관이 나가는 입구를 R 로 둥글림 (45도까지만: 받침 없이 인쇄)
     q = q-both(union([cyl((x, y0-.001, z), (x, y1+.001, z), 2*r0, 2*r1) for (r0, y0), (r1, y1) in zip(pr[:-1], pr[1:])]+[cyl((x, pr[-1][1], z), (x, pr[-1][1]+3, z), 2*pr[-1][0])]))

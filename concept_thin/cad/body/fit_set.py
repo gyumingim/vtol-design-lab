@@ -20,7 +20,7 @@ def parts():
     S = {'M3×16 x 229 z 66': (229, 66, 36.4, 16), 'M3×16 x 229 z 86': (229, 86, 36.4, 16), 'M3×12 x 256': (256, 75.5, 32.5, 12), 'M3×12 x 272': (272, 69, 32.5, 12), 'M3×16 x 300': (300, 73, 35.3, 16), 'M3×16 x 320': (320, 71.6, 35.3, 16), 'M3×8 x 34': (34, 54, 35.6, 8), 'M3×6 x 70': (70, 54, 32.5, 6), 'M3×8 x 106': (106, 56.3, 35.6, 8)}
     nut = {'M3×8 x 34': 30.5, 'M3×6 x 70': 30.5, 'M3×8 x 106': 30.5}
     for n, (x, z, ys, l) in S.items(): m = yc(x, z, ys-l, ys, 3.)+yc(x, z, ys, ys+3, 5.5); m = m+hexa(x, z, nut[n]-2.4, nut[n]) if n in nut else m; o['나사 '+n] = both(m)
-    for x, l in ((256., 10.), (328., 16.)): h = LG.FEET[x]['hole']; y1 = LG.FEET[x]['yo']+LG.FO['gap']+LG.FO['t']; o[f'접시머리 M3×{l:g} x {x:g}'] = both(yc(*h, 28.25, 28.2+l, 3.)+cyl((h[0], 28.25, h[1]), (h[0], 29.9, h[1]), 6., 3.)+hexa(*h, y1, y1+2.4))      # 안쪽 덧판에 묻음
+    for x, l in ((246., 10.), (328., 16.)): h = LG.FEET[x]['hole']; y1 = LG.FEET[x]['yo']+LG.FO['gap']+LG.FO['t']; o[f'접시머리 M3×{l:g} x {x:g}'] = both(yc(*h, 28.25, 28.2+l, 3.)+cyl((h[0], 28.25, h[1]), (h[0], 29.9, h[1]), 6., 3.)+hexa(*h, y1, y1+2.4))      # 안쪽 덧판에 묻음
     import check as CK; o.update({'나일론 '+k: m for k, m in CK.nylon().items()})
     o.update({'전선 '+k: m for k, m in wires().items()}); return o
 def YS_(v): return v

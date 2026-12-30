@@ -17,7 +17,7 @@ def ring(x, z, dn): r = np.hypot(gx-x, gz-z); return on & (r < 1.7+h) & ((gz-z)*
 low = np.where(on.reshape(len(xs), nz).any(1), zs[on.reshape(len(xs), nz).argmax(1)], 1e9).repeat(nz)
 def edge(x): return on & (np.abs(gx-x) <= 12) & (gz < low+h/2)
 E_ = {x: edge(x) for x in (34., 106.)}; H_ = {34.: 54., 106.: 56.3}
-CASES = (('landing, pulled side, front bolt', ((34., -241), (106., -30))), ('landing, pulled side, rear bolt', ((34., -30), (106., -241))), ('landing, pushed side, front', ((34., 312), (106., 100))), ('landing, pushed side, rear', ((34., 100), (106., 312))), ('bolt break front 510', ((34., -510), (106., -64))), ('bolt break rear 510', ((34., -64), (106., -510))), ('one bolt broken, push 660 front', ((34., 660), (106., 0))), ('one bolt broken, push 660 rear', ((34., 0), (106., 660))))
+CASES = (('landing, pulled side, front bolt', ((34., -241), (106., -30))), ('landing, pulled side, rear bolt', ((34., -30), (106., -241))), ('landing, pushed side, front', ((34., 312), (106., 100))), ('landing, pushed side, rear', ((34., 100), (106., 312))), ('bolt break front 510', ((34., -510), (106., -64))), ('bolt break rear 510', ((34., -64), (106., -510))), ('one bolt broken, push 660 front', ((34., 660), (106., 0))), ('one bolt broken, push 660 rear', ((34., 0), (106., 660))), ('balanced: rear bolt 510, front pushed 644', ((34., 644), (106., -510))), ('balanced: front bolt 510, rear pushed 644', ((34., -510), (106., 644))), ('balanced landing: rear bolt 321, front pushed 455', ((34., 455), (106., -321))))
 for nm, L in CASES:
     f = np.zeros(n)
     for x, F_ in L:
