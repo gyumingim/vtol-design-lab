@@ -64,7 +64,7 @@ def check(f, pics=True):
         fig.savefig(H/f'png/line_ends_{n}.png', dpi=60); plt.close(fig)
     return hashlib.sha256(f.read_bytes()).hexdigest(), R
 def passed(f):
-    h = hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest(); J = json.loads(REC.read_text(encoding='utf8')) if REC.exists() else {}; A = json.loads(ACC.read_text(encoding='utf8')) if ACC.exists() else {}; return h in J and (bool(J[h]['ok']) or h in A)
+    h = hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest(); J = json.loads(REC.read_text(encoding='utf8')) if REC.exists() else {}; A = json.loads(ACC.read_text(encoding='utf8')) if ACC.exists() else {}; return h in J and (bool(J[h]['ok']) or (h in A and not A[h].get('open')))      # open = 아직 판정 안 난 자리: 있으면 안 냄
 if __name__ == '__main__':
     for f in sys.argv[1:]:
         h, R = check(f); J = json.loads(REC.read_text(encoding='utf8')) if REC.exists() else {}; J[h] = R; REC.write_text(json.dumps(J, ensure_ascii=False, indent=1), encoding='utf8'); print(R['file'], h[:8], 'PASS' if R['ok'] else 'FAIL', 'bridges', R['bridges'], 'longest', R['longest_bridge'], 'walls over foam infill mm', R['on_foam_mm'], flush=True)
