@@ -2448,5 +2448,122 @@
   "longest_bridge": 14.6,
   "layers": 84,
   "made": "2026-12-30T17:10:18"
+ },
+ "c82cccc501274976176136f27e1c2700b76468696b56184e20ff12d59d6d2ded": {
+  "file": "2_몸통앞.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     174.3,
+     113.2
+    ],
+    "z": 10.8,
+    "reach": 3.1,
+    "reach5": 4.8,
+    "mm": {
+     "one end": 5.4
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     81.7,
+     113.2
+    ],
+    "z": 10.8,
+    "reach": 3.1,
+    "reach5": 4.8,
+    "mm": {
+     "one end": 5.4
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     173.5,
+     135.2
+    ],
+    "z": 10.8,
+    "reach": 3.0,
+    "reach5": 4.5,
+    "mm": {
+     "one end": 5.2
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     82.5,
+     135.2
+    ],
+    "z": 10.8,
+    "reach": 3.0,
+    "reach5": 4.5,
+    "mm": {
+     "one end": 5.2
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     38.0,
+     150.7
+    ],
+    "z": 198.0,
+    "reach": 1.6,
+    "reach5": 2.5,
+    "mm": {
+     "one end": 2.2
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": "trim"
+   },
+   {
+    "xy": [
+     218.5,
+     150.6
+    ],
+    "z": 186.2,
+    "reach": 1.3,
+    "reach5": 2.2,
+    "mm": {
+     "one end": 1.8
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": "trim"
+   }
+  ],
+  "bridges": 2,
+  "on_foam_mm": 0,
+  "longest_bridge": 2.3,
+  "layers": 1058,
+  "made": "2026-12-30T17:15:52"
+ },
+ "0aaa06671014e53432a663b81579a24b734073dbcc73e3b70b8ee12ecf0c5e1f": {
+  "file": "1_코.3mf",
+  "ok": true,
+  "bad": [],
+  "bridges": 10,
+  "on_foam_mm": 123,
+  "longest_bridge": 10.3,
+  "layers": 298,
+  "made": "2026-12-30T17:20:40"
  }
 }
