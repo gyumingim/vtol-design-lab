@@ -23,6 +23,8 @@ def mods(n):
         import legparts as LG; i = 0 if b[2] == 'F' else 1; x = LG.H['bar_x'][i]; y = LG.YB; z = LG.H['bar_z'][i]
         SD = P_['legs']['saddle']; bx = lambda v: both(box((v[0], v[2], v[4]), (v[1], v[3], v[5])))
         q_ = load(b); y0, xa, xc, y1, xd, xe = SD['band'][b[2]]; ply = CrossSection([np.array([(xa, y0), (xc, y0), (xe, y1), (xd, y1)], float)]); tr = Manifold.extrude(ply, 60.).translate((0, 0, z+7)); bd = both(q_-q_.translate((0, 0, -SD['band']['t'])))^both(tr)
+        if 'low_'+b[2] in SD['band']:      # 아랫면 띠
+            y0, xa, xc, y1, xd, xe = SD['band']['low_'+b[2]]; tl = Manifold.extrude(CrossSection([np.array([(xa, y0), (xc, y0), (xe, y1), (xd, y1)], float)]), 60.).translate((0, 0, z-63)); bd = bd+(both(q_-q_.translate((0, 0, SD['band']['t'])))^both(tl))
         o = [('윗면 띠', bd, SOL)]+[(f'꽉 찬 살 {k}', bx(v), SOL) for k, v in enumerate(SD['solid'][b[2]])]+[('볼트 자리 살', both(box((min(LG.bolts(i))-14, y-4.5, z-25), (max(LG.bolts(i))+14, y+4.5, z+30))), SOL), ('볼트 둘레', both(union([cyl(LG.bax(v, -40), LG.bax(v, 15), 13.) for v in LG.bolts(i)])), SOL), ('관 둘레 양끝', both(box((x-14, 90, z-25), (x+14, 99, z+30))), SOL)]
     if b[:3] == 'B10': import legparts as LG; o = [('찌그러지는 자리', LG.foam(), FOAM), ('핀 자리', LG.boss(), dict(wall_loops='4', **SOL))]
     r = []
