@@ -1,0 +1,233 @@
+#### 1
+['1', '246,66.1,260+328.5,71.5,-413', 'sym', 'x', '0', '296'] el 43151 res 0.0
+   5x5 mm avg: pull 0.56 shear 1.34 both 1.34
+glue C45-doubler pull 2mm avg 0.8 (np.float64(295.5), np.float64(64.5)) shear 1.73 (np.float64(295.5), np.float64(81.5))
+   5x5 mm avg: pull 1.49 shear 2.37 both 2.37
+glue doubler-plate pull 2mm avg 1.94 (np.float64(321.5), np.float64(74.5)) shear 3.24 (np.float64(313.5), np.float64(65.5))
+   5x5 mm avg: pull 1.35 shear 2.71 both 2.83
+glue plate-outer pull 2mm avg 2.62 (np.float64(276.5), np.float64(64.5)) shear 3.79 (np.float64(276.5), np.float64(64.5))
+carbon plates vM 30.3 (np.float64(244.5), np.float64(31.0), np.float64(61.5)) max pull 32.5 xz shear 13.8
+C45 PLA vM 11.0 (np.float64(322.5), np.float64(27.5), np.float64(71.5)) max pull 8.7 xz shear 6.3
+plate move mm 0.008
+pin 310.0 y 19.5 shear x,z -44 84 bending Nm about x -0.79 peak 16
+pin 310.0 y 25.0 shear x,z -44 84 bending Nm about x -0.39 peak 9
+pin 310.0 y 28.1 shear x,z -44 84 bending Nm about x -0.14 peak 19
+pin 236.0 y 19.5 shear x,z 4 5 bending Nm about x 0.04 peak 2
+pin 236.0 y 25.0 shear x,z 4 5 bending Nm about x 0.07 peak 2
+pin 236.0 y 28.1 shear x,z 4 5 bending Nm about x 0.08 peak 3
+screw 300.0 shear x,z N -4 12 pull 5
+   C45 plastic round it, one cell pull 0.9
+   C45 plastic round it, 2 mm average pull (0.76, 26.0, 28.0, [75, 24])
+screw 320.0 shear x,z N 17 196 pull 45
+   C45 plastic round it, one cell pull 8.7
+   C45 plastic round it, 2 mm average pull (5.08, 26.0, 28.0, [98, 13])
+runjob: exit 0, peak 1.63 of 2.8 GB
+['1', '246,66.1,-40+328.5,71.5,-579', 'anti', 'x', '0', '296'] el 43151 res 0.0
+   5x5 mm avg: pull 0.76 shear 2.78 both 2.78
+glue C45-doubler pull 2mm avg 1.19 (np.float64(295.5), np.float64(64.5)) shear 3.57 (np.float64(295.5), np.float64(81.5))
+   5x5 mm avg: pull 2.17 shear 3.82 both 3.82
+glue doubler-plate pull 2mm avg 3.21 (np.float64(321.5), np.float64(74.5)) shear 5.12 (np.float64(313.5), np.float64(65.5))
+   5x5 mm avg: pull 1.89 shear 3.82 both 3.83
+glue plate-outer pull 2mm avg 3.06 (np.float64(276.5), np.float64(64.5)) shear 5.07 (np.float64(307.5), np.float64(64.5))
+carbon plates vM 42.8 (np.float64(320.5), np.float64(29.7), np.float64(76.5)) max pull 43.2 xz shear 20.7
+C45 PLA vM 17.6 (np.float64(322.5), np.float64(27.5), np.float64(71.5)) max pull 13.6 xz shear 10.1
+plate move mm 0.034
+pin 310.0 y 19.5 shear x,z -50 165 bending Nm about x -1.36 peak 28
+pin 310.0 y 25.0 shear x,z -50 165 bending Nm about x -0.56 peak 12
+pin 310.0 y 28.1 shear x,z -50 165 bending Nm about x -0.07 peak 26
+pin 236.0 y 19.5 shear x,z -5 -48 bending Nm about x 0.21 peak 4
+pin 236.0 y 25.0 shear x,z -5 -48 bending Nm about x -0.03 peak 1
+pin 236.0 y 28.1 shear x,z -5 -48 bending Nm about x -0.18 peak 8
+screw 300.0 shear x,z N 3 24 pull 8
+   C45 plastic round it, one cell pull 1.7
+   C45 plastic round it, 2 mm average pull (2.0, 26.0, 28.0, [75, 24])
+screw 320.0 shear x,z N 42 318 pull 59
+   C45 plastic round it, one cell pull 13.6
+   C45 plastic round it, 2 mm average pull (8.13, 26.0, 28.0, [98, 13])
+runjob: exit 0, peak 1.62 of 2.8 GB
+['1', '246,66.1,493+328.5,71.5,-656', 'sym', 'x', '0', '296'] el 43151 res 0.0
+   5x5 mm avg: pull 0.89 shear 2.13 both 2.13
+glue C45-doubler pull 2mm avg 1.26 (np.float64(295.5), np.float64(64.5)) shear 2.77 (np.float64(295.5), np.float64(81.5))
+   5x5 mm avg: pull 2.36 shear 3.77 both 3.77
+glue doubler-plate pull 2mm avg 3.08 (np.float64(321.5), np.float64(74.5)) shear 5.15 (np.float64(313.5), np.float64(65.5))
+   5x5 mm avg: pull 2.15 shear 4.31 both 4.51
+glue plate-outer pull 2mm avg 4.19 (np.float64(276.5), np.float64(64.5)) shear 6.02 (np.float64(276.5), np.float64(64.5))
+carbon plates vM 49.1 (np.float64(244.5), np.float64(31.0), np.float64(61.5)) max pull 52.7 xz shear 21.9
+C45 PLA vM 17.5 (np.float64(322.5), np.float64(27.5), np.float64(71.5)) max pull 13.8 xz shear 10.1
+plate move mm 0.012
+pin 310.0 y 19.5 shear x,z -69 134 bending Nm about x -1.26 peak 26
+pin 310.0 y 25.0 shear x,z -69 134 bending Nm about x -0.61 peak 14
+pin 310.0 y 28.1 shear x,z -69 134 bending Nm about x -0.22 peak 30
+pin 236.0 y 19.5 shear x,z 7 3 bending Nm about x 0.08 peak 3
+pin 236.0 y 25.0 shear x,z 7 3 bending Nm about x 0.1 peak 3
+pin 236.0 y 28.1 shear x,z 7 3 bending Nm about x 0.12 peak 4
+screw 300.0 shear x,z N -7 18 pull 8
+   C45 plastic round it, one cell pull 1.4
+   C45 plastic round it, 2 mm average pull (1.22, 26.0, 28.0, [75, 24])
+screw 320.0 shear x,z N 28 311 pull 71
+   C45 plastic round it, one cell pull 13.8
+   C45 plastic round it, 2 mm average pull (8.07, 26.0, 28.0, [98, 13])
+runjob: exit 0, peak 1.63 of 2.8 GB
+['1', '246,66.1,67+328.5,71.5,-164', 'sym', 'x', '0', '296'] el 43151 res 0.0
+   5x5 mm avg: pull 0.23 shear 0.53 both 0.53
+glue C45-doubler pull 2mm avg 0.32 (np.float64(295.5), np.float64(64.5)) shear 0.68 (np.float64(295.5), np.float64(81.5))
+   5x5 mm avg: pull 0.59 shear 0.94 both 0.94
+glue doubler-plate pull 2mm avg 0.77 (np.float64(321.5), np.float64(74.5)) shear 1.28 (np.float64(313.5), np.float64(65.5))
+   5x5 mm avg: pull 0.54 shear 1.08 both 1.12
+glue plate-outer pull 2mm avg 1.03 (np.float64(276.5), np.float64(64.5)) shear 1.5 (np.float64(276.5), np.float64(64.5))
+carbon plates vM 11.9 (np.float64(320.5), np.float64(29.7), np.float64(76.5)) max pull 12.4 xz shear 5.5
+C45 PLA vM 4.4 (np.float64(322.5), np.float64(27.5), np.float64(71.5)) max pull 3.4 xz shear 2.5
+plate move mm 0.003
+pin 310.0 y 19.5 shear x,z -17 33 bending Nm about x -0.32 peak 7
+pin 310.0 y 25.0 shear x,z -17 33 bending Nm about x -0.15 peak 3
+pin 310.0 y 28.1 shear x,z -17 33 bending Nm about x -0.06 peak 7
+pin 236.0 y 19.5 shear x,z 1 4 bending Nm about x 0.01 peak 1
+pin 236.0 y 25.0 shear x,z 1 4 bending Nm about x 0.03 peak 1
+pin 236.0 y 28.1 shear x,z 1 4 bending Nm about x 0.04 peak 1
+screw 300.0 shear x,z N -2 5 pull 2
+   C45 plastic round it, one cell pull 0.4
+   C45 plastic round it, 2 mm average pull (0.29, 26.0, 28.0, [75, 24])
+screw 320.0 shear x,z N 7 78 pull 18
+   C45 plastic round it, one cell pull 3.4
+   C45 plastic round it, 2 mm average pull (2.02, 26.0, 28.0, [98, 13])
+runjob: exit 0, peak 1.63 of 2.8 GB
+['1', '246,66.1,136+328.5,71.5,674', 'anti', 'x', '0', '296'] el 43151 res 0.0
+   5x5 mm avg: pull 1.09 shear 3.23 both 3.41
+glue C45-doubler pull 2mm avg 1.63 (np.float64(295.5), np.float64(81.5)) shear 4.16 (np.float64(295.5), np.float64(81.5))
+   5x5 mm avg: pull 3.09 shear 4.45 both 4.45
+glue doubler-plate pull 2mm avg 3.97 (np.float64(329.5), np.float64(75.5)) shear 5.96 (np.float64(313.5), np.float64(65.5))
+   5x5 mm avg: pull 3.22 shear 4.45 both 4.45
+glue plate-outer pull 2mm avg 4.14 (np.float64(329.5), np.float64(75.5)) shear 5.9 (np.float64(307.5), np.float64(64.5))
+carbon plates vM 49.9 (np.float64(320.5), np.float64(29.7), np.float64(76.5)) max pull 53.1 xz shear 24.1
+C45 PLA vM 20.5 (np.float64(322.5), np.float64(27.5), np.float64(71.5)) max pull 19.3 xz shear 11.8
+plate move mm 0.04
+pin 310.0 y 19.5 shear x,z 58 -193 bending Nm about x 1.59 peak 33
+pin 310.0 y 25.0 shear x,z 58 -193 bending Nm about x 0.65 peak 15
+pin 310.0 y 28.1 shear x,z 58 -193 bending Nm about x 0.09 peak 31
+pin 236.0 y 19.5 shear x,z 6 53 bending Nm about x -0.23 peak 5
+pin 236.0 y 25.0 shear x,z 6 53 bending Nm about x 0.04 peak 2
+pin 236.0 y 28.1 shear x,z 6 53 bending Nm about x 0.19 peak 8
+screw 300.0 shear x,z N -4 -28 pull -10
+   C45 plastic round it, one cell pull 2.7
+   C45 plastic round it, 2 mm average pull (2.09, 26.0, 28.0, [75, 10])
+screw 320.0 shear x,z N -49 -370 pull -68
+   C45 plastic round it, one cell pull 19.3
+   C45 plastic round it, 2 mm average pull (8.32, 26.0, 28.0, [101, 16])
+runjob: exit 0, peak 1.62 of 2.8 GB
+#### 2/3
+['2/3', '246,66.1,260+328.5,71.5,-413', 'sym', 'x', '0', '296'] el 56888 res 0.0
+   5x5 mm avg: pull 0.52 shear 1.27 both 1.27
+glue C45-doubler pull 2mm avg 1.14 (np.float64(295.66666666666697), np.float64(63.66666666666664)) shear 2.05 (np.float64(295.66666666666697), np.float64(81.66666666666657))
+   5x5 mm avg: pull 1.6 shear 2.17 both 2.17
+glue doubler-plate pull 2mm avg 2.06 (np.float64(328.3333333333345), np.float64(66.99999999999996)) shear 2.78 (np.float64(316.33333333333417), np.float64(65.66666666666663))
+   5x5 mm avg: pull 1.47 shear 2.0 both 2.0
+glue plate-outer pull 2mm avg 1.68 (np.float64(329.6666666666679), np.float64(66.3333333333333)) shear 2.59 (np.float64(306.33333333333394), np.float64(64.3333333333333))
+carbon plates vM 31.5 (np.float64(313.6666666666674), np.float64(34.675), np.float64(65.66666666666663)) max pull 34.6 xz shear 15.9
+C45 PLA vM 13.0 (np.float64(321.66666666666765), np.float64(27.5), np.float64(70.33333333333329)) max pull 13.3 xz shear 6.0
+plate move mm 0.009
+pin 310.0 y 19.5 shear x,z -34 87 bending Nm about x -0.84 peak 18
+pin 310.0 y 25.0 shear x,z -34 87 bending Nm about x -0.41 peak 9
+pin 310.0 y 28.1 shear x,z -34 87 bending Nm about x -0.16 peak 21
+pin 236.0 y 19.5 shear x,z 1 2 bending Nm about x 0.02 peak 1
+pin 236.0 y 25.0 shear x,z 0 2 bending Nm about x 0.03 peak 2
+pin 236.0 y 28.1 shear x,z 0 2 bending Nm about x 0.03 peak 3
+screw 300.0 shear x,z N -3 11 pull 3
+   C45 plastic round it, one cell pull 1.3
+   C45 plastic round it, 2 mm average pull (0.85, 26.0, 28.0, [48, 36])
+screw 320.0 shear x,z N 8 189 pull 28
+   C45 plastic round it, one cell pull 13.3
+   C45 plastic round it, 2 mm average pull (3.81, 26.0, 28.0, [80, 19])
+runjob: exit 0, peak 2.06 of 2.8 GB
+['2/3', '246,66.1,-40+328.5,71.5,-579', 'anti', 'x', '0', '296'] el 56888 res 0.0
+   5x5 mm avg: pull 0.69 shear 2.62 both 2.71
+glue C45-doubler pull 2mm avg 1.79 (np.float64(295.66666666666697), np.float64(63.66666666666664)) shear 4.07 (np.float64(295.66666666666697), np.float64(81.66666666666657))
+   5x5 mm avg: pull 2.24 shear 3.5 both 3.51
+glue doubler-plate pull 2mm avg 3.37 (np.float64(320.3333333333343), np.float64(74.33333333333327)) shear 4.54 (np.float64(316.33333333333417), np.float64(65.66666666666663))
+   5x5 mm avg: pull 2.06 shear 3.64 both 3.64
+glue plate-outer pull 2mm avg 2.36 (np.float64(329.6666666666679), np.float64(66.3333333333333)) shear 4.52 (np.float64(306.33333333333394), np.float64(64.3333333333333))
+carbon plates vM 43.8 (np.float64(319.66666666666765), np.float64(29.7), np.float64(76.99999999999993)) max pull 47.6 xz shear 23.9
+C45 PLA vM 20.7 (np.float64(321.66666666666765), np.float64(27.5), np.float64(70.33333333333329)) max pull 21.7 xz shear 9.7
+plate move mm 0.033
+pin 310.0 y 19.5 shear x,z -33 170 bending Nm about x -1.44 peak 30
+pin 310.0 y 25.0 shear x,z -33 170 bending Nm about x -0.6 peak 13
+pin 310.0 y 28.1 shear x,z -33 170 bending Nm about x -0.09 peak 30
+pin 236.0 y 19.5 shear x,z -2 -19 bending Nm about x 0.08 peak 4
+pin 236.0 y 25.0 shear x,z -3 -18 bending Nm about x -0.01 peak 2
+pin 236.0 y 28.1 shear x,z -4 -18 bending Nm about x -0.07 peak 6
+screw 300.0 shear x,z N 2 20 pull 5
+   C45 plastic round it, one cell pull 2.4
+   C45 plastic round it, 2 mm average pull (2.2, 26.0, 28.0, [48, 36])
+screw 320.0 shear x,z N 24 308 pull 35
+   C45 plastic round it, one cell pull 21.7
+   C45 plastic round it, 2 mm average pull (6.27, 26.0, 28.0, [80, 19])
+runjob: exit 0, peak 2.07 of 2.8 GB
+['2/3', '246,66.1,493+328.5,71.5,-656', 'sym', 'x', '0', '296'] el 56888 res 0.0
+   5x5 mm avg: pull 0.82 shear 2.03 both 2.03
+glue C45-doubler pull 2mm avg 1.8 (np.float64(295.66666666666697), np.float64(63.66666666666664)) shear 3.26 (np.float64(295.66666666666697), np.float64(81.66666666666657))
+   5x5 mm avg: pull 2.54 shear 3.44 both 3.45
+glue doubler-plate pull 2mm avg 3.27 (np.float64(328.3333333333345), np.float64(66.99999999999996)) shear 4.42 (np.float64(316.33333333333417), np.float64(65.66666666666663))
+   5x5 mm avg: pull 2.33 shear 3.17 both 3.18
+glue plate-outer pull 2mm avg 2.67 (np.float64(329.6666666666679), np.float64(66.3333333333333)) shear 4.12 (np.float64(306.33333333333394), np.float64(64.3333333333333))
+carbon plates vM 50.1 (np.float64(313.6666666666674), np.float64(34.675), np.float64(65.66666666666663)) max pull 54.9 xz shear 25.2
+C45 PLA vM 20.6 (np.float64(321.66666666666765), np.float64(27.5), np.float64(70.33333333333329)) max pull 21.1 xz shear 9.5
+plate move mm 0.014
+pin 310.0 y 19.5 shear x,z -54 138 bending Nm about x -1.33 peak 28
+pin 310.0 y 25.0 shear x,z -54 138 bending Nm about x -0.65 peak 14
+pin 310.0 y 28.1 shear x,z -54 138 bending Nm about x -0.25 peak 34
+pin 236.0 y 19.5 shear x,z 1 2 bending Nm about x 0.03 peak 2
+pin 236.0 y 25.0 shear x,z 1 2 bending Nm about x 0.04 peak 3
+pin 236.0 y 28.1 shear x,z 1 1 bending Nm about x 0.05 peak 4
+screw 300.0 shear x,z N -5 17 pull 5
+   C45 plastic round it, one cell pull 2.0
+   C45 plastic round it, 2 mm average pull (1.37, 26.0, 28.0, [48, 36])
+screw 320.0 shear x,z N 13 300 pull 45
+   C45 plastic round it, one cell pull 21.1
+   C45 plastic round it, 2 mm average pull (6.05, 26.0, 28.0, [80, 19])
+runjob: exit 0, peak 2.06 of 2.8 GB
+['2/3', '246,66.1,67+328.5,71.5,-164', 'sym', 'x', '0', '296'] el 56888 res 0.0
+   5x5 mm avg: pull 0.21 shear 0.5 both 0.5
+glue C45-doubler pull 2mm avg 0.46 (np.float64(295.66666666666697), np.float64(63.66666666666664)) shear 0.81 (np.float64(295.66666666666697), np.float64(81.66666666666657))
+   5x5 mm avg: pull 0.64 shear 0.86 both 0.86
+glue doubler-plate pull 2mm avg 0.82 (np.float64(328.3333333333345), np.float64(66.99999999999996)) shear 1.1 (np.float64(316.33333333333417), np.float64(65.66666666666663))
+   5x5 mm avg: pull 0.58 shear 0.79 both 0.79
+glue plate-outer pull 2mm avg 0.67 (np.float64(329.6666666666679), np.float64(66.3333333333333)) shear 1.02 (np.float64(306.33333333333394), np.float64(64.3333333333333))
+carbon plates vM 12.5 (np.float64(313.6666666666674), np.float64(34.675), np.float64(65.66666666666663)) max pull 13.7 xz shear 6.3
+C45 PLA vM 5.1 (np.float64(321.66666666666765), np.float64(27.5), np.float64(70.33333333333329)) max pull 5.3 xz shear 2.4
+plate move mm 0.003
+pin 310.0 y 19.5 shear x,z -13 35 bending Nm about x -0.33 peak 7
+pin 310.0 y 25.0 shear x,z -13 35 bending Nm about x -0.17 peak 4
+pin 310.0 y 28.1 shear x,z -13 35 bending Nm about x -0.06 peak 9
+pin 236.0 y 19.5 shear x,z 0 2 bending Nm about x 0.0 peak 0
+pin 236.0 y 25.0 shear x,z 0 1 bending Nm about x 0.01 peak 1
+pin 236.0 y 28.1 shear x,z 0 1 bending Nm about x 0.02 peak 1
+screw 300.0 shear x,z N -1 4 pull 1
+   C45 plastic round it, one cell pull 0.5
+   C45 plastic round it, 2 mm average pull (0.33, 26.0, 28.0, [48, 36])
+screw 320.0 shear x,z N 3 75 pull 11
+   C45 plastic round it, one cell pull 5.3
+   C45 plastic round it, 2 mm average pull (1.51, 26.0, 28.0, [80, 19])
+runjob: exit 0, peak 2.06 of 2.8 GB
+['2/3', '246,66.1,136+328.5,71.5,674', 'anti', 'x', '0', '296'] el 56888 res 0.0
+   5x5 mm avg: pull 1.09 shear 3.05 both 3.24
+glue C45-doubler pull 2mm avg 2.71 (np.float64(295.66666666666697), np.float64(81.66666666666657)) shear 4.73 (np.float64(295.66666666666697), np.float64(81.66666666666657))
+   5x5 mm avg: pull 2.7 shear 4.07 both 4.07
+glue doubler-plate pull 2mm avg 4.19 (np.float64(328.3333333333345), np.float64(75.6666666666666)) shear 5.28 (np.float64(316.33333333333417), np.float64(65.66666666666663))
+   5x5 mm avg: pull 2.81 shear 4.24 both 4.24
+glue plate-outer pull 2mm avg 4.48 (np.float64(328.3333333333345), np.float64(75.6666666666666)) shear 5.26 (np.float64(306.33333333333394), np.float64(64.3333333333333))
+carbon plates vM 50.9 (np.float64(319.66666666666765), np.float64(29.7), np.float64(76.99999999999993)) max pull 54.9 xz shear 27.8
+C45 PLA vM 24.1 (np.float64(321.66666666666765), np.float64(27.5), np.float64(70.33333333333329)) max pull 23.8 xz shear 11.3
+plate move mm 0.039
+pin 310.0 y 19.5 shear x,z 39 -198 bending Nm about x 1.68 peak 35
+pin 310.0 y 25.0 shear x,z 39 -198 bending Nm about x 0.7 peak 15
+pin 310.0 y 28.1 shear x,z 39 -198 bending Nm about x 0.11 peak 35
+pin 236.0 y 19.5 shear x,z 2 21 bending Nm about x -0.08 peak 5
+pin 236.0 y 25.0 shear x,z 4 20 bending Nm about x 0.02 peak 2
+pin 236.0 y 28.1 shear x,z 5 20 bending Nm about x 0.07 peak 7
+screw 300.0 shear x,z N -2 -24 pull -6
+   C45 plastic round it, one cell pull 3.4
+   C45 plastic round it, 2 mm average pull (2.33, 26.0, 28.0, [48, 14])
+screw 320.0 shear x,z N -28 -358 pull -41
+   C45 plastic round it, one cell pull 23.8
+   C45 plastic round it, 2 mm average pull (11.92, 26.0, 28.0, [82, 27])
+runjob: exit 0, peak 2.07 of 2.8 GB
+ALLDONE

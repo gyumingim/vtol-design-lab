@@ -1,7 +1,8 @@
 """STL + 보강 자리 -> 3mf -> Bambu Studio 명령줄 (창 없음, 프린터로 안 보냄). cad/wingtail/slice_all.py 와 같은 방식, 사용자 프리셋은 읽기만."""
 from body_lib import *; import os, zipfile, subprocess, re, datetime, trimesh
 sys.path.insert(0, str(CT.parent/'tools')); import gcode_net
-BBL = pathlib.Path('C:/Program Files/Bambu Studio/resources/profiles/BBL'); EXE = 'C:/Program Files/Bambu Studio/bambu-studio.exe'; USER = pathlib.Path(os.environ['APPDATA'])/'BambuStudio/user/3291177364'; WK = OUT/'slice'; BED = 256.
+BS = pathlib.Path(os.environ.get('BAMBU_DIR', 'C:/Program Files/Bambu Studio')); BBL = BS/'resources/profiles/BBL'; EXE = str(BS/'bambu-studio.exe'); USER = pathlib.Path(os.environ.get('BAMBU_USER') or pathlib.Path(os.environ['APPDATA'])/'BambuStudio/user/3291177364'); EV = dict(os.environ, APPDATA=os.environ['BAMBU_DATA'], LOCALAPPDATA=os.environ['BAMBU_DATA']) if os.environ.get('BAMBU_DATA') else None;      # 노트북에서는 세 환경 변수로 자리를 바꿈
+WK = OUT/'slice'; BED = 256.
 def merge(base, top):
     out = dict(base)
     for k, v in top.items():
@@ -15,7 +16,7 @@ def system(kind, name):
 def preset(kind, f): d = json.load(open(USER/kind/f'{f}.json', encoding='utf-8')); return merge(system(kind, d['inherits']), d)
 def flat(d, name, typ):
     d = dict(d); d.update(name=name, type=typ); d['from'] = 'system'; [d.pop(k, None) for k in ('include', 'instantiation', 'setting_id', 'inherits')]; return d
-def cli(a): return subprocess.run([EXE, *a], cwd=WK, capture_output=True, creationflags=0x08000000 | 0x40)
+def cli(a): return subprocess.run([EXE, *a], cwd=WK, env=EV, capture_output=True, creationflags=0x08000000 | 0x40)
 _pj = None
 def project():
     global _pj

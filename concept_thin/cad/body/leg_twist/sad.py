@@ -25,7 +25,7 @@ CN = np.concatenate(C); ci = np.repeat([0, 1], [len(c) for c in C]); nc = len(CN
 for (s, wall, ax) in B_: F += [vec(s, -ax), vec(wall, [1, 0, 0]), vec(wall, [0, 1, 0])]
 en = np.flatnonzero((q[:, 1] > q[:, 1].max()-.1)); rx, rz = q[en, 0]-xb0, q[en, 2]-zb0; rx -= rx.mean(); rz -= rz.mean(); w = np.full(len(en), 1/len(en)); I = (rx**2+rz**2).sum(); f = []
 for v in np.eye(3): f.append(vec(en, v, w))
-m = np.zeros(3*nn); m[3*en+1] = -rz/(rz**2).sum(); f.append(-m); m = np.zeros(3*nn); m[3*en] = rz/I; m[3*en+2] = -rx/I; f.append(m); m = np.zeros(3*nn); m[3*en+1] = -rx/(rx**2).sum(); f.append(m)      # Mx: (y x Fz - z x Fy), My, Mz
+m = np.zeros(3*nn); m[3*en+1] = -rz/(rz**2).sum(); f.append(m); m = np.zeros(3*nn); m[3*en] = rz/I; m[3*en+2] = -rx/I; f.append(m); m = np.zeros(3*nn); m[3*en+1] = rx/(rx**2).sum(); f.append(m)      # Mx: (y x Fz - z x Fy), My, Mz
 def cnt(i): v = np.zeros(3*nn); v[3*CN[i]+2] = 1; return v
 nb = len(F); FB = np.array(F).T; FT = np.array(f).T; FC = sp.csc_matrix((np.ones(nc), (3*CN+2, np.arange(nc))), (3*nn, nc)); A0 = np.c_[FB, FT]; kb = np.array([KB, KL, KL]*2); W = sp.csr_matrix(FB); K = (K+sp.triu(W@sp.diags(kb)@W.T)+sp.diags(np.full(3*nn, 1e-4))).tocsr(); G = np.c_[FB, FC.toarray()]; US = []; t0 = time.time(); y0 = np.flatnonzero(q[:, 1] < 1e-6); nr = nb+6+nc; U = {}
 for sm in ('s', 'a'):

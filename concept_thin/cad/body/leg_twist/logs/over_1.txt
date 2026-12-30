@@ -1,0 +1,6 @@
+1.0 0.15 0.4 3 F load factor at first break 3.29 | plate MPa at M3 hole, elsewhere, bolt pull N, push N: whole landing scaled [110, 170, 510, 816] | every instant scaled on its own [135, 232, 510, 1088]
+1.0 0.15 0.5 3 F load factor at first break 2.63 | plate MPa at M3 hole, elsewhere, bolt pull N, push N: whole landing scaled [117, 169, 468, 878] | every instant scaled on its own [130, 220, 510, 1072]
+1.0 0.15 0.6 3 F load factor at first break 2.2 | plate MPa at M3 hole, elsewhere, bolt pull N, push N: whole landing scaled [119, 173, 477, 889] | every instant scaled on its own [119, 194, 510, 1023]
+1.0 0.15 0.6 5 F load factor at first break 2.4 | plate MPa at M3 hole, elsewhere, bolt pull N, push N: whole landing scaled [110, 160, 504, 950] | every instant scaled on its own [134, 232, 510, 1078]
+1.0 0.25 0.3 3 F load factor at first break 3.33 | plate MPa at M3 hole, elsewhere, bolt pull N, push N: whole landing scaled [109, 158, 510, 820] | every instant scaled on its own [126, 225, 510, 1106]
+runjob: exit 0, peak 0.47 of 2.8 GB

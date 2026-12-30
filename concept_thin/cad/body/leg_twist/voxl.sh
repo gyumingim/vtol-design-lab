@@ -1,0 +1,2 @@
+export MSYS_NO_PATHCONV=1; H="/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes a3162@100.76.94.7"
+for a in 1.25 1.5; do $H "cd /d C:\\Users\\a3162\\vtol_cad\\body\\concept_thin\\cad\\body && set PYTHONUTF8=1&& C:\\Users\\a3162\\vtol_cad\\venv\\Scripts\\python.exe C:\\Users\\a3162\\vtol_cad\\runjob_l.py 0 leg_twist\\sadvox.py $a C:/Users/a3162/vtol_cad/body/bv/w" </dev/null 2>&1 | grep -E "half|Err"; $H "cd /d C:\\Users\\a3162\\vtol_cad\\body\\bv && copy /y w\\B7F_$a.npz B7F_${a}w.npz >nul && copy /y w\\B7R_$a.npz B7R_${a}w.npz >nul" </dev/null; done

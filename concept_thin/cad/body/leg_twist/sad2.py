@@ -1,7 +1,7 @@
 """안장 B7 입체 풀이: 진짜 G-code 채움, 오른쪽 반 + 대칭/반대칭. 배에는 볼트 둘레 자리에서만 닿음 (누름만), 나일론 볼트는 당김만, 발은 옆판의 비틀림 스프링에 달림. python sad.py B7F 1.0"""
 import sys, numpy as np, scipy.sparse as sp, time
 from scipy.ndimage import correlate1d as c1; from pypardiso import PyPardisoSolver
-n_, hs = sys.argv[1], sys.argv[2]; h = float(hs.strip('isr')); opt = dict(a.split('=') for a in sys.argv[3:]); d = np.load(f'{n_}_{hs}.npz'); R = d['D'].astype(float); g0_ = R.sum(); lo = d['lo']; bolts = d['bolts']; xb0, zb0 = d['bar']; foot = d['foot']; KB = 1900.; KL = 500.; KTH = float(opt.get('kth', 50e3)); PRE = float(opt.get('pre', 0))
+n_, hs = sys.argv[1], sys.argv[2]; h = float(hs.strip('isrw')); opt = dict(a.split('=') for a in sys.argv[3:]); d = np.load(f'{n_}_{hs}.npz'); R = d['D'].astype(float); g0_ = R.sum(); lo = d['lo']; bolts = d['bolts']; xb0, zb0 = d['bar']; foot = d['foot']; KB = 1900.; KL = 500.; KTH = float(opt.get('kth', 50e3)); PRE = float(opt.get('pre', 0))
 
 if 'add' in opt:      # 자르지 않고 채움만 바꿔 봄: 상자 x0,x1,y0,y1,z0,z1 / 으로 여럿. 살 안쪽만
     gg = [d['lo'][k]+h*(np.arange(R.shape[k])+.5) for k in range(3)]
@@ -43,7 +43,10 @@ CN = np.concatenate(C); ci = np.repeat([0, 1], [len(c) for c in C]); nc = len(CN
 for (s, wall, ax) in B_: F += [vec(s, -ax), vec(wall, [1, 0, 0]), vec(wall, [0, 1, 0])]
 en = np.flatnonzero((q[:, 1] > q[:, 1].max()-.1)); rx, rz = q[en, 0]-xb0, q[en, 2]-zb0; rx -= rx.mean(); rz -= rz.mean(); w = np.full(len(en), 1/len(en)); I = (rx**2+rz**2).sum(); f = []
 for v in np.eye(3): f.append(vec(en, v, w))
-m = np.zeros(3*nn); m[3*en+1] = -rz/(rz**2).sum(); f.append(-m); m = np.zeros(3*nn); m[3*en] = rz/I; m[3*en+2] = -rx/I; f.append(m); m = np.zeros(3*nn); m[3*en+1] = -rx/(rx**2).sum(); f.append(m)      # Mx: (y x Fz - z x Fy), My, Mz
+m = np.zeros(3*nn); m[3*en+1] = -rz/(rz**2).sum(); f.append(m); m = np.zeros(3*nn); m[3*en] = rz/I; m[3*en+2] = -rx/I; f.append(m); m = np.zeros(3*nn); m[3*en+1] = rx/(rx**2).sum(); f.append(m)      # Mx: (y x Fz - z x Fy), My, Mz
+BAL = [0., 0.]
+def mom(v, x0, z0): v = v.reshape(-1, 3); rx_, ry_, rz_ = q[:, 0]-x0, q[:, 1], q[:, 2]-z0; return np.array([(ry_*v[:, 2]-rz_*v[:, 1]).sum(), (rz_*v[:, 0]-rx_*v[:, 2]).sum(), (rx_*v[:, 1]-ry_*v[:, 0]).sum()])
+_u = np.array([mom(v, xb0, zb0) for v in f[3:]]); assert np.abs(_u-np.eye(3)).max() < .05, ('end moment sign or size wrong', _u.tolist()); _w = np.linalg.inv(_u)@np.array(f[3:]); f[3:] = list(_w); _u = np.array([mom(v, xb0, zb0) for v in f[3:]]); print('unit end moments (must be the unit matrix)', _u.round(3).tolist()); assert np.abs(_u-np.eye(3)).max() < 1e-6, 'end moment sign or size wrong'
 def cnt(i): v = np.zeros(3*nn); v[3*CN[i]+2] = 1; return v
 nb = len(F); FB = np.array(F).T; FT = np.array(f).T; FC = sp.csc_matrix((np.ones(nc), (3*CN+2, np.arange(nc))), (3*nn, nc)); A0 = np.c_[FB, FT]; kb = np.array([KB, KL, KL]*2); W = sp.csr_matrix(FB); K = (K+sp.triu(W@sp.diags(kb)@W.T)+sp.diags(np.full(3*nn, 1e-4))).tocsr(); G = np.c_[FB, FC.toarray()]; US = []; t0 = time.time(); y0 = np.flatnonzero(q[:, 1] < 1e-6); nr = nb+6+nc; U = {}
 for sm in ('s', 'a'):
@@ -77,6 +80,11 @@ def case(nm, legs):      # legs = [오른 (Fx, Fy, Fz), 왼 (거울 좌표)] 발
         if (new == on).all(): break
         on = new
     T = KB*u[seat]+p[seat]*0; T = np.where(on[seat], 0, T); push = [-p[(pd_ == j) & isC].sum() for j in range(4)]; res = dict(it=it, bolt=np.round(T).tolist(), push=np.round(push).tolist(), th_mrad=np.round(th*1e3, 2).tolist())
+    bal = np.zeros((2, 6))      # reactions of bolts and pads, each side in its own mirrored frame
+    for sd_ in (0, 1):
+        w_u = u[sd_*m:sd_*m+nb]; co = -kb*w_u; ls = on[sd_*m:sd_*m+nb]; co = np.where(ls, 0, co); rv = FB@co; np.add.at(rv, 3*CN+2, p[sd_*m+nb:(sd_+1)*m]); bal[sd_] = np.r_[rv.reshape(-1, 3).sum(0), mom(rv, xb0, zb0)]
+    yb = q[:, 1].max(); ap = np.array([np.r_[P_[:3], P_[3:]+np.cross([0, yb, 0], P_[:3])] for P_ in P]); mir = np.array([1, -1, 1, -1, 1, -1]); A_all = ap[0]+ap[1]*mir; R_all = bal[0]+bal[1]*mir; err = A_all+R_all
+    print('   balance, whole saddle: applied', (A_all/[1, 1, 1, 1e3, 1e3, 1e3]).round(1).tolist(), 'reactions', (R_all/[1, 1, 1, 1e3, 1e3, 1e3]).round(1).tolist()); fs = max(np.abs(ap[:, :3]).sum(), 1.); ms = max(np.abs(ap[:, 3:]).sum(), 1.); BAL[0] = max(BAL[0], np.linalg.norm(err[:3])/fs); BAL[1] = max(BAL[1], np.linalg.norm(err[3:])/ms); assert np.linalg.norm(err[:3]) < .02*fs and np.linalg.norm(err[3:]) < .02*ms, ('not in balance (2 %)', err.tolist())
     ps[0, idx] = (p[:m]+p[m:])/2; ps[1, idx] = (p[:m]-p[m:])/2; us, ua = U['s']@ps[0], U['a']@ps[1]; print('==', nm, res, 'z balance', round(float(sum(P[0][2:3])+P[1][2]+T.sum()-sum(push)))); best = {}
     for sd, uu in (('R', us+ua), ('L', us-ua)):
         st = (uu[ed]@(D@Bm(np.zeros(3))).T)*Ee[:, None]; pl = ~mt; ix = tuple(el[pl].T); rho = R[ix]; L_ = 2/h; r_ = max(0, int(np.ceil((L_-1)/2-1e-3))); w = np.clip((L_+1)/2-np.abs(np.arange(-r_, r_+1)), 0, 1.); w /= w.sum()
