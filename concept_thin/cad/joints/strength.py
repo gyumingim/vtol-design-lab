@@ -16,10 +16,10 @@ r0, r1 = C['hub']['rings']; Lr = min(r0[1]-r0[0], r1[1]-r1[0]); sp = np.mean(r1)
 RG = json.load(open(H/'out/ring_load.json', encoding='utf8')); [JL[k].__setitem__('ring', max(RG[k]['front_N'], RG[k]['rear_N'])) for k in ('3.6', '7.2')]
 a('C3', f'붐관 (덧관 겉) 접착, 고리 {Lr:.0f} mm 2개, 간격 {sp:.0f}', lambda D: 2*Fb(D)/(np.pi*25*Lr), EP, 2.)
 R += [dict(part='C3', check=c, load=None, limit=None, sf=v, need=n, ok=v >= n, sf72=None, note=t) for c, v, n, t in (('붐 뒤 고리, 층 사이 당김 (감사의 입체 풀이, 204 N)', 1.96, 1.8, '옛 줄 1.85 (평면 풀이, 110 N) 는 거둠: 하중이 틀렸고 그 평면 풀이는 고리를 잡아 주는 벽을 안 셈. 앞 고리는 5.6 이상'),)]
-def c3p(k, sel):      # c3_polar.py 의 고운 격자들 (0.6, 0.5) 에서 가장 낮은 값: 재료별 (2 mm 공 / 2 mm 상자 가운데 낮은 쪽, 가장 센 한 칸)
+def c3p(k, sel, S_='R'):      # c3_polar.py 의 고운 격자들 (0.6, 0.5) 에서 가장 낮은 값: 재료별 (2 mm 공 / 2 mm 상자 가운데 낮은 쪽, 가장 센 한 칸)
     o = {}
     for h in ('08', '06', '05'):
-        f = H/f'out/c3p_new_{k}R{h}.json'
+        f = H/f'out/c3p_bush_{k}{S_}{h}.json'
         if f.exists():
             for q in json.load(open(f, encoding='utf8'))['rows']:
                 if sel(q):
@@ -28,10 +28,12 @@ def c3p(k, sel):      # c3_polar.py 의 고운 격자들 (0.6, 0.5) 에서 가�
 def c3r(chk, need, d, i, note):      # 판정은 고운 두 격자 (0.6 과 0.5), 0.8 은 적기만
     v = min(q[i] for h, q in d.items() if h != '08'); R.append(dict(part='C3', check=chk, load=None, limit=None, sf=v, need=need, ok=v >= need, sf72=None, note=note+'. 격자 '+', '.join(f"0.{h[1]}: {q[i]:.2f}" for h, q in d.items())))
 for M_ in (16., 19.1):
-    for pr, pn_ in (('그대로', '틈 0~0.2'), ('0.5배', '둥글림이 절반만 나옴'), ('1.5배', '둥글림이 1.5배로 나옴'), ('풀로 참', '떨어진 풀이 입구를 다 메움')):
-        d = c3p('s', lambda q: q['M'] == M_ and q['prof'] == pr)
-        for m, n_ in (('눌림', 1.8), ('당김', 1.8), ('층 당김', 1.5)):
-            for i, u, n__ in ((0, '2 mm 평균', n_), (1, '가장 센 한 칸', 1.2)): c3r(f'바깥 스파 구멍 y 411 (입구 둥글림), 휨 {M_:g} N·m, 풀 없음, {pn_}: {m}, {u}', n__, d[m], i, 'c3_polar.py, 위아래. 평균은 2 mm 공과 2 mm 상자 가운데 낮은 쪽'+(f" (상자만 보면 {min(q['res'][m]['box'] for h in ('06', '05') for q in json.load(open(H/f'out/c3p_new_sR{h}.json', encoding='utf8'))['rows'] if q['M'] == M_ and q['prof'] == pr):.2f})" if not i else ''))
+    for S_, sn in (('R', '오른쪽'), ('L', '왼쪽')):
+        for k_, kn in (('s', '부시 풀까지 다 떨어짐, 틈 0~0.2 와 풀이 군데군데 남은 경우 모두'), ('a', '부시 풀은 멀쩡, 스파 풀은 떨어짐, 틈 0~0.2')):
+            d = c3p(k_, lambda q: q['M'] == M_, S_)
+            for m, n_ in (('눌림', 1.8), ('당김', 1.8), ('층 당김', 1.5)):
+                if not d: continue
+                for i, u, n__ in ((0, '2 mm 평균', n_), (1, '가장 센 한 칸', 1.2)): c3r(f'바깥 스파 부시 둘레 PLA ({sn}), 휨 {M_:g} N·m, {kn}: {m}, {u}', n__, d[m], i, 'c3_polar.py, 진짜 층 파일, 위아래. 평균은 2 mm 공과 2 mm 상자 가운데 낮은 쪽')
     c3r(f'**못 미침 (열린 채 둠)**: 바깥 스파 구멍 풀이 다 붙어 있을 때 입구 쪽 풀, 휨 {M_:g} N·m', 2., c3p('g', lambda q: q['M'] == M_)['풀'], 0, '풀 5 MPa 가정. 입구부터 풀이 떨어질 수 있음. 떨어진 뒤가 위의 풀 없음 줄')
 a('C3', f"안쪽 스파 고리 벽 {(t1 := w(3.3, *[f'안쪽 스파 y 382~391 {q} C3I_R' for q in ('위', '앞', '뒤')], '안쪽 스파 y 391~409 C3O_R')):g}, 길이 26", lambda D: ring(D['boom']*1e3/79+60, 20, t1, 26), PLA, 1.8, '79 = layout 의 받침 간격. 손 공식은 고리만 셈'); [c3r(f'안쪽 스파 고리, 입체 풀이 (받침 힘 267.6 N): {m}', n_, c3p('i', lambda q: True)[m], 0, 'c3_polar.py inner, 힘이 고르게/안쪽 끝/바깥 끝, 위아래') for m, n_ in (('당김', 1.8), ('눌림', 1.8), ('층 당김', 1.5))]; a('C3', '바깥 스파 접착 (길이 65, 휨을 길이 안 짝힘으로)', lambda D: 6*D['outer']*1e3/(65**2*16)/2, EP, 2.); a('C3', f"바깥 스파 고리 벽 {(t2 := w(3.15, '바깥 스파 y 380~391 C3I_R', '바깥 스파 y 391~411 C3O_R')):g}, 길이 30", lambda D: ring(D['outer']*1e3/136+40, 16, t2, 30), PLA, 1.8, 'layout 의 간격 136')
 # 이음면: 넓이 A (겉 테두리 안), 실제 살 넓이 N, 둘레 4 mm 가운데 넓이, 앞뒤 끝까지 r. 막는 면이 단단한 판 (꽉 채운 0.8 mm 이상, y 355·391) 이면 풀이 면 전체로 돌림을 받음: tau = T r / Jp
