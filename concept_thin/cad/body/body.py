@@ -67,6 +67,15 @@ def B1_0():      # 얼린 B1 (3mf 5d4b96f9) 의 코드. 고친 B1 은 얼린 모
     for x0, x1, y0, y1, t in B.get('keel_pad', []): q = q+((layer(T0-.1, t)^BOT^both(box((x0, y0, -100), (x1, y1, 300))))-ramp(x0))      # 앞턱 둘레 배 껍질
     if 'keel_seat' in B: x0, x1, t = B['keel_seat']; k_ = np.array(IF['keel']['outline']); k_ = k_[k_[:, 0].argmax()+1:]; k_ = k_[np.argsort(k_[:, 0])]; x = np.r_[x0, k_[(k_[:, 0] > x0) & (k_[:, 0] < x1), 0], x1]; z = np.interp(x, *k_.T)-.2; y = IF['keel']['y']; q = q+((both(prism([*zip(x, z), (x1, 30), (x0, 30)], 'y', y-t/2, y+t/2))^lev(T0-.1))-ramp(x0))      # 옆판 앞쪽 밑변이 앉는 턱 (풀 틈 0.2). 이것이 없으면 몸통 앞이 블록 B8F 에만 매달림
     q = (q^X(S1+3, 400))+(q^X(S1-3, S1+3)^front)+nose.tongue()+nose.shelf(); return q-union([s.tear(10.4, s.zt, s.z+9) for s in bodyscrews() if s.x < 0])
+def legseats(q, xs):
+    """안장 볼트 자리 고침 (2026-12-31): y 41 의 옛 구멍을 메우고, 알루미늄 발이 앉는 평평한 턱을 껍질 안쪽에 만들고, 발이 들어갈 자리를 비우고, y 31.5 에 새 구멍. 겉모양은 그대로"""
+    import legparts as LG; a = lev(T0-.1); g = LG.FO['glue']; h = LG.FO['half']+1.
+    for x in P['legs']['bolt']['old_x']:
+        if S1 < x < S2 and xs[0] < S2 or x > S2 and xs[0] > S2: q = q+(both(cyl((x, 41, 30), (x, 41, 72), 7.))^layer(0, T0))
+    for x in xs:
+        f = LG.FEET[x]; y1 = f['yo']+LG.FO['gap']+LG.FO['t']+.6; y0 = max(f['y0']-.6, 28.3) if x > 300 else f['y0']-.6; n, t = LG.tilt(x)
+        q = q+both((LG.fbox(x, -h, h, y0, y1, -12, -g)^a)-ramp(x-h)); q = q-both(LG.fbox(x, -h-1.5, h+1.5, y0-1., y1+1.5, -g, 14)^lev(T0+.02)); q = q-both(cyl(LG.bax(x, -30), LG.bax(x, 6), P['legs']['bolt']['d']))
+    return q
 def tail_screw(): x = S3+4.5; z = B['b3_screw_z']; y = np.linspace(8, 60, 2601); f = F(np.c_[np.full(2601, x), y, np.full(2601, z)]); return x, float(y[np.where(f <= 0)[0].max()]), z
 def on_tail(x): t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); p, q = np.array(t['a'], float), np.array(t['b'], float); return p+(q-p)*(x-p[0])/(q[0]-p[0])      # 꼬리관 가운데 줄 위의 점
 def sleeve(d=None): x0, x1, D, *_ = B['sleeve']; return cyl(on_tail(x0), on_tail(x1), d or D)      # 꼬리관에 붙이는 겉 덧관
@@ -82,7 +91,7 @@ def B2():
     """얼린 B2 에서 허공에 시작하던 끝을 45도로 깎음 (2026-12-30): 옆판 앉는 살대 끝 x 303, 뒤 나사 기둥 앞 x 366. 깎기만 함. 나사 컵과 가운데 나사 앞 끝은 깎으면 겉껍질 받침이 없어져 더 나빠지므로 그대로 둠"""
     q = load('B2_base')
     for x0, a, b in ((303., (24, 58), (40, 66)), (366., (24, 58), (42, 95))): q = q-(ramp(x0-.1)^both(box((x0-.05, a[0], a[1]), (x0+8, b[0], b[1])))^lev(T0+.1))
-    return q
+    e = both(box((228, 25, 57.2), (244.5, 37, 64)))+both(box((303, 25, 62.2), (316.5, 39.5, 68))); return legseats(q-(e^lev(T0+.02)), (256., 328.))      # B2 를 앞으로 밀 때 앞 발과 뒤 발 밑을 지나는 살대는 낮춤
 RD = B['ridge']
 def ridge_f(p):
     """등줄기 겉모양: 꼬리관 둘레 원통 (반지름 r0 -> r1, 끝에서 평평해짐) 과 geom.py 겉모양을 blend 로 매끈하게 합침. 끝에서 관과의 틈이 바람 나가는 고리"""
@@ -131,7 +140,7 @@ def B1():
     q = load('B1_base')
     for s in bodyscrews():
         if 0 < s.x < S2: a = np.sign(s.y); x0, z0 = s.x+(4.6 if abs(s.y) > 90 else 4.2), s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
-    return q
+    return legseats(q, (34., 106.))
 def CR0():      # 2026-12-28 에 얼린 CR (3mf 6ddc0d9e) 의 코드. 지금 다시 만들면 그 뒤 옮긴 전선 자리 때문에 다른 곳도 바뀌므로, 고친 CR 은 얼린 모양 out/CR_base.npz 에서 시작
     q = cov_base()^X(S2+.1, 400); q = q+((ribs([y for y in B['rib_cr'] if abs(y) < 33], S2+1, 316, half=TOP)+ribs([y for y in B['rib_cr'] if abs(y) > 33], S2+10, 316, half=TOP))^plan(off(OPEN, -.6)))+rest(*B['rest']['cr'])+bands('CR')+union([Manifold()]+[(layer(T0-.1, t)^TOP^box((a, y0, 0), (b, y1, 300)))-(ramp(a) if a > S2+2 else Manifold()) for a, b, y0, y1, t in B.get('cr_pad', [])]); q = rim(q, HAo, HAp, X(S2+.1, 400)^plan(off(OPEN, -.4))); s = ha_screw(); q = q+s.cup(lev(FL0), HAo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0)-s.cup_cut();
     for s in bodyscrews():

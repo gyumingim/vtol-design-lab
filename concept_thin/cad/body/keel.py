@@ -12,7 +12,10 @@ def write(n, shape, holes, marks=(), notes=()):
     poly(shape, 'CUT'); [poly(c, 'TAPER') for c in marks]; b = shape.bounds()
     for i, t in enumerate((['PROVISIONAL - DO NOT ORDER / DO NOT CUT'] if HOLD else [])+list(notes)): a(0, 'TEXT', 8, 'NOTE', 10, round(b[0], 1), 20, round(b[3]+6+7*i, 1), 30, 0, 40, 5 if i == 0 else 3.5, 1, t)      # 주문하지 말 것 (확정되면 iface 의 keel.provisional 을 지우고 다시 만듦)
     [a(0, 'CIRCLE', 8, 'DRILL' if h['k'] == '뿌리 핀' else 'CUT', 10, h['x'], 20, h['z'], 30, 0, 40, h['d']/2) for h in holes]; a(0, 'ENDSEC', 0, 'EOF'); (O_/f'{n}.dxf').write_text('\n'.join(E)+'\n')
-BASE = cs(K['outline']); IN = lambda c, h: (c^circ(h)).area() > .5*np.pi*h['d']**2/4
+BASE = cs(K['outline'])
+if OLD_IF:      # 발이 들어갈 자리: 옆판 밑변을 조금 올림
+    for x0, x1, d in KC['lift']: BASE = BASE-(rect((x0, x1), (40, 66))-BASE.translate((0, d)))
+IN = lambda c, h: (c^circ(h)).area() > .5*np.pi*h['d']**2/4
 J_ = m3.JoinType.Round; YS = {q['k'].split(' (')[0]: q['y'] for q in K['stack']}      # 겹마다 안팎 면 y (풀 두께까지, 배치 담당 표)
 def shapes():
     """이름 -> (겉선, 구멍, 두께, 장 수, 안쪽 면 y). 겉선은 배치 담당 것 그대로"""
@@ -25,7 +28,8 @@ def shapes():
     d = d^BASE
     for w in W: d = d-w
     n_ = K['outer_notch']; d = d.offset(-2., J_).offset(2., J_, 2., 64)-circ(n_); H = [h for h in K['holes'] if IN(d, h)]; bad = [h for h in K['holes'] if h not in H and (d^circ(h)).area() > .1]; assert not bad, bad
-    R['덧판_앞밖_2.5'] = (d, H, 2.5, 2, YS['앞 바깥 덧판 2.5'][0]); P = K['pin_doubler']; q = cs(P['outline']); HL = K['holes']+[dict(k='뒷다리 덧판 끝 M3', x=P['hole']['x'], z=P['hole']['z'], d=P['hole']['d'])]
+    R['덧판_앞밖_2.5'] = (d, H, 2.5, 2, YS['앞 바깥 덧판 2.5'][0]); P = K['pin_doubler']; q = cs(P['outline']); HL = K['holes']+([dict(k='뒷다리 덧판 끝 M3', x=P['hole']['x'], z=P['hole']['z'], d=P['hole']['d'])] if 'hole' in P and not OLD_IF else [])
+    if OLD_IF: q = q-cs([(314, 40), (342.5, 40), (342.5, 67.1), (334, 66.6), (328, 66.2), (314, 65.1)])
     R['덧판_뒤밖_2.5'] = (q, [h for h in HL if IN(q, h)], P['t'], 2, YS['뒤 바깥 핀 덧판 2.5'][0]); S = K['pin_stop']; R['띠_앞핀_1.0'] = (rect(S['x'], S['z']), [dict(k='띠 M3', x=x, z=z, d=d_) for x, z, d_ in S['holes']], 1., 2, S['y'][0])
     r = next(h for h in K['holes'] if h['k'].startswith('C45 뒤 핀')); R['원판_뒤핀_1.0'] = (C_.circle(7., 96).translate((r['x'], r['z'])), [], 1., 2, YS['뒤 핀 끝 원판 Ø14 × 1'][0]); return R
 TAPER = {'덧판_앞밖_2.5': ('GRIND OUTER FACE: x 222-232 only, 2.5 -> 0.3 mm at the rear edge',), '덧판_뒤밖_2.5': ('GRIND OUTER FACE: 10 mm along front end and top/bottom edge, 2.5 -> 0.3 mm at the edge', 'x 276-298 full, fade out to x 308, nothing behind x 308')}

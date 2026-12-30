@@ -1,4 +1,4 @@
-"""다리: B7F/B7R 안장, B8F/B8R 안장 블록, B9F/B9R 꺾쇠, B10 발 (넷 다 같음), B11 다리관 끝 마개. 오른쪽 (y+) 것을 만들고 왼쪽은 거울. bash ../lap.sh body legparts.py [이름 ...]
+"""다리: B7F/B7R 안장, (B8 블록은 2026-12-31 에 없앰: 알루미늄 L 발 alfoot), B9F/B9R 꺾쇠, B10 발 (넷 다 같음), B11 다리관 끝 마개. 오른쪽 (y+) 것을 만들고 왼쪽은 거울. bash ../lap.sh body legparts.py [이름 ...]
 다리 축: 꺾인 점 C 에서 땅 닿는 점 F 로. s = C 에서 잰 거리, h = F 에서 위로 잰 거리. B10 은 z = h, B11 은 z = 아래 끝에서 위로"""
 from body_lib import *
 P = json.load(open(HERE/'params.json', encoding='utf8')); Q = P['legs']; H = Q['hoop']; FT, TU, GL = Q['foot'], Q['tube'], P['fit']['glue']; BO = Q['bolt']; YP = IF['keel']['y']+IF['keel']['t']/2
@@ -11,29 +11,28 @@ def lev_h(i):      # 안장: 안장을 넣은 겉모양 - 배 (틈). 얇게 사�
 def TOPF(): return lev(3.)      # 몸통 뒤 껍질의 윗턱 밑
 def bolts(i): return [x for x in (float(k) for k in BO['seat']) if abs(x-H['bar_x'][i]) < 60]
 YB = IF['saddles']['y']
+FEET = {float(k): dict(zip(('z', 'a', 'hole', 'leg', 'yo', 'y0'), v)) for k, v in BO['feet'].items()}; FO = BO['foot']
+def tilt(x): a = np.radians(FEET[x]['a']); return np.array([-np.sin(a), 0, np.cos(a)]), np.array([np.cos(a), 0, np.sin(a)])      # 볼트 축 (위로), 발 바닥 방향 (뒤로)
+def fbox(x, u0, u1, y0, y1, w0, w1):      # 발 좌표의 상자: u = 발 바닥을 따라 뒤로, w = 바닥에서 위로
+    n, t = tilt(x); return box((u0, y0, w0), (u1, y1, w1)).transform(np.c_[t, [0, 1., 0], n, [x, 0, FEET[x]['z']]])
+def bax(x, w, y=None): n, _ = tilt(x); return tuple(np.array([x, y or YB, FEET[x]['z']])+n*w)      # 볼트 축 위의 점, 발 바닥에서 w
+def seatw(x): return -(BO['len']-FO['t']+.3)      # 머리 앉는 면: 볼트 끝이 발 윗면보다 0.3 아래
+def alfoot(x, bare=False):
+    """알루미늄 L 발 (오른쪽). 24 mm 로 자른 ㄱ자, 두께 3. 받침은 옆판 밑, 다리는 판 바깥 면. x 328 만 다리 앞쪽을 잘라 냄"""
+    f = FEET[x]; h, t = FO['half'], FO['t']; y1 = f['yo']+FO['gap']+t; top = f['hole'][1]+FO['leg_top']-f['z']; q = fbox(x, -h, h, f['y0'], y1, 0, t)+(fbox(x, -h, h, y1-t, y1, 0, top+2)^box((f['leg'][0], 0, 0), (f['leg'][1], 60, f['hole'][1]+FO['leg_top'])))
+    return q-cyl(bax(x, -1), bax(x, t+.5), FO['tap'])-(Manifold() if bare else cyl((f['hole'][0], 0, f['hole'][1]), (f['hole'][0], 60, f['hole'][1]), FO['screw']))
 def B7(i):
-    x, z = H['bar_x'][i], H['bar_z'][i]; q = lev_h(i)^box((-200, -Q['saddle']['y'], 0), (600, Q['saddle']['y'], 90)); q = q-cyl((x, -120, z), (x, 120, z), H['bar'][0]+GL); R, r, e = Q['saddle']['mouth_R'], (H['bar'][0]+GL)/2, Q['saddle']['y']
+    """안장. 볼트 자리 (옆판 바로 밑) 의 좁은 자리에서만 배에 닿고, 나머지는 pad.gap 만큼 떨어짐: 안장이 휘어도 볼트를 지레로 당기지 않게 (2026-12-31)"""
+    x, z = H['bar_x'][i], H['bar_z'][i]; q = lev_h(i)^box((-200, -Q['saddle']['y'], 0), (600, Q['saddle']['y'], 90)); PD, LU = BO['pad'], BO['lug']; k = f'sad{i}_{H["bar_z"][i]:g}_'
+    b0 = cached(k+'b', None, None, None, None); b1 = cached(k+f'b_{PD["gap"]:g}', lambda p: F(p)-PD['gap'], (x-(70 if i else 54), -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2)
+    if i:      # x 256 볼트가 안장 앞 끝보다 앞이라 살을 앞으로 늘림. 앞은 비스듬히
+        b2 = cached(k+'b_far', lambda p: F(p)-Q['saddle']['gap'], (x-70, -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2); (x0, x1), (y0, y1), zb, s = LU['x'], LU['y'], LU['z'], LU['slope']
+        q = q+both(Manifold.hull_points(np.array([(a, y, c) for y in (y0, y1) for a, c in ((x0, 60), (x0, zb+s), (x0+s, zb), (x1, zb), (x1, 60))], float))-b2)
+    q = q-(b1-both(union([fbox(xb, -PD['x'], PD['x'], *PD['y'], -40, 40) for xb in bolts(i)]))); q = q-cyl((x, -120, z), (x, 120, z), H['bar'][0]+GL); R, r, e = Q['saddle']['mouth_R'], (H['bar'][0]+GL)/2, Q['saddle']['y']
     a = np.linspace(0, np.pi/4, 9); pr = [(r+R*(1-np.cos(t)), e-R*np.sin(np.pi/4)+R*np.sin(t)) for t in a]      # 관이 나가는 입구를 R 로 둥글림 (45도까지만: 받침 없이 인쇄)
     q = q-both(union([cyl((x, y0-.001, z), (x, y1+.001, z), 2*r0, 2*r1) for (r0, y0), (r1, y1) in zip(pr[:-1], pr[1:])]+[cyl((x, pr[-1][1], z), (x, pr[-1][1]+3, z), 2*pr[-1][0])]))
-    if i:      # x 344 볼트: 겉모양이 잘록한 곳이라 머리 위 살이 비어 있었음. 볼트 둘레만 채움 (y 를 세워 인쇄: 허공에서 시작하지 않게 45도로 좁아짐)
-        k = Q['fill']; (x0, xm, x1), (z0, zb, z1), w, d = k['x'], k['z'], k['half'], k['x'][2]-k['x'][1]; g = Manifold.batch_hull([box((x0, YB-w, z0), (x1, YB+w, z1)), box((x0, YB-w-d, z0), (xm, YB, z1)), box((x0, YB, z0), (x1-1.5, YB+w+k['ramp'], zb))]); q = q+both(g-cached(f'sad{i}_{H["bar_z"][i]:g}_b', None, None, None, None))
-    for xb in bolts(i): s = BO['seat'][f'{xb:g}']; q = q-both(cyl((xb, YB, 0), (xb, YB, 90), BO['d'])+cyl((xb, YB, 0), (xb, YB, s), BO['head_D']))
+    for xb in bolts(i): q = q-both(cyl(bax(xb, -60), bax(xb, 20), BO['d'])+cyl(bax(xb, -60), bax(xb, seatw(xb)), BO['head_D']))
     q = max(q.decompose(), key=lambda d: d.volume()); return q
-def bushend(x): k = P['pin']; return YP+(k['relief']-.2 if x > k['strip']['x0']-.3 else 0)+k['bush']['L']
-def B8(i):
-    """앞뒤 블록. 앞은 판 쪽 면 (y 32.6), 뒤는 바깥 면 (y 49.5) 을 바닥에 놓고 인쇄. 밑은 배 속면을 따름. 뒤 블록의 가운데 띠는 바닥까지 내려옴 (12-30: 전에는 15 mm 가 허공에 걸렸음)"""
-    y0, y1 = YP+(P['pin']['b8r_glue'] if i else .1), 49.5; bx = lambda x0, x1, z0, z1, y=y1: box((x0, y0, z0), (x1, y, z1)); K = IF['keel']['holes']
-    wedge = lambda x, u, z, a: Manifold.hull_points(np.array([(x+u*dx, y, z+dz) for dx, dz in ((-3, .2), (-3, -a), (0, -a), (a, 0), (a, .2)) for y in (y0, y0+5)], float))      # 기둥과 띠가 만나는 안쪽 모서리의 45도 살
-    if i == 0: q = union([wedge(42, 1, 49.3, 7), wedge(98, -1, 49.3, 7), bx(26, 42, 40, 61), bx(98, 114, 40, 61), bx(63.5, 76.5, 48, 60.5), bx(30, 110, 49.3, 59.5, y0+5)]); S = [(h['x'], h['z'], 46.9) for h in K if h['k'].startswith('앞다리')]
-    else: q = union([bx(265.8, 279, 55, 74), bx(270, 300, 55, 64.6), bx(294, 326, 60, 77.5), bx(320, 349, 60, 82)]); S = [(h['x'], h['z'], BO['rear_seat'][0 if h['x'] < 290 else 1]) for h in K if h['k'].startswith(('뒷다리', '꼬리관 뒤'))]+[tuple(P['pin']['strip']['screw'])]
-    q = q^lev(1.4)
-    if i:      # 뿌리 핀 (옆판에 붙은 관) 이 지나갈 구멍, 옆판 바깥 덧판 자리
-        k = P['pin']; d = IF['keel']['pin_doubler']; q = q-cyl((k['x'], 0, k['z']), (k['x'], 90, k['z']), k['clear'])-cyl((k['disc']['x'], 0, k['disc']['z']), (k['disc']['x'], k['disc']['floor'], k['disc']['z']), k['disc']['pocket'])-box((k['strip']['x0']-.3, 0, 40), (k['strip']['x1']+.3, YP+k['relief'], d['z'][1]+.5))
-    for x, z, ys in S: big = i and x == P['pin']['strip']['screw'][0]; q = q-cyl((x, 0, z), (x, 90, z), P['pin']['strip']['screw_d']+.4 if big else 3.4)-(Manifold() if big else cyl((x, ys, z), (x, 90, z), 6.6))
-    for x, z, ys in S:      # 힘이 큰 두 나사: 판 쪽 구멍에 알루미늄 관 (바깥 Ø5) 을 붙여 눌림을 넓힘
-        if x in P['pin']['bush']['x']: q = q-cyl((x, 0, z), (x, bushend(x), z), P['pin']['bush']['hole'])
-    for xb in bolts(i): t = BO['seat'][f'{xb:g}']+BO['len']; w = BO['nut_w']/2; q = q-cyl((xb, YB, 0), (xb, YB, t+.6), BO['d'])-box((xb-w, YB-w/np.cos(np.pi/6), t-BO['nut_h']), (xb+w, 90, t))
-    return q
 def frame(i):      # 꺾쇠 제 자리: x = 다리 반대쪽, y = 가로관, z = 두 관 면에 수직 (인쇄 위). 원점 = C
     C, F_, u, L = axis(i); t = np.array([0, 1., 0]); X = -U(u-(u@t)*t); return np.c_[X, t, np.cross(X, t), C], np.r_[-np.sqrt(1-(u@t)**2), u@t, 0]
 def B9(i):
@@ -64,7 +63,7 @@ def cap(i): return onaxis(load('B11'), i, axis(i)[3]-TU['leg_h']+Q['cap']['lip']
 def tubes(i):      # 오른쪽 다리의 산 것들 (자리 확인용, 다 펴진 상태)
     C, F_, u, L = axis(i); p = lambda s: tuple(C+u*s); T = lambda D, d, a, b: cyl(p(a), p(b), D)-cyl(p(a-1), p(b+1), d); (B, bi), (D, di), (r, ri) = H['bar'], H['leg'], H['rod']; b, o, k, S = Q['bush'], Q['pom'], Q['stop'], Q['spring']; e = L-TU['leg_h']; s0, s1 = TU['leg_s0'], TU['rod_s0']; y = TU['bar_end']; w = e-b['L']-k['oring']-.1; iy = TU['inner_y']
     return dict(가로관=cyl((C[0], -y, C[2]), (C[0], y, C[2]), B)-cyl((C[0], -y-1, C[2]), (C[0], y+1, C[2]), bi), 속관=both(cyl((C[0], iy[0], C[2]), (C[0], iy[1], C[2]), TU['inner'][0])-cyl((C[0], 0, C[2]), (C[0], 210, C[2]), TU['inner'][1])), 다리관=T(D, di, s0, e), 부싱=T(b['OD'], b['ID'], e-b['L'], e), 봉=T(r, ri, s1, L-TU['rod_h']), 위고리=T(o['OD'], o['ID'], s1, s1+o['L']-o['lip'])+T(o['OD'], o['lip_ID'], s1-o['lip'], s1), 멈춤고리=T(k['OD'], k['ID'], w-k['L'], w), 오링=T(17.6, k['ID'], w, w+k['oring']), 스프링=T(S['OD'], S['OD']-2*S['wire'], s0, s0+S['fitted']), 발핀=T(FT['pin_D'], 6., L-FT['glide_h']-FT['pin_L'], L-FT['glide_h']), 글라이드=cyl(p(L-FT['glide_h']), p(L-3), FT['glide_D'])+cyl(p(L-3), p(L), FT['glide_D'], 8))
-def make(n): return {'B10': B10, 'B11': B11}[n]() if n in ('B10', 'B11') else dict(B7=B7, B8=B8, B9=B9)[n[:2]](0 if n[2] == 'F' else 1)
-ALL = ['B7F', 'B7R', 'B8F', 'B8R', 'B9F', 'B9R', 'B10', 'B11']
+def make(n): return {'B10': B10, 'B11': B11}[n]() if n in ('B10', 'B11') else dict(B7=B7, B9=B9)[n[:2]](0 if n[2] == 'F' else 1)
+ALL = ['B7F', 'B7R', 'B9F', 'B9R', 'B10', 'B11']
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: m = make(n); D = sorted(m.decompose(), key=lambda d: -d.volume()); print(n, 'g', round(m.volume()*RHO, 1), len(D), [round(d.volume(), 1) for d in D[1:4]], np.round(m.bounding_box(), 1).tolist(), flush=True); save(n, D[0])
