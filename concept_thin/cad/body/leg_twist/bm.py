@@ -48,22 +48,28 @@ fix=core&(q[:,1]<YF+.6*h)
 if 'fixb' in J:      # metal pieces with the carbon modelled: only the listed boxes are held
     fix=np.zeros(nn,bool)
     for b_,x0,x1,y0,y1,z0,z1 in J['fixb']: fix|=(bo==b_)&(q[:,0]>x0)&(q[:,0]<x1)&(q[:,1]>y0)&(q[:,1]<y1)&(q[:,2]>z0)&(q[:,2]<z1)
-face=np.flatnonzero(~fix&(q[:,1]<YF+.2+.6*h)&(q[:,0]<J['face_x1'])); fr=np.flatnonzero(~np.repeat(fix,3))
+fz=np.zeros(3*nn,bool)
+for b_,x0,x1,y0,y1,z0,z1 in J.get('fixz',[]): fz[2::3]|=(bo==b_)&(q[:,0]>x0)&(q[:,0]<x1)&(q[:,1]>y0)&(q[:,1]<y1)&(q[:,2]>z0)&(q[:,2]<z1)
+face=np.flatnonzero(~fix&(q[:,1]<YF+.2+.6*h)&(q[:,0]<J['face_x1'])); fr=np.flatnonzero(~np.repeat(fix,3)&~fz)
 kn=2700*h*20.; m1=len(CA); m2=len(face); ri=np.r_[np.repeat(np.arange(m1),6),m1+np.arange(m2)]; ci=np.r_[np.c_[3*CA,3*CA+1,3*CA+2,3*CB,3*CB+1,3*CB+2].ravel(),3*face+1]; vi=np.r_[np.c_[NR,-NR].ravel(),-np.ones(m2)]; C=sp.csr_matrix((vi,(ri,ci)),(m1+m2,3*nn))
 KF=(K0+sp.triu(K0,1).T+sp.diags(np.full(3*nn,1e-3))).tocsr(); del K0; print('el',len(el),'nodes',nn,'contacts',m1,m2,flush=True)
 def nut(b_):
-    if b_.get('tap'): dd=np.hypot(q[:,0]-b_['x'],q[:,1]-41.); return np.flatnonzero((bo==2)&(dd>1.7)&(dd<2.6)&(q[:,2]<b_['zn']))
+    if b_.get('tap'): r_=b_.get('r',2.); dd=np.hypot(q[:,0]-b_['x'],q[:,1]-b_.get('y',41.)); return np.flatnonzero((bo==2)&(dd>r_-.3)&(dd<r_+.6)&(q[:,2]<b_['zn']))
     if b_.get('ins'): k=(mt==5)&(np.abs(ce[:,0]-b_['x'])<5); return np.unique(con[k])
     x,z0=b_['x'],b_['zn']; dd=np.hypot(q[:,0]-x,q[:,1]-41.); bb=2 if b_.get('br') else 0; g=np.flatnonzero((bo==bb)&(np.abs(q[:,2]-z0)<.75*h)&(dd>2.1)&(dd<3.7)); return g
 xs=[b_['x'] for b_ in J['bolts']]; O={}; notst=bo!=1; low=[]
 key=np.round(q[:,[0,1]]/h).astype(int); o_=np.lexsort((q[:,2],key[:,1],key[:,0])); o_=o_[notst[o_]]; kk=key[o_]; low=o_[np.r_[True,(np.diff(kk,axis=0)!=0).any(1)]]
-if J.get('single'): xs=xs*2; J['bolts']=J['bolts']*2
+if J.get('single') and not J.get('cs'): xs=xs*2; J['bolts']=J['bolts']*2
 CS=[('both',[0,1],None),('rear pulls, front pushed up',[1],0),('front pulls, rear pushed up',[0],1)][:J.get('cases',3)]
 if J.get('single'): CS=[('pull',[0],None),('push up',[],0)]
+if J.get('cs'): CS=[(c[0],c[1],c[2]) for c in J['cs']]; FM=[c[3] for c in J['cs']]
+else: FM=[None]*9
 def pr(s): T=np.zeros((len(s),3,3)); 
 for nm,wh_,toe in CS:
     f=np.zeros((nn,3))
-    for i in wh_: g=nut(J['bolts'][i]); assert len(g)>4,len(g); f[g,2]-=FN/len(g)
+    fm=FM.pop(0)
+    for m_,i in enumerate(wh_): g=nut(J['bolts'][i]); assert len(g)>4,len(g); f[g,2]-=(fm[m_] if fm else FN)/len(g)
+    if toe=='up': g=np.concatenate([nut(b_) for b_ in J['bolts']]); f[g,2]+=fm/len(g); toe=None
     if toe is not None:
         x=xs[toe]; mid=(xs[0]+xs[1])/2; g=low[(np.abs(q[low,0]-x)<8) if J.get('toe','near')=='near' else ((q[low,0]-xs[1-toe])*(x-xs[1-toe])>abs(xs[1]-xs[0])**2)]; f[g,2]+=FN/len(g)
     on=np.ones(m1+m2,bool); t0=time.time()
@@ -100,7 +106,7 @@ for nm,wh_,toe in CS:
         k=mt==m_
         if k.any(): t=s_[k]; vm=np.sqrt(((t[:,0]-t[:,1])**2+(t[:,1]-t[:,2])**2+(t[:,2]-t[:,0])**2)/2+3*(t[:,3:]**2).sum(1)); i=vm.argmax(); r[a_+'_vM']=(round(float(vm[i])),ce[k][i].round(1).tolist())
     r['onmetal']={s['x']:[np.round(Fc[(WH==j)&(KI==1)&~HD].sum(0)).tolist(),'heads',round(float(P_[:m1][(WH==j)&HD].sum()))] for j,s in enumerate(S)}; r['toplate']=[round(float(P_[:m1][KI==2].sum())),(P_[:m1][KI==2]@q[CA][KI==2]/max(P_[:m1][KI==2].sum(),1e-9)).round(1).tolist()]
-    r['move']=round(float(np.abs(U[bo==0]).max()),3); O[nm]=r; print('==',nm); [print('   ',k,v) for k,v in r.items()]; sys.stdout.flush()
+    r['fixz_N']=[round(float((KF[3*np.flatnonzero(fz[2::3])+2]@u).sum())),round(float((KF[3*np.flatnonzero(fix)+2]@u).sum()))]; r['move']=round(float(np.abs(U[bo==0]).max()),3); O[nm]=r; print('==',nm); [print('   ',k,v) for k,v in r.items()]; sys.stdout.flush()
 B={}
 for r in O.values():
     for k in ('pull2','layer2','lshear2','cell','cell_layer'): B[k]=min(B.get(k,99),r[k][0][0])

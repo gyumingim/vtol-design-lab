@@ -1,0 +1,34 @@
+3.6 km/h 3deg old formula screw_N 266
+F old max 202 there My 16.9 Mx 21.6 N 141 | max My 33.4 Mx 28.5
+   pitch 72 y 41 pull/bolt 202 at My 16.9 Mx 21.6 N 141 push/corner max 272
+   pitch 72 y 31.5 pull/bolt 241 at My 16.9 Mx 21.6 N 141 push/corner max 312
+   pitch 66 y 31.5 pull/bolt 250 at My 16.9 Mx 21.6 N 141 push/corner max 320
+   pitch 64 y 31.5 pull/bolt 253 at My 16.9 Mx 21.6 N 141 push/corner max 324
+R old max 266 there My 49.3 Mx 0.1 N 171 | max My 49.3 Mx 27.7
+   pitch 72 y 41 pull/bolt 266 at My 49.3 Mx 0.1 N 171 push/corner max 352
+   pitch 72 y 31.5 pull/bolt 291 at My 25.2 Mx 21.9 N 163 push/corner max 372
+   pitch 66 y 31.5 pull/bolt 304 at My 25.2 Mx 21.9 N 163 push/corner max 385
+   pitch 64 y 31.5 pull/bolt 309 at My 25.2 Mx 21.9 N 163 push/corner max 390
+3.6 km/h 5deg old formula screw_N 242
+F old max 194 there My 26.7 Mx 11.4 N 168 | max My 26.8 Mx 28.8
+   pitch 72 y 41 pull/bolt 194 at My 26.7 Mx 11.4 N 168 push/corner max 278
+   pitch 72 y 31.5 pull/bolt 217 at My 9.0 Mx 22.6 N 72 push/corner max 300
+   pitch 66 y 31.5 pull/bolt 229 at My 26.6 Mx 11.5 N 168 push/corner max 313
+   pitch 64 y 31.5 pull/bolt 234 at My 26.6 Mx 11.5 N 168 push/corner max 318
+R old max 242 there My 28.0 Mx 14.9 N 93 | max My 40.6 Mx 28.6
+   pitch 72 y 41 pull/bolt 242 at My 28.0 Mx 14.9 N 93 push/corner max 316
+   pitch 72 y 31.5 pull/bolt 270 at My 28.0 Mx 14.9 N 93 push/corner max 346
+   pitch 66 y 31.5 pull/bolt 284 at My 28.0 Mx 14.9 N 93 push/corner max 356
+   pitch 64 y 31.5 pull/bolt 289 at My 28.0 Mx 14.9 N 93 push/corner max 360
+one foot caught old formula screw_N 1033
+F old max 933 there My 0.6 Mx 164.1 N 286 | max My 123.8 Mx 164.3
+   pitch 72 y 41 pull/bolt 933 at My 0.6 Mx 164.1 N 286 push/corner max 1077
+   pitch 72 y 31.5 pull/bolt 1234 at My 0.6 Mx 164.1 N 286 push/corner max 1380
+   pitch 66 y 31.5 pull/bolt 1235 at My 0.6 Mx 164.1 N 286 push/corner max 1380
+   pitch 64 y 31.5 pull/bolt 1235 at My 0.6 Mx 164.1 N 286 push/corner max 1380
+R old max 1033 there My 11.8 Mx 168.5 N 271 | max My 138.7 Mx 168.7
+   pitch 72 y 41 pull/bolt 1033 at My 11.8 Mx 168.5 N 271 push/corner max 1171
+   pitch 72 y 31.5 pull/bolt 1343 at My 11.8 Mx 168.5 N 271 push/corner max 1481
+   pitch 66 y 31.5 pull/bolt 1349 at My 11.8 Mx 168.5 N 271 push/corner max 1487
+   pitch 64 y 31.5 pull/bolt 1351 at My 11.8 Mx 168.5 N 271 push/corner max 1489
+runjob: exit 0, peak 0.32 of 2.8 GB

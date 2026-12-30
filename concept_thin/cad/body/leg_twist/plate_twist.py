@@ -4,7 +4,7 @@ from shapely.geometry import Polygon,Point
 K=json.load(open(sys.argv[1],encoding='utf8'))['keel']; h=float(sys.argv[2]); win=sys.argv[3]=='win'; Mb=float(sys.argv[4]); t=2.; DB=json.loads(sys.argv[5]) if len(sys.argv)>5 else []; WN=json.loads(sys.argv[6]) if len(sys.argv)>6 else None; E=54000.; nu=.3
 P=Polygon(K['outline']).buffer(0)
 if win:
-    for w in (K['windows'] if WN is None else [dict(x=w[:2],z=w[2:]) for w in WN]+K['windows'][:1]): P=P.difference(Polygon([(w['x'][0],w['z'][0]),(w['x'][1],w['z'][0]),(w['x'][1],w['z'][1]),(w['x'][0],w['z'][1])]))
+    for w in (K['windows'] if WN is None else [dict(x=w[:2],z=w[2:]) for w in WN]+K['windows'][:1]): P=P.difference(Polygon([(w['x'][0],w['z'][0]),(w['x'][1],w['z'][0]),(w['x'][1],w['z'][1]),(w['x'][0],w['z'][1])]).buffer(-5).buffer(5,quad_segs=16))
 from matplotlib.path import Path
 xs=np.arange(-38,200.01,h); zs=np.arange(47.9,98.01,h)
 # ACM (non-conforming) rectangular plate element, 12 dof, on grid cells whose centre is inside
