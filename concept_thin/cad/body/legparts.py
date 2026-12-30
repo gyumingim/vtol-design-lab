@@ -25,7 +25,7 @@ def B8(i):
     y0, y1 = YP+(P['pin']['b8r_glue'] if i else .1), 49.5; bx = lambda x0, x1, z0, z1, y=y1: box((x0, y0, z0), (x1, y, z1)); K = IF['keel']['holes']
     wedge = lambda x, u, z, a: Manifold.hull_points(np.array([(x+u*dx, y, z+dz) for dx, dz in ((-3, .2), (-3, -a), (0, -a), (a, 0), (a, .2)) for y in (y0, y0+5)], float))      # 기둥과 띠가 만나는 안쪽 모서리의 45도 살
     if i == 0: q = union([wedge(42, 1, 49.3, 7), wedge(98, -1, 49.3, 7), bx(26, 42, 40, 61), bx(98, 114, 40, 61), bx(63.5, 76.5, 48, 60.5), bx(30, 110, 49.3, 59.5, y0+5)]); S = [(h['x'], h['z'], 46.9) for h in K if h['k'].startswith('앞다리')]
-    else: q = union([bx(265.8, 279, 55, 74), bx(270, 300, 55, 64.6), bx(294, 326, 60, 77.5), bx(320, 349, 60, 78)]); S = [(h['x'], h['z'], BO['rear_seat'][0 if h['x'] < 290 else 1]) for h in K if h['k'].startswith(('뒷다리', '꼬리관 뒤'))]+[tuple(P['pin']['strip']['screw'])]
+    else: q = union([bx(265.8, 279, 55, 74), bx(270, 300, 55, 64.6), bx(294, 326, 60, 77.5), bx(320, 349, 60, 82)]); S = [(h['x'], h['z'], BO['rear_seat'][0 if h['x'] < 290 else 1]) for h in K if h['k'].startswith(('뒷다리', '꼬리관 뒤'))]+[tuple(P['pin']['strip']['screw'])]
     q = q^lev(1.4)
     if i:      # 뿌리 핀 (옆판에 붙은 관) 이 지나갈 구멍, 옆판 바깥 덧판 자리
         k = P['pin']; d = IF['keel']['pin_doubler']; q = q-cyl((k['x'], 0, k['z']), (k['x'], 90, k['z']), k['clear'])-cyl((k['disc']['x'], 0, k['disc']['z']), (k['disc']['x'], k['disc']['floor'], k['disc']['z']), k['disc']['pocket'])-box((k['strip']['x0']-.3, 0, 40), (k['strip']['x1']+.3, YP+k['relief'], d['z'][1]+.5))
