@@ -1,0 +1,16 @@
+['1.0', 'win'] all vM 527 [120, 59.4] twist shear 284 [120, 59.4]
+['1.0', 'win'] away from the holes vM 527 [120, 59.4] twist shear 284 [120, 59.4]
+rotation at bolts deg [5.97, 6.78]
+extra g per side 0.0 plate area g 23.8
+['1.0', 'nowin'] all vM 174 [-8, 56.4] twist shear 92 [112, 51.4]
+['1.0', 'nowin'] away from the holes vM 167 [112, 51.4] twist shear 92 [112, 51.4]
+rotation at bolts deg [2.63, 2.65]
+extra g per side 0.0 plate area g 32.8
+['0.5', 'win'] all vM 649 [120, 59.6] twist shear 342 [120, 59.6]
+['0.5', 'win'] away from the holes vM 649 [120, 59.6] twist shear 342 [120, 59.6]
+rotation at bolts deg [5.94, 6.73]
+extra g per side 0.0 plate area g 23.8
+['0.5', 'nowin'] all vM 215 [-7, 56.1] twist shear 103 [113, 51.1]
+['0.5', 'nowin'] away from the holes vM 200 [112, 51.1] twist shear 103 [113, 51.1]
+rotation at bolts deg [2.59, 2.61]
+extra g per side 0.0 plate area g 32.8

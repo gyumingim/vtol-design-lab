@@ -1,0 +1,24 @@
+['1.5', '272', 'sym'] el 18716 res 0.0
+glue C45-doubler pull 2mm avg 2.74 ((270.75), (77.75)) shear 1.93 ((270.75), (79.25))
+glue doubler-plate pull 2mm avg 0.95 ((272.25), (82.25)) shear 3.94 ((272.25), (74.75))
+glue plate-outer pull 2mm avg 4.55 ((276.75), (64.25)) shear 2.93 ((276.75), (64.25))
+carbon plates vM 36.3 ((272.25), (28.7), (76.25)) max pull 20.1 xz shear 14.2
+C45 PLA vM 2.9 ((272.25), (27.5), (77.75)) max pull 2.7 xz shear 0.6
+['1', '272', 'sym'] el 41800 res 0.0
+glue C45-doubler pull 2mm avg 2.43 ((272.5), (77.5)) shear 1.7 ((272.5), (80.5))
+glue doubler-plate pull 2mm avg 0.74 ((272.5), (83.5)) shear 3.85 ((272.5), (75.5))
+glue plate-outer pull 2mm avg 5.7 ((276.5), (64.5)) shear 3.13 ((276.5), (64.5))
+carbon plates vM 33.7 ((271.5), (28.7), (75.5)) max pull 20.6 xz shear 14.1
+C45 PLA vM 2.9 ((270.5), (27.5), (63.5)) max pull 2.5 xz shear 0.6
+['1.5', '344', 'sym'] el 18716 res 0.0
+glue C45-doubler pull 2mm avg 19.57 ((329.25), (74.75)) shear 13.55 ((333.75), (67.25))
+glue doubler-plate pull 2mm avg 11.17 ((333.75), (73.25)) shear 14.43 ((326.25), (67.25))
+glue plate-outer pull 2mm avg 21.29 ((333.75), (67.25)) shear 27.36 ((333.75), (73.25))
+carbon plates vM 89.6 ((312.75), (34.675), (77.75)) max pull 93.3 xz shear 45.4
+C45 PLA vM 22.5 ((333.75), (27.5), (73.25)) max pull 26.1 xz shear 3.6
+['1', '344', 'sym'] el 41800 res 0.0
+glue C45-doubler pull 2mm avg 13.14 ((331.5), (74.5)) shear 14.79 ((333.5), (67.5))
+glue doubler-plate pull 2mm avg 6.67 ((333.5), (72.5)) shear 15.56 ((325.5), (66.5))
+glue plate-outer pull 2mm avg 19.26 ((333.5), (68.5)) shear 26.9 ((333.5), (74.5))
+carbon plates vM 111.6 ((311.5), (34.675), (78.5)) max pull 120.6 xz shear 54.8
+C45 PLA vM 25.9 ((331.5), (27.5), (74.5)) max pull 29.3 xz shear 4.0
