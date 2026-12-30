@@ -1,3 +1,4 @@
+# 296 (x 296 뒤 풀 없음) 은 2026-12-31 버린 모양. 비행기는 C45 볼 전체를 붙임
 """rear bay: side plate + doublers glued to C45, half model. Loads of the aluminium parts put on the plate stack. python rear4.py h case(272|344|both) sym|anti [F scale]"""
 exec(open(__file__.replace('rear7.py','gen.py'),encoding='utf8').read().split("def rast")[0])
 import sys,keel,scipy.sparse as sp,scipy.sparse.linalg as sl
