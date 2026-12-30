@@ -14,3 +14,9 @@ for bx in (p['bat_x'],):
     for n, A in C:
         xb = -90. if A == 'X' else p['ballast_x']; A = [] if A == 'X' else A
         m = M+sum(a for a, _ in A); s = M*x+sum(a*b for a, b in A); L = next(b for b in np.arange(0, 80, .5) if sm((s+b*xb)/(m+b), .8*fl) >= 8.); print('  ', n, '| 납', L, '| 전체', round(m+L, 1), '| 한계까지', round(p['wmax']-m-L, 1), flush=True)
+# 배터리 무게: 자리 (bat_x) 는 그대로, 납을 다시 맞춰 여유 8.0 % 와 무게 한계를 둘 다 지키는 가장 무거운 배터리
+mb = next(c[2] for c in p['bat_cases']); xb = p['ballast_x']; I, M, x, z, i = base(p['bat_x'])
+def tot(A, b):
+    m = M+sum(a for a, _ in A)+b-mb; s = M*x+sum(a*c for a, c in A)+(b-mb)*p['bat_x']; L = next(l for l in np.arange(0, 200, .5) if sm((s+l*xb)/(m+l), .8*fl) >= 8.); return m+L, L, sm((s+L*xb)/(m+L), .8*fl)
+for n, A in C[:5]:
+    ok = [b for b in np.arange(540, 760, 1.) if tot(A, b)[0] <= p['wmax']]; print('배터리', n, '| 가장 무거운 것', max(ok, default=None), '|', *[f'{b:g} g: 전체 {v[0]:.1f}, 납 {v[1]:g}, 여유 {v[2]:.2f};' for b in sorted({max(ok, default=617.), 617., 685., 711.}) for v in (tot(A, b),)], flush=True)
