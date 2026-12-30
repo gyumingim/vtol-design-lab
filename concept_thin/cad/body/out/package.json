@@ -1,6 +1,6 @@
 {
- "made": "2026-12-30T19:35:56",
- "head": "d1db573",
+ "made": "2026-12-30T19:46:50",
+ "head": "e4ead63",
  "files": [
   {
    "src": "concept_thin/cad/body/test/시험1_고리_이음_발.3mf",
@@ -57,8 +57,14 @@
    "commit": "fe92321 2026-12-30"
   },
   {
+   "src": "concept_thin/cad/body/3mf/3_몸통뒤.3mf",
+   "dst": "2_본출력/08_몸통_3_몸통뒤 - 꼬리관 맞은 뒤.3mf",
+   "sha256": "39e5908bb70d7dbb2022165a16cb9ad790a7611b67c62e2467bc1f693dce3dd5",
+   "commit": "6d804fd 2026-12-30"
+  },
+  {
    "src": "concept_thin/cad/body/3mf/4_등줄기끝_뚜껑.3mf",
-   "dst": "2_본출력/09_몸통_4_등줄기끝_뚜껑.3mf",
+   "dst": "2_본출력/09_몸통_4_등줄기끝_뚜껑 - 꼬리관 맞은 뒤.3mf",
    "sha256": "7ed706e0445eb9ffafc6c420ad6a884a92e696bc325dc4b8418bb1c90f7184d3",
    "commit": "fb17048 2026-12-28"
   }
