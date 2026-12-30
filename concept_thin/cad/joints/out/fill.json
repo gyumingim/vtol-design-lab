@@ -66,17 +66,17 @@
     "part": "C1A_L",
     "mod": "lock",
     "kind": "solid",
-    "fill": 0.998,
+    "fill": 0.999,
     "worst": [
-     0.98,
-     20.8
+     0.99,
+     27.8
     ]
    },
    {
     "part": "C1A_R",
     "mod": "lock",
     "kind": "solid",
-    "fill": 0.999,
+    "fill": 0.998,
     "worst": [
      0.99,
      20.8
@@ -96,7 +96,7 @@
     "part": "C1F_R",
     "mod": "sparF",
     "kind": "solid",
-    "fill": 0.997,
+    "fill": 0.996,
     "worst": [
      1.0,
      35.8
@@ -106,7 +106,7 @@
     "part": "C1A_L",
     "mod": "pin",
     "kind": "solid",
-    "fill": 0.986,
+    "fill": 0.985,
     "worst": [
      0.99,
      36.8
@@ -116,9 +116,9 @@
     "part": "C1A_R",
     "mod": "pin",
     "kind": "solid",
-    "fill": 0.988,
+    "fill": 0.987,
     "worst": [
-     0.99,
+     0.98,
      37.8
     ]
    }
