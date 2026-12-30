@@ -83,7 +83,7 @@ def B2():
     q = load('B2_base')
     for x0, a, b in ((303., (24, 58), (40, 66)), (366., (24, 58), (42, 95))): q = q-(ramp(x0-.1)^both(box((x0-.05, a[0], a[1]), (x0+8, b[0], b[1])))^lev(T0+.1))
     for s in bodyscrews():
-        if s.x in (254, 272): a = np.sign(s.y); x0, z0 = s.x+5.1, s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
+        if s.x in (254, 272): a = np.sign(s.y); x0, z0 = s.x+4.2, s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
         if s.x == 334: x0, z0 = s.x-8.1, zskin(s.x-8., 0.)-1.; q = q-((prism([(x0, z0), (x0+10, z0-13.5), (x0, z0-13.5)], 'y', -8, 8)^lev(T0+.1))-s.c(9.6, s.zt-12, s.z+5))
     return q
 RD = B['ridge']
@@ -133,7 +133,7 @@ def B1():
     """얼린 B1 에서 나사 자리 홈의 뒷벽을 홈 바닥부터 45도로 깎음 (2026-12-30: 벽의 첫 층이 허공에서 시작했음). 깎기만 함, 겉은 그대로"""
     q = load('B1_base')
     for s in bodyscrews():
-        if 0 < s.x < S2: a = np.sign(s.y); x0, z0 = s.x+(4.6 if abs(s.y) > 90 else 5.1), s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
+        if 0 < s.x < S2: a = np.sign(s.y); x0, z0 = s.x+(4.6 if abs(s.y) > 90 else 4.2), s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
     return q
 def CR0():      # 2026-12-28 에 얼린 CR (3mf 6ddc0d9e) 의 코드. 지금 다시 만들면 그 뒤 옮긴 전선 자리 때문에 다른 곳도 바뀌므로, 고친 CR 은 얼린 모양 out/CR_base.npz 에서 시작
     q = cov_base()^X(S2+.1, 400); q = q+((ribs([y for y in B['rib_cr'] if abs(y) < 33], S2+1, 316, half=TOP)+ribs([y for y in B['rib_cr'] if abs(y) > 33], S2+10, 316, half=TOP))^plan(off(OPEN, -.6)))+rest(*B['rest']['cr'])+bands('CR')+union([Manifold()]+[(layer(T0-.1, t)^TOP^box((a, y0, 0), (b, y1, 300)))-(ramp(a) if a > S2+2 else Manifold()) for a, b, y0, y1, t in B.get('cr_pad', [])]); q = rim(q, HAo, HAp, X(S2+.1, 400)^plan(off(OPEN, -.4))); s = ha_screw(); q = q+s.cup(lev(FL0), HAo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0)-s.cup_cut();
