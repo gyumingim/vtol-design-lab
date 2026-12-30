@@ -81,7 +81,11 @@ class Bay:
         d = unit(np.array(e)-(x, y)); n = np.array([-d[1], d[0]]); p = np.array([x, y]); q = np.array(e); return fuse(s.F.cyl((x, y, z0), (x, y, z1), 6.5), s.F.cyl((*e, z0), (*e, z1), 4.), s.F.poly_xy([p+n*2.6, q+n*2, q-n*2, p-n*2.6], z0, z1)), s.F.p(*e, 2.6)
 # ---------------------------------------------------------------- 혼 (에일러론·러더베이터 같은 모양)
 def horn_poly(R): return [(3.6, -.4), (13., -.4), (13., R-.2), (13., R+.4), (2.2, HN['holes'][1]+1.6), (.8, HN['holes'][1]+2.3), (-1., HN['holes'][1]+2.3), (-2.4, HN['holes'][1]+.6), (-2.2, HN['holes'][1]-1.2), (-1.9, HN['holes'][0]-1.2), (3.6, R+.9)]
-def horn(H, z, R): h = H.F.poly_xy(horn_poly(R), z-1, z+1); return one(cut(h, *[H.F.cyl((0, y, z-3), (0, y, z+3), HN['hole_d']) for y in HN['holes']]))
+FOOT = dict(x=(3.6, 17.5), h=3.5, w=4.2, gap=.1, d=2.2, scr=((5.5, 3.1), (15.2, 2.2)))      # 겉면 발 (12-30): 껍질 위 높이 3.5, 옆으로 4.2 더, M2 × 8 두 개 (x, 홈 가운데에서 z). 조종면 쪽은 그대로
+def horn_skin(H, z): t = abs(H.R0-4.617) < .3; return (lambda x: 4.40-.0925*x+.0005*x*x) if t else (lambda x: 5.40-.042*x)      # 홈 자리 아랫면 높이 y (그물에서 잼, horn_foot.py 가 틈을 다시 봄)
+def horn(H, z, R):
+    f = horn_skin(H, z); a, b = FOOT['x']; q = [a+(b-a)*i/8 for i in range(9)]; y = lambda x: f(x)+FOOT['gap']; h = H.F.poly_xy(horn_poly(R), z-1, z+1); g = H.F.poly_xy([(x, y(x)) for x in q]+[(b, y(b)+FOOT['h']), (a, y(a)+FOOT['h'])], z-1, z+1+FOOT['w'])
+    return one(cut(fuse(h, g), *[H.F.cyl((0, y_, z-3), (0, y_, z+3), HN['hole_d']) for y_ in HN['holes']], *[H.F.cyl((x, -9, z+w), (x, 20, z+w), FOOT['d']) for x, w in FOOT['scr']]))
 def horn_slot(H, z): return H.F.box(3.4, 13.2, -.7, 30, z-1.1, z+1.1)
 def horn_zone(H, z): return H.F.box(1.6, 16.5, -9, 9, z-4, z+4)
 PART, MODS, REF, META = {}, {}, {}, dict(made=datetime.datetime.now().isoformat(timespec='seconds'), params=C)
