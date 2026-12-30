@@ -8,7 +8,7 @@ def rows(h):
     D = pickle.load(open(HERE/'out/C45.pkl', 'rb')); v, f = D['air']; m = trimesh.Trimesh(v[:, [2, 0, 1]]*[1, 1, 1], f, process=False)      # 단면은 cut() 이 둘째 축에서 자름 -> (z, x, y)
     xs = np.arange(222, 346+h/2, h); ny_ = int(np.ceil(float(os.environ.get('YMAX', 31))/h-1e-6)); ys = np.arange(-ny_, ny_+1)*h; zs = np.arange(54, 94+h/2, h); e = (xs, ys, zs); ax = [q[:-1]+h/2 for q in e]; Yg, Zg = np.meshgrid(ax[1], ax[2], indexing='ij'); E_ = np.zeros([len(a) for a in ax], np.float32); tub = np.zeros(E_.shape, bool); at = lambda x: np.array([G.tube_z(q) for q in np.atleast_1d(x)])
     for i, x in enumerate(ax[0]):
-        r = np.hypot(Yg, Zg-G.tube_z(x)); tub[i] = (r < RT) & (r > 12) & (np.hypot(x-286, Zg-72.) > 7.5)
+        r = np.hypot(Yg, Zg-G.tube_z(x)); tub[i] = (r < RT) & (r > 12) & (np.hypot(x-286, Zg-C['c45']['pin_z']) > 7.5)
         if x < 334:
             S = m.section(plane_origin=(0, x+.011, 0), plane_normal=(0, 1, 0)); P = [np.asarray(c)[:, [2, 0]] for c in S.discrete]; K = np.zeros(Yg.shape, bool)
             for c in P: K ^= shapely.contains_xy(shapely.Polygon(c), Yg, Zg)

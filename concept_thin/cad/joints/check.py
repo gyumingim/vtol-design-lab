@@ -3,7 +3,7 @@ import sys; from jcom import *; from make_hub import tubes_real, ellip, H, BY, B
 PARTS = ['C1F_R', 'C1A_R', 'C2_R', 'C3I_R', 'C3O_R', 'C45', 'C6_R', 'C6_L']; A = lambda n: man(ld(n)['air']); ov = lambda a, b: float((a^b).volume())
 def rec(n, v, ok, lim=''): R.append(dict(name=n, value=v, limit=lim, ok=None if ok is None else bool(ok))); print('  ' if ok is None else 'ok' if ok else '!!', n, '|', v, '|', lim, flush=True)
 def stl():
-    for p in sorted((HERE/'stl').glob('*.stl')):
+    for p in sorted(q for q in (HERE/'stl').glob('*.stl') if q.stem != 'C45' and q.stem[:4] != 'C45s'):      # C45 = 두 쪽을 제자리에 모은 것 (안 뽑음)
         t = trimesh.load(p); m = man(t); n = len(m.decompose()); fc, nz = t.triangles_center[:, 2], t.face_normals[:, 2]; fl = trimesh.Trimesh(t.vertices, t.faces[(nz < -.985) & (fc > .3)], process=True); big = max([round(float(q.area)) for q in fl.split(only_watertight=False)] or [0]) if len(fl.faces) else 0
         rec(p.stem, dict(size=t.extents.round(1).tolist(), cm3=round(t.volume/1e3, 1), bodies=n, closed=bool(t.is_watertight), winding=bool(t.is_winding_consistent), bed_mm2=round(float(t.area_faces[(fc < .02) & (nz < -.99)].sum())), flat_ceiling_mm2=big), t.is_watertight and t.is_winding_consistent and n == 1 and t.extents.max() <= 240, '닫힘, 덩어리 1, 240 이하. flat_ceiling = 가장 넓은 평평한 천장')
 def shape():
@@ -74,7 +74,7 @@ def driver():
 def iface():
     M = {n: A(n) for n in PARTS}; T = {t['k']: t for t in IF['tubes']}; p = cyl(T['PIN']['a'], T['PIN']['b'], 14); [rec(f'뿌리 핀 ↔ {n} 틈 mm (안 닿아야 함)', round(float(M[n].min_gap(p, 9.)), 2), M[n].min_gap(p, 9.) > .8, '0.8 이상') for n in ('C1A_R', 'C1F_R', 'C2_R', 'C45')]; exp = dict(C1F_R=['SPAR'], C2_R=['SPAR', 'OSPAR'], C3I_R=['SPAR', 'OSPAR'], C45=['TAIL'], C6_R=['TAIL', 'VROD'])
     for n, ks in exp.items():
-        for k in ks: t = T[k] if (n, k) != ('C6_R', 'VROD') else {**T[k], 'OD': C['pod']['sleeve']['D']}; o = [d for d in np.arange(0, 1.6, .05) if ov(M[n], cyl(t['a'], t['b'], t['OD']+d)) < 1]; rec(f'{n} 의 {k} 구멍: {"덧관" if (n, k) == ("C6_R", "VROD") else "관"}보다 큰 양 mm', round(float(max(o)) if o else -1, 2), bool(o) and .2 <= max(o) <= .45, '붙임 0.3, 빼는 곳 0.4')
+        for k in ks: t = {**T[k], 'OD': C['pod']['sleeve']['D']} if (n, k) == ('C6_R', 'VROD') else {**T[k], 'OD': C['c45']['tube_D']} if n == 'C45' else T[k]; o = [d for d in np.arange(0, 1.6, .05) if ov(M[n], cyl(t['a'], t['b'], t['OD']+d)) < 1]; rec(f'{n} 의 {k} 구멍: {"덧관" if (n, k) == ("C6_R", "VROD") else "관"}보다 큰 양 mm', round(float(max(o)) if o else -1, 2), bool(o) and .2 <= max(o) <= .45, '붙임 0.3, 빼는 곳 0.4')
     b = np.array(M['C2_R'].bounding_box()).reshape(2, 3); rec('C2 y 범위', b[:, 1].round(1).tolist(), abs(b[0, 1]-155) < .1 and abs(b[1, 1]-355) < .1, 'iface 155~355'); bb = np.array((M['C3I_R']+M['C3O_R']).bounding_box()).reshape(2, 3); rec('C3 y 범위', bb[:, 1].round(1).tolist(), abs(bb[0, 1]-355) < .1 and abs(bb[1, 1]-411) < .1, 'iface 355~411')
     for y, k, n in ((355., 'dow355', 'C3I_R'), (155., 'dow155', 'C2_R')): rec(f'맞춤 봉 y {y:g}', C['wing'][k], None, 'y 155 뒤쪽은 iface (250,72.6) 에서 옮김')
 if __name__ == '__main__':

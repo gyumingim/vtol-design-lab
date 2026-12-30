@@ -1,5 +1,5 @@
 """C1 날개 뿌리 (앞·뒤 두 조각), C2 안쪽 날개, 뿌리 카본 리브. python make_wing.py C1|C2|RIB"""
-import sys; from jwing import *; F = C['fit']; wr = {w['k']: w for w in IF['wires']}; SX, SZ = 207., 73.5; PX, PZ = 286., 72.; XS = W['x_split']
+import sys; from jwing import *; F = C['fit']; wr = {w['k']: w for w in IF['wires']}; SX, SZ = 207., 73.5; PX, PZ = 286., C['c45']['pin_z']; XS = W['x_split']
 def ypts(P, y0, y1):      # 꺾은선에서 y0~y1 만 (끝은 잘라서 이음)
     P = [np.array(q, float) for q in P]; o = []
     for a, b in zip(P[:-1], P[1:]):
