@@ -20,3 +20,5 @@ def tot(A, b):
     m = M+sum(a for a, _ in A)+b-mb; s = M*x+sum(a*c for a, c in A)+(b-mb)*p['bat_x']; L = next(l for l in np.arange(0, 200, .5) if sm((s+l*xb)/(m+l), .8*fl) >= 8.); return m+L, L, sm((s+L*xb)/(m+L), .8*fl)
 for n, A in C[:5]:
     ok = [b for b in np.arange(540, 760, 1.) if tot(A, b)[0] <= p['wmax']]; print('배터리', n, '| 가장 무거운 것', max(ok, default=None), '|', *[f'{b:g} g: 전체 {v[0]:.1f}, 납 {v[1]:g}, 여유 {v[2]:.2f};' for b in sorted({max(ok, default=617.), 617., 685., 711.}) for v in (tot(A, b),)], flush=True)
+# 클램프 하나 (볼트까지) 의 무게 c 에 따른 가장 무거운 배터리: 클램프 8개, 표는 13.0 g 으로 셈. 폼 테이프 / 방진 받침 (+9)
+for c in (11.1, 12., 13., 13.5, 14., 15., 15.75, 16.): print('클램프', c, *[max((b for b in np.arange(520, 760, 1.) if tot([(8*(c-13), xm)]+e, b)[0] <= p['wmax']), default=None) for e in ([], [(9, 143)])], flush=True)
