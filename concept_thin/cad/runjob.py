@@ -1,6 +1,6 @@
 """Run a heavy CAD job with a hard memory cap, one core, idle priority.
 python runjob.py CORE script.py [args]     (env GB sets the cap: default 1.6, at most 2.8)
-Two jobs at most run at once over all agents; waits until 9.2 GB + cap of commit is free,
+One job at a time over all agents until 2027-01-01 (CARLA test on this PC; solves go to the laptop; put (0,1) back after it); waits until 9.2 GB + cap of commit is free,
 and a second job starts at least 60 s after the first, so the first has taken its memory. The cap covers child processes too."""
 import sys,os,time,ctypes as C,subprocess,msvcrt,tempfile
 from ctypes import wintypes as W
@@ -14,7 +14,7 @@ class X(C.Structure): _fields_=[('b',B),('io',C.c_ulonglong*6),('pm',C.c_size_t)
 def slot(cap):
     d=os.path.join(os.environ['LOCALAPPDATA'],'vtol_cad_slots'); os.makedirs(d,exist_ok=True); t=0
     while 1:
-        for i in(0,1):
+        for i in(0,):
             f=open(os.path.join(d,f'{i}.lock'),'a+'); f.seek(0)
             try: msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
             except OSError: f.close(); continue
