@@ -1,6 +1,6 @@
 {
- "made": "2026-12-31T01:38:04",
- "head": "4bf6c08",
+ "made": "2026-12-31T02:41:17",
+ "head": "fd434a0",
  "files": [
   {
    "src": "concept_thin/cad/body/test/시험1_고리_이음_발.3mf",
@@ -13,6 +13,12 @@
    "dst": "1_시험먼저/시험2_다리하나.3mf",
    "sha256": "8de455fc618bff39315b1cbd59b3b220f603684fb282beb2cdaf1aa19efb41ea",
    "commit": "be32d3c 2026-12-27"
+  },
+  {
+   "src": "concept_thin/cad/horn_plate/8_혼.3mf",
+   "dst": "1_시험먼저/서보시험_조종뿔_4개.3mf",
+   "sha256": "5384e3ee04f9f166de2ca87f226fb141efcd6f0eba7985605bd16fe4590aab6f",
+   "kept": true
   },
   {
    "src": "concept_thin/cad/body/3mf/7_속받침.3mf",
