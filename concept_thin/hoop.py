@@ -23,7 +23,7 @@ def leg_items(q):
         a(f'ㄷ자 가로관 Ø{B:.0f}/{b:.0f} × {Lb:.0f} ({s})', tube(B, b, Lb), bx, bz, '계산', 'calc'); a(f'ㄷ자 가로관 속 알루미늄관 Ø18×2 (겉을 {V:g} 로) × {2*v1:.0f} ({s})', np.pi/4*(V*V-v*v)*2*v1*RHO_AL+3, bx, bz, '계산 + 접착 3', 'calc'); a(f'ㄷ자 꺾쇠 ×2 ({s})', 2*q['elbow_g'], bx, bz-5, 'cad/body 슬라이서', 'slice')
         m = sum(A['leg_tube'])/2; a(f"ㄷ자 다리관 Ø{D:.0f}/{d:.0f} × {A['leg_L']:.0f} ×2 ({s})", 2*tube(D, d, A['leg_L']), *P(m), '계산', 'calc'); a(f"ㄷ자 미끄럼 봉 Ø{R:.0f}/{r_:.0f} × {A['rod_L']:.0f} ×2 ({s})", 2*tube(R, r_, A['rod_L']), *P(sum(A['rod'])/2), '계산', 'calc')
         a(f'ㄷ자 스프링 ×2 ({s})', 2*sp['g'], *P(q['leg0']+sp['fitted']/2), '계산 (피아노선)', 'calc'); a(f'ㄷ자 부싱 JSM-1618-12, POM 고리, 멈춤 고리, 끝 덮개 ×2 ({s})', 2*10.1, *P(A['leg_tube'][1]-20), '계산 (작은 부품을 더함)', 'calc'); a(f'ㄷ자 발 (찌그러지는 PLA 통 + 단단한 둥근 끝) ×2 ({s})', 2*(5.2+1.3+4.), fx, fz+14, 'PLA 5.2 (cad/body 슬라이서), 속 봉 1.3, PTFE 나사 글라이드 4 (추정)')
-        a(f'ㄷ자 안장 (받침 2, 옆판 블록 2, 나일론 볼트 4) ({s})', (71.4+24.1 if i == 0 else 81.0+29.0)+10, bx, bz+8, 'cad/body 슬라이서 (안장, 블록) + 볼트 10', 'slice')
+        a(f'ㄷ자 안장 (받침 2, 나일론 M4×16 4, L 발 M3 4) ({s})', (70.5 if i == 0 else 83.7)+4, bx, bz+8, 'cad/body 슬라이서 (안장) + 볼트와 나사 4', 'slice')
     return I
 def solve(p, q, pt, tg, name, cs, T=.16, fpk=1., snag=None, mub=.15):
     import layout as X, legs
@@ -83,8 +83,8 @@ def leg_sf(p, q, C):
     L_.append(dict(part=f'가로관 속관 접착, 비틀림 넘김 (꺾쇠 자리 {LG:.0f}, 겉 관 몫 더함)', load36=J['bar_T_Nm'], load72=B['bar_T_Nm'], sf=f1(gl(J)), sf72=f1(gl(B)), need=2.))
     a(f'꺾쇠 ↔ 가로관 접착, 비틀림 (물림 {LG:.0f})', 'bar_T_Nm', 1.25*2*np.pi*(b/2)**2*LG/1e3, 2.); a('꺾쇠 PLA 소매 Ø28 비틀림 (절반은 이미 관으로 넘어감)', 'bar_T_Nm', 2*11.4*np.pi/16*(28**4-20.3**4)/28/1e3, 1.7)
     a(f'다리관 Ø{d:.0f}/{di:.0f} (꺾쇠 끝)', 'leg_Nm', 200*Zt(d, di)/1e3, 2.); a(f'미끄럼 봉 Ø{r:.0f}/{ri:.0f}', 'rod_Nm', 200*Zt(r, ri)/1e3, 2.); a(f'꺾쇠 PLA Ø{E:.0f} (다리관이 들어가는 자리)', 'elbow_Nm', 20*Zt(E, d+.3)/1e3, 1.7); a('꺾쇠 속에서 다리관이 눌리는 압력', 'elbow_Nm', 45*d*g*g/6/1e3, 1.8)
-    a(f"안장 볼트 {S['name']} (하나 {S['N']:.0f} N 가정, -20 % 로 셈)", 'screw_N', .8*S['N'], 1.5, 'N'); a('안장 받침 PLA (볼트에서 관까지 휨, 24×20)', 'screw_N', 20*24*20**2/6/22, 1.7, 'N'); F = lambda k: k['screw_N']*S['pitch']/56
-    for n, c, need in (('안장 블록 → 옆판 M3×20 (옆판 구멍 눌림)', 200*3.4*p['keel']['t'], 2.), ('안장 블록 → 옆판 M3×20 (PLA 눌림, 3×17)', 45*51, 1.8)): L_.append(dict(part=n, load36=round(F(J)), load72=round(F(B)), unit='N', sf=f1(c/F(J)), sf72=f1(c/F(B)), need=need))
+    PRY = 340/266; a('안장 받침 PLA (볼트에서 관까지 휨, 24×20)', 'screw_N', 20*24*20**2/6/22, 1.7, 'N'); F = lambda k: k['screw_N']*PRY      # 12-31 개념 C: 볼트 y 31.5, 뒤 볼트가 291 N, 지렛대 몫까지 340 (독립 검사 손 계산). 이 식의 266 은 옛 자리 (y 41) 값
+    for n, c, need in ((f"안장 볼트 {S['name']} (하나 {S['N']:.0f} N 가정, -20 % 로 셈. 뒤쪽, 지렛대 몫까지)", .8*S['N'], 1.5), ('L 발 → 옆판 M3 하나 (옆판 구멍 눌림, 지렛대 몫까지)', 200*3.4*p['keel']['t'], 2.),): L_.append(dict(part=n, load36=round(F(J)), load72=round(F(B)), unit='N', sf=f1(c/F(J)), sf72=f1(c/F(B)), need=need))
     c = q['pre']+q['k']*min(J['stroke'], q['stroke']); L_.append(dict(part='발 속 PLA 통이 안 찌그러짐 (통 힘 -20 %)', load36=round(c), unit='N', sf=f1(q['fp']*.8/c), sf72=None, need=1.)); [v.update(ok=bool(v['sf'] >= v['need'])) for v in L_]; return L_
 def matrix(p, q, pt, tg):      # 부싱 마찰 x 땅 마찰: 어디서 목표 아래로 내려가나 (3.6 km/h, 스프링 ±10 %)
     T = []
