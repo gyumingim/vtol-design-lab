@@ -25,5 +25,5 @@
   "sparse_infill_density": "100%",
   "sparse_infill_pattern": "zig-zag"
  },
- "status": "검사 전, 뽑지 않음"
+ "status": "독립 검사 통과 (2026-12-31, 이 sha256 만)"
 }
