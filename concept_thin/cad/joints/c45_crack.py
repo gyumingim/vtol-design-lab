@@ -165,6 +165,9 @@ def solve(case):
     if roll:
         k = It == It.max(); y_, z_ = ax[1][Jt[k]], ax[2][Kt[k]]-at(ax[0][It[k]]); q = float(case[4:] or 20)*1e3/(y_**2+z_**2).sum(); n = nt_[k]+N1
         for a in range(8): np.add.at(f, 3*n[:, a]+1, -q*z_/8); np.add.at(f, 3*n[:, a]+2, q*y_/8)
+    elif case[:4] == 'pull':      # 꼬리관을 뒤로 당김, N (pull100): 끝 단면에 고르게
+        k = It == It.max(); n = nt_[k]+N1
+        for a in range(8): np.add.at(f, 3*n[:, a], float(case[4:] or 100)/k.sum()/8)
     elif mix or not twist:
         P = float(kv.get('mm', 1))*(float(case[4:] or 1) if case[:4] in ('down', 'side') else 1)*M0*1e3/(895-334)*(1 if case == 'up' or mix else -1); Mz = P*(895-xe); k = It == It.max(); a_ = ax[1][Jt[k]] if case[:4] == 'side' else ax[2][Kt[k]]-at(ax[0][It[k]]); q = Mz*a_/(a_**2).sum(); t = P/k.sum(); n = nt_[k]+N1
         for a in range(8): np.add.at(f, 3*n[:, a], q/8); np.add.at(f, 3*n[:, a]+(1 if case[:4] == 'side' else 2), -t/8)
