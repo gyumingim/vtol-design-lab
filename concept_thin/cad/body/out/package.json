@@ -1,6 +1,6 @@
 {
- "made": "2026-12-30T15:56:29",
- "head": "ad0d89a",
+ "made": "2026-12-30T17:02:27",
+ "head": "3f6164b",
  "files": [
   {
    "src": "concept_thin/cad/body/test/시험1_고리_이음_발.3mf",
@@ -12,7 +12,7 @@
    "src": "concept_thin/cad/body/test/시험2_다리하나.3mf",
    "dst": "1_시험먼저/시험2_다리하나.3mf",
    "sha256": "8de455fc618bff39315b1cbd59b3b220f603684fb282beb2cdaf1aa19efb41ea",
-   "commit": "be32d3c 2026-12-27"
+   "kept": true
   },
   {
    "src": "concept_thin/cad/body/3mf/7_속받침.3mf",
@@ -21,22 +21,10 @@
    "commit": "279408d 2026-12-27"
   },
   {
-   "src": "concept_thin/cad/body/3mf/1_코.3mf",
-   "dst": "2_본출력/02_몸통_1_코.3mf",
-   "sha256": "56590854e1077ec9137b64a3b38c6fe69350d965c23088bb5296d035585dea7d",
-   "commit": "3172244 2026-12-27"
-  },
-  {
-   "src": "concept_thin/cad/body/3mf/2_몸통앞.3mf",
-   "dst": "2_본출력/07_몸통_2_몸통앞.3mf",
-   "sha256": "5d4b96f96edab273f2985a18e2b5734be020e717b6a8fa9ff55f0a1d6f184c05",
-   "commit": "6d5e6c2 2026-12-28"
-  },
-  {
-   "src": "concept_thin/cad/body/3mf/3_몸통뒤.3mf",
-   "dst": "2_본출력/08_몸통_3_몸통뒤.3mf",
-   "sha256": "1e30de1c6e3a854a44a5d73e2d6c62cfb42a695cff32fabd7a173ff2764e6d85",
-   "commit": "fb17048 2026-12-28"
+   "src": "concept_thin/cad/body/3mf/6_뒤덮개.3mf",
+   "dst": "2_본출력/04_몸통_6_뒤덮개.3mf",
+   "sha256": "88bd8379370830fdd7a1171470160d2f69f75a0cb7dfcaf3f09275eddbeac0fa",
+   "commit": "ad0d89a 2026-12-30"
   }
  ]
 }
