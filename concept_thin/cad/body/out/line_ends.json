@@ -2806,5 +2806,63 @@
   "longest_bridge": 3.7,
   "layers": 1195,
   "made": "2026-12-30T17:31:53"
+ },
+ "5474830bfadadf110ae4c86d8e8f798e3bcca7f6b5ce52b4b0cf28de3370b1a7": {
+  "file": "4_에일러론.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     115.2,
+     117.0
+    ],
+    "z": 134.8,
+    "reach": 2.3,
+    "reach5": 5.1,
+    "mm": {
+     "turns": 21.1,
+     "one end": 10.5
+    },
+    "ft": [
+     "Bridge",
+     "Overhang wall"
+    ],
+    "size_ok": false
+   }
+  ],
+  "bridges": 123,
+  "on_foam_mm": 653,
+  "longest_bridge": 9.4,
+  "layers": 995,
+  "made": "2026-12-30T18:09:03"
+ },
+ "64c5b40babee66b69844b899055fcdc804a2d9c9099d1c121c57ca63e82d72c5": {
+  "file": "6_러더베이터.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     120.9,
+     116.1
+    ],
+    "z": 99.2,
+    "reach": 3.3,
+    "reach5": 4.5,
+    "mm": {
+     "turns": 27.8,
+     "one end": 7.9
+    },
+    "ft": [
+     "Bridge",
+     "Overhang wall"
+    ],
+    "size_ok": false
+   }
+  ],
+  "bridges": 85,
+  "on_foam_mm": 396,
+  "longest_bridge": 5.7,
+  "layers": 780,
+  "made": "2026-12-30T18:09:40"
  }
 }
