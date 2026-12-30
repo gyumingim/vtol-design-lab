@@ -13,9 +13,14 @@ PL = [      # (폴더, 모듈, 판, 무엇, 먼저 통과할 시험)
 ALLOW = {      # 검사를 통과해 뽑아도 되는 판과 검사한 3mf 의 sha256 (감사 da979b9). 여기 없는 판은 모두 파일 대신 쪽지
  '7_속받침': 'b1715e0c7a7723dd33377029823927fc34d1810b8521625f17b0f80bf47a9556',
  '1_코': '56590854e1077ec9137b64a3b38c6fe69350d965c23088bb5296d035585dea7d'}      # 5_ 와 6_ 은 2026-12-28 에 다시 멈춤: 100 km/h 돌풍에서 몸통과 함께 푼 강도가 1.5 아래 (다시 계산 중)
+READY = {      # 감사 통과, 준비만 됨 (2026-12-30). 총괄이 내라고 하면 이 줄을 ALLOW 로 옮김. 미리 보기 (바탕 화면은 안 건드림): python make_package.py --try <try로 시작하는 폴더> 3_몸통뒤
+ '3_몸통뒤': '1e30de1c6e3a854a44a5d73e2d6c62cfb42a695cff32fabd7a173ff2764e6d85'}      # 평균 1.75 (1.5), 한 칸 1.30 (1.2), 계산. 조건: 뿌리 리브를 턱 옆면에 붙임, 옆판이 제자리
+import sys; TRY = '--try' in sys.argv
+if TRY: i_ = sys.argv.index('--try'); D = pathlib.Path(sys.argv[i_+1]).resolve(); assert D.name.startswith('try') and 'Desktop' not in D.parts; ALLOW.update({p: READY[p] for p in sys.argv[i_+2:]})
 WAIT = {      # 파일 검사는 통과 (2026-12-28), 먼저 할 시험이 남아 파일 대신 쪽지
  '5_앞덮개': '새 모양, 파일 검사 중. 아직 뽑지 마세요 (이미 뽑은 옛것은 끼워 보는 데만)',
  '6_뒤덮개': '새 모양, 파일 검사 중. 아직 뽑지 마세요 (이미 뽑은 옛것은 끼워 보는 데만)',
+ '3_몸통뒤': '검사 통과 (계산), 카본 안쪽 덧판 두께를 정하는 중. 아직 뽑지 마세요',
  '틀_꼬리관구멍': '꼬리관에 아직 구멍을 뚫지 마세요. 핀 높이가 z 73, 구멍이 14.8 로 바뀌어 틀을 다시 만듦 (꼬리관 받침이 확정된 뒤)',
  'C6_V블록': '검사 통과, 카본관과 봉이 와서 고리 28 과 10 을 끼워 본 뒤에 출력',
  '9_꺾쇠': '파일 검사 통과, 다리 시험이 끝난 뒤에 출력',
@@ -35,7 +40,7 @@ if __name__ == '__main__':
     for sub in ('1_시험먼저', '2_본출력'): shutil.rmtree(D/sub, ignore_errors=True)      # 이 스크립트가 만든 폴더만 새로 만듦
     (D/'1_시험먼저').mkdir(parents=True, exist_ok=True); M = [put(H/f'test/{t}.3mf', D/f'1_시험먼저/{t}.3mf') for t in T if t in TOK]; rows = []; [(D/f'1_시험먼저/{t} - {TWHY[t]}.txt').write_text(TWHY[t]+'\n', encoding='utf8') for t in T if t not in TOK]
     for i, (f, d, p, w, t) in enumerate(PL, 1): n = f'{i:02d}_{KO[d]}_{p}'; q = S[d][p]; ho = p not in ALLOW; assert ho or sha((C/d/'3mf'/f'{p}.3mf').read_bytes()) == ALLOW[p], ('검사한 파일과 다름', p); rows.append((f, n, w, q['plate_g'], q['h'], WAIT.get(p, NOTE) if ho else t)); o = D/'2_본출력'/f; o.mkdir(parents=True, exist_ok=True); (o/f'{n} - {WAIT.get(p, NOTE)}.txt').write_text(WAIT.get(p, NOTE)+'\n', encoding='utf8') if ho else M.append(put(C/d/'3mf'/f'{p}.3mf', o/f'{n}.3mf'))
-    json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), head=git('rev-parse', '--short', 'HEAD').decode().strip(), files=M), open(H/'out/package.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), head=git('rev-parse', '--short', 'HEAD').decode().strip(), files=M), open(D/'package.json' if TRY else H/'out/package.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     e = html.escape; tb = lambda h, r: '<div class="t"><table><tr>'+''.join(f'<th>{x}</th>' for x in h)+'</tr>'+''.join('<tr>'+''.join(f'<td>{x}</td>' for x in q)+'</tr>' for q in r)+'</table></div>'
     grp = lambda a, b: tb(['파일', '무엇', 'g', '시간', '먼저 통과할 것'], [(e(n), e(w), f'{g:.0f}', f'{h:.1f}', e(t)) for f, n, w, g, h, t in rows[a:b]]); sm = lambda a, b: f'{sum(r[3] for r in rows[a:b]):.0f} g, {sum(r[4] for r in rows[a:b]):.0f} 시간'
     page = (H/'package_page.html').read_text(encoding='utf8'); V = dict(TBAN=''.join(f'<div class="w ban"><b>{e(t)}</b>: {e(TWHY[t])}.</div>' for t in T if t not in TOK), H1='지금 뽑아도 되는 것: 시험1, 시험2, '+', '.join(r[1][:2]+'번 '+r[1].split('_', 2)[2] for r in rows if r[5] not in (NOTE, *WAIT.values())), BAN='<div class="w ban"><b>2_본출력: 표에 "검사 중" 이라고 적힌 판은 아직 뽑지 마세요.</b> 그 판은 파일을 뺐습니다. 파일이 들어 있는 판만 뽑아도 됩니다.</div><div class="w ban"><b>앞덮개·뒤덮개와 작은 뚜껑 두 개: 누르지 말 것.</b> 손가락으로 1 kg 을 누르면 겨우 버티는 정도입니다 (계산). 더 세게 누르면 깨질 수 있습니다. 유성 펜으로 <b>"누르지 말 것"</b> 이라고 적어 두세요. 뚜껑 나사는 육각 렌치로 가볍게 조입니다 (1 kg 넘게 누르지 않기).</div><div class="w"><b>몸통 어깨 띠 (덮개 구멍 옆 좁은 윗면) 도 기대거나 누르지 마세요.</b> 인서트를 박거나 나사를 조일 때는 손가락을 안에 넣어 밑에서 받칩니다.</div><div class="w"><b>몸통 앞 (2_) 을 뽑을 때 높이 106.4 mm 와 152.4 mm 를 지켜보세요.</b> 윗 구멍 가장자리의 줄이 처질 수 있습니다. 처진 실은 칼로 다듬습니다.</div><div class="w"><b>이미 뽑은 앞덮개·뒤덮개 (옛 파일) 는 끼워 보는 데만 쓰세요.</b> 모양이 바뀌었으니 비행에는 새로 뽑은 것을 씁니다.</div>', T=tb(['파일', 'g', '시간', '지금'], [(e(k), f"{v['plate_g']:.0f}", f"{v['h']:.1f}", ('뽑아도 됨. 붙여도 됨: 접착 시험 두 개가 먼저 통과한 뒤' if '시험2' in k else '뽑아도 됨') if k in TOK else e(TWHY[k])) for k, v in T.items()]), A=grp(0, 7), As=sm(0, 7), B=grp(7, 16), Bs=sm(7, 16), L=grp(16, 19), Ls=sm(16, 19), K=grp(19, 28), Ks=sm(19, 28), Z=grp(28, 29), Zs=sm(28, 29), ALL=sm(0, 29), PG=f"{sum(g for k, g in T['시험3_관시험_마개']['parts'].items() if 'plug' in k):.0f}", HEAD=git('rev-parse', '--short', 'HEAD').decode().strip())
