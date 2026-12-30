@@ -79,12 +79,9 @@ def B2_0():      # 얼린 B2 (3mf 1e30de1c) 의 코드. 고친 B2 는 얼린 모
     q = q-both(box((S3-1, d, z-5.5), (S3+20, 70, z+5.5))); b = (box((x-5, d-6.9, z-5), (x+4.5, d, z+5)))^in_; b = b+(prism([(x-5, y+3), (x-5, d-6.9), (x-5-(y+3-d+6.9), y+3)], 'z', z-5, z+5)^lev(T0-.1)^X(0, S3-.5)); a, e, D = tail_tube(); q = q+both(b)-both(cyl((x, d-9, z), (x, d+.1, z), 4.))-((cyl(a, e, D+3.)+sleeve_room())^lev(T0)); y_ = IF['faces']['110']; sx, sz = y_['spar'][0], y_['spar'][2]; px, pz = y_['pin'][0], y_['pin'][2]
     return clear(q-both(cyl((sx, 90, sz), (sx, 130, sz), 21.)+cyl((px, 90, P['pin']['cut_z']), (px, 130, P['pin']['cut_z']), P['pin']['side_d'])))
 def B2():
-    """얼린 B2 에서 허공에 시작하던 끝을 45도로 깎음 (2026-12-30): 옆판 앉는 살대 끝 x 303, 뒤 나사 기둥 앞 x 366, 나사 컵 x 254·272, 가운데 나사 (x 334) 앞 끝 x 326. 깎기만 함, 인서트 둘레는 그대로"""
+    """얼린 B2 에서 허공에 시작하던 끝을 45도로 깎음 (2026-12-30): 옆판 앉는 살대 끝 x 303, 뒤 나사 기둥 앞 x 366. 깎기만 함. 나사 컵과 가운데 나사 앞 끝은 깎으면 겉껍질 받침이 없어져 더 나빠지므로 그대로 둠"""
     q = load('B2_base')
     for x0, a, b in ((303., (24, 58), (40, 66)), (366., (24, 58), (42, 95))): q = q-(ramp(x0-.1)^both(box((x0-.05, a[0], a[1]), (x0+8, b[0], b[1])))^lev(T0+.1))
-    for s in bodyscrews():
-        if s.x in (254, 272): a = np.sign(s.y); x0, z0 = s.x+4.2, s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
-        if s.x == 334: x0, z0 = s.x-8.1, zskin(s.x-8., 0.)-1.; q = q-((prism([(x0, z0), (x0+10, z0-13.5), (x0, z0-13.5)], 'y', -8, 8)^lev(T0+.1))-s.c(9.6, s.zt-12, s.z+5))
     return q
 RD = B['ridge']
 def ridge_f(p):

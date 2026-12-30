@@ -2565,5 +2565,246 @@
   "longest_bridge": 10.3,
   "layers": 298,
   "made": "2026-12-30T17:20:40"
+ },
+ "01a0f58644fee1296ff20135d62529c8b1211332cc946ab1e0b4a2668ffa6572": {
+  "file": "3_몸통뒤.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     128.0,
+     151.3
+    ],
+    "z": 176.4,
+    "reach": 8.2,
+    "reach5": 3.1,
+    "mm": {
+     "free": 8.1,
+     "one end": 3.0
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     128.7,
+     143.1
+    ],
+    "z": 179.4,
+    "reach": 4.5,
+    "reach5": 5.6,
+    "mm": {
+     "turns": 16.9
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     71.6,
+     136.1
+    ],
+    "z": 127.0,
+    "reach": 4.2,
+    "reach5": 0.4,
+    "mm": {
+     "one end": 9.1
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     184.5,
+     136.1
+    ],
+    "z": 127.0,
+    "reach": 4.0,
+    "reach5": 0.4,
+    "mm": {
+     "free": 1.0,
+     "one end": 5.4
+    },
+    "ft": [
+     "Outer wall",
+     "Overhang wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     52.5,
+     137.9
+    ],
+    "z": 109.0,
+    "reach": 3.8,
+    "reach5": 10.0,
+    "mm": {
+     "one end": 8.6
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     199.6,
+     138.1
+    ],
+    "z": 109.2,
+    "reach": 3.8,
+    "reach5": 10.0,
+    "mm": {
+     "one end": 8.3
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     131.5,
+     106.3
+    ],
+    "z": 235.4,
+    "reach": 1.6,
+    "reach5": 0.1,
+    "mm": {
+     "free": 1.1
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": "trim"
+   }
+  ],
+  "bridges": 16,
+  "on_foam_mm": 10,
+  "longest_bridge": 3.7,
+  "layers": 1195,
+  "made": "2026-12-30T17:25:57"
+ },
+ "39e5908bb70d7dbb2022165a16cb9ad790a7611b67c62e2467bc1f693dce3dd5": {
+  "file": "3_몸통뒤.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     128.0,
+     146.3
+    ],
+    "z": 176.2,
+    "reach": 3.6,
+    "reach5": 4.7,
+    "mm": {
+     "free": 4.3,
+     "turns": 15.7,
+     "one end": 3.4
+    },
+    "ft": [
+     "Bridge",
+     "Outer wall",
+     "Overhang wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     193.8,
+     138.5
+    ],
+    "z": 127.2,
+    "reach": 1.9,
+    "reach5": 2.7,
+    "mm": {
+     "free": 1.6,
+     "turns": 3.1
+    },
+    "ft": [
+     "Bridge",
+     "Overhang wall"
+    ],
+    "size_ok": true
+   },
+   {
+    "xy": [
+     62.2,
+     138.5
+    ],
+    "z": 127.2,
+    "reach": 1.9,
+    "reach5": 2.7,
+    "mm": {
+     "free": 1.6,
+     "turns": 3.1
+    },
+    "ft": [
+     "Bridge",
+     "Overhang wall"
+    ],
+    "size_ok": true
+   },
+   {
+    "xy": [
+     44.3,
+     140.1
+    ],
+    "z": 109.4,
+    "reach": 1.6,
+    "reach5": 3.3,
+    "mm": {
+     "turns": 3.2
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     211.7,
+     140.1
+    ],
+    "z": 109.4,
+    "reach": 1.6,
+    "reach5": 3.3,
+    "mm": {
+     "turns": 3.2
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": false
+   },
+   {
+    "xy": [
+     131.5,
+     106.3
+    ],
+    "z": 235.4,
+    "reach": 1.6,
+    "reach5": 0.1,
+    "mm": {
+     "free": 1.1
+    },
+    "ft": [
+     "Outer wall"
+    ],
+    "size_ok": "trim"
+   }
+  ],
+  "bridges": 18,
+  "on_foam_mm": 10,
+  "longest_bridge": 3.7,
+  "layers": 1195,
+  "made": "2026-12-30T17:31:53"
  }
 }
