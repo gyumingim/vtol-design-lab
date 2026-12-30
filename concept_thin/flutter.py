@@ -40,10 +40,12 @@ F.LOG = {k for k in list(WR)+list(TR) if '스프링' in k}; mid = F.mid
 UN = '스프링 N·m/rad, E·G GPa, 탄성축 = 시위 비 (바깥 날개. 안쪽은 스파 자리), 무게중심 = 경첩 뒤 m, 감쇠 = 임계 비'
 gm = lambda *k: sum(i['m'] for i in L_['items'] if any(i['n'].startswith(a) for a in k))/2e3      # 한쪽 kg
 def wingsys(p, bc, freeB=False, phone=0., balance=0.):
-    y = np.array([0, .0315, .115, .17, .23, .30, BY, .45, .51, .56, .616, .70, .78, .86, .96, 1.]); J = 6; B = F.Beam(y, 5, joint=J); S = B.S; ib, i1, i2, ith, _ = [B.ex+k for k in range(5)]
+    y = np.array([0, .0315, .115, .17, .23, .30, BY, .45, .51, .56, .616, .70, .78, .86, .96, 1.]); J = 6; ga = p.get('에일러론GJ'); YA = np.array([.56, .624, .69, .76, .83, .90, .96]); B = F.Beam(y, 5+(len(YA) if ga else 0), joint=J); S = B.S; ib, i1, i2, ith, _ = [B.ex+k for k in range(5)]      # 에일러론GJ (N·m²) 를 주면 에일러론이 비틀림. 서보는 y 624. 안 주면 전처럼 단단함
     le, c = ch(.65); xo = le+p['탄성축']*c; xe = lambda q: X0 if q < BY else xo; E = np.eye(S.n); L = y[J+1]-y[J]      # 이음 마디의 w 는 안쪽 축 값, 바깥 첫 요소에서 옮김
     for e in range(len(y)-1):
         ym = (y[e]+y[e+1])/2; A, per = sec(ym, .56 < ym < .96); t = (1.0 if ym < .411 else .5)*1e-3; GJ = 4*A*A*t/per*.95e9*p['비틀림배수']*(.7 if .60 < ym < .64 else 1) if ym > .115 else 1e-3; sk = p['껍질휨E']*1e9*per*t*(.045*ch(ym)[1])**2*p['껍질휨몫'] if ym > .115 else 0
+        for k_, a_, b_ in (('비틀림411', .40, .45), ('비틀림645', .616, .70)):      # 이음의 비틀림 스프링 (주면) 을 그 요소에 직렬로
+            if k_ in p and a_ < ym < b_: GJ = 1/(1/GJ+1/(p[k_]*(y[e+1]-y[e])))
         o = p['E바깥스파']*1e9*Ip(16, 14)*1e-12; EI = max((p['E안쪽스파']*1e9*Ip(20, 16)*1e-12 if ym < BY else o if ym < .904 else 0)+sk+(.5*o if .301 < ym < BY else 0), 2.); B.el(e, EI, GJ)
         if e == J: i = B.idx[e]; b_ = F.bend(L, EI); S.K[np.ix_(i, i)] -= b_; Tj = E[list(i)].copy(); Tj[0, 3*J+2] = xo-X0; S.K += Tj.T@b_@Tj
     def rows(q):      # 자기 축 (xe) 의 w, θ
@@ -61,10 +63,11 @@ def wingsys(p, bc, freeB=False, phone=0., balance=0.):
     for k, (iq, sg) in enumerate(((i1, -1), (i2, 1))):      # 붐 팔 하나 = 휨 자유도 하나 (끝 처짐)
         Lb = abs(tip[k]-hub[k]); a = abs(jx[k]-hub[k]); kj = p['붐관절스프링']; fl = Lb**3/3/EIb+(Lb-a)**2/kj; shp = lambda s: ((s*s*(3*Lb-s)/6/EIb)+max(s-a, 0)*(Lb-a)/kj)/fl; S.k(1/fl, E[iq])
         for m, s in [(.2437, Lb), (.0365, Lb-(.07, .085)[k]), (.082, a)]+[((.113*Lb+.034)/6, Lb*(u+.5)/6) for u in range(6)]: S.m(m*p['붐무게'], wb+(hub[k]+sg*s-X0)*tb+shp(s)*E[iq], (.02 if s == Lb else 0)*tb)
-    rc = p['에일러론무게중심']
-    for q in np.linspace(.57, .95, 9): w, t = rows(q); h = ch(q)[0]+.75*ch(q)[1]-xe(q); S.m(ma/9, w+(h+rc)*t+rc*E[ib], .012*(t+E[ib])); S.m(ma*rc*balance/.015/9, w+(h-.015)*t-.015*E[ib])
-    S.k(1e-3 if freeB else p['에일러론스프링'], E[ib])
-    core = ~(((TG == 'boom') | (TG == 'wing')) & (np.abs(PT[:,2]) > .11)); m, x, z = PT[core,0]/2, PT[core,1], PT[core,3]; mc = m.sum(); xc = (m*x).sum()/mc; drop = {B.ex+4}; extra = None; wf, tf = E[3], E[ith]; T = np.eye(S.n)
+    rc = p['에일러론무게중심']; mA = ma*p.get('에일러론무게', 1.); rb = (lambda q: sum(np.interp(q, YA, np.eye(len(YA))[k])*E[B.ex+5+k] for k in range(len(YA)))) if ga else (lambda q: E[ib])
+    if ga: [S.k(ga/(b-a), E[B.ex+6+k]-E[B.ex+5+k]) for k, (a, b) in enumerate(zip(YA[:-1], YA[1:]))]
+    for q in np.linspace(.57, .95, 9): w, t = rows(q); h = ch(q)[0]+.75*ch(q)[1]-xe(q); S.m(mA/9, w+(h+rc)*t+rc*rb(q), .012*(t+rb(q))); S.m(mA*rc*balance/.015/9, w+(h-.015)*t-.015*rb(q))
+    S.k(1e-3 if freeB else p['에일러론스프링'], rb(.624))
+    core = ~(((TG == 'boom') | (TG == 'wing')) & (np.abs(PT[:,2]) > .11)); m, x, z = PT[core,0]/2, PT[core,1], PT[core,3]; mc = m.sum(); xc = (m*x).sum()/mc; drop = {B.ex+4} | ({ib} if ga else set()); extra = None; wf, tf = E[3], E[ith]; T = np.eye(S.n)
     if bc == '대칭':
         drop.add(1); S.m(mc, wf+(xc-X0)*tf); S.M += ((m*(x-xc)**2).sum()+mc*.02**2)*np.outer(tf, tf); S.m(phone/2, wf+(.15-X0)*tf); kt = .5*F.RHO*.14*.36*np.cos(np.radians(p_['tail']['G']))**2*2.8; q = wf+(.93-X0)*tf; extra = [kt*np.outer(q, .65*tf), kt*np.outer(q, q)]
     else: T[3, :] = 0; T[3, 1] = .0315; S.M[1, 1] += (m*(PT[core,2]**2+(z-.066)**2)).sum()+.003+phone/2*.03**2; drop |= {0, 3, ith}      # 구름 φ = 가운데 기울기
@@ -72,12 +75,12 @@ def wingsys(p, bc, freeB=False, phone=0., balance=0.):
     for s, q in enumerate(yc):
         le, c = ch(q); H[s, 0], H[s, 1] = rows(q)
         if q < .115: H[s, 0], H[s, 1] = (wf, tf) if bc == '대칭' else (q*E[1], 0*tf)
-        if .56 <= q <= .96: H[s, 2, ib] = 1
+        if .56 <= q <= .96: H[s, 2] = rb(q)
         co.append(F.strip3(2*(xe(q)-le)/c-1, .5, c/2, p['양력기울기'])); bs.append(c/2)
     r = lambda M: T.T@M@T; M = r(S.M); Ks = r(S.K); return dict(M=M+1e-9*np.eye(len(M)), K=(Ks+Ks.T)/2, P=(H@T, np.diff(ya), co, np.array(bs)), extra=None if extra is None else [r(q) for q in extra], T=T, rows=rows, xe=xe, xo=xo, yc=yc, ib=ib, ith=ith, i1=i1, i2=i2, B=B, keep=keep, E=E, mc=mc, S=S)
 def clampdiv(s): k = [i for i, d in enumerate(s['keep']) if d not in (1, 3, s['ith'])]; H, dy, co, bs = s['P']; return diverge(s['K'][np.ix_(k, k)], (H[:, :, k], dy, co, bs))
 VG = np.concatenate([np.arange(5, 48, 2.5), np.arange(48, 90, 5.)])
-def wing(p, bc='대칭', **k): s = wingsys(p, bc, **k); a = solve(s['M'], s['K'], s['P'], VG, p['감쇠'], s['extra']); return a[0], a[1], clampdiv(s), a[2]      # 발산은 몸통을 잡은 값 (안전쪽)
+def wing(p, bc='대칭', **k): s = wingsys(p, bc, **k); a = solve(s['M'], s['K'], s['P'], VG, p['감쇠'], s['extra'], nm=14 if '에일러론GJ' in p else 9); return a[0], a[1], clampdiv(s), a[2]      # 발산은 몸통을 잡은 값 (안전쪽)
 def tail(p, bc='대칭', freeB=False, balance=0.):
     """V 판 하나 + 꼬리관 반쪽. tools/flutter.py tail() 에 새 치수 (벌림 36도, 관 Ø28/26, 시위 평균 140, 끝 360)"""
     c, s0, s1 = .14, .048, .36; XL = .8785; y = np.linspace(s0, s1, 10); ea = p['탄성축']*c; B = F.Beam(y, 5); S = B.S; ib, iz, ith, iph = [B.ex+k for k in range(4)]; tw = .5e-3
