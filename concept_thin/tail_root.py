@@ -9,5 +9,11 @@ if __name__ == '__main__':
     a = sys.argv[1:]; O = json.load(open(OUT, encoding='utf8')) if OUT.exists() else {}
     if a[0] == 'scan':
         n = int(a[1]) if len(a) > 1 else 100; Q = [('지금 범위', None, None)]+[(f'굽힘 {k}', k, None) for k in (20, 100, 300, 600, 1000, 1500)]+[(f'비틀림 {k}', None, k) for k in (5, 20, 50, 100, 200, 300)]+[(f'둘 다 {b}/{t}', b, t) for b, t in ((20, 5), (300, 50), (1000, 200))]
+    elif a[0] == 'map':      # 두 스프링이 함께 무를 때 (반대칭). 러더 스프링 1.5 (땅 검사의 가장 무른 값), 감쇠 0.5 % 로 묶음
+        n = int(a[1]) if len(a) > 1 else 100; KB, KT = (1, 20, 50, 100, 200, 400, 800, 1600, 4000), (.3, 5, 20, 50, 100, 200, 400, 1000, 3000); M = {}
+        for kb in KB:
+            for kt in KT: o = T.summ(T.tail, R, n, fix=dict(몸통굽힘스프링=kb, 몸통비틀림스프링=kt, 러더스프링=1.5, 감쇠=.005), bc='반대칭'); M[f'{kb}/{kt}'] = [o['flutter_kmh']['min'], o['flutter_kmh']['mid'], o['flutter_Hz']]
+            print('굽힘', kb, {kt: M[f'{kb}/{kt}'][:2] for kt in KT}, flush=True)
+        o = {bc: T.summ(T.tail, R, 300, fix=dict(러더스프링=1.5, 감쇠=.005), bc=bc)['flutter_kmh'] for bc in ('대칭', '반대칭')}; print('지금 범위, 러더 1.5, 감쇠 0.5 %', o); O['지도'] = dict(note='반대칭 [가장 나쁜 표본, 가운데, Hz] km/h, 굽힘/비틀림 N·m/rad', n=n, made=datetime.datetime.now().isoformat(timespec='seconds'), v=M, 지금=o); json.dump(O, open(OUT, 'w', encoding='utf8'), ensure_ascii=False, indent=1); Q = []
     else: n = int(a[4]) if len(a) > 4 else 150; Q = [(a[1], float(a[2]), float(a[3]))]
     for nm, kb, kt in Q: O[nm] = dict(bend=kb, twist=kt, n=n, made=datetime.datetime.now().isoformat(timespec='seconds'), **one(kb, kt, n)); print(nm, O[nm], flush=True); json.dump(O, open(OUT, 'w', encoding='utf8'), ensure_ascii=False, indent=1)

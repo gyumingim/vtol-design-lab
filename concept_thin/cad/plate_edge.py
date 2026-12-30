@@ -1,5 +1,5 @@
 """평면 응력 (등방 55 GPa 가정). A: 날개 리브 = 겉 둘레에 비틀림 전단 흐름 q=T/2A (PLA 바닥 1 mm + 카본 2 mm), 스파 구멍 고정, 핀 = cos 압력. B: 옆판에 C45 핀 Ø12.2 (241, 76.29), Ø8.2 (310, 73.73) 추가. python ../cad/runjob.py 14 plate_edge.py rib .2 | c45 .2 0 1 (0 = 지금 덧판, 1 = 바깥 덧판을 판 윗변까지). 구멍 가장자리 한 칸 반 안은 계단 그물이라 어림"""
-import sys,os,pathlib; R=pathlib.Path(__file__).resolve().parents[1].as_posix()+'/'; sys.path[:0]=[R+'cad/joints',R]; os.chdir(R+'cad/joints')
+import sys,os,pathlib,json; R=pathlib.Path(__file__).resolve().parents[1].as_posix()+'/'; sys.path[:0]=[R+'cad/joints',R]; os.chdir(R+'cad/joints')
 from jwing import *; import shapely, make_wing as W_, scipy.sparse as sp, scipy.sparse.linalg as sl
 from shapely.geometry import Point,box as sb,Polygon
 import shapely.affinity
@@ -43,15 +43,15 @@ if sys.argv[1]=='rib':
                 L=shapely.LineString(np.array(E_.coords)[::-1] if sg>0 else np.array(E_.coords))
                 o=fe(S,et,[(286,z,7.05,F,0 if sg>0 else 180)],h,lambda x,zz:np.hypot(x-207,zz-73.5)<10.2+1.2*h,line=(L,q),report=[('핀 구멍 둘레',286,z,7.05,14),('구멍 가장자리 칸까지',286,z,7.05-1.5*h,14),('덧판 밖',268,73,-9,30)],lims=lim); print('리브 h',h,'z',z,'위쪽 카본 더',top,'덧판',dt,'핀이','위로' if sg>0 else '아래로',o,flush=True)
 else:
-    keel=IF['keel']; ol=keel['outline']
+    keel=IF['keel']; ol=keel['outline'] if 'R100' in sys.argv or 'smooth' not in sys.argv else json.loads(__import__('subprocess').check_output(['git','show','bbc8614:./cad/iface.json'],cwd=R+'.').decode('utf8'))['keel']['outline']      # iface 의 아랫변은 이미 R100. 다른 R 은 고치기 전 바깥선에서
     if 'smooth' in sys.argv: ol=[{(273.5,60.5):[281.,60.5],(298.5,60.5):[291.,60.5]}.get(tuple(q),q) for q in ol]      # 아랫변 턱의 45도 비탈을 길게, 오목한 모서리는 R15
-    OUT=Polygon(ol).intersection(sb(196,0,342,200)); RR=next((float(a[1:]) for a in sys.argv if a[0]=='R'),15.); OUT=OUT.union(OUT.buffer(RR,quad_segs=96).buffer(-RR,quad_segs=96).intersection(sb(250,50,330,72))) if 'smooth' in sys.argv else OUT; PF=(236.,76.48,4.1) if 'pf236' in sys.argv else (241.,76.29,6.1); PR=(310.,73.73,4.1); PZ=73.; H=[(q['x'],q['z'],q['d']/2) for q in keel['holes'] if q['k']!='뿌리 핀' and q['x']>200]+[(286.,PZ,7.2),PF,PR]
+    OUT=Polygon(ol).intersection(sb(196,0,342,200)); RR=next((float(a[1:]) for a in sys.argv if a[0]=='R'),15.); OUT=OUT.union(OUT.buffer(RR,quad_segs=96).buffer(-RR,quad_segs=96).intersection(sb(250,50,330,72))) if 'smooth' in sys.argv else OUT; DI=Polygon(keel['tail_doubler']['outline']) if 'outline' in keel['tail_doubler'] else OUT; PF=(236.,76.48,4.1) if 'pf236' in sys.argv else (241.,76.29,6.1); PR=(310.,73.73,4.1); PZ=73.; H=[(q['x'],q['z'],q['d']/2) for q in keel['holes'] if q['k']!='뿌리 핀' and q['x']>200]+[(286.,PZ,7.2),PF,PR]
     def run(tag,out=None,odz=None,F=540.,dirs=(0,),t2=0.,fw=276,fz=(60.5,84.),ft=2.,PL=None,glue=0.,scr=0,inn=0.):      # fw = 바깥 덧판 앞 끝 x, PL = 핀 힘 {'R': (Fx, Fz), 'F': (Fx, Fz)} N
         O=out or OUT; tl=O.intersection(sb(274,60.5,334,90)); t_=keel['pin_doubler']['tail']['z']; p1=O.intersection(sb(276,60.5,300,84)).union(O.intersection(sb(fw,fz[0],277,fz[1])) if fw<276 else Polygon()); p2=sb(300,t_[0],342,odz or t_[1])
         if odz: p2=p2.intersection(O.union(sb(334,t_[0],342,t_[1])))
         fd=O.intersection(sb(200,58,232,95)); S=O.union(p1).union(p2).intersection(sb(196,0,342,200)); fwd=O.intersection(sb(fw,fz[0],276,fz[1])) if fw<276 else Polygon(); print('   앞으로 늘린 덧판 2장 g',round(2*fwd.area*ft*1.55e-3,1))
         for x,z,r in H: S=S.difference(Point(x,z).buffer(r,48))
-        et=lambda X,Z: 55000*(2.*shapely.contains_xy(O,X,Z)+(inn*shapely.contains_xy(O.intersection(sb(232,58,334,95)),X,Z) if inn else (2.+t2)*shapely.contains_xy(tl,X,Z))+2.*shapely.contains_xy(p1.union(p2),X,Z)+(ft-2.)*shapely.contains_xy(fwd,X,Z)+4.5*shapely.contains_xy(fd,X,Z))
+        et=lambda X,Z: 55000*(2.*shapely.contains_xy(O,X,Z)+(inn*shapely.contains_xy(DI.intersection(sb(232,58,334,95)),X,Z) if inn else (2.+t2)*shapely.contains_xy(tl,X,Z))+2.*shapely.contains_xy(p1.union(p2),X,Z)+(ft-2.)*shapely.contains_xy(fwd,X,Z)+2.5*shapely.contains_xy(fd,X,Z)+2.*shapely.contains_xy(fd.intersection(DI),X,Z))
         for dg in dirs:
             for sg in (1,-1):
                 f=F*sg; L=[(*PR,abs(f),dg if sg>0 else dg+180)]
