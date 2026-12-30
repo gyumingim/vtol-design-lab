@@ -1,6 +1,6 @@
 {
- "made": "2026-12-30T18:42:06",
- "head": "d2f9858",
+ "made": "2026-12-30T19:35:42",
+ "head": "837aaea",
  "files": [
   {
    "src": "concept_thin/cad/body/test/시험1_고리_이음_발.3mf",
@@ -19,6 +19,12 @@
    "dst": "2_본출력/01_몸통_7_속받침.3mf",
    "sha256": "b1715e0c7a7723dd33377029823927fc34d1810b8521625f17b0f80bf47a9556",
    "commit": "279408d 2026-12-27"
+  },
+  {
+   "src": "concept_thin/cad/body/3mf/1_코.3mf",
+   "dst": "2_본출력/02_몸통_1_코.3mf",
+   "sha256": "0aaa06671014e53432a663b81579a24b734073dbcc73e3b70b8ee12ecf0c5e1f",
+   "commit": "bc682bf 2026-12-30"
   },
   {
    "src": "concept_thin/cad/body/3mf/5_앞덮개.3mf",
@@ -43,6 +49,12 @@
    "dst": "2_본출력/06_날개꼬리_6_러더베이터.3mf",
    "sha256": "64c5b40babee66b69844b899055fcdc804a2d9c9099d1c121c57ca63e82d72c5",
    "commit": "266c6db 2026-12-27"
+  },
+  {
+   "src": "concept_thin/cad/body/3mf/2_몸통앞.3mf",
+   "dst": "2_본출력/07_몸통_2_몸통앞.3mf",
+   "sha256": "c82cccc501274976176136f27e1c2700b76468696b56184e20ff12d59d6d2ded",
+   "commit": "fe92321 2026-12-30"
   },
   {
    "src": "concept_thin/cad/body/3mf/4_등줄기끝_뚜껑.3mf",
