@@ -147,8 +147,9 @@ def FPT(ff):      # 틈만큼 가야 닿는 몫
         g_ = np.tile(pinK(s)[1]/len(k), (len(k), 1)); ff += np.bincount((k[:, None]*3+np.arange(3)).ravel(), g_.ravel(), nd)-(pmat(k, q).T@g_.ravel() if FX else 0)
 def PFO(u, U): return [(lambda A, b, D: A@D-b)(*pinK(s), (U[k]-pdisp(k, q, u)).mean(0)) for (j, q, k), s in zip(PT, PS)]      # 핀이 판을 미는 힘 (이번 풀이의 선형화)
 NOP = 'nopla' in kv      # nopla=1 (scr=1e-6 와 같이): 살이 하나도 없다고 봄. 핀, 관, 옆판만 나름
-NC = np.full(len(gi), NOP); NCq = json.loads(kv.get('relief2', '[]'))      # relief2=[[x0,x1,도],…]: 그 x 사이에서 관 옆 (y 축에서 ±도) 을 파내 안 닿게
+NC = np.full(len(gi), NOP); NCq = json.loads(kv.get('relief2', '[]'))      # relief2=[[x0,x1,도],…]: 그 x 사이에서 관 옆 (y 축에서 ±도) 을 파내고 비워 둠. 풀도 닿음도 없음 (풀로 채우면 떨어진 뒤에도 풀 덩어리가 끼므로 비움)
 for x0_, x1_, dg_ in NCq: NC |= (Xg[:, 0] > x0_) & (Xg[:, 0] < x1_) & (np.abs(nrm[:, 2]) < np.sin(np.radians(dg_)))
+if NCq: print('파낸 자리의 접착 넓이 mm2', round(AT[NC].sum()), '/', round(AT.sum()), flush=True); AT = np.where(NC, 0., AT)
 KY = float(kv.get('piny', 0))      # 핀 끝을 옆으로 (y) 잡는 스프링 N/mm: 멈춤 띠·B8R 대신. 아무것도 관을 옆으로 안 잡으면 관이 떠 있음
 if KY: K = K+sum((sp.coo_matrix((np.full(len(k)**2, KY/len(k)**2), (np.repeat(3*k+1, len(k)), np.tile(3*k+1, len(k)))), (nd, nd)).tocsr() for j, q, k in PT), sp.csr_matrix((nd, nd)))
 REG = float(kv.get('reg', 1e-6))      # 모든 점을 땅에 묶는 아주 무른 스프링 N/mm (수치용). 물체가 크게 움직이면 거짓 힘이 되므로 합을 찍음
