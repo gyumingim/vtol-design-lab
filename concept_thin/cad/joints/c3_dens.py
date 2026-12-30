@@ -32,7 +32,7 @@ for q in np.unique(o[:,4])[10:-10:12]:
 c=np.array(c); print('offset',np.median(c,0),'spread',np.ptp(c,0),len(c)); c=np.median(c,0)
 T=lambda a,zv:(np.c_[a-c,zv]-off)@R
 p0,p1=T(S[:,:2],S[:,4]-.1),T(S[:,2:4],S[:,4]-.1)      # aircraft
-Y0,NY=(355.,180) if 'I_' in part else (391.,100); lo=np.array([152.,Y0,20.]); H=np.array([.25,.2,.25]); N=np.array([700,NY,300]); D=np.zeros(N.prod(),np.float32); sg=1 if part.endswith('R') else -1
+Y0,NY=(290.,325) if part[:2]=='C2' else (355.,180) if 'I_' in part else (391.,100); lo=np.array([152.,Y0,20.]); H=np.array([.25,.2,.25]); N=np.array([700,NY,300]); D=np.zeros(N.prod(),np.float32); sg=1 if part.endswith('R') else -1
 p0[:,1]*=sg; p1[:,1]*=sg; print('y range',p0[:,1].min(),p0[:,1].max())
 L=np.linalg.norm(p1-p0,axis=1); n=np.maximum(1,np.ceil(L/.1)).astype(int)
 for a in range(0,len(S),20000):
