@@ -1,6 +1,7 @@
 """옆판과 덧판을 겉선에 맞춘 세모 그물 (2차) 로 푼 평면 응력. plate_edge.py 의 네모 그물은 완만한 겉선을 계단으로 만들어 가장자리 값이 그물마다 5~8 % 흔들려서 만들었다 (12-30).
-python runjob.py 15 plate_fit.py <가장 작은 그물 mm> t=2 [in=0.3|0] [oin=mm]   in = 안쪽 덧판 아랫변을 옆판보다 안으로 넣은 폭 (기본 = iface 의 겉선)
-하중과 가정은 plate_edge.py 와 같음: 등방 55 GPa, 허용 200 MPa, 층은 다 붙어 있음, 앞 스파 구멍 고정, 핀은 cos 누름, 옆 휨과 벗겨짐은 못 봄"""
+python runjob.py 15 plate_fit.py <가장 작은 그물 mm> t=2 [in=0.3|0] [oin=바깥 덧판 아랫변을 안으로 mm] [cr=바깥 덧판 앞 모서리 반지름]   in = 안쪽 덧판 아랫변을 옆판보다 안으로 넣은 폭 (기본 = iface 의 겉선)
+하중과 가정은 plate_edge.py 와 같음: 등방 55 GPa, 허용 200 MPa, 층은 다 붙어 있음, 앞 스파 구멍 고정, 핀은 cos 누름, 옆 휨과 벗겨짐은 못 봄
+판정 (12-30, 고친 그물의 결과를 보기 전에 정함): 덧판이 판의 겉선에서 시작하는 점은 수학적 모서리라 그물을 줄일수록 값이 커진다. 그래서 (가) 겉선 위 어느 점이든 반지름 1.0 mm (판 두께의 절반) 안 응력의 넓이 평균 (모서리도 넣음) 과 (나) 그 모서리에서 1.0 mm 밖의 한 점 최고값, 둘 가운데 낮은 안전율을 쓰고, 그물 두 개 가운데 낮은 쪽을 쓴다."""
 import sys, json, pathlib, numpy as np, shapely, gmsh, skfem as fe
 from shapely.geometry import Polygon, Point, box, LineString; from shapely.ops import unary_union, polygonize
 from skfem.helpers import ddot, sym_grad, eye, trace
@@ -11,6 +12,7 @@ if 'in' in a_:
     if e: D = D.difference(LineString(sorted(q for q in O.exterior.coords[:-1] if q[1] < 68)).buffer(e, quad_segs=32))
 pd = K['pin_doubler']; T = pd['tail']; out = box(*[pd['x'][0], pd['z'][0], pd['x'][1], pd['z'][1]]).intersection(O.union(box(T['x'][0], T['z'][0], T['x'][1], T['z'][1])))
 if 'oin' in a_: out = out.difference(LineString(sorted(q for q in O.exterior.coords[:-1] if q[1] < 68)).buffer(float(a_['oin']), quad_segs=32))      # 바깥 덧판 아랫변도 안으로
+if 'cr' in a_: q_ = float(a_['cr']); out = out.buffer(-q_, quad_segs=32).buffer(q_, quad_segs=32).intersection(box(0, 0, 290, 200)).union(out.intersection(box(290, 0, 400, 200)))      # 앞 모서리 둥글게
 nt = K['outer_notch']; fr = O.intersection(box(196, 58, 232, 95)).difference(Point(nt['x'], nt['z']).buffer(nt['d']/2, 32))
 SP, PF, PR, PZ = (207., 73.5, 10.2), (236., 76.48, 4.1), (310., 73.73, 4.1), (286., 73., 7.2); SC = [(229., 66.), (229., 86.), (256., 75.5), (272., 69.), (300., 73.), (320., 71.6)]
 HO = [SP, PF, PR, PZ]+[(*q, 1.7) for q in SC]+[(337., 71., 1.7)]; hol = unary_union([Point(x, z).buffer(r, 48) for x, z, r in HO]); L = [(S.difference(hol), t) for S, t in ((O, 2.), (out, 2.), (fr, 2.5), (D, ti))]
@@ -39,6 +41,10 @@ def cheek(N):
     return fe.LinearForm(lambda v, w: k(w)*(w.x[0]-xm)*v[1]).assemble(ib)*N/n+pin(*PZ, -N/79)
 def screws(N): w = np.array([q[0] for q in SC]); w -= w.mean(); f = N/(w*[q[0] for q in SC]).sum()*w; return sum(pin(*q, 1.7, v) for q, v in zip(SC, f))+pin(*PZ, -N/79)
 pins = lambda P: pin(*PR, P)+pin(*PF, -P)+pin(*PZ, -P*74/79)
+EB = m.p[:, np.unique(m.facets[:, bf])]; tv = np.c_[m.t.ravel(), np.tile(np.arange(m.t.shape[1]), 3)]; lo_ = np.full(m.p.shape[1], 99.); hi_ = np.zeros(m.p.shape[1]); np.minimum.at(lo_, tv[:, 0], th[tv[:, 1]]); np.maximum.at(hi_, tv[:, 0], th[tv[:, 1]])
+bn = np.unique(m.facets[:, bf]); oe = np.array([O.exterior.distance(Point(*q)) < .03 for q in m.p[:, bn].T]); K_ = bn[oe & (hi_[bn]-lo_[bn] > .5) & (m.p[0, bn] > 222) & (m.p[0, bn] < 334)]; CO = m.p[:, K_].T; print('겉선 모서리', sorted({(round(float(x)), round(float(z))) for x, z in CO}))
+from scipy.spatial import cKDTree
+ar = abs(np.cross((m.p[:, m.t[1]]-m.p[:, m.t[0]]).T, (m.p[:, m.t[2]]-m.p[:, m.t[0]]).T))/2; SAM = m.p[:, bn[oe & (m.p[0, bn] > 240) & (m.p[0, bn] < 330)]].T; NB = cKDTree(c.T).query_ball_point(SAM, 1.); far = cKDTree(CO).query(X.reshape(2, -1).T)[0].reshape(X.shape[1:]) > 1. if len(CO) else np.ones(X.shape[1:], bool)
 C = lambda s: [('핀 760 N (2.0)', pins(760.*s)), ('핀 930 N (1.2)', pins(930.*s)), ('56 N·m 볼 접착 (2.0)', cheek(56e3*s)), ('56 N·m 나사만 (2.0)', screws(56e3*s)), ('69 N·m 볼 접착 (1.2)', cheek(69e3*s))]
 fx = ib.get_dofs(ring(*SP)).all(); I = np.setdiff1d(np.arange(A.shape[0]), fx); import scipy.sparse.linalg as sl; LU = sl.splu(A[I][:, I].tocsc()); lb = fe.Basis(m, V, quadrature=(np.array([[0, 1, 0], [0, 0, 1.]]), np.ones(3)/6)); X = m.p[:, m.t]      # 응력은 세모 꼭짓점에서, 평균 안 냄
 print('h', h, a_, '세모', m.t.shape[1], '나사 구멍 고리 칸', len(ring(*SC[3], 1.7)), '안쪽 덧판 g 2장', round(2*1.55e-3*ti*D.area, 1), flush=True)
@@ -50,4 +56,4 @@ for s in (1, -1):
         u = np.zeros(A.shape[0]); u[I] = LU.solve(f[I]); S = np.asarray(sig(sym_grad(lb.interpolate(u)))); a = (S[0, 0]+S[1, 1])/2; b = np.hypot((S[0, 0]-S[1, 1])/2, S[0, 1]); P = np.maximum(a+b, b-a).T; o = {}
         for k, q in Z.items(): i = np.where(q, P, 0).argmax(); i = np.unravel_index(i, P.shape); o[k] = (round(float(200/P[i]), 2), [round(float(v), 1) for v in X[(slice(None), *i)]], '당김' if (a+b).T[i] > (b-a).T[i] else '누름')
         if 'prof' in a_: q = Z['아랫변 x 255~300']; e = [(x, round(200/max(P[q&(abs(X[0]-x) < .5)].max(), 1), 2)) for x in range(258, 300, 2)]; print('     아랫변', [(x, float(v)) for x, v in e if 268 <= x <= 284])
-        print('  ', nm, '방향', s, o, flush=True)
+        pm = P.mean(0); av = np.array([(pm[q]*ar[q]).sum()/ar[q].sum() if len(q) else 0 for q in NB]); i = av.argmax(); e_ = np.where(far&inn&(Z['아랫변 x 255~300']|Z['윗변 x 270~300']|Z['그 밖']), P, 0); j = np.unravel_index(e_.argmax(), P.shape); print('  ', nm, '방향', s, '판정', round(200/max(av[i], e_[j]), 2), '(가)', round(200/av[i], 2), SAM[i].round(1).tolist(), '(나)', round(200/e_[j], 2), X[(slice(None), *j)].round(1).tolist()); print('      점값', o, flush=True)
