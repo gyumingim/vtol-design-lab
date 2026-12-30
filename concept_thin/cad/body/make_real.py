@@ -63,7 +63,7 @@ def carbon():
     sp = next(t for t in IF['tubes'] if t['k'] == 'SPAR'); PG = IF['tube_tests']['spar_plug']
     for i, (y, l) in enumerate(zip(PG['at_y'], PG['length']), 1): gr, src = SL['joints']['SPAR_PLUG' if l == 20 else 'SPAR_PLUG12']; put(f'SPLUG_{i}', f'스파 속 마개 Ø15.7 × {l}', tube((sp['a'][0], y-l/2, sp['a'][2]), (sp['a'][0], y+l/2, sp['a'][2]), 15.7), 'inner', gr, src, note='스파 관 속에 에폭시로 붙임')
     for k, m in keel.solids().items():
-        for s, sn in SD: put('판_'+k+('' if s > 0 else '_L'), ('옆판 2' if k == '옆판' else k.replace('_', ' '))+f' mm 카본 {sn}', my(m, s), 'carbon', cg(m))
+        for s, sn in SD: put('판_'+k+('' if s > 0 else '_L'), ('옆판 2' if k.startswith('옆판') else k.replace('_', ' '))+f' mm 카본 {sn}', my(m, s), 'carbon', cg(m))
 def blade(Lr, c0, pitch):
     n, m = 25, 24; e = np.linspace(0, 1, n); a = np.arange(m)*2*np.pi/m; r = Lr*(.1+.9*e); c = c0*(.45+2.1*e-1.9*e*e)/1.05*np.where(e > .93, np.sqrt(np.maximum(0, 1-((e-.93)/.07)**2))*.8+.2, 1); b = np.arctan2(pitch, 2*np.pi*r); u, w = c[:, None]*.5*np.cos(a), c[:, None]*.055*(1.6-e[:, None])*np.sin(a)
     v = np.stack([u*np.cos(b)[:, None]-w*np.sin(b)[:, None], np.repeat(r[:, None], m, 1), u*np.sin(b)[:, None]+w*np.cos(b)[:, None]], -1).reshape(-1, 3); f = [q for i in range(n-1) for j in range(m) for q in ((i*m+j, i*m+(j+1) % m, (i+1)*m+j), (i*m+(j+1) % m, (i+1)*m+(j+1) % m, (i+1)*m+j))]; E_ = (n-1)*m; f = np.array(f+[(0, j+1, j) for j in range(1, m-1)]+[(E_, E_+j, E_+j+1) for j in range(1, m-1)])

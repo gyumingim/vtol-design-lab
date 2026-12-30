@@ -2996,5 +2996,114 @@
   "longest_bridge": 0,
   "layers": 390,
   "made": "2026-12-30T18:41:49"
+ },
+ "aa98754229cc25fc5c7dc81605949b6ac0102684686d5ca32ba59b1907479728": {
+  "file": "10_블록.3mf",
+  "ok": false,
+  "bad": [
+   {
+    "xy": [
+     209.5,
+     110.5
+    ],
+    "z": 5.2,
+    "reach": 2.0,
+    "reach5": 2.0,
+    "mm": {
+     "free": 1.1,
+     "turns": 19.4
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": true
+   },
+   {
+    "xy": [
+     46.5,
+     110.5
+    ],
+    "z": 5.2,
+    "reach": 2.0,
+    "reach5": 2.0,
+    "mm": {
+     "free": 1.1,
+     "turns": 19.3
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": true
+   },
+   {
+    "xy": [
+     181.4,
+     119.6
+    ],
+    "z": 2.8,
+    "reach": 1.6,
+    "reach5": 1.6,
+    "mm": {
+     "free": 28.4
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": true
+   },
+   {
+    "xy": [
+     74.6,
+     119.6
+    ],
+    "z": 2.8,
+    "reach": 1.6,
+    "reach5": 1.7,
+    "mm": {
+     "free": 28.4
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": true
+   },
+   {
+    "xy": [
+     209.8,
+     109.4
+    ],
+    "z": 12.8,
+    "reach": 1.2,
+    "reach5": 1.2,
+    "mm": {
+     "turns": 4.9
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": true
+   },
+   {
+    "xy": [
+     46.8,
+     109.4
+    ],
+    "z": 12.8,
+    "reach": 1.2,
+    "reach5": 1.2,
+    "mm": {
+     "turns": 4.9
+    },
+    "ft": [
+     "Overhang wall"
+    ],
+    "size_ok": true
+   }
+  ],
+  "bridges": 29,
+  "on_foam_mm": 133,
+  "longest_bridge": 7.0,
+  "layers": 84,
+  "made": "2026-12-30T19:51:36"
  }
 }
