@@ -1,0 +1,29 @@
+{
+ "made": "2026-12-31T02:31:18",
+ "sha256": "5384e3ee04f9f166de2ca87f226fb141efcd6f0eba7985605bd16fe4590aab6f",
+ "plate_g": 2.39,
+ "net_g": 2.14,
+ "min": 16,
+ "warn": [
+  "bed_temperature_too_high_than_filament"
+ ],
+ "parts": {
+  "HORN_T_L": 0.52,
+  "HORN_T_R": 0.55,
+  "HORN_A_L": 0.53,
+  "HORN_A_R": 0.54
+ },
+ "stl": {
+  "HORN_A_R": "edf917e66c9b7d41a8f3b11910f47a23ba0d3b2fab7e24e82ad6ce50d05bdece",
+  "HORN_A_L": "a90653eb1cfde062bd6b17d5ff874331d76780c33091156f0792a8dd0ce0a235",
+  "HORN_T_R": "20880df5542be7b0443b59d8146153620338be7fdff541e55d0c53d2ee7e4d37",
+  "HORN_T_L": "bce83844735304c27bd2c246fff95ea948d09e6f15e0022fae6a61b2a2f419b9"
+ },
+ "settings": {
+  "wall_loops": "4",
+  "brim_width": "0",
+  "sparse_infill_density": "100%",
+  "sparse_infill_pattern": "zig-zag"
+ },
+ "status": "검사 전, 뽑지 않음"
+}
