@@ -1,0 +1,154 @@
+    1 0.24GB Bbond Ls 1.2 dofs 143775 vol cm3 [40.45, 6.78]
+   16 0.33GB it 4 changes 5 wall N (body, pin, +y/-y) [[[1788, -1788], [-1790, 1790]]]
+   al bearing mean MPa (F / d t) [110, 110] share of wall N [0.46, 0.45]
+    0 cfrp front pin box2: hoop+ 26 (cell 37) | hoop- 24 (cell 39) | axial+ 44 (cell 62) | axial- 29 (cell 42) | shear 26 (cell 34) | wall 1mm avg hoop/shear [19.0, 15.0]
+    0 cfrp root hole box2: hoop+ 20 (cell 26) | hoop- 20 (cell 26) | axial+ 42 (cell 71) | axial- 44 (cell 71) | shear 14 (cell 17) | wall 1mm avg hoop/shear [16.0, 13.0]
+    0 cfrp rear pin box2: hoop+ 25 (cell 41) | hoop- 23 (cell 46) | axial+ 41 (cell 62) | axial- 30 (cell 56) | shear 25 (cell 39) | wall 1mm avg hoop/shear [20.0, 15.0]
+    0 al front pin box2: vm 236 (cell 338) | wall 1mm avg hoop/shear [116.0, 140.0]
+    0 al root hole box2: vm 102 (cell 127) | wall 1mm avg hoop/shear [47.0, 48.0]
+    0 al rear pin box2: vm 251 (cell 346) | wall 1mm avg hoop/shear [127.0, 144.0]
+    pin bending cell max 249 collar - turn deg 1.02 END
+
+--- Bbond:1.2 exit 0
+    1 0.25GB Bfree Ls 1.2 dofs 159639 vol cm3 [30.72, 9.64, 6.78]
+   15 0.33GB it 4 changes 9 wall N (body, pin, +y/-y) [[[1385, -1387], [-1381, 1382]], [[504, -502], [-505, 504]]]
+   al bearing mean MPa (F / d t) [64, 64] share of wall N [0.27, 0.26]
+    0 cfrp front pin box2: hoop+ 47 (cell 66) | hoop- 30 (cell 36) | axial+ 113 (cell 202) | axial- 45 (cell 76) | shear 58 (cell 71) | wall 1mm avg hoop/shear [34.0, 33.0]
+    0 cfrp root hole box2: hoop+ 32 (cell 42) | hoop- 34 (cell 43) | axial+ 55 (cell 97) | axial- 57 (cell 87) | shear 28 (cell 34) | wall 1mm avg hoop/shear [23.0, 26.0]
+    0 cfrp rear pin box2: hoop+ 48 (cell 75) | hoop- 30 (cell 42) | axial+ 113 (cell 213) | axial- 54 (cell 97) | shear 60 (cell 76) | wall 1mm avg hoop/shear [36.0, 34.0]
+    1 al front pin box2: vm 175 (cell 387) | wall 1mm avg hoop/shear [91.0, 94.0]
+    1 al root hole box2: vm 101 (cell 197) | wall 1mm avg hoop/shear [42.0, 48.0]
+    1 al rear pin box2: vm 169 (cell 373) | wall 1mm avg hoop/shear [90.0, 90.0]
+    pin bending cell max 235 collar - turn deg 1.63 END
+
+--- Bfree:1.2 exit 0
+    1 0.21GB Balone Ls 1.2 dofs 90579 vol cm3 [9.73, 6.78]
+    7 0.27GB it 4 changes 1 wall N (body, pin, +y/-y) [[[1639, -1640], [-1644, 1644]]]
+   al bearing mean MPa (F / d t) [205, 205] share of wall N [1.0, 1.0]
+    0 al front pin box2: vm 589 (cell 1162) | wall 1mm avg hoop/shear [297.0, 299.0]
+    0 al root hole box2: vm 329 (cell 620) | wall 1mm avg hoop/shear [140.0, 154.0]
+    0 al rear pin box2: vm 554 (cell 1095) | wall 1mm avg hoop/shear [285.0, 292.0]
+    pin bending cell max 250 collar - turn deg 4.21 END
+
+--- Balone:1.2 exit 0
+    1 0.25GB Abond Ls 1.2 dofs 156915 vol cm3 [45.83, 6.78]
+   19 0.34GB it 4 changes 0 wall N (body, pin, +y/-y) [[[1980, -1980], [-1974, 1974]]]
+   al bearing mean MPa (F / d t) [34, 33] share of wall N [0.29, 0.29]
+    0 cfrp front pin box2: hoop+ 37 (cell 55) | hoop- 33 (cell 38) | axial+ 100 (cell 194) | axial- 43 (cell 76) | shear 47 (cell 58) | wall 1mm avg hoop/shear [33.0, 39.0]
+    0 cfrp root hole box2: hoop+ 10 (cell 12) | hoop- 10 (cell 13) | axial+ 32 (cell 50) | axial- 33 (cell 53) | shear 18 (cell 20) | wall 1mm avg hoop/shear [9.0, 13.0]
+    0 cfrp rear pin box2: hoop+ 42 (cell 64) | hoop- 34 (cell 46) | axial+ 94 (cell 204) | axial- 51 (cell 76) | shear 52 (cell 61) | wall 1mm avg hoop/shear [35.0, 46.0]
+    0 al front pin box2: vm 125 (cell 180) | wall 1mm avg hoop/shear [66.0, 56.0]
+    0 al root hole box2: vm 100 (cell 123) | wall 1mm avg hoop/shear [59.0, 46.0]
+    0 al rear pin box2: vm 133 (cell 203) | wall 1mm avg hoop/shear [68.0, 57.0]
+    pin bending cell max 242 collar - turn deg 1.11 END
+
+--- Abond:1.2 exit 0
+    1 0.25GB Afree Ls 1.2 dofs 169779 vol cm3 [34.61, 11.17, 6.78]
+   17 0.35GB it 4 changes 5 wall N (body, pin, +y/-y) [[[1104, -1104], [-1106, 1106]], [[930, -930], [-928, 927]]]
+   al bearing mean MPa (F / d t) [58, 58] share of wall N [0.44, 0.44]
+    0 cfrp front pin box2: hoop+ 44 (cell 68) | hoop- 31 (cell 40) | axial+ 118 (cell 233) | axial- 45 (cell 85) | shear 53 (cell 67) | wall 1mm avg hoop/shear [34.0, 36.0]
+    0 cfrp root hole box2: hoop+ 25 (cell 35) | hoop- 29 (cell 38) | axial+ 38 (cell 58) | axial- 37 (cell 61) | shear 19 (cell 22) | wall 1mm avg hoop/shear [15.0, 16.0]
+    0 cfrp rear pin box2: hoop+ 49 (cell 75) | hoop- 31 (cell 44) | axial+ 112 (cell 242) | axial- 53 (cell 83) | shear 57 (cell 70) | wall 1mm avg hoop/shear [39.0, 42.0]
+    1 al front pin box2: vm 177 (cell 255) | wall 1mm avg hoop/shear [73.0, 76.0]
+    1 al root hole box2: vm 103 (cell 165) | wall 1mm avg hoop/shear [42.0, 50.0]
+    1 al rear pin box2: vm 196 (cell 286) | wall 1mm avg hoop/shear [79.0, 81.0]
+    pin bending cell max 239 collar - turn deg 1.32 END
+
+--- Afree:1.2 exit 0
+    1 0.21GB Aalone Ls 1.2 dofs 83325 vol cm3 [11.22, 6.78]
+    5 0.26GB it 3 changes 0 wall N (body, pin, +y/-y) [[[2465, -2465], [-2458, 2458]]]
+   al bearing mean MPa (F / d t) [154, 154] share of wall N [1.0, 1.0]
+    0 al front pin box2: vm 457 (cell 659) | wall 1mm avg hoop/shear [196.0, 198.0]
+    0 al root hole box2: vm 303 (cell 432) | wall 1mm avg hoop/shear [116.0, 117.0]
+    0 al rear pin box2: vm 500 (cell 739) | wall 1mm avg hoop/shear [207.0, 211.0]
+    pin bending cell max 309 collar - turn deg 2.63 END
+
+--- Aalone:1.2 exit 0
+    2 0.29GB G Ls 1.2 dofs 182520 vol cm3 [38.86, 10.67]
+   26 0.39GB it 4 changes 8 wall N (body, pin, +y/-y) [[[2006, -2007], [-1996, 1996]]]
+    0 cfrp front pin box2: hoop+ 51 (cell 68) | hoop- 24 (cell 34) | axial+ 155 (cell 261) | axial- 51 (cell 79) | shear 58 (cell 65) | wall 1mm avg hoop/shear [38.0, 35.0]
+    0 cfrp root hole box2: hoop+ 35 (cell 47) | hoop- 37 (cell 48) | axial+ 54 (cell 88) | axial- 55 (cell 90) | shear 31 (cell 35) | wall 1mm avg hoop/shear [23.0, 25.0]
+    0 cfrp rear pin box2: hoop+ 56 (cell 76) | hoop- 24 (cell 34) | axial+ 136 (cell 253) | axial- 63 (cell 92) | shear 64 (cell 74) | wall 1mm avg hoop/shear [37.0, 37.0]
+    pin bending cell max 249 collar 96 turn deg 1.52 END
+
+--- G:1.2 exit 0
+    2 0.29GB GBfree Ls 1.2 dofs 199617 vol cm3 [29.4, 9.38, 10.67]
+   28 0.39GB it 5 changes 4 wall N (body, pin, +y/-y) [[[1543, -1545], [-1532, 1533]], [[460, -459], [-462, 461]]]
+   al bearing mean MPa (F / d t) [39, 39] share of wall N [0.25, 0.24]
+    0 cfrp front pin box2: hoop+ 48 (cell 64) | hoop- 24 (cell 35) | axial+ 149 (cell 238) | axial- 42 (cell 75) | shear 55 (cell 62) | wall 1mm avg hoop/shear [37.0, 33.0]
+    0 cfrp root hole box2: hoop+ 35 (cell 50) | hoop- 40 (cell 52) | axial+ 55 (cell 96) | axial- 63 (cell 112) | shear 32 (cell 38) | wall 1mm avg hoop/shear [27.0, 29.0]
+    0 cfrp rear pin box2: hoop+ 56 (cell 72) | hoop- 25 (cell 36) | axial+ 134 (cell 228) | axial- 61 (cell 89) | shear 59 (cell 74) | wall 1mm avg hoop/shear [36.0, 36.0]
+    1 al front pin box2: vm 175 (cell 314) | wall 1mm avg hoop/shear [90.0, 93.0]
+    1 al root hole box2: vm 94 (cell 178) | wall 1mm avg hoop/shear [39.0, 43.0]
+    1 al rear pin box2: vm 160 (cell 287) | wall 1mm avg hoop/shear [81.0, 86.0]
+    pin bending cell max 249 collar 96 turn deg 1.67 END
+
+--- GBfree:1.2 exit 0
+    1 0.26GB GBalone Ls 1.2 dofs 120771 vol cm3 [9.47, 10.67]
+   13 0.32GB it 5 changes 0 wall N (body, pin, +y/-y) [[[1672, -1672], [-1680, 1680]]]
+   al bearing mean MPa (F / d t) [139, 140] share of wall N [1.0, 1.0]
+    0 al front pin box2: vm 623 (cell 1097) | wall 1mm avg hoop/shear [319.0, 330.0]
+    0 al root hole box2: vm 326 (cell 638) | wall 1mm avg hoop/shear [139.0, 154.0]
+    0 al rear pin box2: vm 569 (cell 1012) | wall 1mm avg hoop/shear [288.0, 307.0]
+    pin bending cell max 246 collar 110 turn deg 5.16 END
+
+--- GBalone:1.2 exit 0
+    1 0.25GB B2free Ls 1.2 dofs 161994 vol cm3 [30.72, 20.09, 6.78]
+   15 0.34GB it 4 changes 8 wall N (body, pin, +y/-y) [[[593, -593], [-594, 594]], [[1097, -1098], [-1101, 1102]]]
+   al bearing mean MPa (F / d t) [69, 69] share of wall N [0.62, 0.61]
+    0 cfrp front pin box2: hoop+ 21 (cell 31) | hoop- 16 (cell 21) | axial+ 53 (cell 96) | axial- 22 (cell 38) | shear 27 (cell 34) | wall 1mm avg hoop/shear [15.0, 15.0]
+    0 cfrp root hole box2: hoop+ 14 (cell 18) | hoop- 15 (cell 19) | axial+ 24 (cell 43) | axial- 25 (cell 38) | shear 12 (cell 15) | wall 1mm avg hoop/shear [10.0, 12.0]
+    0 cfrp rear pin box2: hoop+ 22 (cell 35) | hoop- 16 (cell 26) | axial+ 52 (cell 100) | axial- 27 (cell 50) | shear 27 (cell 36) | wall 1mm avg hoop/shear [16.0, 15.0]
+    1 al front pin box2: vm 195 (cell 297) | wall 1mm avg hoop/shear [80.0, 82.0]
+    1 al root hole box2: vm 95 (cell 142) | wall 1mm avg hoop/shear [38.0, 35.0]
+    1 al rear pin box2: vm 197 (cell 297) | wall 1mm avg hoop/shear [81.0, 77.0]
+    pin bending cell max 230 collar - turn deg 0.95 END
+
+--- B2free:1.2 exit 0
+    1 0.22GB B2alone Ls 1.2 dofs 93288 vol cm3 [20.17, 6.78]
+    6 0.27GB it 3 changes 1 wall N (body, pin, +y/-y) [[[1581, -1581], [-1587, 1587]]]
+   al bearing mean MPa (F / d t) [99, 99] share of wall N [1.0, 1.0]
+    0 al front pin box2: vm 273 (cell 409) | wall 1mm avg hoop/shear [114.0, 113.0]
+    0 al root hole box2: vm 136 (cell 203) | wall 1mm avg hoop/shear [55.0, 51.0]
+    0 al rear pin box2: vm 271 (cell 411) | wall 1mm avg hoop/shear [115.0, 111.0]
+    pin bending cell max 238 collar - turn deg 1.18 END
+
+--- B2alone:1.2 exit 0
+    1 0.24GB C322 Ls 1.2 dofs 144357 vol cm3 [40.43, 6.78]
+   17 0.33GB it 4 changes 3 wall N (body, pin, +y/-y) [[[1622, -1623], [-1621, 1621]]]
+    0 cfrp front pin box2: hoop+ 45 (cell 67) | hoop- 33 (cell 38) | axial+ 115 (cell 221) | axial- 45 (cell 82) | shear 55 (cell 68) | wall 1mm avg hoop/shear [33.0, 32.0]
+    0 cfrp root hole box2: hoop+ 26 (cell 33) | hoop- 25 (cell 33) | axial+ 44 (cell 68) | axial- 43 (cell 71) | shear 25 (cell 28) | wall 1mm avg hoop/shear [19.0, 20.0]
+    0 cfrp rear pin box2: hoop+ 46 (cell 70) | hoop- 33 (cell 45) | axial+ 113 (cell 234) | axial- 51 (cell 81) | shear 58 (cell 69) | wall 1mm avg hoop/shear [32.0, 34.0]
+    pin bending cell max 208 collar - turn deg 1.23 END
+
+--- C322:1.2 exit 0
+    2 0.27GB base Ls 0.75 dofs 214152 vol cm3 [40.43, 6.78]
+   27 0.40GB it 4 changes 9 wall N (body, pin, +y/-y) [[[1886, -1886], [-1881, 1880]]]
+    0 cfrp front pin box2: hoop+ 49 (cell 81) | hoop- 38 (cell 45) | axial+ 137 (cell 286) | axial- 54 (cell 94) | shear 67 (cell 83) | wall 1mm avg hoop/shear [37.0, 36.0]
+    0 cfrp root hole box2: hoop+ 33 (cell 43) | hoop- 34 (cell 45) | axial+ 55 (cell 96) | axial- 53 (cell 97) | shear 30 (cell 34) | wall 1mm avg hoop/shear [23.0, 24.0]
+    0 cfrp rear pin box2: hoop+ 53 (cell 92) | hoop- 38 (cell 54) | axial+ 129 (cell 292) | axial- 64 (cell 111) | shear 71 (cell 91) | wall 1mm avg hoop/shear [40.0, 40.0]
+    pin bending cell max 240 collar - turn deg 1.56 END
+
+--- base:0.75 exit 0
+    2 0.28GB Bfree Ls 0.75 dofs 237234 vol cm3 [30.7, 9.64, 6.78]
+   24 0.41GB it 4 changes 20 wall N (body, pin, +y/-y) [[[1388, -1390], [-1384, 1383]], [[502, -500], [-503, 502]]]
+   al bearing mean MPa (F / d t) [63, 64] share of wall N [0.27, 0.26]
+    0 cfrp front pin box2: hoop+ 41 (cell 70) | hoop- 29 (cell 38) | axial+ 120 (cell 265) | axial- 46 (cell 84) | shear 56 (cell 75) | wall 1mm avg hoop/shear [36.0, 36.0]
+    0 cfrp root hole box2: hoop+ 33 (cell 44) | hoop- 35 (cell 47) | axial+ 57 (cell 95) | axial- 61 (cell 99) | shear 30 (cell 36) | wall 1mm avg hoop/shear [24.0, 26.0]
+    0 cfrp rear pin box2: hoop+ 47 (cell 84) | hoop- 30 (cell 44) | axial+ 112 (cell 251) | axial- 57 (cell 99) | shear 64 (cell 83) | wall 1mm avg hoop/shear [36.0, 37.0]
+    1 al front pin box2: vm 173 (cell 394) | wall 1mm avg hoop/shear [104.0, 97.0]
+    1 al root hole box2: vm 109 (cell 216) | wall 1mm avg hoop/shear [40.0, 46.0]
+    1 al rear pin box2: vm 170 (cell 383) | wall 1mm avg hoop/shear [98.0, 88.0]
+    pin bending cell max 236 collar - turn deg 1.63 END
+
+--- Bfree:0.75 exit 0
+    1 0.22GB Balone Ls 0.75 dofs 115500 vol cm3 [9.73, 6.78]
+    9 0.29GB it 4 changes 1 wall N (body, pin, +y/-y) [[[1640, -1640], [-1644, 1644]]]
+   al bearing mean MPa (F / d t) [205, 206] share of wall N [1.0, 1.0]
+    0 al front pin box2: vm 555 (cell 1230) | wall 1mm avg hoop/shear [333.0, 311.0]
+    0 al root hole box2: vm 346 (cell 697) | wall 1mm avg hoop/shear [132.0, 148.0]
+    0 al rear pin box2: vm 545 (cell 1184) | wall 1mm avg hoop/shear [312.0, 281.0]
+    pin bending cell max 247 collar - turn deg 4.25 END
+
+--- Balone:0.75 exit 0
+runjob: exit 0, peak 1.75 of 2.6 GB
