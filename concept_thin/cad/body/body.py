@@ -136,6 +136,8 @@ def CF():
     for s in bodyscrews():
         a = np.sign(s.y); m = [k for k in B['cross_cf']['at'] if k[1] == a and round(k[-1] if len(k) > 2 else k[0]) == round(s.x)]
         if m: x0 = s.x-(8.2 if len(m[0]) > 2 else 4.2); q = q-((ramp(x0)^box((x0-.1, a*77, 60), (s.x+4.3, a*96, 130))^lev(T0+.1))-s.pad(outer()))
+    # 뚜껑 자리 띠와 겉껍질을 제대로 이음 (2026-12-31): 왼쪽은 혀 자리를 비우며 0.15 mm 만 남았고, 오른쪽은 0.1 mm 실틈이 있었음. 띠의 두 층 (덮개 밑) 만 채우므로 겉과 뚜껑 자리는 그대로
+    x0, y0, yl, yr = B['cf_fill']; r = X(x0, S2-.1)^TOP; w = box((x0, -yl, 0), (S2-.1, -y0, 300))+box((x0, y0, 0), (S2-.1, yr, 300)); q = q+((layer(FL0, FL1)^r^w)+(layer(T0-.1, FL0+.1)^X(x0, S2-1.6)^TOP^w))-(plan(off(HBp, .3))-lev(FL0))
     return q-(ramp(1.8)^both(box((1.2, 45, 60), (8, 53, 130)))^lev(T0+.1))      # 배터리 구멍 빗변에서 한 층에 시작하던 앞뒤 살대 끝
 def B1():
     """얼린 B1 에서 나사 자리 홈의 뒷벽을 홈 바닥부터 45도로 깎음 (2026-12-30: 벽의 첫 층이 허공에서 시작했음). 깎기만 함, 겉은 그대로"""
@@ -157,7 +159,11 @@ def CR():
     import keel; L = B['cr_rib']; q = load('CR_base'); y, w, t = B['rest']['y'], L['w']/2, B['rest']['t']/2; a, b = L['x']; xs = np.arange(a-2., b+4., .5); lo = np.array([(q^box((x, y-.3, 85), (x+.05, y+.3, 110))).bounding_box()[2] for x in xs]); f = lambda x: np.interp(x, xs, lo)
     c, R = L['corner'], L['R']; z = f(c-.3); u, v = np.arctan((f(c-.45)-f(c-6.45))/6), np.arctan(f(c+4.55)-f(c+3.55)); l = R*np.tan((u-v)/2); p1 = np.array([c-l*np.cos(u), z-l*np.sin(u)]); p2 = np.array([c+l*np.cos(v), z+l*np.sin(v)]); m = p1+R*np.array([np.sin(u), -np.cos(u)]); k = np.linspace(np.arctan2(*(p1-m)[::-1]), np.arctan2(*(p2-m)[::-1]), 24); arc = np.c_[m[0]+R*np.cos(k), m[1]+R*np.sin(k)]
     i, j = xs < arc[0, 0], xs > arc[-1, 0]; X_ = np.unique(np.r_[np.arange(a, b, .25), b, arc[:, 0]]); Z = np.interp(X_, np.r_[xs[i], arc[:, 0], xs[j]], np.r_[lo[i], arc[:, 1], lo[j]]); e = a+(w-t)*1.2; r = poly([(a, y-t), (e, y-w), (L['full'], y-w), (b, y-t), (b, y+t), (L['full'], y+w), (e, y+w), (a, y+t)]).extrude(300)^prism([*zip(X_, Z), (b, 108), (a, 108)], 'y', y-10, y+10)
-    g0, g1, g_ = L['gap']; h = both((keel.BASE.offset(g_, m3.JoinType.Round)^keel.rect((g0, g1), (80., 101.))).extrude(7.6).transform(np.array([[1, 0, 0, 0], [0, 0, -1, y+4.1], [0, 1, 0, 0]], float))); return q+(both(r)^lev(T0-.1))-(h^lev(T0+.3))
+    g0, g1, g_ = L['gap']; h = both((keel.BASE.offset(g_, m3.JoinType.Round)^keel.rect((g0, g1), (80., 101.))).extrude(7.6).transform(np.array([[1, 0, 0, 0], [0, 0, -1, y+4.1], [0, 1, 0, 0]], float))); q = q+(both(r)^lev(T0-.1))-(h^lev(T0+.3))
+    # 덮개 가장자리에 걸려 잘린 나사 자리 고리를 다 채움 (2026-12-31, 감사와 neck_fe.py: (272, ±67) 와 (334, 0) 은 구멍 밖 살이 0.3~1.2 mm). B2 컵 (Ø10.4) 안의 빈 자리라 서로 안 닿음. 겉에서 cr_ring 만큼 낮춰 겉은 그대로
+    for s in bodyscrews():
+        if s.x > S2: q = q+((s.tear(9.6, s.z-s.p, s.z+9)^s.under(-6.8, T0)^lev(B['cr_ring'])^both(box((s.x-9, abs(s.y)-9 if s.y else -9, 0), (s.x+9, abs(s.y)+9, 300)))^X(s.x-9, s.x+9))-s.pad_cut())
+    return q
 def ha_deep(): return [(TOP^box((x0, y0, 0), (x1, y1, 300)), d) for x0, x1, y0, y1, d in B.get('ha_deep', [])]
 def stiff(k, op, x0, y0, y1):
     """뚜껑 안쪽 보강 (구멍 op 안쪽에만). ribs = [y, x 시작, x 끝, 높이, 폭] 앞뒤 살대, bar = [x 시작, x 끝, 두께] 앞이나 뒤 끝을 가로지르는 두꺼운 띠"""

@@ -1,4 +1,4 @@
-"""부품 -> STL + 3mf (슬라이스까지). python slice_all.py [판 이름 일부] -> 3mf/ stl/ out/slice.json"""
+"""부품 -> STL + 3mf (슬라이스까지). python slice_all.py [판 이름 앞부분] -> 3mf/ stl/ out/slice.json"""
 from slicer import *; import trimesh; P_ = json.load(open(HERE/'params.json', encoding='utf8'))
 XU, XD = np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float), np.array([[0, -1, 0, 0], [0, 0, 1, 0], [-1, 0, 0, 0]], float)      # +x / -x 를 위로
 SOL = dict(sparse_infill_density='100%', sparse_infill_pattern='zig-zag')
@@ -37,5 +37,5 @@ def one(n):
 if __name__ == '__main__':
     (HERE/'stl').mkdir(exist_ok=True)
     f = OUT/'slice.json'; J = json.load(open(f, encoding='utf8')) if f.exists() else {}; pat = sys.argv[1] if len(sys.argv) > 1 else ''
-    for t, names in PLATES.items():      # 이름 일부 여럿은 | 로
-        if any(a in t for a in pat.split("|")): J[t] = slice_plate(t, [one(n) for n in names], HERE/f'3mf/{t}.3mf'); print(t, J[t], flush=True); f.write_text(json.dumps(J, ensure_ascii=False, indent=1, default=float), encoding='utf8')
+    for t, names in PLATES.items():      # 이름 앞부분, 여럿은 | 로 ('2_' 가 12_ 까지 집던 것 고침)
+        if any(t.startswith(a) for a in pat.split('|')): J[t] = slice_plate(t, [one(n) for n in names], HERE/f'3mf/{t}.3mf'); print(t, J[t], flush=True); f.write_text(json.dumps(J, ensure_ascii=False, indent=1, default=float), encoding='utf8')

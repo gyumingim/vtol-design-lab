@@ -12,3 +12,9 @@ step/CF.step
 step/CR.step
 step/B7F.step
 step/B7R.step
+out/_win_*
+out/_part_*
+out/_glob_*
+out/_c45env.npz
+out/*_v[0-9]*.npz
+out/_skin15_*
