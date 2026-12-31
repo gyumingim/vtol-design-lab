@@ -27,7 +27,7 @@ def bolts(dF=0):
         if not np.isscalar(dF): fk = fk+np.einsum('jab,jc->abc', dF, np.array(EV)[:, k])
         r = np.array(q['foot'][1])*[1, sg, 1]/1e3+o['d'][:, :, k]-[xb.mean(), 0, .0626]; W = W+np.concatenate([fk, np.cross(r, fk)], 2)
     return {(x, s): W[..., 2]/4+W[..., 3]*s/(4*yb)-W[..., 4]*(x-xb.mean())/(4*((xb[1]-xb[0])/2)**2) for x in xb for s in (1, -1)}
-P = bolts(); kp = 378/max(P[.328, s].max() for s in (1, -1)); kl = 216/max(-P[.328, s].min() for s in (1, -1)); O = {'배수': [round(kp, 2), round(kl, 2)], '부호 (단단한 값과 비틀림의 상관)': None}; Rows = []; TM = {}
+P = bolts(); PK = float(sys.argv[1]) if len(sys.argv) > 1 else 378.; PF = 'k' if len(sys.argv) < 2 else 'f'; kp = PK/max(P[.328, s].max() for s in (1, -1)); kl = 216/max(-P[.328, s].min() for s in (1, -1)); O = {'배수': [round(kp, 2), round(kl, 2)], '부호 (단단한 값과 비틀림의 상관)': None}; Rows = []; TM = {}
 sm = list(L.F.lhs(Q.R, 30))
 for i, par in enumerate(sm):
     for mode in ('free', 'held'):
@@ -45,6 +45,6 @@ for nm, cnt in (('볼', 2), ('관', 1), ('비틀림', 1)):
     v = sorted([r for r in Rows if r['풀'] == nm], key=lambda r: -(r['MPa'] if nm != '비틀림' else abs(r['T']))); pick = []; ID = lambda r: (r['표본'], r['발'], r['mir'], r['t_ms'])
     for r in v:
         if len(pick) < cnt and all(ID(r) != ID(p) and (r['mir'], r['case']) != (p['mir'], p['case']) for p in pick): pick.append(r)
-    for r in pick: n += 1; feet[f'k{n}'] = [*r['F'], 0, r['M']]; r['name'] = f"twist{r['T']:g}+k{n}"; print(r, flush=True)
+    for r in pick: n += 1; feet[f'{PF}{n}'] = [*r['F'], 0, r['M']]+([313, 332] if PF == 'f' else []); r['name'] = f"twist{r['T']:g}+{PF}{n}"; print(r, flush=True)
     O[nm] = pick
-O['가정'] = dict(감쇠=.03, ku_N_mm=q['ku'], foot_g=q['foot_g'], 마찰=.4, 내려옴=1., fpk='1 m/s 에서는 통이 안 뭉개져 .8 과 1.2 가 같음: 하나만'); O['만든 시각'] = time.strftime('%F %T'); (H/'out/c45_couple.json').write_text(json.dumps(O, ensure_ascii=False, indent=1, default=float), encoding='utf8'); (H/'c45_feet.json').write_text(json.dumps(feet, indent=0)); print('done')
+O['가정'] = dict(감쇠=.03, ku_N_mm=q['ku'], foot_g=q['foot_g'], 마찰=.4, 내려옴=1., fpk='1 m/s 에서는 통이 안 뭉개져 .8 과 1.2 가 같음: 하나만'); O['만든 시각'] = time.strftime('%F %T'); (H/f"out/c45_couple{'' if PF == 'k' else '_f'}.json").write_text(json.dumps(O, ensure_ascii=False, indent=1, default=float), encoding='utf8'); (H/'c45_feet.json').write_text(json.dumps(feet, indent=0)); print('done')
