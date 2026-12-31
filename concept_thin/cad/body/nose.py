@@ -48,7 +48,14 @@ def B4():
     """얼린 B4 에서 아래 모서리 넷이 한 층에 튀어나오던 것을 45도로 깎음 (첫 층 2.7 mm 와 2.0 mm 가 허공이었음). 깎기만 함"""
     q = load('B4_base'); x0, t = N['motor_x'], N['plate_t']; zl = min(h['z'] for h in IF['keel']['holes'] if h['k'].startswith('코'))-4.7; r = 2**.5; n1 = (-1/r, .5, -.5); c = (YP-6-zl)/r      # s = (y - z)/r - c: 앞판 빗변 밖으로 나온 거리
     a = box((x0+.95, YP-6.5, zl-1), (x0+8, YP+1, zl+8)).trim_by_plane((0, 1/r, -1/r), c+.05).trim_by_plane(n1, (c-x0-.9)/r)
-    b = box((x0+7.95, YP-6.5, zl-1), (x0+12, YP+1, zl+2)).trim_by_plane((0, 1/r, -1/r), c+.05).trim_by_plane(n1, (c-x0-7.9)/r).trim_by_plane((-1/r, 0, -1/r), -(zl+2+x0+7.9)/r); return q-both(a+b)
+    b = box((x0+7.95, YP-6.5, zl-1), (x0+12, YP+1, zl+2)).trim_by_plane((0, 1/r, -1/r), c+.05).trim_by_plane(n1, (c-x0-7.9)/r).trim_by_plane((-1/r, 0, -1/r), -(zl+2+x0+7.9)/r); q = q-both(a+b)
+    # 2026-12-31: 앞판과 옆볼 사이 구석이 프롭 자리를 118 N 으로 들 때 미달 (감사 1.41 / 0.88) 이라 안쪽 구석 살을 길게 키우고 (corner = 앞판 뒤의 y, 옆볼에서 끝나는 x), 속을 꽉 채움 (slice_all.py). 겉, 모터 나사, 바람길은 그대로
+    g = N.get('corner')
+    if g:
+        HZ = sorted({h['z'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); HX = sorted({h['x'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); xb = x0+t; zh = HZ[1]+4.7
+        f = prism([(xb-.5, YP-4), (xb-.5, g[0]), (xb+g[2], g[0]+.3), (g[1], YP-9.5), (g[1], YP-4)], 'z', zl+2, zh+4.99); f = f-Manifold.batch_hull([box((xb-9, YP-9., zh), (0, YP+9, zh+.01)), box((xb-9, YP-9+5, zh+5), (0, YP+9, zh+5.01))]); f = f-box((x0-1, -1, HZ[0]+4.9), (g[3], YP, HZ[1]-4.4))-box((x0-1, YP-4.51, 0), (9, 99, 99))
+        q = q+both(f-union([cyl((x, 0, z), (x, YP, z), 3.2) for x in HX for z in HZ]))
+    return q
 if __name__ == '__main__':
     import trimesh; b = mount(); assert K.valid(b); m = K.mesh(b); print('B4 g', round(K.vol(b)*RHO, 1), m.bounds.round(1).tolist(), m.is_watertight); q = Manifold(Mesh(m.vertices.astype(np.float32), m.faces.astype(np.uint32))); save('B4', q)
     c = cowl(); D = c.decompose(); print('B0 덩어리', [round(d.volume()) for d in D][:6]); c = max(D, key=lambda d: d.volume()); save('B0', c); print('B0 g', round(c.volume()*RHO, 1), c.bounding_box(), '나사', screws())

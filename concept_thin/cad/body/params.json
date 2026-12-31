@@ -8,7 +8,7 @@
  },
  "nose": {
   "motor_x": -51,
-  "plate_t": 8.5,
+  "corner": [12.3, -8, 4, -28.5], "plate_t": 8.5,
   "seam_x": -38,
   "wall": 1.5,
   "tongue_t": 1.5,
