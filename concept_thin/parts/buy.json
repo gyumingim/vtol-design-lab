@@ -26,8 +26,8 @@
   },
   "1B": {
    "total_krw": 352321,
-   "rows": 16,
-   "unpriced": 10
+   "rows": 17,
+   "unpriced": 11
   },
   "1C": {
    "total_krw": 347560,
@@ -44,8 +44,8 @@
   "1": {
    "total_krw": 1141409,
    "carbon_krw": 268332,
-   "rows": 68,
-   "unpriced": 10
+   "rows": 69,
+   "unpriced": 11
   },
   "2": {
    "total_krw": 2831882,
@@ -1611,7 +1611,7 @@
    "group": 1,
    "category": "카본",
    "name": "덧판 끝 시편용 카본 조각",
-   "dim": "2 mm: 20 × 200 네 장과 20 × 130 열네 장 (봉 밀기 시편), 2.5 mm: 20 × 60 네 장, 겉 섬유가 긴 쪽",
+   "dim": "2 mm: 20 × 200 네 장과 20 × 130 서른 장 (봉 밀기 시편 14, 겹침 시편 16), 2.5 mm: 20 × 60 네 장, 겉 섬유가 긴 쪽",
    "need": "1벌",
    "seller": "",
    "url": "",
@@ -1655,6 +1655,31 @@
    "note": "풀 두께를 잡음: 옆판과 덧판 사이 0.30, C45 볼 0.20. 시편부터 씀. 캘리퍼로 굵기를 재고 씀",
    "block": "1B",
    "clear": "동네 낚시 가게. 시편 조각과 함께"
+  },
+  {
+   "id": "g1-71",
+   "group": 1,
+   "category": "시험 틀",
+   "name": "겹침 시편 당기는 쇠붙이",
+   "dim": "활 모양 샤클 핀 6 mm 2개, 넓은 와셔, 체인이나 끈 (모두 300 kg 이상)",
+   "need": "1벌",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "가격 미확인",
+   "carbon_group": false,
+   "note": "겹침 시편 6개를 지렛대 (각목 45 × 90 × 1000, 8 대 1) 로 당김. 물통, 10 kg 저울, 각목은 집이나 동네에서",
+   "block": "1B",
+   "clear": "아직 아님. 시편 조각을 살 수 있다는 답이 온 뒤"
   },
   {
    "id": "g1-63",
