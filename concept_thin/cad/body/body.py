@@ -142,6 +142,8 @@ def B1():
     q = load('B1_base')
     for s in bodyscrews():
         if 0 < s.x < S2: a = np.sign(s.y); x0, z0 = s.x+(4.6 if abs(s.y) > 90 else 4.2), s.zt+.2; q = q-prism([(x0, z0), (x0+14, z0+14), (x0, z0+14)], 'y', *sorted((a*(abs(s.y)-16), a*(abs(s.y)+2))))
+    x0, y0, y1, z0, y2 = B['seam_fill']      # B2 와 맞닿는 끝 (x 150), 플러그 뚜껑 턱의 모서리: 목이 0.3 mm 였음 (2026-12-31 감사). 껍질 밑을 45도로 채움. y2 부터 구멍 쪽은 시작 면도 45도 (허공에서 시작하지 않게)
+    q = q+clear(prism([(x0, z0), (S2, z0+S2-x0), (S2, 96.), (x0, z0+3.55)], 'y', y0, y1)-plan(OPEN)-prism([(x0-1, y2-1), (x0-1, y1+9), (x0+y1+9-y2, y1+9)], 'z', 60, 120))
     return legseats(q, (34., 106.))
 def CR0():      # 2026-12-28 에 얼린 CR (3mf 6ddc0d9e) 의 코드. 지금 다시 만들면 그 뒤 옮긴 전선 자리 때문에 다른 곳도 바뀌므로, 고친 CR 은 얼린 모양 out/CR_base.npz 에서 시작
     q = cov_base()^X(S2+.1, 400); q = q+((ribs([y for y in B['rib_cr'] if abs(y) < 33], S2+1, 316, half=TOP)+ribs([y for y in B['rib_cr'] if abs(y) > 33], S2+10, 316, half=TOP))^plan(off(OPEN, -.6)))+rest(*B['rest']['cr'])+bands('CR')+union([Manifold()]+[(layer(T0-.1, t)^TOP^box((a, y0, 0), (b, y1, 300)))-(ramp(a) if a > S2+2 else Manifold()) for a, b, y0, y1, t in B.get('cr_pad', [])]); q = rim(q, HAo, HAp, X(S2+.1, 400)^plan(off(OPEN, -.4))); s = ha_screw(); q = q+s.cup(lev(FL0), HAo+(C_.square((900, 900), True)-off(OPEN, -.4)), T0)-s.cup_cut();

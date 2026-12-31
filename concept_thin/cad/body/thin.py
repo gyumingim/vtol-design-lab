@@ -12,8 +12,14 @@ def raster(c, ys, zs):      # 자른 단면을 칸 가운데에서 안팎으로 
         if not len(k): continue
         i = np.arange(n.sum())-np.repeat(np.cumsum(n)-n, n)+np.repeat(a, n); z = p[k, 1]+(ys[i]-p[k, 0])*(q[k, 1]-p[k, 1])/(q[k, 0]-p[k, 0]); np.add.at(A, (i, np.searchsorted(zs, z)), np.where(q[k, 0] > p[k, 0], 1, -1))
     return np.cumsum(A, 1)[:, :-1] != 0
-def opened(S, d):      # 지름 d 공으로 훑어 남는 살
-    e = nd.distance_transform_edt(S, sampling=H_); k = e > d/2+.02; return k if not k.any() else (nd.distance_transform_edt(~k, sampling=H_) < d/2+.13) & S
+def dist2(bg):      # 가장 가까운 bg 칸까지 거리의 제곱 (칸 단위, 6 칸까지만 맞음. 빠르게)
+    D = np.where(bg, 0, 200).astype(np.uint8)
+    for ax in range(3):
+        N = D.copy(); n = D.shape[ax]
+        for k in range(1, min(7, n)):
+            a, b = [slice(None)]*3, [slice(None)]*3; a[ax], b[ax] = slice(k, None), slice(None, n-k); a, b = tuple(a), tuple(b); np.minimum(N[a], D[b]+np.uint8(k*k), out=N[a]); np.minimum(N[b], D[a]+np.uint8(k*k), out=N[b])
+        D = N
+    return D
 def scan(n, win=None):
     m = load(n); b = np.array(m.bounding_box()); w = np.array(win or [b[0], b[3], b[1], b[4], b[2], b[5]], float); X, Y, Z = (np.arange(w[i]-.3+.0503, w[i+1]+.3, H_) for i in (0, 2, 4)); mm = m.transform(np.array([[0, 1., 0, 0], [0, 0, 1., 0], [1., 0, 0, 0]])); out = []; t0 = time.time()
     for x0 in range(0, len(X), TL):
@@ -22,9 +28,9 @@ def scan(n, win=None):
             for k0 in range(0, len(Z), TL):
                 c0 = (a, max(0, y0-PAD), max(0, k0-PAD)); S = G[:, c0[1]:y0+TL+PAD, c0[2]:k0+TL+PAD].copy()
                 if not S.any(): continue
-                O = opened(S, D_); R = S & ~O; I = np.argwhere(R)
+                e2 = dist2(~S); K_ = e2 > ((D_/2+.02)/H_)**2; O = (dist2(K_) < ((D_/2+.13)/H_)**2) & S; R = S & ~O; I = np.argwhere(R)
                 if not len(I): continue
-                e = nd.distance_transform_edt(S, sampling=H_); far = np.zeros(len(I), bool); st = np.array(S.strides)//S.itemsize; Sp, Op = S.ravel(), O.ravel(); f = I@st; lim = np.array(S.shape)
+                far = np.zeros(len(I), bool); st = np.array(S.strides)//S.itemsize; Sp, Op = S.ravel(), O.ravel(); f = I@st; lim = np.array(S.shape)
                 for d in DIRS:      # 두 맞은편이 모두 (살 안으로 3 mm 안에서) 두꺼운 살에 닿는가
                     ok = []
                     for s in (1, -1):
@@ -34,7 +40,7 @@ def scan(n, win=None):
                             if not al.any(): break
                         ok.append(hit)
                     far |= ok[0] & ok[1]
-                B_ = np.zeros(S.shape, bool); B_[tuple(I[far].T)] = True; ridge = e >= nd.maximum_filter(e, 3)-1e-6
+                B_ = np.zeros(S.shape, bool); B_[tuple(I[far].T)] = True; e = np.sqrt(e2)*H_; ridge = e2 >= nd.maximum_filter(e2, 3)
                 for kind, M in (('목', B_), ('판', R & ~nd.binary_dilation(B_, np.ones((3, 3, 3)), 2))):
                     L, N = nd.label(M, np.ones((3, 3, 3))); sz = np.bincount(L.ravel(), minlength=N+1)
                     for j, sl in enumerate(nd.find_objects(L), 1):
