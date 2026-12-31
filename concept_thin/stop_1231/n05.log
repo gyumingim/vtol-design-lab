@@ -1,0 +1,48 @@
+runjob: waiting, commit free 9.0 GB
+runjob: waiting, commit free 9.1 GB
+runjob: waiting, commit free 9.2 GB
+runjob: waiting, commit free 9.2 GB
+runjob: waiting, commit free 9.2 GB
+runjob: waiting, commit free 9.3 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.3 GB
+runjob: waiting, commit free 17.5 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 17.4 GB
+runjob: waiting, commit free 16.4 GB
+runjob: waiting, commit free 16.4 GB
+runjob: waiting, commit free 8.9 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 8.5 GB
+runjob: waiting, commit free 9.1 GB
+runjob: waiting, commit free 8.7 GB
+runjob: waiting, commit free 8.5 GB
+runjob: waiting, commit free 17.2 GB
+runjob: waiting, commit free 17.3 GB
+runjob: waiting, commit free 12.2 GB
+runjob: waiting, commit free 9.2 GB
+runjob: waiting, commit free 9.7 GB
+runjob: waiting, commit free 9.1 GB
+runjob: waiting, commit free 9.4 GB
+runjob: waiting, commit free 9.4 GB
+runjob: waiting, commit free 9.3 GB
+seat 95.6
+142_-94 (101, 100, 52) 63571 ring 728 wall 229 ring cells per 30 deg [64, 62, 58, 58, 62, 64, 64, 60, 56, 56, 60, 64] dir 4
+ stiffness side: wall 1325 ring 2524
+ spread B: iters 1699, move max 0.021 load 0.013 | 0.6mm pull 7.0 at [142.5, -92.3, 94.7] | 0.6mm layer 6.3 at [142.1, -92.1, 94.5] | 0.6mm layer shear 2.4 at [142.9, -92.5, 94.5] | 2.0mm pull 4.1 at [142.5, -92.3, 94.5] | 2.0mm layer 3.7 at [142.5, -92.3, 94.5] | 2.0mm layer shear 1.4 at [143.7, -92.5, 94.3]
+ spread A: iters 1684, move max 0.010 load 0.007 | 0.6mm pull 3.4 at [138.1, -97.3, 96.5] | 0.6mm layer 3.4 at [138.1, -97.3, 96.5] | 0.6mm layer shear 1.2 at [134.5, -93.7, 96.5] | 2.0mm pull 2.4 at [137.9, -97.7, 97.1] | 2.0mm layer 2.4 at [137.7, -97.7, 97.1] | 2.0mm layer shear 0.7 at [135.1, -93.7, 95.9]
+seat 95.3
+130_94 (101, 100, 54) 67242 ring 720 wall 232 ring cells per 30 deg [64, 60, 56, 56, 60, 64, 64, 60, 56, 56, 60, 64] dir -8
+ stiffness side: wall 1827 ring 3413
+ spread B: iters 1231, move max 0.013 load 0.010 | 0.6mm pull 6.5 at [130.5, 92.3, 94.6] | 0.6mm layer 6.1 at [130.1, 92.3, 94.6] | 0.6mm layer shear 2.4 at [132.3, 92.7, 94.0] | 2.0mm pull 3.2 at [130.5, 95.7, 94.2] | 2.0mm layer 3.0 at [130.5, 95.7, 94.2] | 2.0mm layer shear 1.7 at [132.1, 92.5, 94.0]
+ spread A: iters 1207, move max 0.007 load 0.005 | 0.6mm pull 3.9 at [123.7, 93.5, 96.4] | 0.6mm layer 3.3 at [123.7, 94.7, 96.4] | 0.6mm layer shear 1.4 at [129.9, 91.1, 95.2] | 2.0mm pull 1.9 at [123.7, 94.1, 96.0] | 2.0mm layer 1.5 at [123.7, 94.1, 96.0] | 2.0mm layer shear 0.8 at [129.7, 90.9, 94.4]
+seat 89.1
+10.8_-63.4 (100, 100, 81) 61267 ring 734 wall 229 ring cells per 30 deg [64, 62, 59, 59, 63, 64, 64, 61, 57, 57, 60, 64] dir 171
+ stiffness side: wall 651 ring 851
+ spread B: iters 1861, move max 0.016 load 0.011 | 0.6mm pull 6.6 at [15.9, -64.3, 92.6] | 0.6mm layer 5.6 at [15.9, -64.3, 92.6] | 0.6mm layer shear 2.3 at [9.5, -64.9, 87.8] | 2.0mm pull 2.8 at [10.3, -65.3, 87.8] | 2.0mm layer 2.3 at [10.3, -65.3, 87.8] | 2.0mm layer shear 1.2 at [9.3, -64.7, 87.8]
+ spread A: iters 1847, move max 0.014 load 0.008 | 0.6mm pull 6.5 at [15.9, -64.3, 92.6] | 0.6mm layer 5.6 at [15.9, -64.3, 92.6] | 0.6mm layer shear 2.2 at [13.7, -67.5, 90.4] | 2.0mm pull 2.0 at [9.9, -65.1, 87.8] | 2.0mm layer 1.5 at [10.3, -65.3, 87.8] | 2.0mm layer shear 0.9 at [9.3, -64.9, 87.8]
+runjob: exit 0, peak 0.60 of 2.8 GB

@@ -1,0 +1,68 @@
+runjob: waiting, commit free 9.7 GB
+runjob: waiting, commit free 9.6 GB
+runjob: waiting, commit free 9.5 GB
+runjob: waiting, commit free 9.4 GB
+runjob: waiting, commit free 9.3 GB
+runjob: waiting, commit free 17.8 GB
+runjob: waiting, commit free 18.3 GB
+runjob: waiting, commit free 17.9 GB
+runjob: waiting, commit free 17.9 GB
+runjob: waiting, commit free 18.0 GB
+runjob: waiting, commit free 17.9 GB
+runjob: waiting, commit free 9.1 GB
+runjob: waiting, commit free 8.4 GB
+runjob: waiting, commit free 8.2 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 8.1 GB
+runjob: waiting, commit free 7.6 GB
+runjob: waiting, commit free 8.8 GB
+runjob: waiting, commit free 8.3 GB
+runjob: waiting, commit free 7.8 GB
+runjob: waiting, commit free 8.3 GB
+runjob: waiting, commit free 7.8 GB
+runjob: waiting, commit free 7.5 GB
+runjob: waiting, commit free 8.2 GB
+runjob: waiting, commit free 8.0 GB
+runjob: waiting, commit free 8.1 GB
+runjob: waiting, commit free 8.2 GB
+runjob: waiting, commit free 8.3 GB
+runjob: waiting, commit free 8.2 GB
+runjob: waiting, commit free 8.3 GB
+runjob: waiting, commit free 8.1 GB
+runjob: waiting, commit free 8.0 GB
+runjob: waiting, commit free 8.2 GB
+runjob: waiting, commit free 16.3 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 8.9 GB
+runjob: waiting, commit free 8.5 GB
+runjob: waiting, commit free 8.9 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 8.5 GB
+runjob: waiting, commit free 8.5 GB
+runjob: waiting, commit free 8.4 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 9.0 GB
+runjob: waiting, commit free 8.7 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 8.6 GB
+runjob: waiting, commit free 8.5 GB
+runjob: waiting, commit free 8.8 GB
+runjob: waiting, commit free 10.0 GB
+   A1_R 붙음 아래 남은 힘 N, N·m (살 전체에 고루 되돌림) [0.005, 0.0154]
+   A1_R 붙음 위 남은 힘 N, N·m (살 전체에 고루 되돌림) [0.005, 0.017]
+   {'이음_힘': [-0.11, 0.01, 0.94], '이음_모멘트_Nm': [-0.011, -0.073, 0.006], '막대_N': 13.0, '마디': [[580.0, 1.7, 5.5], [672.0, 2.4, 8.7], [742.0, 2.4, -1.1]], '홈 칸': 1357, '남은 힘 아래': [0.005, 0.0154], '남은 힘 위': [0.005, 0.017]}
+    덩어리 331 앞처리 6s 채운 수 153038
+    덩어리 331 앞처리 7s 채운 수 153038
+8.0 50 1.5038663291441003 13.5
+8.0 100 0.7452610690297141 26.9
+8.0 150 0.3553774747918643 40.3
+    덩어리 1237 앞처리 11s 채운 수 1063474
+5.0 50 0.7769922474843229 14.1
+5.0 100 0.19826690831337024 28.6
+5.0 150 0.06832765620001657 43.5
+    덩어리 3456 앞처리 18s 채운 수 4958305
+3.2 50 0.5207126453428529 14.2
+3.2 100 0.14668336405048663 27.8
+3.2 150 0.04798435034767996 41.4
+runjob: exit 0, peak 2.45 of 2.5 GB

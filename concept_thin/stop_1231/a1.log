@@ -1,0 +1,14 @@
+runjob: waiting, commit free 10.1 GB
+runjob: waiting, commit free 9.7 GB
+runjob: waiting, commit free 9.6 GB
+runjob: waiting, commit free 9.6 GB
+runjob: waiting, commit free 9.5 GB
+runjob: waiting, commit free 9.8 GB
+runjob: waiting, commit free 9.6 GB
+runjob: waiting, commit free 9.6 GB
+== A1_R 붙음 칸 0.4
+   A1_R 붙음 아래 남은 힘 N, N·m (살 전체에 고루 되돌림) [0.005, 0.3365]
+   A1_R 붙음 위 남은 힘 N, N·m (살 전체에 고루 되돌림) [0.005, 0.337]
+   {'이음_힘': [0.11, -0.01, 0.94], '이음_모멘트_Nm': [-0.011, -0.073, -0.006], '막대_N': 13.0, '마디': [[np.float64(580.0), np.float64(1.7), np.float64(5.5)], [np.float64(672.0), np.float64(2.4), np.float64(8.7)], [np.float64(742.0), np.float64(2.4), np.float64(-1.1)]], '홈 칸': 1357, '남은 힘 아래': [0.005, 0.3365], '남은 힘 위': [0.005, 0.337]}
+    아래 100 6.0e-01 35s
+    아래 200 1.6e-01 70s

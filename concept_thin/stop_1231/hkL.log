@@ -1,0 +1,34 @@
+runjob: waiting, commit free 5.7 GB
+A1_L front thread zone filled 97 % side cells 175 167 
+ pull 38 only: iters 2786, move max 0.041 load 0.036 | 0.6mm pull 16.6 at [71.7, 6.5, -0.1] | 0.6mm layer 8.9 at [71.7, 6.5, -0.1] | 0.6mm layer shear 8.0 at [71.7, 6.5, -0.1] | 2.0mm pull 6.0 at [60.1, 5.9, 1.5] | 2.0mm layer 3.0 at [60.1, 7.7, 1.7] | 2.0mm layer shear 4.2 at [72.5, 1.3, 0.1]
+  stiffness side 2551
+ pull 38 + side 16 aft: iters 2633, move max 0.008 load 0.006 | 0.6mm pull 17.3 at [71.7, 6.5, -0.1] | 0.6mm layer 9.1 at [71.7, 6.5, -0.1] | 0.6mm layer shear 8.3 at [71.7, 6.5, -0.1] | 2.0mm pull 5.9 at [60.1, 5.9, 1.5] | 2.0mm layer 2.9 at [60.1, 7.7, 1.7] | 2.0mm layer shear 4.4 at [72.5, 1.3, 0.1]
+ pull 38 + side 32: iters 2633, move max 0.008 load 0.006 | 0.6mm pull 18.0 at [71.7, 6.5, -0.1] | 0.6mm layer 9.4 at [71.7, 6.5, -0.1] | 0.6mm layer shear 8.6 at [71.7, 6.5, -0.1] | 2.0mm pull 6.2 at [72.5, 4.1, 0.1] | 2.0mm layer 2.8 at [60.1, 7.7, 1.7] | 2.0mm layer shear 4.6 at [72.5, 1.3, 0.1]
+  stiffness side 2341
+ pull 38 + side 16 fwd: iters 2637, move max 0.008 load 0.007 | 0.6mm pull 16.1 at [71.7, 6.5, -0.1] | 0.6mm layer 8.7 at [71.7, 6.5, -0.1] | 0.6mm layer shear 7.7 at [71.7, 6.5, -0.1] | 2.0mm pull 6.2 at [60.1, 5.9, 1.5] | 2.0mm layer 3.2 at [60.1, 8.1, 1.9] | 2.0mm layer shear 3.9 at [72.5, 1.3, 0.1]
+ pull 38 + side 32: iters 2637, move max 0.008 load 0.007 | 0.6mm pull 16.0 at [71.1, 5.3, 5.1] | 0.6mm layer 8.6 at [71.7, 6.5, -0.1] | 0.6mm layer shear 7.5 at [71.7, 6.5, -0.1] | 2.0mm pull 6.3 at [60.1, 5.9, 1.5] | 2.0mm layer 3.4 at [60.1, 8.1, 1.9] | 2.0mm layer shear 3.7 at [72.5, 1.3, 0.3]
+A1_L rear thread zone filled 97 % side cells 163 198 
+ pull 38 only: iters 2703, move max 0.059 load 0.047 | 0.6mm pull 12.9 at [71.7, 6.5, -0.1] | 0.6mm layer 6.8 at [71.7, 6.5, -0.1] | 0.6mm layer shear 6.2 at [71.7, 6.5, -0.1] | 2.0mm pull 5.2 at [60.1, 6.7, 1.5] | 2.0mm layer 3.1 at [60.1, 8.1, 1.9] | 2.0mm layer shear 2.6 at [71.3, 20.9, 0.3]
+  stiffness side 1833
+ pull 38 + side 16 aft: iters 2626, move max 0.013 load 0.009 | 0.6mm pull 13.6 at [71.7, 6.5, -0.1] | 0.6mm layer 7.1 at [71.7, 6.5, -0.1] | 0.6mm layer shear 6.5 at [71.7, 6.5, -0.1] | 2.0mm pull 5.1 at [60.1, 6.7, 1.5] | 2.0mm layer 3.0 at [60.1, 8.1, 1.9] | 2.0mm layer shear 2.5 at [60.1, 6.7, 1.5]
+ pull 38 + side 32: iters 2626, move max 0.013 load 0.009 | 0.6mm pull 16.3 at [68.7, 15.7, 3.3] | 0.6mm layer 10.7 at [69.3, 16.1, 3.3] | 0.6mm layer shear 8.3 at [68.9, 15.9, 3.3] | 2.0mm pull 5.2 at [69.9, 15.9, 3.3] | 2.0mm layer 3.3 at [69.7, 16.3, 3.3] | 2.0mm layer shear 2.6 at [73.3, 7.5, -3.9]
+  stiffness side 2750
+ pull 38 + side 16 fwd: iters 2634, move max 0.007 load 0.006 | 0.6mm pull 12.0 at [71.7, 6.5, -0.1] | 0.6mm layer 6.4 at [71.7, 6.5, -0.1] | 0.6mm layer shear 5.8 at [71.7, 6.5, -0.1] | 2.0mm pull 5.3 at [60.1, 6.7, 1.5] | 2.0mm layer 3.2 at [60.1, 8.5, 2.1] | 2.0mm layer shear 3.0 at [72.9, 11.7, 4.5]
+ pull 38 + side 32: iters 2634, move max 0.007 load 0.006 | 0.6mm pull 11.1 at [71.7, 6.5, -0.1] | 0.6mm layer 6.1 at [71.7, 8.9, -2.1] | 0.6mm layer shear 5.8 at [71.7, 15.9, 4.3] | 2.0mm pull 5.7 at [72.5, 16.3, 4.3] | 2.0mm layer 3.3 at [60.1, 8.5, 2.1] | 2.0mm layer shear 4.0 at [72.9, 11.7, 4.5]
+D1_L front thread zone filled 91 % side cells 178 168 
+ pull 38 only: iters 2548, move max 0.036 load 0.031 | 0.6mm pull 5.7 at [62.8, 1.7, 0.3] | 0.6mm layer 3.5 at [63.0, 2.9, -3.5] | 0.6mm layer shear 4.9 at [63.4, 4.5, -3.3] | 2.0mm pull 3.8 at [65.8, 1.3, -1.1] | 2.0mm layer 2.4 at [65.8, 0.9, -1.5] | 2.0mm layer shear 3.7 at [64.4, 6.5, 0.1]
+  stiffness side 2411
+ pull 38 + side 16 aft: iters 2431, move max 0.009 load 0.007 | 0.6mm pull 10.3 at [62.6, 5.7, 3.9] | 0.6mm layer 3.8 at [62.4, 6.1, 3.9] | 0.6mm layer shear 5.3 at [63.4, 4.5, -3.3] | 2.0mm pull 4.1 at [65.8, 1.3, -1.1] | 2.0mm layer 2.7 at [51.6, 0.9, -1.5] | 2.0mm layer shear 3.8 at [64.4, 6.3, -0.1]
+ pull 38 + side 32: iters 2431, move max 0.009 load 0.007 | 0.6mm pull 15.9 at [62.6, 5.7, 3.9] | 0.6mm layer 5.2 at [63.0, 5.7, 3.9] | 0.6mm layer shear 5.6 at [63.4, 4.5, -3.3] | 2.0mm pull 4.9 at [63.8, 5.7, 3.9] | 2.0mm layer 3.1 at [51.6, 0.9, -1.5] | 2.0mm layer shear 4.1 at [64.0, 5.1, -2.1]
+  stiffness side 2032
+ pull 38 + side 16 fwd: iters 2504, move max 0.009 load 0.008 | 0.6mm pull 11.4 at [62.6, 5.3, 3.9] | 0.6mm layer 3.5 at [63.0, 5.5, 3.9] | 0.6mm layer shear 4.6 at [63.4, 4.5, -3.3] | 2.0mm pull 3.7 at [60.2, 5.9, 3.9] | 2.0mm layer 2.3 at [65.8, 0.9, -1.5] | 2.0mm layer shear 3.7 at [64.4, 6.5, 0.1]
+ pull 38 + side 32: iters 2504, move max 0.009 load 0.008 | 0.6mm pull 17.9 at [62.6, 5.3, 3.9] | 0.6mm layer 5.0 at [63.0, 5.5, 3.9] | 0.6mm layer shear 5.7 at [62.8, 4.5, 3.9] | 2.0mm pull 6.0 at [63.8, 5.1, 3.9] | 2.0mm layer 2.8 at [61.6, -0.9, 3.9] | 2.0mm layer shear 3.7 at [64.4, 6.5, 0.1]
+D1_L rear thread zone filled 96 % side cells 166 194 
+ pull 38 only: iters 2544, move max 0.048 load 0.040 | 0.6mm pull 10.1 at [64.6, 17.3, -0.7] | 0.6mm layer 5.0 at [60.6, 16.1, 2.9] | 0.6mm layer shear 5.6 at [64.6, 17.3, -0.7] | 2.0mm pull 7.5 at [63.8, 17.1, -0.1] | 2.0mm layer 4.0 at [64.0, 17.9, 0.3] | 2.0mm layer shear 4.2 at [64.4, 17.3, -0.7]
+  stiffness side 2075
+ pull 38 + side 16 aft: iters 2330, move max 0.011 load 0.008 | 0.6mm pull 9.8 at [60.2, 15.7, 2.9] | 0.6mm layer 5.6 at [60.8, 16.1, 1.7] | 0.6mm layer shear 5.3 at [64.6, 17.3, -0.7] | 2.0mm pull 6.8 at [63.8, 17.1, -0.1] | 2.0mm layer 3.4 at [64.0, 17.7, 0.1] | 2.0mm layer shear 4.0 at [64.4, 17.3, -0.7]
+ pull 38 + side 32: iters 2330, move max 0.011 load 0.008 | 0.6mm pull 14.5 at [60.2, 15.7, 1.9] | 0.6mm layer 8.3 at [60.8, 16.1, 1.7] | 0.6mm layer shear 6.8 at [60.2, 16.3, 2.9] | 2.0mm pull 6.2 at [63.8, 16.9, -0.7] | 2.0mm layer 2.8 at [64.0, 17.7, 0.1] | 2.0mm layer shear 3.8 at [65.0, 17.5, -0.9]
+  stiffness side 3037
+ pull 38 + side 16 fwd: iters 2330, move max 0.006 load 0.005 | 0.6mm pull 11.0 at [64.6, 17.3, -0.7] | 0.6mm layer 5.6 at [63.0, 16.7, 0.3] | 0.6mm layer shear 6.0 at [64.6, 17.3, -0.7] | 2.0mm pull 8.2 at [63.8, 17.1, -0.1] | 2.0mm layer 4.5 at [64.0, 17.9, 0.3] | 2.0mm layer shear 4.5 at [64.4, 17.3, -0.7]
+ pull 38 + side 32: iters 2330, move max 0.006 load 0.005 | 0.6mm pull 11.8 at [64.6, 17.3, -0.7] | 0.6mm layer 6.2 at [63.0, 16.7, 0.3] | 0.6mm layer shear 6.4 at [64.6, 17.3, -0.7] | 2.0mm pull 9.0 at [63.8, 17.1, -0.1] | 2.0mm layer 5.0 at [64.0, 17.9, 0.3] | 2.0mm layer shear 4.8 at [63.8, 17.1, -0.1]
+runjob: exit 0, peak 0.43 of 1.6 GB

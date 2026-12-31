@@ -55,6 +55,9 @@ def B4():
         HZ = sorted({h['z'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); HX = sorted({h['x'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); xb = x0+t; zh = HZ[1]+4.7
         f = prism([(xb-.5, YP-4), (xb-.5, g[0]), (xb+g[2], g[0]+.3), (g[1], YP-9.5), (g[1], YP-4)], 'z', zl+2, zh+4.99); f = f-Manifold.batch_hull([box((xb-9, YP-9., zh), (0, YP+9, zh+.01)), box((xb-9, YP-9+5, zh+5), (0, YP+9, zh+5.01))]); f = f-box((x0-1, -1, HZ[0]+4.9), (g[3], YP, HZ[1]-4.4))-box((x0-1, YP-4.51, 0), (9, 99, 99))
         q = q+both(f-union([cyl((x, 0, z), (x, YP, z), 3.2) for x in HX for z in HZ]))
+    if N.get('win_r'):      # 모터 선 자리의 안쪽 두 모서리를 둥글게 (날카로운 모서리에서 한 칸 0.78). 옆에서 드라이버와 선이 지나는 길은 그대로
+        R_ = N['win_r']; HZ = sorted({h['z'] for h in IF['keel']['holes'] if h['k'].startswith('코')}); yc = YP-15.2; t_ = np.linspace(0, np.pi/2, 13)
+        q = q+both(union([prism([(yc-.5, zc-g*.5), (yc-.5, zc+g*R_)]+[(yc+R_-R_*np.cos(k), zc+g*(R_-R_*np.sin(k))) for k in t_]+[(yc+R_, zc-g*.5)], 'x', x0, x0+t) for zc, g in ((HZ[0]+4.9, 1), (HZ[1]-4.4, -1))]))
     return q
 if __name__ == '__main__':
     import trimesh; b = mount(); assert K.valid(b); m = K.mesh(b); print('B4 g', round(K.vol(b)*RHO, 1), m.bounds.round(1).tolist(), m.is_watertight); q = Manifold(Mesh(m.vertices.astype(np.float32), m.faces.astype(np.uint32))); save('B4', q)

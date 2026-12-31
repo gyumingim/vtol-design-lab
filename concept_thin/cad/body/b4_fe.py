@@ -4,7 +4,7 @@
 평균 = 반지름 1 mm 공 (기준 1.8), 한 칸 = 0.6 mm 안팎 (기준 1.2). 세기 가정: 당김 20, 층 사이 11.4 MPa (층은 x 로 쌓임). 재 본 적 없음"""
 import sys, json, time, datetime, hashlib, numpy as np; from body_lib import *; from scipy import ndimage as nd; from scipy.signal import fftconvolve as fc
 P_ = json.load(open(HERE/'params.json', encoding='utf8'))['nose']; X0, TP = P_['motor_x'], P_['plate_t']; ZT = IF['nose']['thrust_z']; RB = 12.5/2**.5; YK = IF['keel']['y']-IF['keel']['t']/2; HO = [h for h in IF['keel']['holes'] if h['k'].startswith('코')]
-def make(nm, h, how, src):      # D [x, y, z] = 비행기 좌표의 채움 비율
+def make(nm, h, how, src, core=None):      # D [x, y, z] = 비행기 좌표의 채움 비율
     if how == 'cad':
         m = load(src) if not src.endswith('.npz') else (lambda d: Manifold(m3.Mesh64(d['v'].astype(float), d['f'].astype(np.uint64))))(np.load(src)); from matplotlib.path import Path
         b = np.array(m.bounding_box()); lo = b[:3]-h; N = np.ceil((b[3:]+h-lo)/h).astype(int); D = np.zeros(N, np.float32); t = m.transform(np.array([[0, 1., 0, 0], [0, 0, 1., 0], [1., 0, 0, 0]])); s = (np.arange(4)+.5)/4*h
@@ -13,6 +13,7 @@ def make(nm, h, how, src):      # D [x, y, z] = 비행기 좌표의 채움 비�
             a = np.zeros(len(G_), int)
             for p in t.slice(float(lo[0]+(i+.5)*h)).to_polygons(): p = np.array(p); sg = np.sign(np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1])); a += (sg*Path(np.vstack([p, p[:1]]), closed=True).contains_points(G_)).astype(int)
             D[i] = (a > 0).reshape(N[1], 4, N[2], 4).mean((1, 3))
+        if core is not None: dp = nd.distance_transform_edt(D > .5)*h; X_ = lo[0]+(np.arange(N[0])+.5)*h; D[(dp > 1.9) & (X_ > core)[:, None, None]] *= .4      # 벽 1.9 안쪽은 자이로이드 40 % (x > core 에서만)
         sha = 'CAD (속을 꽉 채운 것으로 봄)'; g = m.volume()*RHO
     else:
         import gcode_vox as G, slice_all as SA; D, lo, _ = G.vox(src, 'B4', h); R = np.array(SA.posem('B4'))[:3, :3]; assert (R == np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]])).all(); D = D.transpose(2, 0, 1); lo = np.array([lo[2], lo[0], lo[1]]); sha = hashlib.sha256((HERE/f'3mf/{src}.3mf').read_bytes()).hexdigest(); g = load('B4').volume()*RHO
@@ -51,4 +52,6 @@ def solve(nm, pick):
             r[t] = [(round(float(1/s[i].max()), 2), ('당김', '층 사이')[int(s[i].argmax())], P[i].round(1).tolist()) for i in pk]
         RES.append(dict(하중=say, **r, 나사_앞뒤힘=T_, 합모멘트=mo.round(0).tolist(), 처짐_mm=round(float(np.linalg.norm(u.reshape(-1, 3), axis=1).max()/2300), 3), 번=it)); print(RES[-1], f'{time.time()-t0:.0f}s', flush=True)
         J_ = OUT/'b4_fe.json'; J = json.load(open(J_, encoding='utf8')) if J_.exists() else {}; J[nm] = dict(made=datetime.datetime.now().isoformat(timespec='seconds'), 칸=h, sha=str(Z_['sha']), 칸수=len(I), rows=RES); json.dump(J, open(J_, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, indent=1)
-if __name__ == '__main__': make(sys.argv[2], float(sys.argv[3]), sys.argv[4], sys.argv[5]) if sys.argv[1] == '만들기' else solve(sys.argv[2], [int(v) for v in sys.argv[3:]])
+if __name__ == '__main__':
+    if sys.argv[1] == '여럿': k = sys.argv.index('/'); [solve(n, [int(v) for v in sys.argv[k+1:]]) for n in sys.argv[2:k]]; sys.exit()
+    make(sys.argv[2], float(sys.argv[3]), sys.argv[4], sys.argv[5], float(sys.argv[6]) if len(sys.argv) > 6 else None) if sys.argv[1] == '만들기' else solve(sys.argv[2], [int(v) for v in sys.argv[3:]])
