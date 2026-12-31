@@ -25,7 +25,7 @@ def nose():
     import nose as NO; put('B0.머리 밑', min(ring('B0', (x, a*y, z), (0, -a, 0), 2.6, -1, 5, 20) for x, y, z in NO.screws() for a in (1, -1)), '코 덮개 나사 머리 밑, r 2.6 에서 가장 얇은 곳 = z 80 나사의 이음면 쪽 모서리 (z 59 는 1.41, 둘레 평균 1.6~1.7. 머리 밖 r 2.95 의 짧은 구간은 0.32~0.65). 45도 깎기 때문, 2026-12-30 잼')
 def tray():
     import mounts as M; T = M.tray_T(); Q = load('B5').transform(np.linalg.inv(np.vstack([T, [0, 0, 0, 1]]))[:3]); _r['B5t'] = Ray(Q); w = R('B5t'); X = np.arange(-49.5, 50, .5); f = [sum(has(w.walls((x, 0., -20), (0, 0, 1)), 18, 22)) for x in X]; put('B5.바닥', min(v for v in f if v > .5), '바닥판'); put('B5.폭', .5*sum(v > .5 for v in f), '가운데에서 살이 있는 폭')
-    Rm = np.linalg.inv(np.vstack([T, [0, 0, 0, 1]])); Y1 = IF['keel']['y']-IF['keel']['t']/2; put('B5.귀', min(ring('B5t', (*(Rm@[h['x'], 0, h['z'], 1])[:1], s*(Y1-1.7), (Rm@[h['x'], 0, h['z'], 1])[2]), (0, s, 0), 2.1, -2.2, 2, 15) for h in IF['keel']['holes'] if h['k'].startswith('앞다리') for s in (1, -1)), 'M3 너트 밑 살 (구멍 둘레)')
+    Rm = np.linalg.inv(np.vstack([T, [0, 0, 0, 1]])); Y1 = IF['keel']['y']-IF['keel']['t']/2; put('B5.귀', min(ring('B5t', (*(Rm@[h['x'], 0, h['z'], 1])[:1], s*(Y1-1.7), (Rm@[h['x'], 0, h['z'], 1])[2]), (0, s, 0), 2.1, -2.2, 2, 15) for h in IF['keel']['holes'] if h['k'].startswith(('앞다리', 'L 발 앞')) for s in (1, -1)), 'M3 너트 밑 살 (구멍 둘레)')
     bc = ((np.array(M.PK['battery']['c'])-T[:, 3])@T[:, :3])[0]; lb = M.PK['battery']['d'][0]/2+1; tb = []; wd = []; ht = []
     for e in (1, -1):
         xm = bc+e*(lb+1.25)
@@ -48,7 +48,7 @@ def covers():
     x, y, z = BO.tail_screw(); put('B3.머리 밑', min(ring('B3', (x, a*y, z), (0, -a, 0), 2.6, 0, 5, 20) for a in (1, -1)), '나사 머리 밑')
 def plug():
     """전원 플러그 받침: 껍질에 붙은 다리와 옆판 쪽 벽 사이를 건너는 판과 살대 두 줄. 단면을 1 mm 마다 재서, 위에서 누를 때 가장 약한 자리를 찾음"""
-    import mounts as M; c, d = M.PK['xt90']['c'], M.PK['xt90']['d']; yo = -(IF['keel']['y']+IF['keel']['t']/2+2.5); ya, yb = c[1]-d[1]/2+14, yo-3; m = load('E7'); L = yb-ya; a = np.clip(c[1], ya, yb)-ya; q = []
+    import mounts as M; c, d = M.PK['xt90']['c'], M.PK['xt90']['d']; yo = -(IF['keel']['y']+IF['keel']['t']/2+2.95); ya, yb = c[1]-d[1]/2+14, yo-3; m = load('E7'); L = yb-ya; a = np.clip(c[1], ya, yb)-ya; q = []
     for y in np.arange(ya+.5, yb, .5):
         A = S = I = 0.; b = m.transform(np.array([[1., 0, 0, 0], [0, 0, 1., 0], [0, -1., 0, y]])).slice(0.); z = b.bounds()
         for p in b.to_polygons(): x, h = p.T; X, H = np.roll(x, -1), np.roll(h, -1); k = x*H-X*h; A += k.sum()/2; S += ((h+H)*k).sum()/6; I += ((h*h+h*H+H*H)*k).sum()/12

@@ -4,7 +4,7 @@ PK = {q['k']: q for q in LAY['packing']}; TL = np.radians(PK['tray']['tilt'])
 def tray_T(): c, s = np.cos(TL), np.sin(TL); return np.array([[c, 0, -s, PK['tray']['c'][0]], [0, 1, 0, 0], [s, 0, c, PK['tray']['c'][2]]])
 def B5():
     """제 좌표 (z=0 바닥판 가운데). 바닥판 2, 귀 3.5 (앞다리 블록 M3×20 너트), 끈 자리 2, 앞뒤 멈춤턱"""
-    T = tray_T(); Y1 = IF['keel']['y']-IF['keel']['t']/2-.05; Y0 = Y1-3.45; NU = [h for h in IF['keel']['holes'] if h['k'].startswith('앞다리')]; bc = ((np.array(PK['battery']['c'])-T[:, 3])@T[:, :3])[0]; lb = PK['battery']['d'][0]/2+1.; q = K.box((-50, -Y1, -1), (50, Y1, 1)); A = []
+    T = tray_T(); Y1 = IF['keel']['y']-IF['keel']['t']/2-.05; Y0 = Y1-3.45; NU = [h for h in IF['keel']['holes'] if h['k'].startswith(('앞다리', 'L 발 앞'))]; bc = ((np.array(PK['battery']['c'])-T[:, 3])@T[:, :3])[0]; lb = PK['battery']['d'][0]/2+1.; q = K.box((-50, -Y1, -1), (50, Y1, 1)); A = []
     for s in (1, -1):
         A += [K.box((-50, min(s*Y0, s*Y1), -1), (50, max(s*Y0, s*Y1), 9)), K.prism([(-50, s*(Y0+.01), .9), (-50, s*(Y0+.01), 1.9), (-50, s*(Y0-.9), .9)], (100, 0, 0))]
         for e in (1, -1): a = lambda u: e*u; l0, l1 = sorted((bc+e*lb, bc+e*(lb+2.5))); x = (min(e*49, l0), max(e*49, l1)); A += [K.box((x[0], min(s*8, s*19), -1), (x[1], max(s*8, s*19), 1)), K.box((l0, min(s*8, s*19), -1), (l1, max(s*8, s*19), 8))]
@@ -44,7 +44,7 @@ def E9():      # 수신기 받침 (E3 대신)
 def E6():
     c, d = PK['gps']['c'], PK['gps']['d']; z = c[2]-d[2]/2; t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); a, b = np.array(t['a']), np.array(t['b']); q = box((c[0]-11, -11, z-1.8), (c[0]+11, 11, z))+box((c[0]-11, -9.5, z-7), (c[0]+11, 9.5, z-1)); q = q-cyl(a, b, t['OD']+.4)-box((c[0]-2.5, -20, z-5), (c[0]+2.5, 20, z-2.4)); w = next(w for w in IF['wires'] if w['k'] == 'gp')['P']; return q
 def E7():
-    c, d = PK['xt90']['c'], PK['xt90']['d']; z = c[2]-d[2]/2; yo = -(IF['keel']['y']+IF['keel']['t']/2+2.5); x = (c[0]-12, c[0]+12); q = box((x[0], c[1]-d[1]/2, z-2.4), (x[1], yo-.1, z))-box((x[0]+4, c[1]-d[1]/2+5, 0), (x[1]-4, yo-9, 200)); q = q+box((x[0], yo-3, z-11), (x[1], yo-.1, z))+prism([(yo-2.5, z-2), (yo-2.5, z-9), (yo-9.5, z-2)], 'x', x[0], x[0]+3)+prism([(yo-2.5, z-2), (yo-2.5, z-9), (yo-9.5, z-2)], 'x', x[1]-3, x[1])
+    c, d = PK['xt90']['c'], PK['xt90']['d']; z = c[2]-d[2]/2; yo = -(IF['keel']['y']+IF['keel']['t']/2+2.95); x = (c[0]-12, c[0]+12); q = box((x[0], c[1]-d[1]/2, z-2.4), (x[1], yo-.1, z))-box((x[0]+4, c[1]-d[1]/2+5, 0), (x[1]-4, yo-9, 200)); q = q+box((x[0], yo-3, z-11), (x[1], yo-.1, z))+prism([(yo-2.5, z-2), (yo-2.5, z-9), (yo-9.5, z-2)], 'x', x[0], x[0]+3)+prism([(yo-2.5, z-2), (yo-2.5, z-9), (yo-9.5, z-2)], 'x', x[1]-3, x[1])
     y0 = c[1]-d[1]/2; q = q+union([box((a, y0+13, z-7.4), (a+3, yo-5, z-2)) for a in (x[0], x[1]-3)])      # 다리와 벽 사이를 잇는 살대: 플러그를 위에서 눌러도 판이 안 부러지게
     q = q+(union([box((a, y0, 40), (a+1.6, y0+14, z-1)) for a in (x[0], x[1]-1.6)]+[box((a, y0, 40), (a+3.2, y0+14, z-1))^(IN()-lev(2.6)) for a in (x[0], x[1]-3.2)])^IN()); return q-union([box((x[0]-1, y, z-3), (x[0]+2.2, y+4, z+1))+box((x[1]-2.2, y, z-3), (x[1]+1, y+4, z+1)) for y in (c[1]-14, c[1]+8)])
 def wirecut():      # 전선 자리
