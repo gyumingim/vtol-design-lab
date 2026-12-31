@@ -58,7 +58,7 @@ def legs():
     import legparts as LG; B, H = LG.BO, LG.H; TU, FT, E = LG.TU, LG.FT, LG.Q['elbow']
     for i, c in enumerate('FR'):
         for xb in LG.bolts(i):
-            s = B['seat'][f'{xb:g}']; put(f'B7.머리 위 {xb:g}', ring('B7'+c, (xb, LG.YB, 0), (0, 0, 1), 3.4, s, s+1), '볼트 머리 위 살'); g = np.sign(H['bar_x'][i]-xb); r = H['bar'][0]/2+LG.GL/2; q = []
+            sx, _, s = LG.seatz(xb); assert abs(s-B['seat'][f'{xb:g}']) < .02, f'params.json 의 머리 자리가 CAD 와 다름: {xb:g} {s:.2f}'; ax_ = np.array(LG.bax(xb, 1.))-np.array(LG.bax(xb, 0.)); put(f'B7.머리 위 {xb:g}', ring('B7'+c, LG.seatz(xb), ax_, 3.4, -.5, 1.), '볼트 머리 위 살 (볼트 줄 방향)'); g = np.sign(H['bar_x'][i]-xb); r = H['bar'][0]/2+LG.GL/2; q = []
             for d in np.arange(4.5, abs(H['bar_x'][i]-xb)-r, .5): h = min(max(b-a for a, b in R('B7'+c).walls((xb+g*d, y, 0), (0, 0, 1))) for y in (LG.YB-3.9, LG.YB+3.9)); q.append((d/h**2, d, h))
             m = max(q); put(f'B7.휨 자리 {xb:g}', m[2], f'볼트에서 {m[1]:g} mm, 높이 (가장 약한 자리)'); put(f'B7.휨 팔 {xb:g}', m[1], '그 자리까지 팔', True)
         M, u = LG.frame(i); m = load('B9'+c).transform(np.linalg.inv(np.vstack([M, [0, 0, 0, 1]]))[:3]); _r['L'+c] = Ray(m); w = R('L'+c); n = np.cross([0, 0, 1.], u); e = np.array([0, 0, 1.]); rl = H['leg'][0]/2+LG.GL/2

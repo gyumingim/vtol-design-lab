@@ -25,6 +25,7 @@ def blister(x, d=0.):      # 발 바깥 모서리 밑 껍질 부풀림 (d: 안�
     for e, ww in ((d, w-d), (d+1.6, w-d+1.6)): P += [o+t*u+n*ww+[0, y, 0] for u in (u0-e, u1+e) for y in (y0, y1+e)]
     return Manifold.hull_points(np.array(P, float))
 def seatw(x): return -(BO['len']-FO['t']+.3)      # 머리 앉는 면: 볼트 끝이 발 윗면보다 0.3 아래
+def seatz(x): return bax(x, seatw(x))      # 머리 앉는 면 가운데의 비행기 자리 (x, y, z). 이 값 하나만 씀
 def alfoot(x, bare=False):
     """알루미늄 L 발 (오른쪽). 24 mm 로 자른 ㄱ자, 두께 3. 받침은 옆판 밑, 다리는 판 바깥 면. x 328 만 다리 앞쪽을 잘라 냄"""
     f = FEET[x]; h, t = FO['half'], FO['t']; y1 = f['yo']+FO['gap']+t; top = f['hole'][1]+FO['leg_top']-f['z']; q = fbox(x, -front(x), h, f['y0'], y1, 0, t)+(fbox(x, -h, h, y1-t, y1, 0, top+2)^box((f['leg'][0], 0, 0), (f['leg'][1], 60, f['hole'][1]+FO['leg_top'])))
