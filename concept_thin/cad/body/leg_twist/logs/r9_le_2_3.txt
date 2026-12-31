@@ -1,0 +1,53 @@
+C45 solid share 0.44
+pad nodes 253 y mean 33.0 x mean 324.67 lowest weight 0.65
+['2/3', 'c_le.json', 'sym', 'q_le'] {'leg0': 324.2, 'zf': 62.0, 'foot': {'x0': 304.0, 'x1': 340.0, 'px0': 316.8, 'px1': 332.0, 'py': 33.0}, 'near': {'push': 371, 'pull': 0, 'pull246': 67}, 'far': {'push': 0, 'pull': 39, 'pull246': 129}, 'tail': 13, 'lip0': 304.0} el 62145 res 0.0
+saved sym
+runjob: exit 0, peak 2.36 of 2.8 GB
+C45 solid share 0.44
+pad nodes 253 y mean 33.0 x mean 324.67 lowest weight 0.65
+['2/3', 'c_le.json', 'anti', 'q_le'] {'leg0': 324.2, 'zf': 62.0, 'foot': {'x0': 304.0, 'x1': 340.0, 'px0': 316.8, 'px1': 332.0, 'py': 33.0}, 'near': {'push': 371, 'pull': 0, 'pull246': 67}, 'far': {'push': 0, 'pull': 39, 'pull246': 129}, 'tail': 13, 'lip0': 304.0} el 62145 res 0.0
+== NEAR side
+   5x5 mm avg: pull 0.57 shear 1.85 both 1.89
+glue C45-doubler pull 2mm avg 1.43 (np.float64(333.6666666666679), np.float64(73.6666666666666)) shear 3.8 (np.float64(333.6666666666679), np.float64(66.99999999999996))
+   5x5 mm avg: pull 0.81 shear 2.29 both 2.31
+glue doubler-plate pull 2mm avg 1.42 (np.float64(333.6666666666679), np.float64(74.33333333333327)) shear 2.8 (np.float64(301.00000000000034), np.float64(63.66666666666664))
+   5x5 mm avg: pull 0.91 shear 2.45 both 2.47
+glue plate-outer pull 2mm avg 1.45 (np.float64(333.6666666666679), np.float64(74.33333333333327)) shear 2.83 (np.float64(301.66666666666697), np.float64(63.66666666666664))
+   5x5 mm avg: pull 1.5 shear 3.57 both 3.57
+glue outer-leg pull 2mm avg 4.05 (np.float64(304.3333333333337), np.float64(64.3333333333333)) shear 3.87 (np.float64(321.66666666666754), np.float64(66.99999999999996))
+carbon plates vM 25.9 (np.float64(304.3333333333337), np.float64(29.7), np.float64(64.3333333333333)) max pull 30.7 xz shear 9.4
+C45 PLA vM 9.8 (np.float64(333.6666666666679), np.float64(26.5), np.float64(74.33333333333327)) max pull 5.7 xz shear 1.8
+foot vM 21.7 (np.float64(305.00000000000045), np.float64(30.35), np.float64(63.66666666666664)) max pull 23.3 xz shear 9.4
+through the outer face glue, z N 0 moment about x at plate middle y 31.75, N mm 0
+through plate edges, z N {'inner doubler': -78, 'side plate': -83, 'outer doubler': -96} x mean 324.2
+face share 0.0
+screw 300.0 shear x,z N -1 4 pull 4
+   C45 plastic round it, one cell pull 1.1
+   C45 plastic round it, 2 mm average pull (0.91, 26.0, 28.0, [53, 16])
+screw 320.0 shear x,z N 1 27 pull 12
+   C45 plastic round it, one cell pull 4.2
+   C45 plastic round it, 2 mm average pull (3.16, 15.0, 18.0, [78, 20])
+move [('plate', 250.0, 0.005, 0.002, 0.005), ('plate', 270.0, 0.008, 0.006, 0.016), ('plate', 290.0, 0.011, 0.009, 0.03), ('plate', 296.00000000000017, 0.011, 0.01, 0.035), ('plate', 302.00000000000034, 0.01, 0.012, 0.04), ('plate', 306.00000000000045, 0.015, 0.018, 0.044), ('foot in', 306.00000000000045, 0.016, 0.018, 0.04), ('foot out', 306.00000000000045, 0.014, 0.018, 0.055), ('plate', 322.0000000000009, 0.015, 0.021, 0.064), ('foot in', 322.0000000000009, 0.016, 0.021, 0.059), ('foot out', 322.0000000000009, 0.014, 0.021, 0.076), ('plate', 338.00000000000136, 0.013, 0.021, 0.083), ('foot in', 338.00000000000136, 0.014, 0.021, 0.077), ('foot out', 338.00000000000136, 0.013, 0.021, 0.097)]
+== FAR side
+   5x5 mm avg: pull 0.14 shear 0.11 both 0.16
+glue C45-doubler pull 2mm avg 0.25 (np.float64(307.6666666666672), np.float64(78.99999999999991)) shear 0.21 (np.float64(333.6666666666679), np.float64(66.99999999999996))
+   5x5 mm avg: pull 0.12 shear 0.32 both 0.32
+glue doubler-plate pull 2mm avg 0.16 (np.float64(291.66666666666674), np.float64(78.33333333333326)) shear 0.38 (np.float64(301.00000000000034), np.float64(63.66666666666664))
+   5x5 mm avg: pull 0.08 shear 0.35 both 0.35
+glue plate-outer pull 2mm avg 0.09 (np.float64(309.00000000000057), np.float64(68.33333333333329)) shear 0.4 (np.float64(297.0000000000002), np.float64(62.333333333333314))
+   5x5 mm avg: pull 0.12 shear 0.33 both 0.34
+glue outer-leg pull 2mm avg 0.19 (np.float64(308.3333333333338), np.float64(66.99999999999996)) shear 0.45 (np.float64(304.3333333333337), np.float64(64.3333333333333))
+carbon plates vM 5.0 (np.float64(243.0), np.float64(32.0), np.float64(66.99999999999996)) max pull 5.3 xz shear 2.7
+C45 PLA vM 0.6 (np.float64(273.0), np.float64(26.5), np.float64(62.333333333333314)) max pull 0.5 xz shear 0.2
+foot vM 3.1 (np.float64(305.00000000000045), np.float64(35.375), np.float64(63.66666666666664)) max pull 2.0 xz shear 1.3
+through the outer face glue, z N 0 moment about x at plate middle y 31.75, N mm 0
+through plate edges, z N {'inner doubler': 13, 'side plate': 12, 'outer doubler': 9} x mean 326.7
+face share 0.0
+screw 300.0 shear x,z N 0 -1 pull 0
+   C45 plastic round it, one cell pull 0.2
+   C45 plastic round it, 2 mm average pull (0.15, 18.0, 21.0, [46, 30])
+screw 320.0 shear x,z N -1 -2 pull 0
+   C45 plastic round it, one cell pull 0.3
+   C45 plastic round it, 2 mm average pull (0.23, 15.0, 18.0, [79, 27])
+move [('plate', 250.0, -0.0, -0.003, -0.002), ('plate', 270.0, -0.0, -0.005, -0.003), ('plate', 290.0, -0.0, -0.006, -0.003), ('plate', 296.00000000000017, -0.0, -0.006, -0.003), ('plate', 302.00000000000034, -0.0, -0.006, -0.003), ('plate', 306.00000000000045, -0.001, -0.007, -0.003), ('foot in', 306.00000000000045, -0.001, -0.007, -0.002), ('foot out', 306.00000000000045, -0.001, -0.007, -0.008), ('plate', 322.0000000000009, -0.001, -0.007, -0.005), ('foot in', 322.0000000000009, -0.001, -0.007, -0.003), ('foot out', 322.0000000000009, -0.001, -0.007, -0.009), ('plate', 338.00000000000136, -0.001, -0.007, -0.006), ('foot in', 338.00000000000136, -0.001, -0.007, -0.004), ('foot out', 338.00000000000136, -0.001, -0.007, -0.01)]
+runjob: exit 0, peak 2.39 of 2.8 GB

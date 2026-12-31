@@ -28,6 +28,10 @@ def seatw(x): return -(BO['len']-FO['t']+.3)      # 머리 앉는 면: 볼트 �
 def alfoot(x, bare=False):
     """알루미늄 L 발 (오른쪽). 24 mm 로 자른 ㄱ자, 두께 3. 받침은 옆판 밑, 다리는 판 바깥 면. x 328 만 다리 앞쪽을 잘라 냄"""
     f = FEET[x]; h, t = FO['half'], FO['t']; y1 = f['yo']+FO['gap']+t; top = f['hole'][1]+FO['leg_top']-f['z']; q = fbox(x, -front(x), h, f['y0'], y1, 0, t)+(fbox(x, -h, h, y1-t, y1, 0, top+2)^box((f['leg'][0], 0, 0), (f['leg'][1], 60, f['hole'][1]+FO['leg_top'])))
+    co = FO.get('corner', {}).get(f'{x:g}')
+    if co: n_, t_ = tilt(x); u = -front(x); o = np.array([x, 0, FEET[x]['z']]); q = q-Manifold.hull_points(np.array([o+t_*a+n_*w+[0, b, 0] for w in (-1., t+1.) for a, b in ((u-1., y1-co[1]-co[1]/co[0]), (u-1., y1+1.), (u+co[0]+co[0]/co[1], y1+1.))], float))
+    dg = FO.get('diag', {}).get(f'{x:g}')
+    if dg: q = q-(CrossSection([[(300., dg[1]-20), (dg[0]+(dg[0]-dg[2])*20/(dg[3]-dg[1]), dg[1]-20), (dg[2]-.01, dg[3]+.01), (300., dg[3]+.01)]], m3.FillRule.NonZero).extrude(20).transform(np.array([[1., 0, 0, 0], [0, 0, 1, y1-t], [0, 1, 0, 0]]))-fbox(x, -60, 60, 0, 90, -60, t))
     return q-cyl(bax(x, -1), bax(x, t+.5), FO['tap'])-(Manifold() if bare else cyl((f['hole'][0], 0, f['hole'][1]), (f['hole'][0], 60, f['hole'][1]), FO['screw']))
 def B7(i):
     """안장. 볼트 자리 (옆판 바로 밑) 의 좁은 자리에서만 배에 닿고, 나머지는 pad.gap 만큼 떨어짐: 안장이 휘어도 볼트를 지레로 당기지 않게 (2026-12-31)"""
@@ -35,7 +39,7 @@ def B7(i):
     b0 = cached(k+'b', None, None, None, None); b1 = cached(k+f'b_{PD["gap"]:g}{"w" if i else ""}', lambda p: F(p)-PD['gap'], (x-(80 if i else 54), -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2)
     if i:      # x 246 볼트가 안장 앞 끝보다 앞이라 살을 앞으로 늘림. 앞은 비스듬히
         b2 = cached(k+'b_farw', lambda p: F(p)-Q['saddle']['gap'], (x-80, -101, 12), (x+54, 101, 72), (.8, .9, .6), 0., .012, 2); y0, y1 = LU['y']
-        for a_, b_ in ((y0, y1), (-y1, -y0)): q = q+(Manifold.hull_points(np.array([(a, y, c) for y in (a_, b_) for a, c in LU['pts']]+[(a, y, c) for y in (a_-LU['L'], b_+LU['L2']) for a, c in LU['root']], float))-b2)
+        for (a_, b_), j in (((y0, y1), 1), ((-y1, -y0), 0)): q = q+(Manifold.hull_points(np.array([(a, y, c) for y in (a_, b_) for a, c in LU['pts']]+[(a, a_-LU['L_2'][j], c) for a, c in LU['root2'][j]]+[(a, b_+LU['L2'], c) for a, c in LU['root']], float))-b2)
     q = q-(b1-both(union([fbox(xb, *padx(xb), *PD.get('y_at', {}).get(f'{xb:g}', PD['y']), -40, 40) for xb in bolts(i)]))); q = q-both(union([blister(xb, PD['gap']) for xb in bolts(i)])); q = q-cyl((x, -120, z), (x, 120, z), H['bar'][0]+GL); R, r, e = Q['saddle']['mouth_R'], (H['bar'][0]+GL)/2, Q['saddle']['y']
     a = np.linspace(0, np.pi/4, 9); pr = [(r+R*(1-np.cos(t)), e-R*np.sin(np.pi/4)+R*np.sin(t)) for t in a]      # 관이 나가는 입구를 R 로 둥글림 (45도까지만: 받침 없이 인쇄)
     q = q-both(union([cyl((x, y0-.001, z), (x, y1+.001, z), 2*r0, 2*r1) for (r0, y0), (r1, y1) in zip(pr[:-1], pr[1:])]+[cyl((x, pr[-1][1], z), (x, pr[-1][1]+3, z), 2*pr[-1][0])]))
