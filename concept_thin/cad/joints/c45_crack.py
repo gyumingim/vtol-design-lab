@@ -252,10 +252,10 @@ def solve(case):
         eT = np.where(bT, 0, np.hypot(np.maximum(-sn, 0), np.linalg.norm(tv, axis=1))); eC = np.where(bC, 0, np.hypot(np.maximum(cn, 0), np.linalg.norm(ct, axis=1)))
         if ST == 'prog': m = eT > max(SC, .75*eT.max()); bT |= m & (AT > 0); clT = np.where(m, sn > 0, clT)
         if CK == 'prog': m = eC > max(SC, .75*eC.max()); bC |= m; clC = np.where(m, cn < 0, clC)
-        dmx = 0
+        dmx = 0; USE_ = []      # USE_: 점마다 쓴 인성의 몫 (1 = 정말 떨어짐)
         for sw, v_, w_, o_, f_, AA, kc_ in ((ST, np.maximum(-sn, 0), np.linalg.norm(tv, axis=1), bT, fT, AT, KG), (CK, np.maximum(cn, 0), np.linalg.norm(ct, axis=1), bC, fC, AC, KC)):      # 물러지는 풀: v_, w_ = 멀쩡할 때의 굳기로 친 당김, 전단
             if sw != 'soft': continue
-            el = np.hypot(v_, w_); lam = el/SIG; de = np.hypot(v_/kn, w_/kt)/kc_; d0 = de/np.maximum(lam, 1e-9); df_ = 2*GC*1e-3/SIG; fn = np.where(lam > 1, np.clip((df_-de)/np.maximum(df_-d0, 1e-9)/np.maximum(lam, 1), 0, 1), 1.); fn = np.minimum(f_, fn); dmx = max(dmx, float(((f_-fn)*AA)[~o_].sum()/AA[~o_].sum())); f_[:] = np.where(o_, f_, fn)
+            el = np.hypot(v_, w_); lam = el/SIG; de = np.hypot(v_/kn, w_/kt)/kc_; d0 = de/np.maximum(lam, 1e-9); df_ = 2*GC*1e-3/SIG; fn = np.where(lam > 1, np.clip((df_-de)/np.maximum(df_-d0, 1e-9)/np.maximum(lam, 1), 0, 1), 1.); fn = np.minimum(f_, fn); dmx = max(dmx, float(((f_-fn)*AA)[~o_].sum()/AA[~o_].sum())); f_[:] = np.where(o_, f_, fn); kap_ = d0*df_/np.maximum(f_*(df_-d0)+d0, 1e-12); USE_.append(np.where(f_ <= 0, 1., np.clip((kap_-d0)/np.maximum(df_-d0, 1e-9), 0, 1)))
         if ST == 'soft': cT = sn > 0; eT = np.where(bT, 0, np.where(cT, np.linalg.norm(tv, axis=1), eT)*fT)
         if CK == 'soft': cC = cn < 0; eC = np.where(cC, np.linalg.norm(ct, axis=1), eC)*fC*~bC
         SF_ = [float(((q < v)*AA).sum()/AA.sum()) for q, AA in ((fT[isT], AT[isT]), (fC, AC)) for v in (.999, .01)]
@@ -279,11 +279,15 @@ def solve(case):
         if done_ and more_ <= int(kv.get('more', 0)): mid_.append([it, rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(track=TRK[-1:], last_change=hist[-1], soft_tube=SF_[:2], soft_cheek=SF_[2:], tube_turn=None, tube_end=None))]) if more_ == 1 else None
         if more_ > int(kv.get('more', 0)): break
     if PT and FAKE > 1e-3*FPM: raise SystemExit(f'멈춤: 무른 스프링의 거짓 힘 {FAKE:.2f} N 이 핀 힘 {FPM:.0f} N 의 0.1 % 를 넘음')
+    def USED(U_, *ff_):      # 관 풀, 볼 풀: 정말 떨어진 넓이 (f = 0), 인성의 절반 넘게 쓴 넓이, 가장 많이 쓴 점과 자리. soft_* 의 둘째 값은 '굳기 1 % 아래' 라 떨어진 것보다 훨씬 먼저 셈
+        o_ = {}
+        for n_, U1, f1, A1, P1 in zip(('tube', 'cheek'), U_, ff_, (AT, AC), (Xg, X[Ci])): k_ = A1 > 0; j_ = int(np.where(k_, U1, -1).argmax()); o_[n_] = dict(gone=float(A1[k_ & (f1 <= 0)].sum()/A1.sum()), half=float(A1[k_ & (U1 > .5)].sum()/A1.sum()), max=round(float(U1[j_]), 4), at=[round(float(t_), 1) for t_ in P1[j_]])
+        return o_
     def turn(x_):      # 관 단면 x_ 의 돌림 (라디안): 관 축 둘레, 피치 (y), 요 (z). 판은 멀리서 고정
         k = It == int(np.argmin(np.abs(ax[0]-x_))); w = u[3*(nt_[k]+N1)[:, :, None]+np.arange(3)].mean(1); y_, z_ = ax[1][Jt[k]], ax[2][Kt[k]]-at(ax[0][It[k]]); w = w-w.mean(0); return [float(v) for v in ((y_*w[:, 2]-z_*w[:, 1]).sum()/(y_**2+z_**2).sum(), (z_*w[:, 0]).sum()/(z_**2).sum(), -(y_*w[:, 0]).sum()/(y_**2).sum())]
     def gauge(x_, z_=86.):      # 다이얼 자리: 관 단면 x_ 의 위아래 움직임과 양 옆판 (z_) 의 위아래 움직임 mm
         k = It == int(np.argmin(np.abs(ax[0]-x_))); j_ = near(x_, z_, 1.); return [round(float(u[3*(nt_[k]+N1)+2].mean()), 4)]+[round(float(u[pB[q]+2*j_+1].mean()), 4) for q in (1, -1)]
-    FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(fake_N=round(FAKE, 4), hold=HOLD if FX else None, tube_turn={str(x_): turn(x_) for x_ in (236, 286, 310, 330)}, tube_end=round(float(xe), 1), gauge={str(x_): gauge(x_) for x_ in (225, 235)} if FX else None, track=TRK[-4:], last_change=hist[-1], sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx))
+    FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(fake_N=round(FAKE, 4), hold=HOLD if FX else None, tube_turn={str(x_): turn(x_) for x_ in (236, 286, 310, 330)}, tube_end=round(float(xe), 1), gauge={str(x_): gauge(x_) for x_ in (225, 235)} if FX else None, track=TRK[-4:], last_change=hist[-1], sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx, used=USED(USE_, fT, fC)))
     if mid_: o['before_more'] = [mid_[0][0], {k: mid_[0][1].get(k) for k in ('pla2', 'pla2_at', 'layer2', 'layer2_at', 'pla_cell', 'layer_cell', 'insert', 'rot_deg', 'plate_pin_N')}]
     return o
 def patch(Xs, A, v, V3, area, side=None):      # 지름 원 안 넓이 가중 평균. 크기 평균 / 벡터 먼저 평균 (서로 지워짐, 견주기용)
