@@ -24,6 +24,7 @@ def c45():
                 T_ = float(np.interp(min(x, 334.), o[:, 0], o[:, 1])); w_ = BRepBuilderAPI_MakePolygon(); [w_.Add(gp_Pnt(x, m*y, z)) for y, z in ((Y1, T_-bw), (Y1-bd, T_), (Y1-bd, 95.), (Y1+2, 95.), (Y1+2, T_-bw))]; w_.Close(); u.AddWire(w_.Wire())
             u.Build(); q = L.solids(u.Shape())[0]; L.vol(q) < 0 and q.Reverse(); t.append(q)
     if w1 > 90.8: t.append(L.box((323, -8, 90.8), (b[1]+1, 8, 99)))      # B2 뒤 뚜껑 나사 기둥 (334, 0) 자리
+    if Q.get('lip'): x_, zl, zh = Q['lip']; t += [L.box((x_, -40, zh), (b[1]+1, 40, 120)), L.box((x_, -40, 0), (b[1]+1, 40, zl))]      # 앞 볼만 키운 안 (alt_sT): x_ 뒤는 전 높이로
     for m in (1, -1): t += [L.prism([(a[0]-1, m*Y1, 0), (n, m*Y1, 0), (n+2.4, m*(Y0+.3), 0), (a[0]-1, m*(Y0+.3), 0)], (0, 0, 200))]+[L.cyl((x, m*(Y0+1), z), (x, m*yt, z), F['insert']) for (x, z), yt in zip(Q['screws'], Q['tip'])]
     if PN:      # 가로 핀 (관·속관을 꿰뚫음, 끝은 옆판이 막음) + 관 앞쪽 위아래 얇은 살을 터서 좌우를 가름
         for x, hd in zip(PN['x'], PN['hole']): c = ax(x)[2]; t.append(L.cyl((x, -40, c), (x, 40, c), hd)); fd, fl = PN.get('flare', (0, 1)); t += [L.cyl((x, m*12., c), (x, m*(13+fl), c), hd+2*fd*(fl+1)/fl, hd) for m in (1, -1) if fd]      # 관 쪽 입구 나팔꼴: 핀이 휠 때 구멍 모서리를 안 찍게
