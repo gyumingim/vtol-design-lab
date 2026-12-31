@@ -22,8 +22,8 @@ def leg_items(q):
         bx, bz, (fx, fy, fz) = q['bar_x'][i], q['bar_z'][i], q['foot'][i]; A = dims(q, i); u = (np.array([fx, fz])-[bx, bz])/A['L']; P = lambda s_: (bx+u[0]*s_, bz+u[1]*s_); sp = spring(q); Lb = 2*q['bar_end']
         a(f'ㄷ자 가로관 Ø{B:.0f}/{b:.0f} × {Lb:.0f} ({s})', tube(B, b, Lb), bx, bz, '계산', 'calc'); a(f'ㄷ자 가로관 속 알루미늄관 Ø18×2 (겉을 {V:g} 로) × {2*v1:.0f} ({s})', np.pi/4*(V*V-v*v)*2*v1*RHO_AL+3, bx, bz, '계산 + 접착 3', 'calc'); a(f'ㄷ자 꺾쇠 ×2 ({s})', 2*q['elbow_g'], bx, bz-5, 'cad/body 슬라이서', 'slice')
         m = sum(A['leg_tube'])/2; a(f"ㄷ자 다리관 Ø{D:.0f}/{d:.0f} × {A['leg_L']:.0f} ×2 ({s})", 2*tube(D, d, A['leg_L']), *P(m), '계산', 'calc'); a(f"ㄷ자 미끄럼 봉 Ø{R:.0f}/{r_:.0f} × {A['rod_L']:.0f} ×2 ({s})", 2*tube(R, r_, A['rod_L']), *P(sum(A['rod'])/2), '계산', 'calc')
-        a(f'ㄷ자 스프링 ×2 ({s})', 2*sp['g'], *P(q['leg0']+sp['fitted']/2), '계산 (피아노선)', 'calc'); a(f'ㄷ자 부싱 JSM-1618-12, POM 고리, 멈춤 고리, 끝 덮개 ×2 ({s})', 2*10.1, *P(A['leg_tube'][1]-20), '계산 (작은 부품을 더함)', 'calc'); a(f'ㄷ자 발 (찌그러지는 PLA 통 + 단단한 둥근 끝) ×2 ({s})', 2*(5.2+1.3+4.), fx, fz+14, 'PLA 5.2 (cad/body 슬라이서), 속 봉 1.3, PTFE 나사 글라이드 4 (추정)')
-        a(f'ㄷ자 안장 (받침 2, 나일론 M4×16 4, L 발 M3 4) ({s})', (70.5 if i == 0 else 83.7)+4, bx, bz+8, 'cad/body 슬라이서 (안장) + 볼트와 나사 4', 'slice')
+        a(f'ㄷ자 스프링 ×2 ({s})', 2*sp['g'], *P(q['leg0']+sp['fitted']/2), '계산 (피아노선)', 'calc'); a(f'ㄷ자 부싱 JSM-1618-12, POM 고리, 멈춤 고리, 끝 덮개 ×2 ({s})', 2*10.1, *P(A['leg_tube'][1]-20), '계산 (작은 부품을 더함)', 'calc'); a(f'ㄷ자 발 (찌그러지는 PLA 통 + 단단한 둥근 끝) ×2 ({s})', 2*(5.35+1.3+4.), fx, fz+14, 'PLA 5.35 (cad/body 슬라이서), 속 봉 1.3, PTFE 나사 글라이드 4 (추정)')
+        a(f'ㄷ자 안장 (배 밑 덮개와 한 덩어리) ({s})', (71.1, 96.5)[i], bx, bz+8, 'cad/body 슬라이서 (12-31, dee80f1)', 'slice'); a(f'안장 볼트 나일론 M4×16 4, L 발 M3 나사와 너트 ({s})', (8.1, 5.6)[i], (70., 287.)[i], bz+16, '수 (cad/body) x 낱개 무게 어림: 앞 M3×8 4·×6 2·너트 6, 뒤 접시 ×10 2·×16 2·너트 4', 'est')
     return I
 def solve(p, q, pt, tg, name, cs, T=.16, fpk=1., snag=None, mub=.15):
     import layout as X, legs
@@ -41,16 +41,16 @@ def solve(p, q, pt, tg, name, cs, T=.16, fpk=1., snag=None, mub=.15):
     for n, x, f in secs:
         M = legs.plate(p, o, tg, x, pt); M = np.maximum(np.abs(M).max(0), np.abs(glass.sdof(M, C['앞 스파 y 25']['fr'], o['dt'])).max(0)); j = int(M.argmax()); best[n] = (round(float(200/f(M[j]*1e3)), 2), round(float(M[j]), 1), j)
     F = o['F']; Fh = np.hypot(F[...,0], F[...,1]); c = o['crush']; mx = o['stroke']
-    # 다리 자체: 발 힘 x 팔 (순간마다). 안장 볼트 = 가로관 둘레 앞뒤 모멘트 + 좌우 모멘트 - 누르는 힘
-    Mt = Me = Mb = Mf = Sc = Tb = Cb = Ab = 0; L = p['screw']['pitch']+p['screw']['toe']; Hh = 0
+    # 다리 자체: 발 힘 x 팔 (순간마다). 안장 볼트 = 볼트 네 개의 가운데 (배 겉면 높이) 둘레의 앞뒤 모멘트 (부호 그대로) 와 좌우 모멘트 - 누르는 힘. 안장이 단단하다고 봄. 입체 풀이와 견주면 34 +8, 106 +6, 246 +17 % (땅 0.4). 328 은 안장이 뒤 볼트 앞에서 지레처럼 눌려 1.72 를 곱함 (땅 0.4 와 0.6 가운데 큰 비)
+    Mt = Me = Mb = Mf = Tb = Cb = Ab = 0; Bn = {}; Hh = 0; BO = q['bolts']
     for i in (0, 1):
-        My = Mx = Nz = 0; bc = np.array([q['bar_x'][i], 0, q['bar_z'][i]])
+        My = Mx = Nz = 0; xb = BO['x'][i]; bc = np.array([sum(xb)/2, 0, BO['belly_z'][i]])      # 볼트 네 개의 가운데, 배 겉면 높이
         for k in (2*i, 2*i+1):
             s = 1 if k%2 == 0 else -1; ft = np.array(q['foot'][i])*[1, s, 1]; d = o['d'][:,:,k]; f = F[:,:,k]; top = np.array([q['bar_x'][i], s*q['bar_y'], q['bar_z'][i]]); dn = o['ax'][k]; Mt, Me = [max(m0, float(np.linalg.norm(np.cross((ft-top+dn*l0)/1e3+d, f), axis=2).max())) for m0, l0 in ((Mt, q['grip']), (Me, q['leg0']))]; inn = np.array([q['bar_x'][i], s*50., q['bar_z'][i]]); cb = np.cross((ft-inn)/1e3+d, f); b2 = np.linalg.norm(cb[:,:,[0, 2]], axis=2); t2 = np.abs(cb[:,:,1]); Mb = max(Mb, float(b2.max())); Tb = max(Tb, float(t2.max())); uc, ua = bar_use(q, b2, t2); Cb = max(Cb, float(uc.max())); Ab = max(Ab, float(ua.max())); fp = f-(f@o['ax'][k])[:,:,None]*o['ax'][k]; Mf = max(Mf, float((np.linalg.norm(fp, axis=2)*(np.broadcast_to(q['ext'], 4)[k]-np.clip(o['s'][:,:,k], 0, 60))/1e3).max()))
             m = np.cross((ft-bc)/1e3+d, f); My = My+m[:,:,1]; Mx = Mx+m[:,:,0]; Nz = Nz+f[:,:,2]
-        Sc = max(Sc, float((np.abs(My)*1e3/(2*L)+np.abs(Mx)*1e3/(2*82)-Nz/4).max())); Hh = max(Hh, float(np.abs(F[:,:,2*i,0]+F[:,:,2*i+1,0]).max()))
+        Bn.update({f'{x:g}': max(0., float((sx*My*1e3/(2*(xb[1]-xb[0]))+np.abs(Mx)*1e3/(4*BO['y'])-Nz/4).max()))*BO['k'][f'{x:g}'] for x, sx in zip(xb, (-1, 1))}); Hh = max(Hh, float(np.abs(F[:,:,2*i,0]+F[:,:,2*i+1,0]).max()))
     fr = {n: dict(sf=v[0], Nm=v[1]) for n, v in best.items()}; w = min(fr, key=lambda n: fr[n]['sf'])
-    return o, dict(case=name, n=len(cs), g=round(float((np.linalg.norm(o['A'], axis=2).max(0)/9.81).max()), 1), foot_N=round(float(F[...,2].max())), foot_h_N=round(float(Fh.max())), hoop_x_N=round(Hh), screw_N=round(Sc), stroke=round(float(mx.max()), 1), crushed=round(float(c.max()), 1), n_crushed=int((c.max(1) > .05).sum()), frame_sf=fr[w]['sf'], frame_part=w, frame=fr, prop_mm=round(float(o['clr'][:,0].min())), tail_mm=round(float(o['clr'][:,1].min())), belly_mm=round(float(o['clr'][:,8:].min())), leg_Nm=round(Mt, 1), elbow_Nm=round(Me, 1), bar_Nm=round(Mb, 1), rod_Nm=round(Mf, 1), bar_T_Nm=round(Tb, 1), bar_use=round(Cb, 3), bar_al=round(Ab, 3), touch=int(np.isfinite(o['hit']).sum()), J=J)
+    return o, dict(case=name, n=len(cs), g=round(float((np.linalg.norm(o['A'], axis=2).max(0)/9.81).max()), 1), foot_N=round(float(F[...,2].max())), foot_h_N=round(float(Fh.max())), hoop_x_N=round(Hh), screw_N=round(max(Bn.values())), bolt_N={k: round(v) for k, v in Bn.items()}, stroke=round(float(mx.max()), 1), crushed=round(float(c.max()), 1), n_crushed=int((c.max(1) > .05).sum()), frame_sf=fr[w]['sf'], frame_part=w, frame=fr, prop_mm=round(float(o['clr'][:,0].min())), tail_mm=round(float(o['clr'][:,1].min())), belly_mm=round(float(o['clr'][:,8:].min())), leg_Nm=round(Mt, 1), elbow_Nm=round(Me, 1), bar_Nm=round(Mb, 1), rod_Nm=round(Mf, 1), bar_T_Nm=round(Tb, 1), bar_use=round(Cb, 3), bar_al=round(Ab, 3), touch=int(np.isfinite(o['hit']).sum()), J=J)
 mus = (0., .4, .6)
 def grid(v, tilts=T3, mus=mus, ks=(.9, 1., 1.1), V=1.): return [dict(c, v=v) for c in [dict(pitch=a, roll=b, mu=m, vx=x*V, vy=y*V, ks=k) for a, b in tilts for m in mus for x, y in ([(0, 0)] if m == 0 else [(-1, 0), (1, 0), (0, -1), (0, 1)]) for k in ks]]
 def slide(p, q, pt, v=1., T=1.2):
@@ -71,9 +71,9 @@ def slide(p, q, pt, v=1., T=1.2):
             lim['skid'] = dict(T_, m_eff=round(me, 2), k_N_mm=round(k_/1e3, 1))
     return lim
 def worst(p, q, pt, tg, name, cs, basis):      # 부싱 마찰 0.05 와 0.15, 토막 힘 ±20 % 를 모두 풀고 나쁜 값만
-    S = p['screw']; snag = 1.2*2*S['N']*(S['pitch']+S['toe'])/(q['bar_z'][0]-q['foot'][0][2]) if basis == 'snag' else None; rs = []
+    S = p['screw']; snag = 1.2*2*S['N']*(q['bolts']['x'][1][1]-q['bolts']['x'][1][0])/(q['bar_z'][0]-q['foot'][0][2]) if basis == 'snag' else None; rs = []
     for mub, fpk in (((.05, .8), (.15, .8), (.15, 1.2)) if basis != 'snag' else ((.15, 1.2),)): rs.append(solve(p, q, pt, tg, name, cs, fpk=fpk, snag=snag, mub=mub)[1])
-    r = dict(rs[0]); [r.update({k: max(a[k] for a in rs)}) for k in ('g', 'foot_N', 'foot_h_N', 'hoop_x_N', 'screw_N', 'stroke', 'crushed', 'n_crushed', 'leg_Nm', 'elbow_Nm', 'bar_Nm', 'rod_Nm', 'bar_T_Nm', 'bar_use', 'bar_al', 'touch')]; [r.update({k: min(a[k] for a in rs)}) for k in ('prop_mm', 'tail_mm', 'belly_mm')]; r['J'] = {k: round(max(a['J'][k] for a in rs), 1) for k in rs[0]['J']}
+    r = dict(rs[0]); [r.update({k: max(a[k] for a in rs)}) for k in ('g', 'foot_N', 'foot_h_N', 'hoop_x_N', 'screw_N', 'stroke', 'crushed', 'n_crushed', 'leg_Nm', 'elbow_Nm', 'bar_Nm', 'rod_Nm', 'bar_T_Nm', 'bar_use', 'bar_al', 'touch')]; [r.update({k: min(a[k] for a in rs)}) for k in ('prop_mm', 'tail_mm', 'belly_mm')]; r['bolt_N'] = {k: max(a['bolt_N'][k] for a in rs) for k in rs[0]['bolt_N']}; r['J'] = {k: round(max(a['J'][k] for a in rs), 1) for k in rs[0]['J']}
     r['frame'] = {n: min((a['frame'][n] for a in rs), key=lambda v: v['sf']) for n in rs[0]['frame']}; w = min(r['frame'], key=lambda n: r['frame'][n]['sf']); r.update(frame_sf=r['frame'][w]['sf'], frame_part=w, basis=basis, n=len(cs)*len(rs)); print({k: v for k, v in r.items() if k != 'frame'}, flush=True); return r
 def leg_sf(p, q, C):
     J, B = C[0], C[1]; S = p['screw']; L_ = []; (b, bi), (d, di), (r, ri) = q['bar'], q['leg'], q['rod']; E = q['elbow']; g = q['grip']-q['leg0']; LG = q['bar_end']-q['elbow_y0']; f1 = lambda v: round(float(v), 2 if v < 3 else 1)
@@ -83,15 +83,15 @@ def leg_sf(p, q, C):
     L_.append(dict(part=f'가로관 속관 접착, 비틀림 넘김 (꺾쇠 자리 {LG:.0f}, 겉 관 몫 더함)', load36=J['bar_T_Nm'], load72=B['bar_T_Nm'], sf=f1(gl(J)), sf72=f1(gl(B)), need=2.))
     a(f'꺾쇠 ↔ 가로관 접착, 비틀림 (물림 {LG:.0f})', 'bar_T_Nm', 1.25*2*np.pi*(b/2)**2*LG/1e3, 2.); a('꺾쇠 PLA 소매 Ø28 비틀림 (절반은 이미 관으로 넘어감)', 'bar_T_Nm', 2*11.4*np.pi/16*(28**4-20.3**4)/28/1e3, 1.7)
     a(f'다리관 Ø{d:.0f}/{di:.0f} (꺾쇠 끝)', 'leg_Nm', 200*Zt(d, di)/1e3, 2.); a(f'미끄럼 봉 Ø{r:.0f}/{ri:.0f}', 'rod_Nm', 200*Zt(r, ri)/1e3, 2.); a(f'꺾쇠 PLA Ø{E:.0f} (다리관이 들어가는 자리)', 'elbow_Nm', 20*Zt(E, d+.3)/1e3, 1.7); a('꺾쇠 속에서 다리관이 눌리는 압력', 'elbow_Nm', 45*d*g*g/6/1e3, 1.8)
-    PRY = 340/266; a('안장 받침 PLA (볼트에서 관까지 휨, 24×20)', 'screw_N', 20*24*20**2/6/22, 1.7, 'N'); F = lambda k: k['screw_N']*PRY      # 12-31 개념 C: 볼트 y 31.5, 뒤 볼트가 291 N, 지렛대 몫까지 340 (독립 검사 손 계산). 이 식의 266 은 옛 자리 (y 41) 값
-    for n, c, need in ((f"안장 볼트 {S['name']} (하나 {S['N']:.0f} N 가정, -20 % 로 셈. 뒤쪽, 지렛대 몫까지)", .8*S['N'], 1.5), ('L 발 → 옆판 M3 하나 (옆판 구멍 눌림, 지렛대 몫까지)', 200*3.4*p['keel']['t'], 2.),): L_.append(dict(part=n, load36=round(F(J)), load72=round(F(B)), unit='N', sf=f1(c/F(J)), sf72=f1(c/F(B)), need=need))
+    fe = max(q['bolts']['fe'].values()); L_.append(dict(part=f"안장 볼트 {S['name']} (하나 {S['N']:.0f} N 가정, -20 % 로 셈. 판정 조건 = 부싱 0.15, 땅 0.4, 3도. cad/body 입체 풀이)", load36=round(fe), unit='N', sf=f1(.8*S['N']/fe), sf72=None, need=1.5)); L_.append(dict(part='안장 PLA (cad/body 입체 풀이, 같은 조건, 2 mm 평균 가운데 가장 낮은 것)', load36=round(fe), unit='N', sf=2.62, sf72=None, need=1.7))      # fe = cad/body/leg_twist/results.json (12-31)
+    for n, c, need in ((f"안장 볼트, 땅 마찰 0.6 까지 (손 식, 기록만. 입체 풀이는 291 N)", .8*S['N'], 1.5), ('L 발 → 옆판 M3 하나 (옆판 구멍 눌림, 땅 마찰 0.6 까지)', 200*3.4*p['keel']['t'], 2.)): L_.append(dict(part=n, load36=round(J['screw_N']), load72=round(B['screw_N']), unit='N', sf=f1(c/J['screw_N']), sf72=f1(c/B['screw_N']), need=need))
     c = q['pre']+q['k']*min(J['stroke'], q['stroke']); L_.append(dict(part='발 속 PLA 통이 안 찌그러짐 (통 힘 -20 %)', load36=round(c), unit='N', sf=f1(q['fp']*.8/c), sf72=None, need=1.)); [v.update(ok=bool(v['sf'] >= v['need'])) for v in L_]; return L_
 def matrix(p, q, pt, tg):      # 부싱 마찰 x 땅 마찰: 어디서 목표 아래로 내려가나 (3.6 km/h, 스프링 ±10 %)
     T = []
     for mub in (.1, .15, .25):
         for mu in (.3, .4, .5, .6):
             r = solve(p, q, pt, tg, '', grid(1., mus=(mu,)), fpk=.8, mub=mub)[1]; bad = [dict(part=v['part'], sf=v['sf'], need=v['need']) for v in leg_sf(p, q, [r, r]) if v['sf'] < v['need']]+[dict(part=n, sf=v['sf'], need=2. if '관절' not in n else 2.) for n, v in r['frame'].items() if v['sf'] < 2]
-            T.append(dict(mub=mub, mu=mu, g=r['g'], frame_sf=r['frame_sf'], frame_part=r['frame_part'], bolt=round(.8*p['screw']['N']/(r['screw_N']*340/266), 2), bar=round(1/r['bar_use'], 2), glue=next(v['sf'] for v in leg_sf(p, q, [r, r]) if '접착' in v['part']), tail_Nm=round(r['J']['tail'], 1), ok=not bad, bad=bad)); print(T[-1], flush=True)
+            T.append(dict(mub=mub, mu=mu, g=r['g'], frame_sf=r['frame_sf'], frame_part=r['frame_part'], bolt=round(.8*p['screw']['N']/r['screw_N'], 2), bar=round(1/r['bar_use'], 2), glue=next(v['sf'] for v in leg_sf(p, q, [r, r]) if '접착' in v['part']), tail_Nm=round(r['J']['tail'], 1), ok=not bad, bad=bad)); print(T[-1], flush=True)
     return T
 def run(p, pt, tg, quick=False):
     q = p['hoop']; C = [worst(p, q, pt, tg, '3.6 km/h, 3도까지', grid(1.), 'proposal'), worst(p, q, pt, tg, '7.2 km/h, 3도까지 (부서짐)', grid(2.), 'break')]; out = dict(cases=C, legs=leg_sf(p, q, C), joint_loads={'3.6': C[0]['J'], '7.2': C[1]['J']}); [print(a) for a in out['legs']]

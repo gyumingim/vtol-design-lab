@@ -36,8 +36,8 @@
   },
   "2": {
    "total_krw": 2831882,
-   "rows": 84,
-   "unpriced": 18
+   "rows": 88,
+   "unpriced": 22
   }
  },
  "totals": {
@@ -50,8 +50,8 @@
   "2": {
    "total_krw": 2831882,
    "carbon_krw": 616900,
-   "rows": 74,
-   "unpriced": 8
+   "rows": 78,
+   "unpriced": 12
   }
  },
  "grand_total_krw": 3973291,
@@ -452,7 +452,7 @@
    "delivery": "1~3일",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "43개 씀 (붐 허브의 변속기 뚜껑 6개가 없어짐)",
+   "note": "47개 씀 (몸통·뚜껑·코 25, 꼬리관 2, 리프트 모터 16, 알루미늄 L 발 x 34·106 에 4)",
    "block": "1A",
    "clear": ""
   },
@@ -611,7 +611,7 @@
    "group": 1,
    "category": "나사",
    "name": "나일론 나사",
-   "dim": "M4 × 25 (자르는 길이는 안장 설계가 확정된 뒤, 지금 안은 16)",
+   "dim": "M4 × 25 (16 으로 자름)",
    "need": "24개",
    "seller": "디바이스마트",
    "url": "https://www.devicemart.co.kr/goods/view?no=1322163",
@@ -627,7 +627,7 @@
    "delivery": "1~3일",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "세게 부딪히면 먼저 끊기는 나사. 짧은 나일론은 못 찾음. 아직 자르지 않음",
+   "note": "안장 볼트 8개. 세게 부딪히면 먼저 끊기는 나사라 나머지는 여분. 봉지마다 몇 개를 당겨 보고 고름. 스틸이나 유리섬유 나일론은 안 됨",
    "block": "1A",
    "clear": ""
   },
@@ -902,9 +902,9 @@
    "delivery": "",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "받으면 바로 저울로 잼 (617 g 은 재 본 적 없는 판매처 값). 621 g 이하면 통과 (비행 컨트롤러 받침이 어느 쪽이든). 622~630 g 이면 폼 테이프로 붙일 때만. 630 g 을 넘으면 쓰지 않음. 충전하거나 플러그를 바꾸기 전에 잴 것. 돌려보낼 수 있는지는 확인 안 됨",
+   "note": "받으면 바로 저울로 잼 (617 g 은 재 본 적 없는 판매처 값). 모터 클램프 무게마다 한계가 다름 (차례 페이지의 표): 클램프 11.5 g 이면 620 g, 13.0 g 이면 595 g 까지. 넘으면 쓰지 않음. 충전하거나 플러그를 바꾸기 전에 잴 것. 돌려보낼 수 있는지는 확인 안 됨",
    "block": "1B",
-   "clear": "모터 클램프 1개를 볼트까지 재서 13.0 g 이하인 것을 본 뒤에 산다. 더 무거우면 차례 페이지의 표를 보고 클로드에게 알림"
+   "clear": "모터 클램프 1개를 볼트까지 재서 11.5 g 이하면 산다 (비행 컨트롤러는 폼 테이프). 더 무거우면 사지 말고 클로드에게 알림: 줄일 곳을 먼저 정함"
   },
   {
    "id": "g1-35",
@@ -1802,9 +1802,9 @@
    "delivery": "1/7 출하",
    "status": "확인됨",
    "carbon_group": false,
-   "note": "앞쪽 x 34 볼트 머리 밑. 이 크기는 1000개 묶음만 찾음. 반품 안 됨. 다리 시험용 M4 와셔 (바깥 9) 는 여기에 쓰지 않음",
+   "note": "이 크기는 1000개 묶음만 찾음. 다리 시험용 M4 와셔 (바깥 9) 와 다른 것",
    "block": "1A",
-   "clear": "잠깐 기다림: 안장 볼트 자리를 바꾸는 중이라 (12-31) 필요 없어질 수 있음. 반품이 안 되니 지금은 사지 않음 (1A 합계에는 들어 있음, 3,839원)"
+   "clear": "사지 않음: 굳힌 다리 모양 (12-31) 에서는 필요 없음. 반품이 안 됨 (1A 합계에는 아직 3,839원이 들어 있음)"
   },
   {
    "id": "g2-01",
@@ -3662,7 +3662,7 @@
    "category": "나사",
    "name": "둥근 머리 나사",
    "dim": "M3 × 16",
-   "need": "8개 (쓰는 것 4)",
+   "need": "12개 (쓰는 것 8)",
    "seller": "",
    "url": "",
    "price": null,
@@ -3677,7 +3677,7 @@
    "delivery": "",
    "status": "가격 미확인",
    "carbon_group": false,
-   "note": "C45 앞쪽 x 229",
+   "note": "C45 앞 x 229 에 4, 뒤 x 300, 320 에 4 (뒤는 머리 밑에 0.5 와셔를 넣어도 됨). M3 × 20 은 길어서 안 됨",
    "block": "2",
    "clear": "C45 독립 검사가 끝나고 덧판 끝 시편이 버틴 뒤, 2번 묶음과 함께"
   },
@@ -3704,7 +3704,7 @@
    "carbon_group": false,
    "note": "C45 뒤쪽 x 272, 300, 320",
    "block": "2",
-   "clear": "사지 않음: 새 안장 자리에서는 M3 × 12 와 × 16 을 씀 (12-31, 설계 확정 전)"
+   "clear": "사지 않음: M3 × 12 와 × 16 을 씀 (12-31 에 굳힌 다리 모양)"
   },
   {
    "id": "g2-85",
@@ -3730,6 +3730,106 @@
    "note": "날개 쪽마다 하나, y 319. M3 와셔 하나씩 (1A 의 와셔에서). 너트와 인서트 없음. 나일론, 알루미늄, 등급을 모르는 스테인리스는 안 됨. C45 나사와 다른 것",
    "block": "2",
    "clear": "C2 구멍 계산이 끝나고 C3 를 뽑아도 된다고 한 뒤"
+  },
+  {
+   "id": "g2-89",
+   "group": 2,
+   "category": "나사",
+   "name": "접시머리 나사",
+   "dim": "M3 × 16",
+   "need": "4개 (쓰는 것 2)",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "가격 미확인",
+   "carbon_group": false,
+   "note": "L 발 x 328, 안쪽에서. 둥근 머리 M3 × 16 과 다른 것",
+   "block": "2",
+   "clear": "덧판 끝 시편이 버티고 옆판을 주문할 때, 2번 묶음과 함께"
+  },
+  {
+   "id": "g2-88",
+   "group": 2,
+   "category": "나사",
+   "name": "접시머리 나사",
+   "dim": "M3 × 10",
+   "need": "4개 (쓰는 것 2)",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "가격 미확인",
+   "carbon_group": false,
+   "note": "L 발 x 246, 안쪽에서",
+   "block": "2",
+   "clear": "덧판 끝 시편이 버티고 옆판을 주문할 때, 2번 묶음과 함께"
+  },
+  {
+   "id": "g2-87",
+   "group": 2,
+   "category": "나사",
+   "name": "둥근 머리 나사",
+   "dim": "M3 × 6",
+   "need": "4개 (쓰는 것 2)",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "가격 미확인",
+   "carbon_group": false,
+   "note": "L 발 x 70, 바깥에서",
+   "block": "2",
+   "clear": "덧판 끝 시편이 버티고 옆판을 주문할 때, 2번 묶음과 함께"
+  },
+  {
+   "id": "g2-86",
+   "group": 2,
+   "category": "나사",
+   "name": "알루미늄 ㄱ자 (L 발 8개를 자름)",
+   "dim": "20 × 20 × 3, 6061-T6, 길이 300",
+   "need": "1개 (쓰는 것 약 250 mm)",
+   "seller": "",
+   "url": "",
+   "price": null,
+   "currency": "KRW",
+   "vat_excluded": false,
+   "packs": 1,
+   "unit_krw": null,
+   "total_krw": null,
+   "converted": false,
+   "estimated": false,
+   "weight": "",
+   "delivery": "",
+   "status": "가격 미확인",
+   "carbon_group": false,
+   "note": "안장 볼트를 받는 L 발. 길이 24 여섯과 36 둘 (36 은 x 328 의 왼쪽과 오른쪽), 톱날까지. 6063-T5 는 물러서 안 됨. 합금을 가게가 글로 확인",
+   "block": "2",
+   "clear": "덧판 끝 시편이 버티고 옆판을 주문할 때, 2번 묶음과 함께"
   },
   {
    "id": "g2-78",

@@ -21,4 +21,12 @@ def tot(A, b):
 for n, A in C[:5]:
     ok = [b for b in np.arange(540, 760, 1.) if tot(A, b)[0] <= p['wmax']]; print('배터리', n, '| 가장 무거운 것', max(ok, default=None), '|', *[f'{b:g} g: 전체 {v[0]:.1f}, 납 {v[1]:g}, 여유 {v[2]:.2f};' for b in sorted({max(ok, default=617.), 617., 685., 711.}) for v in (tot(A, b),)], flush=True)
 # 클램프 하나 (볼트까지) 의 무게 c 에 따른 가장 무거운 배터리: 클램프 8개, 표는 13.0 g 으로 셈. 폼 테이프 / 방진 받침 (+9)
-for c in (11.1, 12., 13., 13.5, 14., 15., 15.75, 16.): print('클램프', c, *[max((b for b in np.arange(520, 760, 1.) if tot([(8*(c-13), xm)]+e, b)[0] <= p['wmax']), default=None) for e in ([], [(9, 143)])], flush=True)
+for c in (11.1, 11.5, 12., 13., 13.5, 14., 15., 15.75, 16.): print('클램프', c, *[max((b for b in np.arange(520, 760, 1.) if tot([(8*(c-13), xm)]+e, b)[0] <= p['wmax']), default=None) for e in ([], [(9, 143)])], flush=True)
+# 줄이는 길 (있을 법한 값에서 하나씩, 그다음 겹쳐서). (g, x)
+SV = [('붐 테이프를 얇은 것 (70 g/m2) 으로', [(-6.7, 195)]), ('벨크로·묶음끈 20 에서 10 으로', [(-10, 228)]), ('예비 BEC 와 다이오드를 뺌', [(-9, 243)]), ('GPS 를 x 120 으로', [(-8, 370), (8, 120)])]
+SV += [('테이프 + 벨크로', SV[0][1]+SV[1][1]), ('테이프 + 벨크로 + 예비 BEC', SV[0][1]+SV[1][1]+SV[2][1])]
+for n, A in SV:
+    for e, w in (([], '있을 법한'), ([(22, xm), (9, 143)], '나쁜 쪽')): print('줄이기', n, w, '|', *[f'{b:g} g 배터리: {v[0]:.1f} 납 {v[1]:g};' for b in (617., 575.) for v in (tot(A+e, b),)], '| 배터리 한계', max((b for b in np.arange(480, 760, 1.) if tot(A+e, b)[0] <= p['wmax']), default=None), flush=True)
+for b in (575., 600., 617., 650., 700.): v = tot([], b); print('배터리', b, '전체', round(v[0], 1), '납', v[1])
+for bx in (62., 60., 58.):
+    I, M, x, z, i = base(bx); L = next(l for l in np.arange(0, 80, .5) if sm((M*x+l*xb)/(M+l), .8*fl) >= 8.); print('배터리 x', bx, '납', L, '전체', round(M+L, 1), '부딪힘', i['bad'], i['route_bad'], flush=True)
