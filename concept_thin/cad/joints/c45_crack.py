@@ -274,6 +274,8 @@ def solve(case):
         FP_ = FP; LV = [ROT(u)]+[float(np.linalg.norm(v)) for v in FP]; TRK.append(LV); print('      돌림 도, 판 핀 힘 N', [round(v, 3) for v in LV], 'dPF', round(dPF, 3), flush=True)
         st_ = PT and it > 7 and dPF < .02 and dmx < 1.5e-3 and max(abs(a-b)/max(abs(b), 1e-9) for c_ in TRK[-3:-1] for a, b in zip(c_, LV)) < .01      # 두 번 이어서 돌림과 핀 힘이 1 % 안
         done_ = st_ or dPF < .02 and dmx < 1.5e-3 and (sum(ch) == 0 or it > 6 and ch[0]+ch[1] == 0 and ch[2] < .002*len(gi) and ch[3] < 3 and ch[4] == 0)
+        dr_ = [abs(p_[0]-q_[0]) for p_, q_ in zip(TRK[-8:-1], TRK[-7:])]; SHR = len(dr_) > 5 and (dr_[-1] < dr_[-3] < dr_[-5] or max(dr_[-5:]) < 1e-6*abs(LV[0])); done_ = done_ and (SHR or 'noshr' in kv)      # 바뀜이 작아도 줄어들지 않으면 아직 떨어지는 중 (감사 12-31): 멈추지 않음
+        if more_ and not SHR and 'noshr' not in kv: more_ = 0
         more_ = more_+1 if done_ or more_ else 0      # more=N: 멈출 만해진 뒤에도 N 번 더 (남은 점이 값을 흔드나)
         FT_ = fT.copy()
         if done_ and more_ <= int(kv.get('more', 0)): mid_.append([it, rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(track=TRK[-1:], last_change=hist[-1], soft_tube=SF_[:2], soft_cheek=SF_[2:], tube_turn=None, tube_end=None))]) if more_ == 1 else None
@@ -287,7 +289,7 @@ def solve(case):
         k = It == int(np.argmin(np.abs(ax[0]-x_))); w = u[3*(nt_[k]+N1)[:, :, None]+np.arange(3)].mean(1); y_, z_ = ax[1][Jt[k]], ax[2][Kt[k]]-at(ax[0][It[k]]); w = w-w.mean(0); return [float(v) for v in ((y_*w[:, 2]-z_*w[:, 1]).sum()/(y_**2+z_**2).sum(), (z_*w[:, 0]).sum()/(z_**2).sum(), -(y_*w[:, 0]).sum()/(y_**2).sum())]
     def gauge(x_, z_=86.):      # 다이얼 자리: 관 단면 x_ 의 위아래 움직임과 양 옆판 (z_) 의 위아래 움직임 mm
         k = It == int(np.argmin(np.abs(ax[0]-x_))); j_ = near(x_, z_, 1.); return [round(float(u[3*(nt_[k]+N1)+2].mean()), 4)]+[round(float(u[pB[q]+2*j_+1].mean()), 4) for q in (1, -1)]
-    FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(fake_N=round(FAKE, 4), hold=HOLD if FX else None, tube_turn={str(x_): turn(x_) for x_ in (236, 286, 310, 330)}, tube_end=round(float(xe), 1), gauge={str(x_): gauge(x_) for x_ in (225, 235)} if FX else None, track=TRK[-4:], last_change=hist[-1], sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx, used=USED(USE_, fT, fC)))
+    FT_ = fT.copy(); o = rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, dict(settled=bool(SHR and more_ > int(kv.get('more', 0))), extra=more_-1, steps=[round(v_, 7) for v_ in dr_], fake_N=round(FAKE, 4), hold=HOLD if FX else None, tube_turn={str(x_): turn(x_) for x_ in (236, 286, 310, 330)}, tube_end=round(float(xe), 1), gauge={str(x_): gauge(x_) for x_ in (225, 235)} if FX else None, track=TRK[-4:], last_change=hist[-1], sig=SIG, gc=GC, soft_tube=SF_[:2], soft_cheek=SF_[2:], last=dmx, used=USED(USE_, fT, fC)))
     if mid_: o['before_more'] = [mid_[0][0], {k: mid_[0][1].get(k) for k in ('pla2', 'pla2_at', 'layer2', 'layer2_at', 'pla_cell', 'layer_cell', 'insert', 'rot_deg', 'plate_pin_N')}]
     return o
 def patch(Xs, A, v, V3, area, side=None):      # 지름 원 안 넓이 가중 평균. 크기 평균 / 벡터 먼저 평균 (서로 지워짐, 견주기용)
