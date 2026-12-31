@@ -6,7 +6,7 @@ PL = '12_속받침_새'
 def make(h, ns):
     import gcode_vox as G, slice_all as SA
     for n in ns:
-        D, lo, _ = G.vox(PL, n, h); R = np.vstack([SA.posem(n), [0, 0, 0, 1]]); np.savez_compressed(OUT/f'_part_{n}_{h:g}.npz', D=D.astype(np.float32), lo=lo, inv=np.linalg.inv(R)[:3], sha=hashlib.sha256((HERE/f'3mf/{PL}.3mf').read_bytes()).hexdigest()); print(n, D.shape, '채움 g', round(float(D.sum()*h**3*RHO), 2), 'CAD g', round(load(n).volume()*RHO, 2), '찬 칸', int((D > .3).sum()), flush=True)
+        pl = '10_받침_둘' if n in ('E8', 'E9') else PL; D, lo, _ = G.vox(pl, n, h); R = np.vstack([SA.posem(n), [0, 0, 0, 1]]); np.savez_compressed(OUT/f'_part_{n}_{h:g}.npz', D=D.astype(np.float32), lo=lo, inv=np.linalg.inv(R)[:3], sha=hashlib.sha256((HERE/f'3mf/{pl}.3mf').read_bytes()).hexdigest()); print(n, D.shape, '채움 g', round(float(D.sum()*h**3*RHO), 2), 'CAD g', round(load(n).volume()*RHO, 2), '찬 칸', int((D > .3).sum()), flush=True)
 def bc(n, B, h):      # 비행기 좌표 B 의 칸 -> (고정 칸, 누르는 칸, 힘 xyz, 말)
     import mounts as M
     x, y, z = B.T
@@ -16,6 +16,8 @@ def bc(n, B, h):      # 비행기 좌표 B 의 칸 -> (고정 칸, 누르는 칸
             if n.endswith('벽'): fix &= y > yo-.1-1.1*h
             tie = np.any([(y > c[1]+a) & (y < c[1]+a+4) for a in (-8, 1)], 0); bot = tie & (z > 70) & (np.minimum(np.abs(x-c[0]+12), np.abs(x-c[0]-12)) < 6.6); bot &= z < z[bot].min()+.9*h; return fix, bot, (0, 0, 60.), '뽑을 때 위로 60 N (가정), 고정: '+('옆판 벽만' if n.endswith('벽') else '옆판 벽과 두 발')
         return fix, z > z.max()-.9*h, (0, 0, -60.), '위에서 60 N'
+    if n[:2] in ('E2', 'E4', 'E5', 'E8', 'E9'):      # 가벼운 받침: 전장 150 g (넉넉) 이 7.5 g 로 윗면을 옆 (y, x) 또는 위로 당김. 배 껍질에 닿는 밑면만 고정
+        key = np.round(x/h).astype(int)*100000+np.round(y/h).astype(int); o = np.lexsort((z, key)); _, i = np.unique(key[o], return_index=True); low = np.full(len(z), 1e9); low[o] = np.repeat(z[o][i], np.diff(np.r_[i, len(z)])); fix = (z < low+1.1*h) & (low < z.max()-8); w = n[2:] or '옆'; return fix, z > z.max()-.9*h, dict(옆=(0, 11., 0), 앞뒤=(11., 0, 0), 위=(0, 0, 11.))[w], f'전장 150 g x 7.5 g, 윗면을 {w}'
     if n == 'E6':
         t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); a, b = np.array(t['a'], float), np.array(t['b'], float); u = (b-a)/np.linalg.norm(b-a); r = np.linalg.norm(np.cross(B-a, u), axis=1); return (r < t['OD']/2+.2+1.1*h) & (np.abs(y) < 8), (z > z.max()-.9*h) & (y > 7), (0, 0, -5.), '한쪽 끝 5 N'
     T = M.tray_T(); q = (B-T[:, 3])@T[:, :3]; Y1 = IF['keel']['y']-IF['keel']['t']/2-.05; fix = np.zeros(len(x), bool)
