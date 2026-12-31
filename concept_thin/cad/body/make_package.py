@@ -26,6 +26,8 @@ COND = {      # 파일은 내지만 조건이 맞은 뒤에만 뽑는 판: '지�
 PAUSE = {p: '잠깐 기다림: 안장 볼트 자리를 고치는 중. 이 부품이 바뀔 수 있어요 (파일은 전과 같음)' for p in ('7_속받침', '2_몸통앞', '3_몸통뒤')}      # 2026-12-31: 검사한 파일 그대로 3_기다림 폴더에 둠. 정해지면 여기서 뺌
 READY = {}      # 감사 통과, 준비만 된 판. 총괄이 내라고 하면 ALLOW 로 옮김. 미리 보기 (바탕 화면은 안 건드림): python make_package.py --try <try로 시작하는 폴더> 판이름
 import sys; TRY = '--try' in sys.argv
+if __name__ == '__main__' and not (sys.argv[1:] == ['--write'] or (len(sys.argv) > 2 and sys.argv[1] == '--try' and not any(q.startswith('-') for q in sys.argv[2:]))):      # 바탕 화면을 지우고 새로 쓰므로 꼭 --write 를 적어야 함. 모르는 말은 받지 않음
+    print('쓰는 법: python make_package.py --write   (바탕 화면 묶음을 지우고 새로 씀)\n        python make_package.py --try <try로 시작하는 폴더> [판이름 ...]   (바탕 화면은 안 건드림)\n아무것도 하지 않았습니다.'); sys.exit(2)
 if TRY: i_ = sys.argv.index('--try'); D = pathlib.Path(sys.argv[i_+1]).resolve(); assert D.name.startswith('try') and 'Desktop' not in D.parts; ALLOW.update({p: READY[p] for p in sys.argv[i_+2:]})
 WAIT = {
  '2_날개가운데': '파일 검사 통과, Ø16 관이 와서 고리 16 에 맞는지 본 뒤에 출력',

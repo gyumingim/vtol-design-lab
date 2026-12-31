@@ -24,7 +24,7 @@ for x, y, z, pc, pr_ in sc:
         for t in range(3): row(np.r_[6*i+t, 6*B+t, *(6*B+3+m for m in range(3))], np.r_[1., -np.ones(len(B))/len(B), *(-np.ones(len(B))/len(B)*float(eps[t, m]@ri) for m in range(3))], 2e3/len(A))
 print('  나사 (덮개 점, 몸통 점, 먼 거리)', info)
 # 잡음
-b0 = pn == 0; lo_ = b0 & (V[:, 2] < 66); ay = np.abs(V[:, 1]); keel = lo_ & (((np.abs(ay-YP) < max(1.6, h*.55)) & (V[:, 0] < 334) & ((V[:, 0] > 166) | ((V[:, 0] > -34) & (V[:, 0] < 27) & ('keel_seat' in BO.B)))) | ((ay > 26.5) & (ay < 38.) & (np.abs(V[:, 0:1]-np.array([[float(k) for k in BO.P['legs']['bolt']['feet']]])) < 12).any(1)))      # 옆판은 앞턱 (x -34~25, keel_seat) 과 x 162 뒤에서만 껍질에 붙음 (그 사이는 3 mm 떠 있음). 볼트 넷 자리는 알루미늄 L 발 (24 × 9 mm) 이 풀로 붙음 (2026-12-31, 전에는 블록 B8)
+b0 = pn == 0; lo_ = b0 & (V[:, 2] < 66); ay = np.abs(V[:, 1]); keel = lo_ & (((np.abs(ay-YP) < max(1.6, h*.55)) & (V[:, 0] < 291) & ((V[:, 0] > 166) | ((V[:, 0] > -34) & (V[:, 0] < 27) & ('keel_seat' in BO.B)))) | ((ay > 26.5) & (ay < 38.) & np.any([(V[:, 0] > float(k)-BO.P['legs']['bolt']['foot']['front'].get(k, 12.)) & (V[:, 0] < float(k)+12) for k in BO.P['legs']['bolt']['feet']], 0)))      # 옆판은 앞턱 (x -34~25, keel_seat) 과 x 166~291 에서만 껍질에 붙음 (291 뒤는 1~3.4 mm 떠 있음, 검사 담당도 잼. 전에는 334 까지로 잘못 둠) (그 사이는 3 mm 떠 있음). 볼트 넷 자리는 알루미늄 L 발 (24 × 9 mm) 이 풀로 붙음 (2026-12-31, 전에는 블록 B8)
 rib = b0 & (V[:, 0] > 196) & (V[:, 0] < 274.5) & ~keel & ((up & (Tn == 0) & (np.abs(ay-103.4) < 2)) | (~up & (np.abs(ay-103.4) < max(1.6, h*.55))));      # 카본 리브 (x 196 부터) 는 위에서는 14 mm 턱의 옆면에, 밑에서는 그 자리 껍질에 풀로 붙음
 print('  잡은 점: 옆판·발', int(keel.sum()), '리브 위', int((rib & up).sum()), '밑', int((rib & ~up).sum())); tail = b0 & (V[:, 0] > 373) & (np.abs(V[:, 1]) < 40) & ~keel; kd = np.zeros(6*nn); kd[(6*np.flatnonzero(keel)[:, None]+np.arange(3)).ravel()] = 1e5
 if NL: kd[6*np.flatnonzero(pn >= 3)[:, None]+np.arange(6)] = 1.      # nolids: 뚜껑 두 개를 뗀 것 (뚜껑은 힘을 안 받는 껍데기로 남김)
@@ -91,6 +91,11 @@ if __name__ == '__main__':
     gz = np.zeros((nn, 6)); [np.add.at(gz[:, 2], T[:, a], -S.A*th*1.24e-6*9.81*7.5/3) for a in range(3)]
     for x, y, w_, m_ in ((142.8, 58, 30, .100), (246, -56.5, 16, .035), (246, 57, 10, .020)): k = np.flatnonzero(b0 & (np.abs(V[:, 0]-x) < w_) & (np.abs(V[:, 1]-y) < 18) & ~up); gz[k, 2] -= m_*9.81*7.5/len(k)
     put('착지 7.5 g', gz)
+    if not OPT.get('fast'):      # 얼린 뒤 안장이 x 328 앞 받침으로 배를 미는 힘 (Z1_p100: 바닥 0.4 에서 가장 센 463 N, 다른 쪽 27 N). 볼트가 당기는 힘은 발로 바로 가서 껍질을 안 지남
+        for s_ in (1, -1):
+            f = gz.copy()
+            for sg, P_ in ((s_, 463.), (-s_, 27.)): k = np.flatnonzero(b0 & ~up & (Tn > 0) & (V[:, 0] > 305.5) & (V[:, 0] < 332) & (V[:, 1]*sg > 27.) & (V[:, 1]*sg < 36.)); assert len(k); f[k, :3] -= P_*g[k].mean(0)/np.linalg.norm(g[k].mean(0))/len(k)
+            put(f"착지 7.5 g + 뒤 안장이 463 N 으로 밈 ({'오른' if s_ > 0 else '왼'}쪽)", f)
     for pi, pts in () if NL else ((3, ((148, 13), (148, -13), (72, 13), (135, 0), (0, 14))), (4, ((184, -78), (152, -78), (152, -46), (192, -70), (184, -54), (168, -46)))):
         for x, y in pts:
             k = np.flatnonzero((pn == pi) & (Tn > 0) & (np.hypot(V[:, 0]-x, V[:, 1]-y) < 7) & ((V[:, 0] < BO.S2) == (pi == 3))); f = np.zeros((nn, 6)); f[k, :3] = -10*g[k].mean(0)/len(k); put(f'손가락 1 kg {PART[pi]} ({x}, {y})', f)
