@@ -320,6 +320,7 @@ def rate(case, u, U, sn, tv, eT, cn, ct, eC, bT, bC, it, XT):
     for A_ in (5.6, 25., 88.):
         if ST not in ('crack', 'soft'): o[f'tube_{A_:g}'], o[f'tube_{A_:g}_net'] = patch(Xg[isT], AT[isT], eT[isT], (sn[:, None]*nrm+tv)[isT], A_)
         if CK not in ('crack', 'soft'): o[f'cheek_{A_:g}'], o[f'cheek_{A_:g}_net'] = patch(X[Ci], AC, eC, ct+cn[:, None]*np.array([0, 1., 0]), A_)
+    if 'save' in kv: np.savez_compressed(HERE/f"out/c45g_{nm}_{case}{'+'+FTN if FTN else ''}.npz", X=X[Ci], q=Cq, A=AC, S=ct, n=cn, XT=Xg[isT], AT=AT[isT], ST=tv[isT], nT=-sn[isT])      # 풀 응력 (단위 힘으로 훑을 때 씀): 전단 벡터, 당김
     il = int(np.argmax(ly)); np.savez_compressed(HERE/f'out/c45s_{nm}_{case}{'+'+FTN if FTN else ''}.npz', c=c.astype(np.float32), s=s.astype(np.float32), full=full, em=em.astype(np.float32)); o['layer2_at'] = c[al[1]].round(1).tolist(); o['layer_cell_at'] = c[il].round(1).tolist(); o['layer_top'] = [(round(11.4/float(ly[j]), 2), c[j].round(1).tolist()) for j in np.argsort(-ly)[:400:20]]      # 가장 낮은 값마다 자리를 적고, 응력을 저장
     o['pin_move'] = []      # 핀이 살 구멍 안에서 옮겨간 거리 mm (y 띠마다 가장 큰 것): 구멍 반지름 여유보다 작아야 안 닿음
     for q in PINS:
