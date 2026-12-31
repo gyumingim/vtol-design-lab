@@ -1,0 +1,330 @@
+{
+ "made": "2026-12-31T11:19:56",
+ "saddle_sha256": "c53d7b2d0cc5468138101bf11c806908015d8865671c7967ee6bb242fc173643",
+ "rows": [
+  {
+   "part": "B7F",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 당김, 2 mm 평균 (격자 1.25)",
+   "value": 0.2840909090909091,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 층 사이 당김, 2 mm 평균 (격자 1.25)",
+   "value": 0.19880715705765406,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 층 미끄럼, 2 mm 평균 (격자 1.25)",
+   "value": 0.17035775127768313,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 당김, 가장 센 칸 하나 (격자 1.25)",
+   "value": 0.37735849056603776,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 층 사이, 가장 센 칸 하나 (격자 1.25)",
+   "value": 0.19193857965451055,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "나일론 볼트 x 34 당김 145 N (끊김 408 N 가정), 바닥 0.4",
+   "value": 0.3553921568627451,
+   "limit": 1.0,
+   "need": 1.5,
+   "note": "기록 leg_twist/logs/L2_F2.txt",
+   "source": "L2_F2.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "나일론 볼트 x 106 당김 155 N (끊김 408 N 가정), 바닥 0.4",
+   "value": 0.3799019607843137,
+   "limit": 1.0,
+   "need": 1.5,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 당김, 2 mm 평균 (격자 1.25)",
+   "value": 0.45454545454545453,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 층 사이 당김, 2 mm 평균 (격자 1.25)",
+   "value": 0.25252525252525254,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 층 미끄럼, 2 mm 평균 (격자 1.25)",
+   "value": 0.27932960893854747,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 당김, 가장 센 칸 하나 (격자 1.25)",
+   "value": 0.5988023952095809,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 층 사이, 가장 센 칸 하나 (격자 1.25)",
+   "value": 0.2881844380403458,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "**기록만 (바닥 0.6)** 나일론 볼트 x 34 당김 194 N (끊김 408 N 가정), 바닥 0.6",
+   "value": 0.47549019607843135,
+   "limit": 1.0,
+   "need": 1.5,
+   "note": "기록 leg_twist/logs/L2_F2.txt",
+   "source": "L2_F2.txt"
+  },
+  {
+   "part": "B7F",
+   "check": "**기록만 (바닥 0.6)** 나일론 볼트 x 106 당김 217 N (끊김 408 N 가정), 바닥 0.6",
+   "value": 0.5318627450980392,
+   "limit": 1.0,
+   "need": 1.5,
+   "note": "기록 leg_twist/logs/L2_F1.txt",
+   "source": "L2_F1.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 당김, 2 mm 평균 (격자 1.25, 볼트 조임 100 N)",
+   "value": 0.31446540880503143,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p100.txt",
+   "source": "Z1_p100.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 층 사이 당김, 2 mm 평균 (격자 1.25, 볼트 조임 100 N)",
+   "value": 0.36496350364963503,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p100.txt",
+   "source": "Z1_p100.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 층 미끄럼, 2 mm 평균 (격자 1.25, 볼트 조임 0)",
+   "value": 0.38167938931297707,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 당김, 가장 센 칸 하나 (격자 1.25, 볼트 조임 100 N)",
+   "value": 0.3717472118959108,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p100.txt",
+   "source": "Z1_p100.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "안장 입체 풀이, 부싱 0.15 바닥 0.4 3도: 층 사이, 가장 센 칸 하나 (격자 1.25, 볼트 조임 0)",
+   "value": 0.5952380952380952,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "나일론 볼트 x 246 당김 190 N (끊김 408 N 가정), 바닥 0.4",
+   "value": 0.46568627450980393,
+   "limit": 1.0,
+   "need": 1.5,
+   "note": "기록 leg_twist/logs/Z1_p100.txt",
+   "source": "Z1_p100.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "나일론 볼트 x 328 당김 212 N (끊김 408 N 가정), 바닥 0.4",
+   "value": 0.5196078431372549,
+   "limit": 1.0,
+   "need": 1.5,
+   "note": "기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 당김, 2 mm 평균 (격자 1.25, 볼트 조임 100 N)",
+   "value": 0.47846889952153115,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p100.txt",
+   "source": "Z1_p100.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 층 사이 당김, 2 mm 평균 (격자 1.25, 볼트 조임 0)",
+   "value": 0.5494505494505494,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 층 미끄럼, 2 mm 평균 (격자 1.25, 볼트 조임 0)",
+   "value": 0.5813953488372093,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 당김, 가장 센 칸 하나 (격자 1.25, 볼트 조임 100 N)",
+   "value": 0.5681818181818182,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p100.txt",
+   "source": "Z1_p100.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "**기록만 (바닥 0.6)** 안장 입체 풀이, 부싱 0.15 바닥 0.6 3도: 층 사이, 가장 센 칸 하나 (격자 1.25, 볼트 조임 0)",
+   "value": 0.8771929824561404,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "뒤 안장의 마지막 모양은 격자 하나로만 풂. 기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "**기록만 (바닥 0.6)** 나일론 볼트 x 246 당김 291 N (끊김 408 N 가정), 바닥 0.6",
+   "value": 0.7132352941176471,
+   "limit": 1.0,
+   "need": 1.5,
+   "note": "기록 leg_twist/logs/Z1_p100.txt",
+   "source": "Z1_p100.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "**기록만 (바닥 0.6)** 나일론 볼트 x 328 당김 269 N (끊김 408 N 가정), 바닥 0.6",
+   "value": 0.6593137254901961,
+   "limit": 1.0,
+   "need": 1.5,
+   "note": "기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "안장이 배를 누르는 압력, 2.5 mm 평균 9.8 MPa (한계 20), 바닥 0.4",
+   "value": 0.49,
+   "limit": 1.0,
+   "need": 1.8,
+   "note": "기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B7R",
+   "check": "**기록만 (바닥 0.6)** 안장이 배를 누르는 압력, 2.5 mm 평균 13.8 MPa (한계 20), 바닥 0.6",
+   "value": 0.69,
+   "limit": 1.0,
+   "need": 1.8,
+   "note": "기록 leg_twist/logs/Z1_p0.txt",
+   "source": "Z1_p0.txt"
+  },
+  {
+   "part": "B2",
+   "check": "배 껍질, 뒤 볼트 발 둘레 (CAD 의 진짜 틈): 당김, 2 mm 평균",
+   "value": 0.25252525252525254,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "기록 leg_twist/logs/sh5_a_real_0.7.txt",
+   "source": "sh5_a_real_0.7.txt"
+  },
+  {
+   "part": "B2",
+   "check": "배 껍질, 뒤 볼트 발 둘레 (CAD 의 진짜 틈): 칸 층, 가장 센 칸 하나",
+   "value": 0.35714285714285715,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "검사 담당이 진짜 틈을 아직 받아들이지 않음. 기록 leg_twist/logs/sh5_a_real_0.5.txt",
+   "source": "sh5_a_real_0.5.txt"
+  },
+  {
+   "part": "B2",
+   "check": "배 껍질, 뒤 볼트 발 둘레 (판 밑 틈을 에폭시로 다 채움): 층 사이, 2 mm 평균",
+   "value": 0.29850746268656714,
+   "limit": 1.0,
+   "need": 1.7,
+   "note": "기록 leg_twist/logs/sh5_a_fill_0.5.txt",
+   "source": "sh5_a_fill_0.5.txt"
+  },
+  {
+   "part": "B2",
+   "check": "배 껍질, 뒤 볼트 발 둘레 (판 밑 틈을 에폭시로 다 채움): 칸 층, 가장 센 칸 하나",
+   "value": 0.4807692307692307,
+   "limit": 1.0,
+   "need": 1.2,
+   "note": "검사 담당이 진짜 틈을 아직 받아들이지 않음. 기록 leg_twist/logs/sh5_a_fill_0.5.txt",
+   "source": "sh5_a_fill_0.5.txt"
+  },
+  {
+   "part": "C45·판 풀",
+   "check": "**열린 미달** 안쪽 덧판과 옆판 풀, 5×5 평균 1.8~2.3. 격자마다 달라 정해지지 않음. 새 규칙 (풀이 50 / 25 J/m² + 카본 시편) 이 끝나야 판정",
+   "value": 0.5555555555555556,
+   "limit": 1.0,
+   "need": 2.0,
+   "note": "기록 leg_twist/logs/r9_gw_1_2.txt, r9_gw_2_3.txt",
+   "source": "r9_gw_1_2.txt, r9_gw_2_3.txt"
+  },
+  {
+   "part": "C45·판 풀",
+   "check": "**열린 미달** 옆판과 바깥 덧판 풀, 5×5 평균 1.8~2.3. 격자마다 달라 정해지지 않음. 새 규칙 (풀이 50 / 25 J/m² + 카본 시편) 이 끝나야 판정",
+   "value": 0.5555555555555556,
+   "limit": 1.0,
+   "need": 2.0,
+   "note": "기록 leg_twist/logs/r9_gw_1_2.txt, r9_gw_2_3.txt",
+   "source": "r9_gw_1_2.txt, r9_gw_2_3.txt"
+  }
+ ]
+}
