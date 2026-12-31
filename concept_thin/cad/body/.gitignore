@@ -18,3 +18,4 @@ out/_glob_*
 out/_c45env.npz
 out/*_v[0-9]*.npz
 out/_skin15_*
+out/_old_*

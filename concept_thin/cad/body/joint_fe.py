@@ -70,12 +70,13 @@ ed = np.array([d[0] for d in S.d]); S.d = None; p = cKDTree(c).query_ball_point(
 far = ~((np.hypot(c[:, None, 0]-np.array([q[0] for q in sc]), c[:, None, 1]-np.array([q[1] for q in sc])) < 6.5).any(1) & top); far &= ~((pe == 0) & (np.hypot(c[:, 0]-0, c[:, 1]-0) < 0)); pr = lambda z: np.stack([((z[..., 0]+z[..., 1])/2+np.hypot((z[..., 0]-z[..., 1])/2, z[..., 2])).max(1), z[..., 0].max(1)], 1)
 far &= ~SL
 screwN = lambda U: [[round(float(x)), round(float(y)), *(-np.array([KL(x), KL(x), KS(x)])/len(A)*(U[A, :3]-U[B, :3].mean(0)-np.cross(U[B, 3:].mean(0), r)).sum(0)).round(1).tolist()] for x, y, A, B, r in SCF]      # 나사마다 덮개를 미는 힘 x, y, z (N)
-GR = [('B1', (pe == 0) & (c[:, 0] < BO.S2)), ('B2', (pe == 0) & (c[:, 0] >= BO.S2)), *((n, pe == i) for i, n in enumerate(PART) if i)]; RES = {}; big = S.A > .05*h*h      # 칸 하나는 넓이가 0.05 h2 보다 작은 찌그러진 세모 (옆 모서리의 칼날 자리, 두께도 30 mm 로 잘못 잼) 는 뺌. 2 mm 평균에는 넣음
+GR = [('B1', (pe == 0) & (c[:, 0] < BO.S2)), ('B2', (pe == 0) & (c[:, 0] >= BO.S2)), *((n, pe == i) for i, n in enumerate(PART) if i)]; RES = {}; KP = {}; big = S.A > .05*h*h      # 칸 하나는 넓이가 0.05 h2 보다 작은 찌그러진 세모 (옆 모서리의 칼날 자리, 두께도 30 mm 로 잘못 잼) 는 뺌. 2 mm 평균에는 넣음
 def put(nm, f):
     U, it, bad = solve(f); q = np.einsum('ekij,ej->eki', S.M, U[ed]); sf = np.stack([q[:, 0]+q[:, 1], q[:, 0]-q[:, 1]], 1); ce = pr(sf); av = pr((w@sf.reshape(len(sf), 6)).reshape(-1, 2, 3)); o = {}
     for n, b in GR:
         k = b & far; r = (av/[20., 11.4])*k[:, None]; i, j = np.unravel_index(r.argmax(), r.shape); r2 = r.max(1)*(np.linalg.norm(c-c[i], axis=1) > 20); i2 = int(r2.argmax()); u = np.linalg.norm(U.reshape(-1, 6)[np.unique(T[b]), :3], axis=1).max(); o[n] = dict(SF=round(float(1/r[i, j]), 2), how=('당김', '층 사이')[j], at=c[i].round(0).tolist(), t=round(float(th[i]), 2), 칸하나=round(float(1/((ce/[20., 11.4])*(k & big)[:, None]).max()), 2), 칸자리=c[int(((ce/[20., 11.4])*(k & big)[:, None]).max(1).argmax())].round(0).tolist(), 둘째=[round(float(1/r2[i2]), 2), c[i2].round(0).tolist()], move=round(float(u), 2))
     if OPT.get('save') and nm.startswith('실제') and '위 돌풍' in nm and '안 높음' in nm: np.savez(OUT/f'_glob_{name}.npz', U=U, V=V, T=T, th=th, Tn=Tn, pn=pn, pe=pe, skin=skin, fc=G_.T@solve.q-CN@U, rib=rib, sf=sf, av=av, f=f.ravel(), kr=np.r_[0., kd[6*np.arange(nn)+2]*U[2::6]], piv=[bool(PV)])      # 잘라 낸 자리 풀이 (sub_fe.py) 의 끝 변위
+    if any(k in nm for k in OPT.get('keep', [])): j = pn == 2; KP[nm] = np.stack([a_.reshape(-1, 6)[j] for a_ in (U, G_.T@solve.q-CN@U, f.ravel())]).astype(np.float32)      # 뒤덮개 (CR) 점의 옮김, 닿는 힘과 나사 힘, 건 힘: strip_fe.py 가 씀
     RES[nm] = dict(o, 나사힘=screwN(U.reshape(-1, 6)), 닿은_점=it, 안_맞음=bad); say(nm, '|', ' | '.join(f"{n} {v['SF']} {v['how']} {[int(a) for a in v['at']]} t{v['t']} (칸 {v['칸하나']} {[int(a) for a in v['칸자리']]}, 둘째 {v['둘째']}, {v['move']} mm)" for n, v in o.items()), '|', it, bad); return o
 out = np.sign((S.n*g[T].mean(1)).sum(1))[:, None]*S.n; dep = -F(c)-th/2; ex = skin & (dep < .7)      # ex = 바람에 닿는 겉 (덮개 밑의 턱과 혀는 뺌)
 def pload(p): f = np.zeros((nn, 6)); [np.add.at(f[:, :3], T[:, a], out*(S.A*p*ex)[:, None]*q0/3) for a in range(3)]; return f
@@ -116,4 +117,5 @@ if __name__ == '__main__':
                 if not on or wa[k].sum() < 60: continue
                 m_ = (g[k]*wa[k][:, None]).sum(0); f = np.zeros((nn, 6)); f[k, :3] = -10*m_/np.linalg.norm(m_)*(wa[k]/wa[k].sum())[:, None]; put(f'누름 1 kg {"+".join(PART[i] for i in on)} ({x:g}, {y:g})', f)
         for pi, s_ in () if NL else ((3, BO.hb_screw()), (4, BO.ha_screw())): k = np.flatnonzero((pn == pi) & (Tn > 0) & up & (np.hypot(V[:, 0]-s_.x, V[:, 1]-s_.y) < 5)); f = np.zeros((nn, 6)); f[k, :3] = -10*g[k].mean(0)/len(k); put(f'나사 조일 때 10 N {PART[pi]}', f)
+    if KP: j = pn == 2; np.savez(OUT/f'_glob_{name}_CR.npz', V=V[j], Tn=Tn[j], g=g[j], names=np.array(list(KP)), D=np.stack(list(KP.values())))
     json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), h=h, opt=OPT, cad_g={n: round(K.part(n).volume()*RHO, 2) for n in PART if n not in OPT.get('use', {})}, res=RES), open(OUT/f'joint_{name or format(h, "g")}.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

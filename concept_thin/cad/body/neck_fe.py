@@ -9,6 +9,9 @@ for s, t in ((1, '오른'), (-1, '왼')):
     W[f'뒤덮개_272_{t}'] = ('6_뒤덮개', 'CR', (262, 282, *yy(57, 77), 82, 92), 2, (272., 67.*s, 0.), 86.3, 1.7)
 W['뒤덮개_177'] = ('6_뒤덮개', 'CR', (167, 187, 84, 99, 88, 101), 2, (177., 94., 0.), 95.03, 1.7); W['뒤덮개_190'] = ('6_뒤덮개', 'CR', (180, 200, -99, -84, 87, 100), 2, (190., -94., 0.), 94.3, 1.7)
 W['뒤덮개_334'] = ('6_뒤덮개', 'CR', (323, 339, -10, 10, 95, 104), 2, (334., 0., 0.), 99.97, 1.7)
+def every():      # 덮개 나사 모두: 이름 = 앞덮개_x_y / 뒤덮개_x_y (새 판은 이걸로 봄)
+    import body as BO
+    for s in BO.bodyscrews(): f = s.x < BO.S2; W[f"{'앞' if f else '뒤'}덮개_{s.x:g}_{s.y:g}"] = (('5_앞덮개', 'CF') if f else ('6_뒤덮개', 'CR'))+((s.x-10, s.x+10, s.y-10, s.y+10, round(s.z-s.p-2.4, 1), round(s.z+3+10*s.sl, 1)), 2, (s.x, s.y, 0.), s.z-s.hd, 1.7)
 JN = 'nS2'      # 힘을 읽을 전체 풀이 (--힘 이름)
 def make(ns):
     import neck_lines as NL
@@ -48,6 +51,10 @@ def solve(n):
     res.sort(key=lambda v: min(v['평균']/1.8, v['한칸']/1.2)); [print('  ', v) for v in res[:2]+[v for v in res if v['하중'].startswith('실제') and '위 돌풍' in v['하중'] and '안 높음' in v['하중']]]; print(n, '칸', len(I), '누르는 칸', int(ring.sum()), f'{time.time()-t0:.0f}s', flush=True); return dict(칸=len(I), 힘=JN, 단단함=dict(zip([k[0] for k in MODE], KN)), sha=str(Z['sha']), made=datetime.datetime.now().isoformat(timespec='seconds'), rows=res[:6], 하중수=len(res))
 if __name__ == '__main__':
     if '--힘' in sys.argv: i_ = sys.argv.index('--힘'); JN = sys.argv[i_+1]; del sys.argv[i_:i_+2]
+    OLD = '--옛' in sys.argv      # 이미 낸 판 (out/_old_<판>.3mf 로 꺼내 둠) 을 봄. 이름 앞에 '옛' 을 붙임
+    if OLD: sys.argv.remove('--옛')
+    if '--모두' in sys.argv: sys.argv.remove('--모두'); pre = sys.argv.pop(2); every(); sys.argv += [k for k in W if k.startswith(pre) and k.count('_') == 2 and k[-1].isdigit()]      # python neck_fe.py 풀기 앞덮개 --모두
+    if OLD: W.update({'옛'+k: (f'../out/_old_{v[0]}', *v[1:]) for k, v in list(W.items())}); sys.argv[2:] = ['옛'+k for k in sys.argv[2:]]
     if sys.argv[1] == '만들기': make(sys.argv[2:])
     else:
         F_ = OUT/'neck_fe.json'; J = json.load(open(F_, encoding='utf8')) if F_.exists() else {}

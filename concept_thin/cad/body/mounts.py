@@ -45,8 +45,9 @@ def E6():
     c, d = PK['gps']['c'], PK['gps']['d']; z = c[2]-d[2]/2; t = next(t for t in IF['tubes'] if t['k'] == 'TAIL'); a, b = np.array(t['a']), np.array(t['b']); q = box((c[0]-11, -11, z-1.8), (c[0]+11, 11, z))+box((c[0]-11, -9.5, z-7), (c[0]+11, 9.5, z-1)); q = q-cyl(a, b, t['OD']+.4)-box((c[0]-2.5, -20, z-5), (c[0]+2.5, 20, z-2.4)); w = next(w for w in IF['wires'] if w['k'] == 'gp')['P']; return q
 def E7():
     c, d = PK['xt90']['c'], PK['xt90']['d']; z = c[2]-d[2]/2; yo = -(IF['keel']['y']+IF['keel']['t']/2+2.95); x = (c[0]-12, c[0]+12); q = box((x[0], c[1]-d[1]/2, z-2.4), (x[1], yo-.1, z))-box((x[0]+4, c[1]-d[1]/2+5, 0), (x[1]-4, yo-9, 200)); q = q+box((x[0], yo-3, z-11), (x[1], yo-.1, z))+prism([(yo-2.5, z-2), (yo-2.5, z-9), (yo-9.5, z-2)], 'x', x[0], x[0]+3)+prism([(yo-2.5, z-2), (yo-2.5, z-9), (yo-9.5, z-2)], 'x', x[1]-3, x[1])
-    y0 = c[1]-d[1]/2; q = q+union([box((a, y0+13, z-7.4), (a+3, yo-5, z-2)) for a in (x[0], x[1]-3)])      # 다리와 벽 사이를 잇는 살대: 플러그를 위에서 눌러도 판이 안 부러지게
-    q = q+(union([box((a, y0, 40), (a+1.6, y0+14, z-1)) for a in (x[0], x[1]-1.6)]+[box((a, y0, 40), (a+3.2, y0+14, z-1))^(IN()-lev(2.6)) for a in (x[0], x[1]-3.2)])^IN()); return q-union([box((x[0]-1, y, z-3), (x[0]+2.2, y+4, z+1))+box((x[1]-2.2, y, z-3), (x[1]+1, y+4, z+1)) for y in (c[1]-14, c[1]+8)])
+    # 2026-12-31: 플러그를 뽑을 때 (위로 60 N 가정) 버티게 고침 (감사: 전에는 전선 자리와 끈 홈이 x 151 쪽 살대를 끊어 0.41). 살대 폭 3 -> 6.5, 다리 1.6 -> 2.6, 살대와 다리 사이 구석을 45도로 채움, 끈 홈은 다리 뿌리와 전선 자리에서 떨어진 곳으로
+    y0 = c[1]-d[1]/2; w_, l_ = 6.5, 2.6; q = q+union([box((a, y0, z-7.4), (a+w_, yo-2, z)) for a in (x[0], x[1]-w_)])
+    q = q+(union([box((a, y0, 40), (a+l_, y0+14, z-1))+prism([(y0+13.9, z-7.3), (y0+13.9, z-15.4), (y0+22, z-7.3)], 'x', a, a+l_) for a in (x[0], x[1]-l_)]+[prism([(x[0]+l_-.1, z-7.3), (x[0]+l_-.1, z-7.4-w_+l_), (x[0]+w_, z-7.3)], 'y', y0, y0+14), prism([(x[1]-l_+.1, z-7.3), (x[1]-l_+.1, z-7.4-w_+l_), (x[1]-w_, z-7.3)], 'y', y0, y0+14)]+[box((a, y0, 40), (a+5, y0+14, z-1))^(IN()-lev(2.6)) for a in (x[0], x[1]-5)])^IN()); return q-union([box((x[0]-1, y, z-7.5), (x[0]+1.8, y+4, z+1))+box((x[1]-1.8, y, z-7.5), (x[1]+1, y+4, z+1)) for y in (c[1]-8, c[1]+1)])
 def wirecut():      # 전선 자리
     W = {r['k']: 2*r['r'] for r in LAY['packing_info']['routes']}; o = []
     for w in IF['wires']:
