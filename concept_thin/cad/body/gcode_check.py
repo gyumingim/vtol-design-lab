@@ -1,7 +1,7 @@
 """3mf 속 G-code 에서 층마다 나온 양을 보고 보강 자리가 정말 찼는지, 발 가운데가 정말 비었는지 확인. python gcode_check.py -> out/gcode.json"""
 import zipfile, re, json, pathlib, collections
 H = pathlib.Path(__file__).resolve().parent; A = 3.14159*1.75**2/4
-def layers(f, box=None):      # 층 높이 -> 나온 부피 mm3 (box = x0, x1, y0, y1 안만)
+def layers(f, box=None):      # 층 높이 -> 나온 부피 mm3 (box = x0, x1, y0, y1 안만. 줄의 끝점으로만 나누므로 box 가장자리는 조금 흐림)
     z = zipfile.ZipFile(f); g = z.read(next(n for n in z.namelist() if n.endswith('.gcode'))).decode('utf8', 'ignore'); o = collections.defaultdict(float); Z = X = Y = 0.
     for l in g.splitlines():
         if l.startswith('; Z_HEIGHT:'): Z = float(l.split(':')[1])

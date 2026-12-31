@@ -19,7 +19,8 @@ def make(nm, h, how, src):      # D [x, y, z] = 비행기 좌표의 채움 비�
     np.savez_compressed(OUT/f'_b4_{nm}.npz', D=D.astype(np.float32), lo=lo, h=h, sha=sha); print(nm, D.shape, '찬 칸', int((D > .02).sum()), '채움 g', round(float(D.sum())*h**3*RHO, 1), 'CAD g', round(g, 1), flush=True)
 A_ = 108.+X0      # 프롭에서 판 앞면까지 57
 CS = [('손 118 N 위', (0, 0, 118), (0, 118*A_, 0)), ('손 118 N 아래', (0, 0, -118), (0, -118*A_, 0)), ('손 118 N 오른쪽', (0, 118, 0), (0, 0, -118*A_)), ('손 118 N 왼쪽', (0, -118, 0), (0, 0, 118*A_)), ('손 118 N 앞으로 당김', (-118, 0, 0), (0, 0, 0)), ('손 118 N 뒤로 밀기', (118, 0, 0), (0, 0, 0)),
-      ('비행: 추력, 돌풍 무게 아래, 돌림, 자이로 위아래', (-38, 0, -10), (1000, -10*21.5-900, 0)), ('비행: 추력, 돌풍 무게 아래, 돌림, 자이로 옆', (-38, 0, -10), (1000, -10*21.5, 900)), ('비행: 추력, 돌풍 무게 위, 돌림 반대, 자이로', (-38, 0, 10), (-1000, 10*21.5+900, 0))]      # 힘 N, 판 앞면 가운데에서의 모멘트 N·mm (앞 = -x)
+      ('비행: 추력, 돌풍 무게 아래, 돌림, 자이로 위아래', (-38, 0, -10), (1000, -10*21.5-900, 0)), ('비행: 추력, 돌풍 무게 아래, 돌림, 자이로 옆', (-38, 0, -10), (1000, -10*21.5, 900)), ('비행: 추력, 돌풍 무게 위, 돌림 반대, 자이로', (-38, 0, 10), (-1000, 10*21.5+900, 0)),
+      ('테두리 118 N 위 (참고: 모터 면이 축에서 13 mm 떨어진 곳을 누른다고 볼 때)', (0, 0, 118), (0, 118*A_, 0)), ('테두리 118 N 아래 (참고)', (0, 0, -118), (0, -118*A_, 0))]      # 힘 N, 판 앞면 가운데에서의 모멘트 N·mm (앞 = -x)
 def solve(nm, pick):
     import neck_fe as N_; Z_ = np.load(OUT/f'_b4_{nm}.npz'); D, lo, h = np.minimum(Z_['D'], 1.), Z_['lo'], float(Z_['h']); N_.q = h; K_, CB = N_.Ke(); S = D > .06; L, _ = nd.label(S); S = L == np.bincount(L.ravel())[1:].argmax()+1; I = np.argwhere(S); E = D[S].astype(float); P = lo+(I+.5)*h; t0 = time.time()
     N = np.array(S.shape)+1; cor = np.array([(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]); un, el = np.unique((I[:, None]+cor)@np.array([N[1]*N[2], N[2], 1]), return_inverse=True); el = el.reshape(-1, 8).astype(np.int32); nn = len(un); dof = (3*el[:, :, None]+np.arange(3, dtype=np.int32)).reshape(-1, 24)
@@ -30,10 +31,12 @@ def solve(nm, pick):
     for ic in pick or range(len(CS)):
         say, F_, M_ = CS[ic]; f = np.zeros(3*nn); T_ = []; M_ = (M_[0], M_[1]+TP/2*F_[2], M_[2]-TP/2*F_[1])      # 옆 힘은 구멍 벽 (판 두께 가운데) 에 걸므로 그 팔만큼 보탬
         for y, z in SC:      # 나사 넷의 힘 (중심에서 y, z-ZT)
-            dz = z-ZT; s2 = 4*RB**2; T_x = F_[0]/4+(M_[1]*dz-M_[2]*y)/s2; T_y, T_z = F_[1]/4-M_[0]*dz/(2*s2), F_[2]/4+M_[0]*y/(2*s2); r = np.hypot(P[:, 1]-y, P[:, 2]-z); ring = (r > 1.7) & (r < 2.75)
-            add(f, ring & ((P[:, 0] > X0+TP-1.1*h) & (P[:, 0] < X0+TP) if T_x < 0 else P[:, 0] < X0+1.1*h), (T_x, 0, 0)); d = np.array([T_y, T_z]); n_ = np.linalg.norm(d)
+            dz = z-ZT; s2 = 4*RB**2; T_x = F_[0]/4+(M_[1]*dz-M_[2]*y)/s2; T_y, T_z = F_[1]/4-M_[0]*dz/(2*s2), F_[2]/4+M_[0]*y/(2*s2); T_x = T_x if say[:3] != '테두리' else -abs(M_[1])/2/(RB+13) if T_x < 0 else 0.; r = np.hypot(P[:, 1]-y, P[:, 2]-z); ring = (r > 1.7) & (r < 2.75)
+            if T_x: add(f, ring & ((P[:, 0] > X0+TP-1.1*h) & (P[:, 0] < X0+TP) if T_x < 0 else P[:, 0] < X0+1.1*h), (T_x, 0, 0))
+            d = np.array([T_y, T_z]); n_ = np.linalg.norm(d)
             if n_ > .1: wl = (r < 1.7+1.2*h) & (P[:, 0] < X0+TP) & (((P[:, 1]-y)*d[0]+(P[:, 2]-z)*d[1])/np.maximum(r, .1) > .3*n_); add(f, wl, (0, T_y, T_z))
             T_.append(round(T_x))
+        if say[:3] == '테두리': sd = np.sign(M_[1]); add(f, (P[:, 0] < X0+1.1*h) & (np.abs(P[:, 1]) < 4) & (np.abs(P[:, 2]-ZT-13*sd) < 1.5), (abs(M_[1])/(RB+13), 0, 0))
         g_ = f.reshape(-1, 3); X = lo+np.stack([un//(N[1]*N[2]), un//N[2] % N[1], un % N[2]], 1)*h-[X0, 0, ZT]; mo = np.cross(X, g_).sum(0); f *= fr; u = np.zeros(3*nn); R = f.copy(); z = R/dg; p = z.copy(); rz = R@z
         for it in range(20000):
             Ap = A(p); a = rz/(p@Ap); u += a*p; R -= a*Ap

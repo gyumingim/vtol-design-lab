@@ -1,7 +1,7 @@
 """얇은 목을 진짜 G-code 로 봄: python neck_lines.py -> 화면. 창 안의 채움 비율을 0.1 mm 칸으로, 층 방향은 비행기 x"""
 from gcode_vox import *
 def win(plate, n, b, h=.1):      # b = x0 x1 y0 y1 z0 z1 (비행기 좌표). -> 채움 비율 [x 층, y, z]. x 는 층 두께 0.2 칸
-    import slice_all as SA; f = HERE/f'3mf/{plate}.3mf'; R, t = place(f, n); c = np.array(SA.posed(n).bounding_box()); off = np.array([(c[0]+c[3])/2, (c[1]+c[4])/2, c[2]]); L = lines(f); P = lambda q: ((q-t)@R+off)@SA.posem(n)[:3, :3]; lo, hi = np.array(b[::2], float), np.array(b[1::2], float)
+    import slice_all as SA; f = HERE/f'3mf/{plate}.3mf'; R, t = place(f, n); c = np.array(SA.posed(n).bounding_box()); off = np.array([(c[0]+c[3])/2, (c[1]+c[4])/2, c[2]]); seat(f, n, R, t, off); L = lines(f, frame='gcode'); P = lambda q: ((q-t)@R+off)@SA.posem(n)[:3, :3]; lo, hi = np.array(b[::2], float), np.array(b[1::2], float)
     m = P(np.c_[L[:, :2], L[:, 4]-.1]); e = P(np.c_[L[:, 2:4], L[:, 4]-.1]); L = L[((np.maximum(m, e) > lo-.6) & (np.minimum(m, e) < hi+.6)).all(1)]
     k = P(np.c_[L[:, :2], L[:, 4]-.1])[:, 0]; k = (k-lo[0])/.2 % 1; lo[0] += .2*(np.angle(np.exp(2j*np.pi*k).mean())/(2*np.pi)-.5)      # 층 가운데를 칸 가운데에 맞춤 (안 맞추면 빈 층이 생김)
     H_ = np.array([.2, h, h]); N = np.round((hi-lo)/H_).astype(int); D = np.zeros(N); a, c_ = L[:, :2], L[:, 2:4]; ln = np.maximum(np.linalg.norm(c_-a, axis=1), 1e-6); w = L[:, 5]/ln/.2; nr = np.c_[-(c_-a)[:, 1], (c_-a)[:, 0]]/ln[:, None]
